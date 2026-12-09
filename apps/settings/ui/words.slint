@@ -212,6 +212,19 @@ export global Words {
             monitor);
     }
 
+    // A history entry, as the core recorded it (in English, also in older databases): SettingsApp
+    // reads which kind it is, and `detail` is the rice's name or the entry it went back from.
+    public pure function history(kind: string, detail: string) -> string {
+        return kind == "applied" ? @tr("Applied “{}”", detail)
+            : kind == "automatic" ? @tr("Automatic: “{}”", detail)
+            : kind == "went-back" ? @tr("Went back to before: {}", detail)
+            : kind == "restored-original" ? @tr("Restored the original Windows")
+            : kind == "reapplied" ? @tr("Reapplied after a system change")
+            : kind == "slideshow" ? @tr("Slideshow")
+            : kind == "original" ? @tr("Original Windows")
+            : detail;
+    }
+
     public pure function new-rice-name() -> string {
         return @tr("My rice");
     }

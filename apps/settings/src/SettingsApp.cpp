@@ -783,7 +783,7 @@ void SettingsApp::refreshStatus()
         for (const auto& entry : json::memberOr(m_status, "history", Json::array()))
         {
             history.push_back({static_cast<int>(json::intOr(entry, "id", 0)),
-                               shared(json::stringOr(entry, "label", "")),
+                               shared(historyLabel(json::stringOr(entry, "label", ""))),
                                shared(localTime(json::intOr(entry, "appliedAt", 0)))});
         }
         api.set_history(modelOf(std::move(history)));
@@ -2210,6 +2210,47 @@ void SettingsApp::applyFolder(const fs::path& folder)
         true);
 }
 
+std::string SettingsApp::historyLabel(std::string_view label) const
+{
+    // What RiceEngine and CoreServer write: 'Applied "<rice>"', 'Automatic: <rice>', 'Went back to
+    // before "<label>"' (which holds another label), and a few fixed ones. Anything else (a rice's
+    // name, from a scheduled apply) shows as it is.
+    const auto& words = m_ui->global<Words>();
+    const auto say = [&](std::string_view kind, std::string_view detail) {
+        return text(words.invoke_history(shared(std::string(kind)), shared(std::string(detail))));
+    };
+    const auto quoted = [&](std::string_view prefix) -> std::optional<std::string_view> {
+        if (label.size() > prefix.size() && label.starts_with(prefix) && label.ends_with('"'))
+        {
+            return label.substr(prefix.size(), label.size() - prefix.size() - 1);
+        }
+        return std::nullopt;
+    };
+    if (const auto inner = quoted("Went back to before \""))
+    {
+        return say("went-back", historyLabel(*inner));
+    }
+    if (const auto name = quoted("Applied \""))
+    {
+        return say("applied", *name);
+    }
+    if (constexpr std::string_view automatic = "Automatic: "; label.starts_with(automatic))
+    {
+        return say("automatic", label.substr(automatic.size()));
+    }
+    for (const auto& [english, kind] : {std::pair{"Restored the original Windows", "restored-original"},
+                                        std::pair{"Reapplied after a system change", "reapplied"},
+                                        std::pair{"Slideshow", "slideshow"},
+                                        std::pair{"Original Windows", "original"}})
+    {
+        if (label == english)
+        {
+            return say(kind, "");
+        }
+    }
+    return std::string(label);
+}
+
 void SettingsApp::tryRice(const fs::path& folder)
 {
     if (m_tryHistory != 0)
@@ -2542,7 +2583,7 @@ void SettingsApp::bind()
                     }
                     else
                     {
-                        notice(NoticeKind::Restored, json::stringOr(*reply, "label", ""));
+                        notice(NoticeKind::Restored, historyLabel(json::stringOr(*reply, "label", "")));
                     }
                     refreshStatus();
                     refreshRices();

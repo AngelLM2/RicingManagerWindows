@@ -688,3 +688,9 @@ Try applies a rice for {} seconds, then goes back by itself.	Testar aplica o ric
 Manage rices	Gerenciar rices
 Going back to how it was…	Voltando a como estava…
 Windows takes a few seconds to switch the theme back.	O Windows leva alguns segundos para trocar o tema de volta.
+Applied “{}”	Aplicou “{}”
+Automatic: “{}”	Automático: “{}”
+Went back to before: {}	Voltou para antes de: {}
+Restored the original Windows	Restaurou o Windows original
+Reapplied after a system change	Reaplicou depois de uma mudança do sistema
+Original Windows	Windows original

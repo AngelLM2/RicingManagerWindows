@@ -21,6 +21,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -93,6 +94,8 @@ private:
     void showHotkeys(bool force = false);
     void notice(NoticeKind kind, const std::string& detail = {}, bool canUndo = false);
     void failed(const Error& error);
+    // A history label the core recorded in English, as the user reads it (Words.history).
+    [[nodiscard]] std::string historyLabel(std::string_view label) const;
     // Something the window does not do, and why, in the user's language (`why`: a Words.problem key).
     void refused(std::string_view why);
     void applyLanguage();

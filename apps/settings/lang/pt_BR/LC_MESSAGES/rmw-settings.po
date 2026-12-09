@@ -605,6 +605,27 @@ msgstr "à esquerda"
 msgid "right"
 msgstr "à direita"
 
+msgid "Applied “{}”"
+msgstr "Aplicou “{}”"
+
+msgid "Automatic: “{}”"
+msgstr "Automático: “{}”"
+
+msgid "Went back to before: {}"
+msgstr "Voltou para antes de: {}"
+
+msgid "Restored the original Windows"
+msgstr "Restaurou o Windows original"
+
+msgid "Reapplied after a system change"
+msgstr "Reaplicou depois de uma mudança do sistema"
+
+msgid "Slideshow"
+msgstr "Apresentação"
+
+msgid "Original Windows"
+msgstr "Windows original"
+
 msgid "My rice"
 msgstr "Meu rice"
 
@@ -2014,9 +2035,6 @@ msgstr "Adicionar uma regra para todos os monitores"
 
 msgid "Add a rule for the main monitor"
 msgstr "Adicionar uma regra para o monitor principal"
-
-msgid "Slideshow"
-msgstr "Apresentação"
 
 msgid "live"
 msgstr "vivo"
