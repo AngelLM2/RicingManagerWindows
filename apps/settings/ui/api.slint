@@ -305,6 +305,7 @@ export global Api {
     in property <string> managed-names; // the same, as the user reads them, " · " between them
     in property <bool> safe-mode;
     in property <bool> original-captured;
+    in property <string> original-when;  // when it was taken, as the user reads it ("" unknown)
     in property <[StatusLine]> status-lines;
     in property <[HistoryRow]> history;
     in property <bool> can-undo;
@@ -321,6 +322,16 @@ export global Api {
     callback new-rice();
     callback export-current();
     callback forget-rice-folder(string /* folder */); // a folder the user added, off the list
+
+    // Trying a rice (the Home gallery's "Try"): it is applied, and goes back by itself after
+    // try-seconds unless it is kept. Closing the window while trying goes back too.
+    out property <int> try-seconds: 15;
+    in property <bool> trying;
+    in property <string> trying-name;
+    in property <int> trying-left;
+    callback try-rice(string /* folder */);
+    callback keep-tried();
+    callback end-try();
 
     // ---- the rice being edited -----------------------------------------------------------------
     in property <bool> editing;

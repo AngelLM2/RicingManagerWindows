@@ -260,14 +260,9 @@ This is the applied rice: the bar changes as you edit; apply to see the rest.	Es
 Saved in its folder as you edit. Apply it to see it.	Salvo na pasta dele enquanto você edita. Aplique para ver.
 Apply	Aplicar
 This rice.toml was written by hand: saving from here keeps every setting but not its comments. Duplicate it in Rices to keep the original as it is.	Este rice.toml foi escrito à mão: salvar daqui mantém todas as configurações, mas não os comentários. Duplique-o em Rices para manter o original como está.
-What Ricing Manager manages now, and the way back.	O que o Ricing Manager gerencia agora, e o caminho de volta.
 Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works.	Modo seguro: o Ricing Manager parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando.
 No rice applied	Nenhum rice aplicado
-Every change is recorded and can be taken back.	Toda mudança fica registrada e pode ser desfeita.
-Back to the rice applied before this one.	Volta ao rice aplicado antes deste.
-Your wallpaper, colors, cursors and taskbar as they were before the first rice.	Seu wallpaper, cores, cursores e barra de tarefas como eram antes do primeiro rice.
 Nothing has been changed yet.	Nada foi mudado ainda.
-Restore	Restaurar
 Running now	Rodando agora
 History	Histórico
 Go back to how things were before any of these.	Volte a como tudo estava antes de qualquer um destes.
@@ -391,17 +386,12 @@ Ready to share: {}	Pronto para compartilhar: {}
 Share {} as a .rice file	Compartilhar {} como arquivo .rice
 Import a .rice…	Importar um .rice…
 Install from a file…	Instalar de um arquivo…
-CUSTOMIZE	PERSONALIZAR
-MORE	MAIS
 Getting your current look ready to edit…	Preparando o seu visual atual para editar…
 It is saved as a rice of its own, so you can always go back.	Ele é salvo como um rice próprio, para você sempre poder voltar.
 Applied now	Aplicado agora
 Windows as it came	O Windows como veio
 Customize	Personalizar
 Customize my Windows	Personalizar meu Windows
-Change the rice	Trocar de rice
-Your rices	Seus rices
-Click one to apply it	Clique em um para aplicar
 Apply again	Aplicar de novo
 Drawn by Ricing Manager while the rice is on; Windows keeps the plain picture underneath.	Desenhados pelo Ricing Manager enquanto o rice está aplicado; o Windows mantém a imagem simples por baixo.
 Reset effects	Zerar efeitos
@@ -678,3 +668,23 @@ New name of the rice	Novo nome do rice
 Rename	Renomear
 Forget this folder	Esquecer esta pasta
 Take {} off the list (its folder stays)	Tirar {} da lista (a pasta continua)
+Advanced	Avançado
+Trying {}	Testando {}
+Your original Windows is saved	Seu Windows original está salvo
+Your Windows is saved before the first change	Seu Windows é salvo antes da primeira mudança
+It goes back by itself in {} s. Keep it if you like it.	Volta sozinho em {} s. Mantenha se gostar.
+Taken {}: the theme and its file, wallpaper, colors, cursors, sounds and taskbar.	Salvo em {}: o tema e o arquivo dele, wallpaper, cores, cursores, sons e barra de tarefas.
+The theme and its file, wallpaper, colors, cursors, sounds and taskbar.	O tema e o arquivo dele, wallpaper, cores, cursores, sons e barra de tarefas.
+Waiting for Ricing Manager's core.	Esperando o núcleo do Ricing Manager.
+Keep it	Manter
+Go back now	Voltar agora
+Back to my Windows	Voltar ao meu Windows
+Try	Testar
+Try {} for a moment	Testar {} por um instante
+Edit this rice	Editar este rice
+Undo the last change	Desfazer a última mudança
+Gallery	Galeria
+Try applies a rice for {} seconds, then goes back by itself.	Testar aplica o rice por {} segundos e depois volta sozinho.
+Manage rices	Gerenciar rices
+Going back to how it was…	Voltando a como estava…
+Windows takes a few seconds to switch the theme back.	O Windows leva alguns segundos para trocar o tema de volta.

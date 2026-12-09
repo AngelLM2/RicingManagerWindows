@@ -441,6 +441,11 @@ void SettingsApp::run()
     m_ui->window().on_close_requested([this] {
         log::info("settings: closing");
         flushEdits();
+        if (m_tryHistory != 0)
+        {
+            endTry(false, true); // a rice being tried goes back first, as the window promised
+            return slint::CloseRequestResponse::KeepWindowShown;
+        }
         return slint::CloseRequestResponse::HideWindow;
     });
     m_ui->show();
@@ -755,7 +760,10 @@ void SettingsApp::refreshStatus()
         {
             ensureEditing(page); // opened on an editor page before the core answered
         }
-        api.set_original_captured(json::memberOr(m_status, "originalCapturedAt", Json()).is_number());
+        const Json originalAt = json::memberOr(m_status, "originalCapturedAt", Json());
+        api.set_original_captured(originalAt.is_number());
+        api.set_original_when(originalAt.is_number() ? shared(localTime(originalAt.get<std::int64_t>()))
+                                                     : slint::SharedString());
 
         std::vector<slint::SharedString> managed;
         std::string managedNames;
@@ -2202,6 +2210,98 @@ void SettingsApp::applyFolder(const fs::path& folder)
         true);
 }
 
+void SettingsApp::tryRice(const fs::path& folder)
+{
+    if (m_tryHistory != 0)
+    {
+        return; // one at a time: the Home page lets none start meanwhile
+    }
+    flushEdits();
+    call(
+        "rice.apply", Json{{"path", utf8(folder)}},
+        [this](Reply reply) {
+            if (!reply)
+            {
+                failed(reply.error());
+                return;
+            }
+            const std::string name = json::stringOr(*reply, "name", "");
+            const std::int64_t history = json::intOr(*reply, "historyId", 0);
+            refreshStatus();
+            refreshRices();
+            if (history == 0)
+            {
+                notice(NoticeKind::Applied, name, true); // nothing changed: nothing to go back to
+                return;
+            }
+            const auto& api = m_ui->global<Api>();
+            m_tryHistory = history;
+            m_tryLeft = std::max(1, static_cast<int>(api.get_try_seconds()));
+            api.set_trying_name(shared(name));
+            api.set_trying_left(m_tryLeft);
+            api.set_trying(true);
+            notice(NoticeKind::None);
+            log::info("settings: trying {} for {} s", name, m_tryLeft);
+            m_try.start(slint::TimerMode::Repeated, std::chrono::seconds(1), [this] {
+                m_tryLeft = std::max(0, m_tryLeft - 1);
+                m_ui->global<Api>().set_trying_left(m_tryLeft);
+                if (m_tryLeft == 0)
+                {
+                    endTry(false);
+                }
+            });
+        },
+        true);
+}
+
+void SettingsApp::endTry(bool keep, bool hide)
+{
+    const auto close = [this, hide] {
+        if (hide)
+        {
+            m_ui->hide();
+            slint::quit_event_loop();
+        }
+    };
+    if (m_tryHistory == 0)
+    {
+        close();
+        return;
+    }
+    m_try.stop();
+    const std::int64_t history = std::exchange(m_tryHistory, 0);
+    const auto& api = m_ui->global<Api>();
+    const std::string name = text(api.get_trying_name());
+    if (keep)
+    {
+        api.set_trying(false);
+        log::info("settings: kept {}", name);
+        notice(NoticeKind::Applied, name, true);
+        return;
+    }
+    // Back to right before its apply, the core's own too (bars, live wallpaper); what the person
+    // changed meanwhile stays theirs.
+    log::info("settings: {} goes back", name);
+    api.set_trying_left(0); // the banner says it is going back (Windows takes a few seconds)
+    call(
+        "snapshot.restore", Json{{"id", history}, {"force", false}},
+        [this, name, close](Reply reply) {
+            m_ui->global<Api>().set_trying(false);
+            if (!reply)
+            {
+                failed(reply.error());
+            }
+            else
+            {
+                notice(NoticeKind::Undone, name);
+            }
+            refreshStatus();
+            refreshRices();
+            close();
+        },
+        true);
+}
+
 void SettingsApp::saveSettings()
 {
     if (!m_settings || !m_settingsRead)
@@ -2481,6 +2581,9 @@ void SettingsApp::bind()
         flushEdits(); // it may be the rice being edited: applied as it was last changed
         applyFolder(pathOf(folder));
     });
+    api.on_try_rice([this](const slint::SharedString& folder) { tryRice(pathOf(folder)); });
+    api.on_keep_tried([this] { endTry(true); });
+    api.on_end_try([this] { endTry(false); });
     api.on_apply_edited([this] {
         flushEdits();
         if (m_edit)

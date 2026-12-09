@@ -77,11 +77,14 @@ msgstr "Ricing Manager"
 msgid "Home"
 msgstr "Início"
 
-msgid "Rices"
-msgstr "Rices"
+msgid "Customize"
+msgstr "Personalizar"
 
-msgid "CUSTOMIZE"
-msgstr "PERSONALIZAR"
+msgid "Advanced"
+msgstr "Avançado"
+
+msgid "Settings"
+msgstr "Configurações"
 
 msgid "Appearance"
 msgstr "Aparência"
@@ -101,23 +104,17 @@ msgstr "Ícones"
 msgid "Taskbar"
 msgstr "Barra de tarefas"
 
-msgid "Plugins"
-msgstr "Plugins"
-
 msgid "Tiling"
 msgstr "Tiling"
 
-msgid "MORE"
-msgstr "MAIS"
+msgid "Plugins"
+msgstr "Plugins"
 
 msgid "Hotkeys and rules"
 msgstr "Atalhos e regras"
 
 msgid "Diagnostics"
 msgstr "Diagnóstico"
-
-msgid "Settings"
-msgstr "Configurações"
 
 msgid "Choose the app to open"
 msgstr "Escolha o app para abrir"
@@ -1208,6 +1205,9 @@ msgstr "Editar o rice aplicado"
 msgid "New rice"
 msgstr "Novo rice"
 
+msgid "Rices"
+msgstr "Rices"
+
 msgid "Editing “{}”"
 msgstr "Editando “{}”"
 
@@ -1232,11 +1232,62 @@ msgstr "Aplicar"
 msgid "This rice.toml was written by hand: saving from here keeps every setting but not its comments. Duplicate it in Rices to keep the original as it is."
 msgstr "Este rice.toml foi escrito à mão: salvar daqui mantém todas as configurações, mas não os comentários. Duplique-o em Rices para manter o original como está."
 
+msgid "Going back to how it was…"
+msgstr "Voltando a como estava…"
+
+msgid "Trying {}"
+msgstr "Testando {}"
+
+msgid "Your original Windows is saved"
+msgstr "Seu Windows original está salvo"
+
+msgid "Your Windows is saved before the first change"
+msgstr "Seu Windows é salvo antes da primeira mudança"
+
+msgid "Windows takes a few seconds to switch the theme back."
+msgstr "O Windows leva alguns segundos para trocar o tema de volta."
+
+msgid "It goes back by itself in {} s. Keep it if you like it."
+msgstr "Volta sozinho em {} s. Mantenha se gostar."
+
+msgid "Taken {}: the theme and its file, wallpaper, colors, cursors, sounds and taskbar."
+msgstr "Salvo em {}: o tema e o arquivo dele, wallpaper, cores, cursores, sons e barra de tarefas."
+
+msgid "The theme and its file, wallpaper, colors, cursors, sounds and taskbar."
+msgstr "O tema e o arquivo dele, wallpaper, cores, cursores, sons e barra de tarefas."
+
+msgid "Nothing has been changed yet."
+msgstr "Nada foi mudado ainda."
+
+msgid "Waiting for Ricing Manager's core."
+msgstr "Esperando o núcleo do Ricing Manager."
+
+msgid "Keep it"
+msgstr "Manter"
+
+msgid "Go back now"
+msgstr "Voltar agora"
+
+msgid "Back to my Windows"
+msgstr "Voltar ao meu Windows"
+
+msgid "applied"
+msgstr "aplicado"
+
+msgid "Try"
+msgstr "Testar"
+
+msgid "Try {} for a moment"
+msgstr "Testar {} por um instante"
+
+msgid "Apply again"
+msgstr "Aplicar de novo"
+
 msgid "Apply {}"
 msgstr "Aplicar {}"
 
-msgid "What Ricing Manager manages now, and the way back."
-msgstr "O que o Ricing Manager gerencia agora, e o caminho de volta."
+msgid "Import a .rice…"
+msgstr "Importar um .rice…"
 
 msgid "Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works."
 msgstr "Modo seguro: o Ricing Manager parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando."
@@ -1250,35 +1301,26 @@ msgstr "O Windows como veio"
 msgid "No rice applied"
 msgstr "Nenhum rice aplicado"
 
-msgid "Customize"
-msgstr "Personalizar"
+msgid "Edit this rice"
+msgstr "Editar este rice"
 
 msgid "Customize my Windows"
 msgstr "Personalizar meu Windows"
 
-msgid "Change the rice"
-msgstr "Trocar de rice"
+msgid "Undo the last change"
+msgstr "Desfazer a última mudança"
 
-msgid "Your rices"
-msgstr "Seus rices"
+msgid "Gallery"
+msgstr "Galeria"
 
-msgid "Click one to apply it"
-msgstr "Clique em um para aplicar"
+msgid "Try applies a rice for {} seconds, then goes back by itself."
+msgstr "Testar aplica o rice por {} segundos e depois volta sozinho."
 
-msgid "Every change is recorded and can be taken back."
-msgstr "Toda mudança fica registrada e pode ser desfeita."
+msgid "Manage rices"
+msgstr "Gerenciar rices"
 
-msgid "Back to the rice applied before this one."
-msgstr "Volta ao rice aplicado antes deste."
-
-msgid "Your wallpaper, colors, cursors and taskbar as they were before the first rice."
-msgstr "Seu wallpaper, cores, cursores e barra de tarefas como eram antes do primeiro rice."
-
-msgid "Nothing has been changed yet."
-msgstr "Nada foi mudado ainda."
-
-msgid "Restore"
-msgstr "Restaurar"
+msgid "No rices yet. Save your current look, import a .rice, or add a folder with a rice.toml."
+msgstr "Nenhum rice ainda. Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml."
 
 msgid "Running now"
 msgstr "Rodando agora"
@@ -1430,14 +1472,8 @@ msgstr "Esquecer esta pasta"
 msgid "Take {} off the list (its folder stays)"
 msgstr "Tirar {} da lista (a pasta continua)"
 
-msgid "applied"
-msgstr "aplicado"
-
 msgid "by {}"
 msgstr "por {}"
-
-msgid "Apply again"
-msgstr "Aplicar de novo"
 
 msgid "Edit {}"
 msgstr "Editar {}"
@@ -1451,9 +1487,6 @@ msgstr "Compartilhar {} como arquivo .rice"
 msgid "Open the folder of {}"
 msgstr "Abrir a pasta de {}"
 
-msgid "Import a .rice…"
-msgstr "Importar um .rice…"
-
 msgid "Save my current look as a rice"
 msgstr "Salvar meu visual atual como um rice"
 
@@ -1462,9 +1495,6 @@ msgstr "Adicionar uma pasta de rice…"
 
 msgid "A rice is a whole look: wallpaper, colors, cursors, bars and plugins, in one folder you can share."
 msgstr "Um rice é um visual inteiro: wallpaper, cores, cursores, barras e plugins, numa pasta que você pode compartilhar."
-
-msgid "No rices yet. Save your current look, import a .rice, or add a folder with a rice.toml."
-msgstr "Nenhum rice ainda. Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml."
 
 msgid "Ricing Manager itself."
 msgstr "O próprio Ricing Manager."

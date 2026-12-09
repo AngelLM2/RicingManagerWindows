@@ -113,6 +113,11 @@ private:
     // before applying, sharing, editing another rice, closing.
     void flushEdits();
     void applyFolder(const std::filesystem::path& folder);
+    // The gallery's "Try": applied, and back by itself after Api.try-seconds unless kept.
+    void tryRice(const std::filesystem::path& folder);
+    // keep: the rice stays. Otherwise it goes back to right before its apply; then the window
+    // hides when `hide` (it was closed while trying).
+    void endTry(bool keep, bool hide = false);
     [[nodiscard]] domain::Rice* edited() noexcept { return m_edit ? &m_edit->loaded.rice : nullptr; }
     // Copies a picked file or folder into the edited rice on the worker thread (a video may be 4 GB, a
     // slideshow 500 images, each hashed); then `use` gets its package path, if that rice is still the
@@ -182,6 +187,9 @@ private:
     slint::Timer m_refresh;
     slint::Timer m_windowSetup; // until the native window exists
     slint::Timer m_barSave; // the bar's settings are saved a moment after the last change
+    slint::Timer m_try;     // a rice being tried: once a second
+    std::int64_t m_tryHistory = 0; // the history entry its apply made (0: nothing is being tried)
+    int m_tryLeft = 0;
 
     std::atomic<bool> m_closing{false}; // Ricing Manager exits: the core is not started again
     std::atomic<bool> m_replacingCore{false};

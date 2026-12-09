@@ -1,39 +1,239 @@
 import { Button, ScrollView, Palette } from "std-widgets.slint";
-import { Api, Page } from "../api.slint";
+import { Api, Page, RiceRow } from "../api.slint";
 import { Card, Hint, PageHeader, SettingRow, Chip, Problem, Metrics } from "../common.slint";
 import { Words } from "../words.slint";
 
-// A small card of the library: its picture and name; a click applies it.
-component MiniRice inherits Rectangle {
-    in property <string> name;
-    in property <string> folder;
-    in property <image> preview;
-    in property <bool> has-preview;
-    in property <bool> active;
-    width: 196px;
-    height: 150px;
-    border-radius: 10px;
-    clip: true;
-    background: Palette.alternate-background;
-    border-width: root.active || focus.has-focus ? 2px : 1px;
-    border-color: root.active || focus.has-focus ? Palette.accent-background
-        : touch.has-hover ? Palette.foreground.transparentize(70%) : Palette.border;
-    animate border-color { duration: 150ms; }
-    accessible-role: AccessibleRole.button;
-    accessible-label: @tr("Apply {}", root.name);
-    accessible-enabled: !Api.busy && !root.active;
-    accessible-action-default => {
-        if (!Api.busy && !root.active) {
-            Api.apply-rice(root.folder);
+component Glyph inherits Text {
+    font-family: "Segoe Fluent Icons";
+    vertical-alignment: center;
+    accessible-role: AccessibleRole.none;
+}
+
+// The way back, always in sight (v2): the original Windows is kept, and one click brings it back.
+// While a rice is being tried, it says how long until it goes back, and lets it be kept.
+component SafetyBanner inherits Rectangle {
+    property <bool> trying: Api.trying;
+    // The countdown ended (or "Go back now"): Windows takes a few seconds to switch the theme back.
+    property <bool> going-back: Api.trying && Api.trying-left == 0;
+    property <bool> saved: Api.original-captured;
+    border-radius: Metrics.radius;
+    border-width: 1px;
+    background: root.trying ? Palette.accent-background.transparentize(82%)
+        : root.saved ? #2ea04324 : Palette.alternate-background;
+    border-color: root.trying ? Palette.accent-background.transparentize(40%)
+        : root.saved ? #2ea04366 : Palette.border;
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: title.text;
+
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 12px;
+
+        Glyph {
+            text: root.trying ? "\u{E916}" : "\u{EA18}";
+            font-size: 22px;
+            color: root.trying ? Palette.accent-background
+                : root.saved ? #2ea043 : Palette.foreground.transparentize(35%);
         }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+
+            title := Text {
+                font-size: 15px;
+                font-weight: 600;
+                color: Palette.foreground;
+                wrap: word-wrap;
+                accessible-role: AccessibleRole.text;
+                text: root.going-back ? @tr("Going back to how it was…")
+                    : root.trying ? @tr("Trying {}", Api.trying-name)
+                    : root.saved ? @tr("Your original Windows is saved")
+                    : @tr("Your Windows is saved before the first change");
+            }
+
+            Hint {
+                text: root.going-back ? @tr("Windows takes a few seconds to switch the theme back.")
+                    : root.trying ? @tr("It goes back by itself in {} s. Keep it if you like it.", Api.trying-left)
+                    : root.saved && Api.original-when != ""
+                    ? @tr("Taken {}: the theme and its file, wallpaper, colors, cursors, sounds and taskbar.", Api.original-when)
+                    : root.saved ? @tr("The theme and its file, wallpaper, colors, cursors, sounds and taskbar.")
+                    : Api.connected ? @tr("Nothing has been changed yet.")
+                    : @tr("Waiting for Ricing Manager's core.");
+            }
+        }
+
+        if root.trying && !root.going-back: VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Keep it");
+                primary: true;
+                clicked => {
+                    Api.keep-tried();
+                }
+            }
+        }
+
+        if root.trying && !root.going-back: VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Go back now");
+                clicked => {
+                    Api.end-try();
+                }
+            }
+        }
+
+        if !root.trying && root.saved: VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Back to my Windows");
+                enabled: !Api.busy;
+                clicked => {
+                    Api.confirm-what = "restore-original";
+                    Api.confirm-arg = "";
+                }
+            }
+        }
+    }
+}
+
+// One rice of the gallery: its picture, its name, Try and Apply.
+component GalleryCard inherits Rectangle {
+    in property <RiceRow> rice;
+    property <bool> usable: root.rice.problem == "" && !Api.busy && !Api.trying;
+    background: Palette.alternate-background;
+    border-radius: 12px;
+    border-width: root.rice.active ? 2px : 1px;
+    border-color: root.rice.active ? Palette.accent-background
+        : hover.has-hover ? Palette.foreground.transparentize(70%) : Palette.border;
+    animate border-color { duration: 150ms; }
+    clip: true;
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: root.rice.name;
+
+    hover := TouchArea {
+        // Double-click: apply, like opening a file.
+        double-clicked => {
+            if (root.usable) {
+                Api.apply-rice(root.rice.folder);
+            }
+        }
+    }
+
+    VerticalLayout {
+        // The picture, 16:9; a soft zoom when the pointer is over it.
+        Rectangle {
+            height: self.width * 9 / 16;
+            clip: true;
+            background: Palette.foreground.transparentize(90%);
+
+            if root.rice.has-preview: Image {
+                property <float> zoom: hover.has-hover ? 1.04 : 1.0;
+                animate zoom { duration: 250ms; easing: ease-out; }
+                width: parent.width * self.zoom;
+                height: parent.height * self.zoom;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                source: root.rice.preview;
+                image-fit: cover;
+            }
+
+            if !root.rice.has-preview && root.rice.problem == "": Glyph {
+                text: "\u{E8B9}";
+                font-size: 32px;
+                color: Palette.foreground.transparentize(55%);
+                horizontal-alignment: center;
+            }
+
+            if root.rice.problem != "": Text {
+                x: 10px;
+                width: parent.width - 20px;
+                text: root.rice.problem;
+                wrap: word-wrap;
+                overflow: elide;
+                color: Palette.foreground;
+                font-size: Metrics.small-text;
+                vertical-alignment: center;
+            }
+
+            if root.rice.active: Rectangle {
+                x: 10px;
+                y: 10px;
+                width: badge.preferred-width + 16px;
+                height: 24px;
+                border-radius: 12px;
+                background: Palette.accent-background;
+                badge := Text {
+                    text: @tr("applied");
+                    color: Palette.accent-foreground;
+                    font-size: 12px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: 8px;
+
+            Text {
+                text: root.rice.name;
+                font-size: 15px;
+                font-weight: 600;
+                color: Palette.foreground;
+                overflow: elide;
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                if !root.rice.active: Button {
+                    text: @tr("Try");
+                    horizontal-stretch: 1;
+                    enabled: root.usable;
+                    accessible-label: @tr("Try {} for a moment", root.rice.name);
+                    clicked => {
+                        Api.try-rice(root.rice.folder);
+                    }
+                }
+
+                Button {
+                    text: root.rice.active ? @tr("Apply again") : @tr("Apply");
+                    primary: !root.rice.active;
+                    horizontal-stretch: 1;
+                    enabled: root.usable;
+                    accessible-label: @tr("Apply {}", root.rice.name);
+                    clicked => {
+                        Api.apply-rice(root.rice.folder);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The gallery's last tile: a .rice from elsewhere.
+component ImportTile inherits Rectangle {
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: touch.has-hover || focus.has-focus ? Palette.foreground.transparentize(60%) : Palette.border;
+    background: touch.has-hover ? Palette.foreground.transparentize(96%) : transparent;
+    accessible-role: AccessibleRole.button;
+    accessible-label: @tr("Import a .rice…");
+    accessible-enabled: !Api.busy;
+    accessible-action-default => {
+        Api.import-rice();
     }
     forward-focus: focus;
 
-    // Tab reaches it; Space or Enter applies it, like a click.
     focus := FocusScope {
         key-pressed(event) => {
-            if ((event.text == " " || event.text == "\n") && !Api.busy && !root.active) {
-                Api.apply-rice(root.folder);
+            if ((event.text == " " || event.text == "\n") && !Api.busy) {
+                Api.import-rice();
                 return accept;
             }
             reject
@@ -41,47 +241,27 @@ component MiniRice inherits Rectangle {
     }
 
     touch := TouchArea {
-        enabled: !Api.busy && !root.active;
+        enabled: !Api.busy;
         clicked => {
-            Api.apply-rice(root.folder);
+            Api.import-rice();
         }
     }
 
     VerticalLayout {
-        Rectangle {
-            height: 110px;
-            clip: true;
-            background: Palette.foreground.transparentize(90%);
-            if root.has-preview: Image {
-                width: parent.width;
-                height: parent.height;
-                source: root.preview;
-                image-fit: cover;
-            }
+        alignment: center;
+        spacing: 8px;
+
+        Glyph {
+            text: "\u{E710}";
+            font-size: 26px;
+            color: Palette.foreground.transparentize(35%);
+            horizontal-alignment: center;
         }
 
-        HorizontalLayout {
-            padding-left: 10px;
-            padding-right: 10px;
-            spacing: 6px;
-
-            Text {
-                text: root.name;
-                font-size: 13px;
-                font-weight: 600;
-                color: Palette.foreground;
-                overflow: elide;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-
-            if root.active: Text {
-                text: "\u{E73E}";
-                font-family: "Segoe Fluent Icons";
-                font-size: 13px;
-                color: Palette.accent-background;
-                vertical-alignment: center;
-            }
+        Text {
+            text: @tr("Import a .rice…");
+            color: Palette.foreground;
+            horizontal-alignment: center;
         }
     }
 }
@@ -94,7 +274,6 @@ export component HomePage inherits ScrollView {
 
         PageHeader {
             title: @tr("Home");
-            subtitle: @tr("What Ricing Manager manages now, and the way back.");
         }
 
         if Api.safe-mode: Problem {
@@ -102,7 +281,9 @@ export component HomePage inherits ScrollView {
             text: @tr("Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works.");
         }
 
-        // The applied rice, large.
+        SafetyBanner { }
+
+        // The applied rice.
         Rectangle {
             background: Palette.alternate-background;
             border-radius: 12px;
@@ -111,12 +292,11 @@ export component HomePage inherits ScrollView {
             clip: true;
 
             HorizontalLayout {
-                padding: 16px;
-                spacing: 18px;
+                padding: 14px;
+                spacing: 16px;
 
-                // Smaller in a narrow window: at 320 px it left the name and the buttons no room.
                 picture := Rectangle {
-                    width: root.width < 760px ? 176px : 320px;
+                    width: root.width < 760px ? 144px : 208px;
                     height: self.width * 9 / 16;
                     border-radius: 8px;
                     clip: true;
@@ -131,18 +311,16 @@ export component HomePage inherits ScrollView {
                         }
                     }
 
-                    if Api.active-name == "": Text {
+                    if Api.active-name == "": Glyph {
                         text: "\u{E790}";
-                        font-family: "Segoe Fluent Icons";
-                        font-size: 40px;
+                        font-size: 32px;
                         color: Palette.foreground.transparentize(55%);
                         horizontal-alignment: center;
-                        vertical-alignment: center;
                     }
                 }
 
                 VerticalLayout {
-                    spacing: 8px;
+                    spacing: 4px;
                     alignment: center;
                     horizontal-stretch: 1;
 
@@ -152,7 +330,7 @@ export component HomePage inherits ScrollView {
 
                     Text {
                         text: Api.active-name != "" ? Api.active-name : @tr("No rice applied");
-                        font-size: 24px;
+                        font-size: 22px;
                         font-weight: 600;
                         color: Palette.foreground;
                         overflow: elide;
@@ -162,97 +340,100 @@ export component HomePage inherits ScrollView {
                     if Api.managed-names != "": Hint {
                         text: Api.managed-names;
                     }
+                }
 
-                    HorizontalLayout {
-                        spacing: 8px;
-                        alignment: start;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 8px;
 
-                        Button {
-                            text: Api.active-name != "" ? @tr("Customize") : @tr("Customize my Windows");
-                            primary: true;
-                            enabled: !Api.busy;
-                            clicked => {
-                                Api.page = Page.appearance;
-                                Api.page-shown(Page.appearance);
-                            }
+                    if Api.active-name != "": Button {
+                        text: @tr("Edit this rice");
+                        enabled: !Api.busy && !Api.trying;
+                        clicked => {
+                            Api.edit-active-rice();
                         }
+                    }
 
-                        Button {
-                            text: @tr("Change the rice");
-                            clicked => {
-                                Api.page = Page.rices;
-                                Api.page-shown(Page.rices);
-                            }
+                    if Api.active-name == "": Button {
+                        text: @tr("Customize my Windows");
+                        enabled: !Api.busy && !Api.trying;
+                        clicked => {
+                            Api.page = Page.appearance;
+                            Api.page-shown(Page.appearance);
+                        }
+                    }
+
+                    if Api.can-undo: Button {
+                        text: @tr("Undo the last change");
+                        enabled: !Api.busy && !Api.trying;
+                        clicked => {
+                            Api.confirm-what = "undo";
+                            Api.confirm-arg = "";
                         }
                     }
                 }
             }
         }
 
-        // The library, to switch with one click.
-        if Api.rices.length > 0: VerticalLayout {
-            spacing: 8px;
+        // The gallery: try a rice for a moment, or apply it.
+        HorizontalLayout {
+            spacing: 12px;
 
-            HorizontalLayout {
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                alignment: center;
+
                 Text {
-                    text: @tr("Your rices");
+                    text: @tr("Gallery");
                     font-size: Metrics.card-title-text;
                     font-weight: 600;
                     color: Palette.foreground;
-                    horizontal-stretch: 1;
                 }
+
                 Hint {
-                    text: @tr("Click one to apply it");
-                    vertical-alignment: center;
+                    text: @tr("Try applies a rice for {} seconds, then goes back by itself.", Api.try-seconds);
                 }
             }
 
-            Flickable {
-                height: 156px;
-                content-width: strip.preferred-width;
-                strip := HorizontalLayout {
-                    spacing: 12px;
-                    for rice in Api.rices: MiniRice {
-                        name: rice.name;
-                        folder: rice.folder;
-                        preview: rice.preview;
-                        has-preview: rice.has-preview;
-                        active: rice.active;
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Manage rices");
+                    clicked => {
+                        Api.page = Page.rices;
+                        Api.page-shown(Page.rices);
                     }
                 }
             }
         }
 
-        Card {
-            title: @tr("Undo");
-            subtitle: @tr("Every change is recorded and can be taken back.");
+        if Api.rices.length == 0: Hint {
+            text: @tr("No rices yet. Save your current look, import a .rice, or add a folder with a rice.toml.");
+        }
 
-            SettingRow {
-                label: @tr("Undo the last rice");
-                description: @tr("Back to the rice applied before this one.");
-                Button {
-                    text: @tr("Undo");
-                    enabled: Api.can-undo && !Api.busy;
-                    clicked => {
-                        Api.confirm-what = "undo";
-                        Api.confirm-arg = "";
-                    }
-                }
+        // As many columns as fit (cards at least 220 px wide); the last tile imports a .rice.
+        gallery := Rectangle {
+            property <length> gap: 14px;
+            property <int> count: Api.rices.length + 1;
+            property <int> columns: max(1, floor((self.width + self.gap) / (220px + self.gap)));
+            property <length> card-width: (self.width - (self.columns - 1) * self.gap) / self.columns;
+            property <length> card-height: self.card-width * 9 / 16 + 96px;
+            height: ceil(self.count / self.columns) * (self.card-height + self.gap);
+
+            for rice[index] in Api.rices: GalleryCard {
+                rice: rice;
+                x: mod(index, gallery.columns) * (gallery.card-width + gallery.gap);
+                y: floor(index / gallery.columns) * (gallery.card-height + gallery.gap);
+                width: gallery.card-width;
+                height: gallery.card-height;
             }
 
-            SettingRow {
-                label: @tr("Restore the original Windows");
-                description: Api.original-captured
-                    ? @tr("Your wallpaper, colors, cursors and taskbar as they were before the first rice.")
-                    : @tr("Nothing has been changed yet.");
-                Button {
-                    text: @tr("Restore");
-                    enabled: Api.original-captured && !Api.busy;
-                    clicked => {
-                        Api.confirm-what = "restore-original";
-                        Api.confirm-arg = "";
-                    }
-                }
+            ImportTile {
+                x: mod(Api.rices.length, gallery.columns) * (gallery.card-width + gallery.gap);
+                y: floor(Api.rices.length / gallery.columns) * (gallery.card-height + gallery.gap);
+                width: gallery.card-width;
+                height: gallery.card-height;
             }
         }
 
@@ -278,7 +459,7 @@ export component HomePage inherits ScrollView {
                 description: entry.when;
                 Button {
                     text: @tr("Go back to before this");
-                    enabled: !Api.busy;
+                    enabled: !Api.busy && !Api.trying;
                     clicked => {
                         Api.confirm-what = "snapshot";
                         Api.confirm-arg = entry.id;

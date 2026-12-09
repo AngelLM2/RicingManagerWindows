@@ -19,6 +19,78 @@ import { SettingsPage } from "pages/settings.slint";
 
 export { Api, Words, Page }
 
+// One page of a group (Customize, Advanced), over the page.
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked;
+    height: 36px;
+    width: label.preferred-width + 28px;
+    border-radius: 6px;
+    background: root.selected ? Palette.foreground.transparentize(90%)
+        : touch.has-hover ? Palette.foreground.transparentize(95%) : transparent;
+    accessible-role: AccessibleRole.tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.selected;
+    accessible-action-default => {
+        root.clicked();
+    }
+    forward-focus: focus;
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == "\n") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    label := Text {
+        text: root.text;
+        color: Palette.foreground;
+        font-size: Metrics.body-text;
+        font-weight: root.selected ? 600 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    Rectangle {
+        y: parent.height - 3px;
+        x: (parent.width - self.width) / 2;
+        width: 18px;
+        height: 3px;
+        border-radius: 2px;
+        background: root.selected ? Palette.accent-background : transparent;
+    }
+}
+
+// The tabs of a group; a narrow window scrolls them sideways.
+component TabStrip inherits Rectangle {
+    height: 52px;
+    accessible-role: AccessibleRole.tab-list;
+
+    Flickable {
+        x: 28px;
+        y: 12px;
+        width: parent.width - 56px;
+        height: 40px;
+        content-width: max(self.width, tabs.preferred-width);
+        tabs := HorizontalLayout {
+            alignment: start;
+            spacing: 4px;
+            @children
+        }
+    }
+}
+
 component InfoBar inherits Rectangle {
     in property <Notice> notice;
     property <bool> bad: root.notice.kind == NoticeKind.failed || root.notice.kind == NoticeKind.not-connected
@@ -95,9 +167,28 @@ export component AppWindow inherits Window {
     in property <bool> narrow;
     property <bool> compact-nav: root.narrow;
 
+    property <bool> in-customize: Api.page == Page.appearance || Api.page == Page.wallpapers
+        || Api.page == Page.cursors || Api.page == Page.sounds || Api.page == Page.icons;
+    property <bool> in-advanced: Api.page == Page.bar || Api.page == Page.tiling || Api.page == Page.plugins
+        || Api.page == Page.shortcuts || Api.page == Page.diagnostics;
+    // The tab a group opens on: the one last seen there.
+    property <Page> last-customize: Page.appearance;
+    property <Page> last-advanced: Page.bar;
+
     function go(page: Page) {
         Api.page = page;
         Api.page-shown(page);
+    }
+
+    // Wherever the page changes (a button of a page too), the group remembers its tab.
+    property <Page> shown: Api.page;
+    changed shown => {
+        if (self.in-customize) {
+            self.last-customize = self.shown;
+        }
+        if (self.in-advanced) {
+            self.last-advanced = self.shown;
+        }
     }
 
     HorizontalLayout {
@@ -106,14 +197,17 @@ export component AppWindow inherits Window {
             background: Palette.alternate-background;
 
             // A short window: the side bar scrolls (v1.6 cut its last items off).
-            Flickable {
+            nav-scroll := Flickable {
                 content-width: self.width;
                 content-height: max(self.height, nav.min-height);
 
+            // Four places (v2): Home (the gallery and the way back), Customize (the rice's look),
+            // Advanced (bars, tiling, plugins, hotkeys, diagnostics) and Settings. The pages of a
+            // group are the tabs over the page.
             nav := VerticalLayout {
+                height: nav-scroll.content-height;
                 padding: root.compact-nav ? 8px : 12px;
                 spacing: 2px;
-                alignment: start;
 
                 Text {
                     text: root.compact-nav ? "RM" : "Ricing Manager";
@@ -129,140 +223,34 @@ export component AppWindow inherits Window {
                     text: @tr("Home");
                     glyph: "\u{E80F}";
                     compact: root.compact-nav;
-                    selected: Api.page == Page.home;
+                    selected: Api.page == Page.home || Api.page == Page.rices;
                     clicked => {
                         root.go(Page.home);
                     }
                 }
 
                 NavItem {
-                    text: @tr("Rices");
-                    glyph: "\u{E8B9}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.rices;
-                    clicked => {
-                        root.go(Page.rices);
-                    }
-                }
-
-                Text {
-                    text: root.compact-nav ? "" : @tr("CUSTOMIZE");
-                    font-size: 11px;
-                    font-weight: 600;
-                    color: Palette.foreground.transparentize(45%);
-                    height: root.compact-nav ? 12px : 30px;
-                    vertical-alignment: bottom;
-                    accessible-role: AccessibleRole.none;
-                }
-
-                NavItem {
-                    text: @tr("Appearance");
+                    text: @tr("Customize");
                     glyph: "\u{E790}";
                     compact: root.compact-nav;
-                    selected: Api.page == Page.appearance;
+                    selected: root.in-customize;
                     clicked => {
-                        root.go(Page.appearance);
+                        root.go(root.last-customize);
                     }
                 }
 
                 NavItem {
-                    text: @tr("Wallpapers");
-                    glyph: "\u{EB9F}";
+                    text: @tr("Advanced");
+                    glyph: "\u{E9E9}";
                     compact: root.compact-nav;
-                    selected: Api.page == Page.wallpapers;
+                    selected: root.in-advanced;
                     clicked => {
-                        root.go(Page.wallpapers);
+                        root.go(root.last-advanced);
                     }
                 }
 
-                NavItem {
-                    text: @tr("Cursors");
-                    glyph: "\u{E8B0}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.cursors;
-                    clicked => {
-                        root.go(Page.cursors);
-                    }
-                }
-
-                NavItem {
-                    text: @tr("Sounds");
-                    glyph: "\u{E767}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.sounds;
-                    clicked => {
-                        root.go(Page.sounds);
-                    }
-                }
-
-                NavItem {
-                    text: @tr("Icons");
-                    glyph: "\u{E71D}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.icons;
-                    clicked => {
-                        root.go(Page.icons);
-                    }
-                }
-
-                NavItem {
-                    text: @tr("Taskbar");
-                    glyph: "\u{E75B}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.bar;
-                    clicked => {
-                        root.go(Page.bar);
-                    }
-                }
-
-                NavItem {
-                    text: @tr("Plugins");
-                    glyph: "\u{EA86}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.plugins;
-                    clicked => {
-                        root.go(Page.plugins);
-                    }
-                }
-
-                NavItem {
-                    text: @tr("Tiling");
-                    glyph: "\u{ECA5}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.tiling;
-                    clicked => {
-                        root.go(Page.tiling);
-                    }
-                }
-
-                Text {
-                    text: root.compact-nav ? "" : @tr("MORE");
-                    font-size: 11px;
-                    font-weight: 600;
-                    color: Palette.foreground.transparentize(45%);
-                    height: root.compact-nav ? 12px : 30px;
-                    vertical-alignment: bottom;
-                    accessible-role: AccessibleRole.none;
-                }
-
-                NavItem {
-                    text: @tr("Hotkeys and rules");
-                    glyph: "\u{E765}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.shortcuts;
-                    clicked => {
-                        root.go(Page.shortcuts);
-                    }
-                }
-
-                NavItem {
-                    text: @tr("Diagnostics");
-                    glyph: "\u{E9D9}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.diagnostics;
-                    clicked => {
-                        root.go(Page.diagnostics);
-                    }
+                Rectangle {
+                    vertical-stretch: 1;
                 }
 
                 NavItem {
@@ -280,6 +268,90 @@ export component AppWindow inherits Window {
 
         VerticalLayout {
             horizontal-stretch: 1;
+
+            if root.in-customize: TabStrip {
+                Tab {
+                    text: @tr("Appearance");
+                    selected: Api.page == Page.appearance;
+                    clicked => {
+                        root.go(Page.appearance);
+                    }
+                }
+
+                Tab {
+                    text: @tr("Wallpapers");
+                    selected: Api.page == Page.wallpapers;
+                    clicked => {
+                        root.go(Page.wallpapers);
+                    }
+                }
+
+                Tab {
+                    text: @tr("Cursors");
+                    selected: Api.page == Page.cursors;
+                    clicked => {
+                        root.go(Page.cursors);
+                    }
+                }
+
+                Tab {
+                    text: @tr("Sounds");
+                    selected: Api.page == Page.sounds;
+                    clicked => {
+                        root.go(Page.sounds);
+                    }
+                }
+
+                Tab {
+                    text: @tr("Icons");
+                    selected: Api.page == Page.icons;
+                    clicked => {
+                        root.go(Page.icons);
+                    }
+                }
+            }
+
+            if root.in-advanced: TabStrip {
+                Tab {
+                    text: @tr("Taskbar");
+                    selected: Api.page == Page.bar;
+                    clicked => {
+                        root.go(Page.bar);
+                    }
+                }
+
+                Tab {
+                    text: @tr("Tiling");
+                    selected: Api.page == Page.tiling;
+                    clicked => {
+                        root.go(Page.tiling);
+                    }
+                }
+
+                Tab {
+                    text: @tr("Plugins");
+                    selected: Api.page == Page.plugins;
+                    clicked => {
+                        root.go(Page.plugins);
+                    }
+                }
+
+                Tab {
+                    text: @tr("Hotkeys and rules");
+                    selected: Api.page == Page.shortcuts;
+                    clicked => {
+                        root.go(Page.shortcuts);
+                    }
+                }
+
+                Tab {
+                    text: @tr("Diagnostics");
+                    selected: Api.page == Page.diagnostics;
+                    clicked => {
+                        root.go(Page.diagnostics);
+                    }
+                }
+            }
 
             if Api.notice.kind != NoticeKind.none: HorizontalLayout {
                 padding-left: 28px;
