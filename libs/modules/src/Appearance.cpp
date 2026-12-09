@@ -26,6 +26,10 @@ constexpr std::string_view kThemes = R"(Software\Microsoft\Windows\CurrentVersio
 constexpr std::string_view kOurTheme = "ricing-manager"; // "theme" from a rice: the managed theme
 constexpr std::string_view kWindowsTheme = "windows";      // the theme Windows ships for the mode
 constexpr auto kThemeSettleStep = std::chrono::milliseconds(100);
+// How long the user's theme file is watched after a restore: Windows saves the look it switches away
+// from into Custom.theme a moment after the switch (seen on Windows 11 26300: ~1 s after the theme
+// came back), over the file just put back.
+constexpr auto kThemeFileGuard = std::chrono::seconds(4);
 
 // The theme file a "theme" value names: the string itself, or the "path" of {"path", "copy"} (a snapshot
 // that kept a copy of the user's theme). Empty for anything else.
@@ -339,14 +343,15 @@ Result<void> AppearanceSystem::apply(const Json& desired)
     // ours: the look only.)
     bool themeApplied = false;
     std::string themeFile; // the user's theme, named the current one at the end
+    std::string themeCopy; // the file as the snapshot found it, in the store ("" none)
     if (const auto theme = desired.find("theme"); theme != desired.end() && !themePath(*theme).empty() &&
                                                   !isOurTheme(*theme) && themePath(*theme) != kWindowsTheme)
     {
         themeFile = themePath(*theme);
         // The file as the snapshot found it: Windows rewrote Custom.theme with every look since (the rice's
         // too), and one the person deleted comes back.
-        if (const std::string copy = theme->is_object() ? json::stringOr(*theme, "copy", "") : std::string();
-            !copy.empty())
+        themeCopy = theme->is_object() ? json::stringOr(*theme, "copy", "") : std::string();
+        if (const std::string& copy = themeCopy; !copy.empty())
         {
             if (auto put = m_theme.putBackThemeFile(copy, themeFile); !put)
             {
@@ -455,6 +460,36 @@ Result<void> AppearanceSystem::apply(const Json& desired)
         else
         {
             m_theme.forgetManagedThemes();
+        }
+    }
+
+    // Windows saves the look it switched away from (the rice's) into Custom.theme a moment after the
+    // switch, over the file put back above: it is put back again at the end, and again while Windows
+    // still writes it. (A test's settle of 0 checks once.)
+    if (!themeCopy.empty())
+    {
+        bool rewritten = false;
+        const auto until = std::chrono::steady_clock::now() +
+                           std::min<std::chrono::milliseconds>(m_themeSettle, kThemeFileGuard);
+        while (true)
+        {
+            auto put = m_theme.putBackThemeFile(themeCopy, themeFile);
+            if (!put)
+            {
+                log::warn("appearance: the theme {} cannot be put back as it was ({})", themeFile,
+                          put.error().toString());
+                break;
+            }
+            rewritten = rewritten || *put;
+            if (std::chrono::steady_clock::now() >= until)
+            {
+                break;
+            }
+            std::this_thread::sleep_for(kThemeSettleStep);
+        }
+        if (rewritten)
+        {
+            log::warn("appearance: Windows rewrote {} with the look it left; it is back as it was", themeFile);
         }
     }
 

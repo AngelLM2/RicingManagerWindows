@@ -340,7 +340,7 @@ TEST(Appearance, ARestorePutsTheUsersThemeFileBackFromItsCopy)
                            {"accent", "#123456"},
                            {"theme", {{"path", custom}, {"copy", copy}}}};
     ASSERT_TRUE(system.apply(original));
-    ASSERT_EQ(theme.putBack.size(), 1u);
+    ASSERT_EQ(theme.putBack.size(), 2u); // before the theme is applied, and once more at the end
     EXPECT_EQ(theme.contents[custom], "[my look]"); // the file as it was, then applied
     ASSERT_EQ(theme.files.size(), 1u);
     EXPECT_EQ(theme.files[0], custom);
@@ -362,6 +362,30 @@ TEST(Appearance, ARestorePutsTheUsersThemeFileBackFromItsCopy)
     // A copy that cannot be read: the theme is applied as it is (never Windows' defaults).
     ASSERT_TRUE(system.apply({{"appsLight", false}, {"theme", {{"path", custom}, {"copy", R"(C:\store\lost.theme)"}}}}));
     EXPECT_EQ(theme.files.back(), custom);
+}
+
+// Seen on a real Windows 11 (26300): switching the theme back, Windows saved the look it left (the
+// rice's) into Custom.theme a moment after the file was put back. It is put back again at the end.
+TEST(Appearance, ARestorePutsTheThemeFileBackAgainAfterWindowsRewritesIt)
+{
+    FakeRegistry registry;
+    FakeShell shell;
+    FakeThemeApi theme(registry);
+    const std::string custom = R"(C:\Users\me\AppData\Local\Microsoft\Windows\Themes\Custom.theme)";
+    const std::string copy = R"(C:\store\0123abcd.theme)";
+    theme.contents[custom] = "[my look]";
+    theme.contents[copy] = "[my look]";
+    theme.looks[custom] = rmw::ports::ThemeLook{false, false, 0xC4123456};
+    theme.onThemeFile = [&](const std::string& file) { theme.contents[file] = "[the rice's look]"; };
+    AppearanceSystem system(registry, shell, theme, std::chrono::milliseconds(0));
+
+    ASSERT_TRUE(system.apply({{"appsLight", false},
+                              {"systemLight", false},
+                              {"accent", "#123456"},
+                              {"theme", {{"path", custom}, {"copy", copy}}}}));
+    EXPECT_EQ(theme.contents[custom], "[my look]");
+    EXPECT_EQ(theme.putBack.size(), 2u); // before the theme is applied, and after
+    EXPECT_EQ(system.capture()->state["theme"], custom);
 }
 
 TEST(Appearance, AccentComparisonIgnoresCase)

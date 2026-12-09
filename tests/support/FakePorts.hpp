@@ -187,6 +187,10 @@ public:
         m_registry.setDword(R"(Software\Microsoft\Windows\DWM)", "ColorizationColor", found->second.colorizationArgb);
         m_registry.values[{R"(Software\Microsoft\Windows\CurrentVersion\Themes)", "CurrentTheme"}] =
             ports::RegistryValue::fromString(file);
+        if (onThemeFile)
+        {
+            onThemeFile(file);
+        }
         return {};
     }
 
@@ -230,6 +234,7 @@ public:
     std::map<std::string, ports::ThemeLook> copyLooks; // the look a copy carries
     std::vector<std::pair<std::string, std::string>> putBack;
     std::function<void(const std::string&)> onPutBack; // e.g. the file exists again for FakeShell
+    std::function<void(const std::string&)> onThemeFile; // after a theme file applied: what Windows does then
 
     std::vector<std::string> files;
     std::vector<std::string> named;
