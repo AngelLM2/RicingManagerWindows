@@ -252,6 +252,118 @@ TEST(Appearance, AnOriginalThemeOfOursOrGoneNeverBringsWindowsDefaults)
     EXPECT_EQ(theme.forgotten, 1); // and ours goes from Settings' list
 }
 
+// Keeps every file a snapshot asks for, as the content store does.
+class CopyingAssets final : public rmw::engine::IAssetSink
+{
+public:
+    rmw::Result<std::filesystem::path> fromPackage(std::string_view) override
+    {
+        return rmw::fail(rmw::ErrorCode::Unsupported, "no package");
+    }
+    rmw::Result<std::vector<std::byte>> readPackageFile(std::string_view, std::uint64_t) override
+    {
+        return rmw::fail(rmw::ErrorCode::Unsupported, "no package");
+    }
+    rmw::Result<std::vector<std::string>> listPackageFolder(std::string_view) override
+    {
+        return rmw::fail(rmw::ErrorCode::Unsupported, "no package");
+    }
+    rmw::Result<std::filesystem::path> fromBytes(std::span<const std::byte>, std::string_view) override
+    {
+        return rmw::fail(rmw::ErrorCode::Unsupported, "no bytes");
+    }
+    rmw::Result<std::filesystem::path> fromSystem(const std::filesystem::path& file, std::string_view extension) override
+    {
+        kept.push_back(file);
+        if (missing)
+        {
+            return rmw::fail(rmw::ErrorCode::NotFound, "gone (fake)");
+        }
+        return std::filesystem::path(LR"(C:\store\0123abcd.)" + std::wstring(extension.begin(), extension.end()));
+    }
+
+    std::vector<std::filesystem::path> kept;
+    bool missing = false;
+};
+
+// The owner: "it does not save your Windows before". The snapshot kept only the theme's path, and Windows
+// rewrites Custom.theme with every look (the rice's too): a restore re-applied the rice. Now it keeps the
+// file itself.
+TEST(Appearance, ASnapshotKeepsACopyOfTheUsersThemeFile)
+{
+    const AppearanceLogic logic;
+    const std::string custom = R"(C:\Users\me\AppData\Local\Microsoft\Windows\Themes\Custom.theme)";
+    CopyingAssets assets;
+    Json state = {{"appsLight", false}, {"theme", custom}};
+    ASSERT_TRUE(logic.internalize(state, assets));
+    ASSERT_TRUE(state["theme"].is_object());
+    EXPECT_EQ(state["theme"]["path"], custom);
+    EXPECT_EQ(state["theme"]["copy"], R"(C:\store\0123abcd.theme)");
+    ASSERT_EQ(assets.kept.size(), 1u);
+    EXPECT_TRUE(logic.fieldEquivalent("theme", state["theme"], custom)); // the same file, copy or not
+    EXPECT_FALSE(logic.fieldEquivalent("theme", state["theme"], R"(C:\Users\me\other.theme)"));
+    EXPECT_FALSE(logic.fieldEquivalent("theme", state["theme"], "ricing-manager"));
+
+    // Windows' own themes and ours are never copied; a file that cannot be read keeps its path.
+    for (const std::string other : {std::string(R"(C:\WINDOWS\resources\Themes\aero.theme)"),
+                                    std::string(R"(%SystemRoot%\resources\Themes\dark.theme)"),
+                                    std::string(R"(C:\Users\me\AppData\Local\Microsoft\Windows\Themes\RicingManager.theme)"),
+                                    std::string("ricing-manager"), std::string("windows")})
+    {
+        Json windows = {{"theme", other}};
+        ASSERT_TRUE(logic.internalize(windows, assets));
+        EXPECT_EQ(windows["theme"], other);
+    }
+    EXPECT_EQ(assets.kept.size(), 1u);
+    assets.missing = true;
+    Json gone = {{"theme", custom}};
+    ASSERT_TRUE(logic.internalize(gone, assets));
+    EXPECT_EQ(gone["theme"], custom);
+}
+
+TEST(Appearance, ARestorePutsTheUsersThemeFileBackFromItsCopy)
+{
+    FakeRegistry registry;
+    FakeShell shell;
+    FakeThemeApi theme(registry);
+    const std::string custom = R"(C:\Users\me\AppData\Local\Microsoft\Windows\Themes\Custom.theme)";
+    const std::string copy = R"(C:\store\0123abcd.theme)";
+    // While the rice was on, Windows rewrote Custom.theme with the rice's look.
+    theme.contents[custom] = "[the rice's look]";
+    theme.looks[custom] = rmw::ports::ThemeLook{true, true, 0xC47AA2F7};
+    theme.contents[copy] = "[my look]";
+    theme.copyLooks[copy] = rmw::ports::ThemeLook{false, false, 0xC4123456};
+    AppearanceSystem system(registry, shell, theme, std::chrono::milliseconds(0));
+
+    const Json original = {{"appsLight", false},
+                           {"systemLight", false},
+                           {"accent", "#123456"},
+                           {"theme", {{"path", custom}, {"copy", copy}}}};
+    ASSERT_TRUE(system.apply(original));
+    ASSERT_EQ(theme.putBack.size(), 1u);
+    EXPECT_EQ(theme.contents[custom], "[my look]"); // the file as it was, then applied
+    ASSERT_EQ(theme.files.size(), 1u);
+    EXPECT_EQ(theme.files[0], custom);
+    EXPECT_TRUE(theme.applied.empty()); // their theme shows their look: nothing through ours
+    EXPECT_EQ(registry.dword(kPersonalize, "AppsUseLightTheme"), 0u);
+    EXPECT_EQ(registry.dword(kDwm, "ColorizationColor"), 0xC4123456u);
+    EXPECT_EQ(system.capture()->state["theme"], custom);
+
+    // A theme file the person deleted while the rice was on comes back as a file, and is applied.
+    const std::string named = R"(C:\Users\me\Pictures\Meu tema.theme)";
+    theme.contents.erase(named);
+    shell.gone.insert(named);
+    theme.onPutBack = [&](const std::string& file) { shell.gone.erase(file); };
+    ASSERT_TRUE(system.apply({{"appsLight", false}, {"theme", {{"path", named}, {"copy", copy}}}}));
+    EXPECT_EQ(theme.contents[named], "[my look]");
+    EXPECT_EQ(theme.files.back(), named);
+    EXPECT_EQ(system.capture()->state["theme"], named);
+
+    // A copy that cannot be read: the theme is applied as it is (never Windows' defaults).
+    ASSERT_TRUE(system.apply({{"appsLight", false}, {"theme", {{"path", custom}, {"copy", R"(C:\store\lost.theme)"}}}}));
+    EXPECT_EQ(theme.files.back(), custom);
+}
+
 TEST(Appearance, AccentComparisonIgnoresCase)
 {
     const AppearanceLogic logic;

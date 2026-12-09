@@ -434,6 +434,7 @@ export component RmwDesktopsColumn inherits VerticalLayout {
     }
 }
 
+)slint" R"slint(
 // The system tray (M5): the apps' icons; a click goes back to the app (rmw-bar's TrayHost).
 export struct RmwTrayItem {
     id: int,

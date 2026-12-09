@@ -959,6 +959,41 @@ void Win32ThemeApi::forgetManagedThemes()
     std::filesystem::remove(themes / L"RicingManager-2.theme", ec);
 }
 
+Result<bool> Win32ThemeApi::putBackThemeFile(const std::string& copy, const std::string& file)
+{
+    auto from = expandEnvironment(copy);
+    if (!from)
+    {
+        return std::unexpected(std::move(from.error()));
+    }
+    auto to = expandEnvironment(file);
+    if (!to)
+    {
+        return std::unexpected(std::move(to.error()));
+    }
+    constexpr std::uint64_t kThemeMaxBytes = 1024 * 1024; // a .theme is a few KB of text
+    auto kept = readFileLimited(*from, kThemeMaxBytes);
+    if (!kept)
+    {
+        return std::unexpected(std::move(kept.error()).withContext("read the copy of the theme"));
+    }
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(*to, ec))
+    {
+        if (auto now = readFileLimited(*to, kThemeMaxBytes); now && *now == *kept)
+        {
+            return false; // as the snapshot kept it (a theme saved under a name of its own)
+        }
+    }
+    std::filesystem::create_directories(to->parent_path(), ec);
+    if (auto written = writeFileAtomic(*to, *kept); !written)
+    {
+        return std::unexpected(std::move(written.error()).withContext("put the theme file back"));
+    }
+    log::info("theme: {} is back as it was when the snapshot was taken", file);
+    return true;
+}
+
 Result<void> Win32ThemeApi::applyThemeFile(const std::string& file)
 {
     auto wide = utf8To16(file);

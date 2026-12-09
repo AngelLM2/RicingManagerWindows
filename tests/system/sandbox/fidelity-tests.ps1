@@ -330,6 +330,20 @@ Step 'theme-gone' {
     }
 }
 
+# ---- 4b. Windows rewrites their theme file while a rice is on (Custom.theme, at every change in Settings): ------------------
+#      the restore puts the file back as it was, and with it their look (the owner: "it does not save your Windows")
+Step 'theme-rewritten' {
+    $before = [IO.File]::ReadAllBytes($theirTheme)
+    $r = Apply $colors
+    $text = [IO.File]::ReadAllText($theirTheme) -replace 'ColorizationColor=0XC4D2691E', 'ColorizationColor=0XC42E9D5B' -replace 'SystemMode=Dark', 'SystemMode=Light' -replace 'AppMode=Dark', 'AppMode=Light'
+    [IO.File]::WriteAllText($theirTheme, $text, [Text.Encoding]::Unicode)
+    $r = Restore-Original
+    $back = [IO.File]::ReadAllBytes($theirTheme)
+    Check 'fidelity:theme-file-back-as-it-was' ([Convert]::ToBase64String($before) -eq [Convert]::ToBase64String($back)) "$($r.code): $(Report $r)"
+    Check 'fidelity:theme-rewritten-restore-whole' ($r.code -eq 0) "$($r.code): $(Report $r)"
+    Same-As-Person 'theme-rewritten-restores-all' "$($r.code): $(Report $r);"
+}
+
 # ---- 5. closing the app with a rice on, opening it again: nothing changes by itself ------------------------------------------
 Step 'close-open' {
     $r = Apply (Join-Path $riceRoot 'Sakura Dawn')

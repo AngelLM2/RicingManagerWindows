@@ -6,6 +6,7 @@
 #include "rmw/ports/Shell.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -198,6 +199,37 @@ public:
     }
 
     void forgetManagedThemes() override { ++forgotten; }
+
+    // The bytes of each theme file (the user's, and the copies a snapshot kept), set by the test. A file
+    // put back takes its copy's bytes and its look (`looks`), and exists again for `shell.gone`.
+    Result<bool> putBackThemeFile(const std::string& copy, const std::string& file) override
+    {
+        putBack.emplace_back(copy, file);
+        const auto kept = contents.find(copy);
+        if (kept == contents.end())
+        {
+            return rmw::fail(ErrorCode::NotFound, "no such copy (fake)");
+        }
+        if (const auto now = contents.find(file); now != contents.end() && now->second == kept->second)
+        {
+            return false;
+        }
+        contents[file] = kept->second;
+        if (const auto look = copyLooks.find(copy); look != copyLooks.end())
+        {
+            looks[file] = look->second;
+        }
+        if (onPutBack)
+        {
+            onPutBack(file);
+        }
+        return true;
+    }
+
+    std::map<std::string, std::string> contents;
+    std::map<std::string, ports::ThemeLook> copyLooks; // the look a copy carries
+    std::vector<std::pair<std::string, std::string>> putBack;
+    std::function<void(const std::string&)> onPutBack; // e.g. the file exists again for FakeShell
 
     std::vector<std::string> files;
     std::vector<std::string> named;

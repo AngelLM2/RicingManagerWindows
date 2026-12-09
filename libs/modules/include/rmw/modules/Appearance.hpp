@@ -18,6 +18,10 @@
 //                               what it sets that the other fields do not (the accent palette, an
 //                               accent taken from the wallpaper...). "windows": the theme Windows ships
 //                               for the mode (an original whose theme was ours, or one that is gone).
+//                               In a snapshot the user's theme is {"path": "C:\...\x.theme", "copy":
+//                               "<store>\<sha>.theme"}: Windows rewrites Custom.theme on every change in
+//                               Settings (a rice's too), so a restore puts the file back from the copy
+//                               before applying it, and a theme file that was deleted comes back.
 namespace rmw::modules
 {
 
@@ -31,6 +35,7 @@ public:
     [[nodiscard]] std::string_view id() const noexcept override { return "appearance"; }
     [[nodiscard]] Result<engine::Json> desiredFromRice(const domain::Rice& rice,
                                                        engine::IAssetSink& assets) const override;
+    [[nodiscard]] Result<void> internalize(engine::Json& state, engine::IAssetSink& assets) const override;
     [[nodiscard]] bool fieldEquivalent(std::string_view field, const engine::Json& a,
                                        const engine::Json& b) const override;
     void forOriginal(engine::Json& state) const override;

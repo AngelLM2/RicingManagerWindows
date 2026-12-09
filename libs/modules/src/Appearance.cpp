@@ -1,12 +1,14 @@
 #include "rmw/modules/Appearance.hpp"
 
 #include "rmw/base/Log.hpp"
+#include "rmw/base/Utf.hpp"
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <thread>
 #include <ctime>
+#include <filesystem>
 #include <format>
 
 namespace rmw::modules
@@ -25,23 +27,49 @@ constexpr std::string_view kOurTheme = "ricing-manager"; // "theme" from a rice:
 constexpr std::string_view kWindowsTheme = "windows";      // the theme Windows ships for the mode
 constexpr auto kThemeSettleStep = std::chrono::milliseconds(100);
 
+// The theme file a "theme" value names: the string itself, or the "path" of {"path", "copy"} (a snapshot
+// that kept a copy of the user's theme). Empty for anything else.
+std::string themePath(const Json& value)
+{
+    if (value.is_string())
+    {
+        return value.get<std::string>();
+    }
+    if (value.is_object())
+    {
+        return json::stringOr(value, "path", "");
+    }
+    return {};
+}
+
+std::string lowered(std::string text)
+{
+    std::ranges::transform(text, text.begin(),
+                           [](char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c; });
+    return text;
+}
+
 // RicingManager.theme, RicingManager-2.theme: the managed theme (ours).
 bool isOurTheme(const Json& value)
 {
-    if (!value.is_string())
+    if (!value.is_string() && !value.is_object())
     {
         return false;
     }
-    const auto& text = value.get_ref<const std::string&>();
+    const std::string text = themePath(value);
     if (text == kOurTheme)
     {
         return true;
     }
     const auto slash = text.find_last_of("\\/");
-    std::string name = text.substr(slash == std::string::npos ? 0 : slash + 1);
-    std::ranges::transform(name, name.begin(),
-                           [](char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c; });
-    return name.starts_with("ricingmanager");
+    return lowered(text.substr(slash == std::string::npos ? 0 : slash + 1)).starts_with("ricingmanager");
+}
+
+// Windows' own themes (aero.theme, dark.theme...) never go away and are not the user's to keep a copy of.
+bool isWindowsTheme(std::string_view path)
+{
+    const std::string text = lowered(std::string(path));
+    return text.find('%') != std::string::npos || text.find(R"(\windows\resources\)") != std::string::npos;
 }
 
 domain::TimeOfDay localNow()
@@ -182,6 +210,37 @@ Result<Json> AppearanceLogic::desiredFromRice(const domain::Rice& rice, engine::
     return desired;
 }
 
+Result<void> AppearanceLogic::internalize(Json& state, engine::IAssetSink& assets) const
+{
+    // The user's theme file as it is now: Windows rewrites Custom.theme whenever the look changes (a rice's
+    // included), so the path alone brought the rice back on a restore, and a deleted theme left Windows'.
+    const auto theme = state.find("theme");
+    if (theme == state.end() || !theme->is_string())
+    {
+        return {};
+    }
+    const std::string path = theme->get<std::string>();
+    if (path.empty() || path == kWindowsTheme || isOurTheme(*theme) || isWindowsTheme(path))
+    {
+        return {};
+    }
+    auto wide = utf8To16(path);
+    if (!wide)
+    {
+        return {};
+    }
+    auto stored = assets.fromSystem(std::filesystem::path(*wide), "theme");
+    if (!stored)
+    {
+        // Gone or unreadable: the path stays, and a restore brings back its look without it.
+        log::warn("appearance: cannot keep a copy of the theme {}: {}", path, stored.error().message());
+        return {};
+    }
+    const std::u8string copy = stored->u8string();
+    *theme = Json{{"path", path}, {"copy", std::string(copy.begin(), copy.end())}};
+    return {};
+}
+
 bool AppearanceLogic::fieldEquivalent(std::string_view field, const Json& a, const Json& b) const
 {
     if (field == "accent")
@@ -194,15 +253,10 @@ bool AppearanceLogic::fieldEquivalent(std::string_view field, const Json& a, con
         {
             return isOurTheme(a) && isOurTheme(b);
         }
-        if (a.is_string() && b.is_string())
+        // The same file whether or not a snapshot kept a copy of it.
+        if ((a.is_string() || a.is_object()) && (b.is_string() || b.is_object()))
         {
-            const auto lower = [](std::string text) {
-                std::ranges::transform(text, text.begin(), [](char c) {
-                    return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
-                });
-                return text;
-            };
-            return lower(a.get<std::string>()) == lower(b.get<std::string>());
+            return lowered(themePath(a)) == lowered(themePath(b));
         }
     }
     return a == b;
@@ -285,11 +339,21 @@ Result<void> AppearanceSystem::apply(const Json& desired)
     // ours: the look only.)
     bool themeApplied = false;
     std::string themeFile; // the user's theme, named the current one at the end
-    if (const auto theme = desired.find("theme");
-        theme != desired.end() && theme->is_string() && !isOurTheme(*theme) &&
-        theme->get_ref<const std::string&>() != kWindowsTheme)
+    if (const auto theme = desired.find("theme"); theme != desired.end() && !themePath(*theme).empty() &&
+                                                  !isOurTheme(*theme) && themePath(*theme) != kWindowsTheme)
     {
-        themeFile = theme->get<std::string>();
+        themeFile = themePath(*theme);
+        // The file as the snapshot found it: Windows rewrote Custom.theme with every look since (the rice's
+        // too), and one the person deleted comes back.
+        if (const std::string copy = theme->is_object() ? json::stringOr(*theme, "copy", "") : std::string();
+            !copy.empty())
+        {
+            if (auto put = m_theme.putBackThemeFile(copy, themeFile); !put)
+            {
+                log::warn("appearance: the theme {} cannot be put back as it was ({}); it is applied as it is",
+                          themeFile, put.error().toString());
+            }
+        }
         if (!m_shell.fileExists(themeFile))
         {
             log::info("appearance: the theme {} is gone; its look comes back without it", themeFile);

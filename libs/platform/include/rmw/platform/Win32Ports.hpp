@@ -98,6 +98,7 @@ public:
     [[nodiscard]] Result<void> applyThemeFile(const std::string& file) override;
     [[nodiscard]] Result<void> nameCurrentTheme(const std::string& file) override;
     void forgetManagedThemes() override;
+    [[nodiscard]] Result<bool> putBackThemeFile(const std::string& copy, const std::string& file) override;
 
 private:
     std::chrono::milliseconds m_wait;

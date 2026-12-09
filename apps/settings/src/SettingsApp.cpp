@@ -2394,7 +2394,7 @@ void SettingsApp::bind()
         else if (action == "restore-original" || action == "snapshot")
         {
             const bool original = action == "restore-original";
-            Json params{{"force", false}};
+            Json params{{"force", original}}; // the original Windows comes back whole
             if (!original)
             {
                 params["id"] = std::atoll(text(arg).c_str());

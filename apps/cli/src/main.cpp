@@ -52,8 +52,10 @@ Commands:
   validate <folder>                     Check a rice without applying it
   status                                What is managed now, and the last operations
   history                               Operations you can go back to
-  restore --original [--force]          Back to the Windows you had before the first apply
-          [--module <id>]...            (only those modules: taskbar, wallpaper, cursors...)
+  restore --original                    Back to the Windows you had before the first apply,
+          [--keep-changes]              all of it (--keep-changes keeps what you changed
+          [--module <id>]...            yourself while a rice was on; --module: only those
+                                        modules: taskbar, wallpaper, cursors...)
   restore --snapshot <id> [--force]     Back to how things were before operation <id>
   recover [--discard]                   Undo an operation a crash interrupted, now (safe mode
                                         leaves it); --discard forgets it without undoing it
@@ -94,9 +96,10 @@ Commands:
   plugin status                         What the plugin host runs now
   --version, --help
 
-Restores skip settings you changed yourself after applying; --force restores them too.
+restore --snapshot skips settings you changed yourself after applying; --force restores them too.
 
-Exit codes: 0 ok, 1 failed, 2 usage, 3 busy, 4 the rice (or plugin) has errors.)";
+Exit codes: 0 ok, 1 failed, 2 usage, 3 busy, 4 the rice (or plugin) has errors,
+5 a restore brought back only part of it (the rest is listed).)";
 
 enum Exit : int
 {
@@ -105,6 +108,7 @@ enum Exit : int
     Usage = 2,
     Busy = 3,
     InvalidRice = 4,
+    Partial = 5, // a restore that could not bring everything back: the uninstaller keeps the backup
 };
 
 void out(std::string_view text)
@@ -138,6 +142,7 @@ struct Options
     std::vector<std::string> positional;
     bool wait = false;
     bool force = false;
+    bool keepChanges = false; // restore --original: what the person changed while a rice was on stays
     bool original = false;
     bool yes = false;
     bool stop = false;
@@ -173,6 +178,10 @@ Result<Options> parseOptions(std::span<const std::string> args)
         else if (arg == "--force")
         {
             options.force = true;
+        }
+        else if (arg == "--keep-changes")
+        {
+            options.keepChanges = true;
         }
         else if (arg == "--original")
         {
@@ -1096,7 +1105,8 @@ int run(std::span<const std::string> args)
             err("rmw: restore needs exactly one of --original or --snapshot <id>");
             return Usage;
         }
-        Json params{{"force", options->force}};
+        // The original Windows comes back whole unless asked to keep the person's own changes.
+        Json params{{"force", options->original ? options->force || !options->keepChanges : options->force}};
         if (!options->modules.empty())
         {
             params["modules"] = options->modules;
@@ -1110,6 +1120,13 @@ int run(std::span<const std::string> args)
             return failure(restored.error());
         }
         printReport(*restored, "Restored");
+        // Something stayed as it is: not "restored" for the uninstaller, which then keeps the store and the
+        // copy of the original instead of deleting them.
+        if (!json::memberOr(*restored, "failed", Json::array()).empty() ||
+            !json::memberOr(*restored, "skipped", Json::array()).empty())
+        {
+            return Partial;
+        }
         return Ok;
     }
     if (command == "recover")

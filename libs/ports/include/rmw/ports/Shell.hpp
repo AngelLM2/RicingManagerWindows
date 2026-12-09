@@ -64,6 +64,10 @@ public:
     // Removes our managed theme files when neither is the current theme (after a restore named the
     // user's again): Settings no longer lists "Ricing Manager".
     virtual void forgetManagedThemes() = 0;
+    // Puts a theme file of the user's back as it was, from the copy a snapshot kept (Windows rewrites
+    // Custom.theme whenever the look changes, and a theme file may have been deleted). True when the file
+    // was written; false when it already held the copy's bytes.
+    [[nodiscard]] virtual Result<bool> putBackThemeFile(const std::string& copy, const std::string& file) = 0;
 };
 
 } // namespace rmw::ports

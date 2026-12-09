@@ -71,6 +71,9 @@ constexpr std::string_view kBarPlanMeta = "bar_plan";
 constexpr std::string_view kWindowLookMeta = "window_look"; // the applied rice's [windows] (M14)
 constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated changed Shell Icons (M14)
 constexpr std::string_view kBarOffMeta = "bar_off";
+// Other customizers that were running when the original Windows was taken at the first start: the first
+// apply says so (it used to be taken there).
+constexpr std::string_view kOriginalOthersMeta = "original_other_tools";
 constexpr std::string_view kBarSourceMeta = "bar_source";
 constexpr std::string_view kBarWorker = "bar";
 constexpr std::string_view kVideoPlanMeta = "video_plan"; // also keeps the videos from the store's GC
@@ -436,6 +439,33 @@ Result<void> CoreServer::initialize()
     if (auto original = m_engine->originalSnapshot(); !original)
     {
         log::error("original snapshot: {}", original.error().toString());
+    }
+    else if (!*original)
+    {
+        // "My original Windows" is taken the first time the app opens, before anything can change it: taken
+        // at the first apply, a tray toggle, a schedule or a hotkey that came first had already changed it.
+        const auto others = platform::detectOtherCustomizers();
+        if (auto taken = m_engine->ensureBaseSnapshot(); !taken)
+        {
+            log::error("cannot take the original Windows now ({}); the first apply takes it",
+                       taken.error().toString());
+        }
+        else if (*taken)
+        {
+            log::info("the original Windows was taken at the first start");
+            std::string names;
+            for (const auto& other : others)
+            {
+                names += (names.empty() ? "" : ", ") + other;
+            }
+            if (!names.empty())
+            {
+                if (auto noted = m_state->setMeta(kOriginalOthersMeta, names); !noted)
+                {
+                    log::warn("cannot note the other customizers: {}", noted.error().toString());
+                }
+            }
+        }
     }
     if (!m_options.testPauseAfterModule.empty())
     {
@@ -2229,8 +2259,14 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     // The first apply captures "my original Windows": say if it was already customized.
     const auto base = m_state->baseSnapshot();
     const bool firstApply = base && !base->has_value();
-    const std::vector<std::string> others =
+    std::vector<std::string> others =
         firstApply ? platform::detectOtherCustomizers() : std::vector<std::string>{};
+    // Taken at the first start instead: what was running then.
+    std::optional<std::string> othersAtStart;
+    if (auto noted = m_state->meta(kOriginalOthersMeta); noted && *noted && !(*noted)->empty())
+    {
+        othersAtStart = **noted;
+    }
 
     // Slideshows Windows cannot play are turned by the core. Their pages go into the store now: the
     // plan waits in meta while the apply runs (its clean-up must see them) and becomes the plan only
@@ -2358,6 +2394,22 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
                         ? std::optional(rice.appearance->schedule.value_or(domain::AppearanceSchedule{}))
                         : std::nullopt);
     }
+    if (othersAtStart && others.empty())
+    {
+        for (std::size_t from = 0; from <= othersAtStart->size();)
+        {
+            const auto comma = othersAtStart->find(", ", from);
+            others.push_back(othersAtStart->substr(from, comma == std::string::npos ? std::string::npos : comma - from));
+            from = comma == std::string::npos ? othersAtStart->size() + 1 : comma + 2;
+        }
+    }
+    if (othersAtStart)
+    {
+        if (auto cleared = m_state->setMeta(kOriginalOthersMeta, std::nullopt); !cleared)
+        {
+            log::warn("cannot clear the note of other customizers: {}", cleared.error().toString());
+        }
+    }
     if (!others.empty())
     {
         std::string names;
@@ -2408,7 +2460,10 @@ Result<Json> CoreServer::setAppearance(std::string_view action, Origin origin)
 
 Result<Json> CoreServer::restore(const Json& params, bool original)
 {
-    engine::RestoreOptions options{.force = json::boolOr(params, "force", false), .modules = {}};
+    // "Restore the original Windows" puts every field back, also one Windows or the person changed while a
+    // rice was on: Windows itself rewrites the current theme, and the restore left the rice's look behind
+    // (only `rmw restore --force` brought it back). Going back in the history still keeps what was changed.
+    engine::RestoreOptions options{.force = json::boolOr(params, "force", original), .modules = {}};
     if (const auto modules = params.find("modules"); modules != params.end() && modules->is_array())
     {
         for (const auto& module : *modules)
