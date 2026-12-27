@@ -84,6 +84,9 @@ Source: "{#BinDir}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+; What it is built with (About names this folder).
+Source: "{#SourceDir}\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "{#SourceDir}\apps\settings\ui\fonts\*-OFL.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#SourceDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\docs\user-guide.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "{#SourceDir}\plugins\examples\*"; DestDir: "{app}\plugins\examples"; Flags: ignoreversion recursesubdirs createallsubdirs
