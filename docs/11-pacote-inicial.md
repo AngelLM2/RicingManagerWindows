@@ -19,6 +19,8 @@
 > - **Pendentes:** Spring Spirits e Witch's Workshop esperam o OK do dono para baixar a arte CC BY de terceiros.
 > - **Fontes:** as fontes do Windows (Segoe UI Variable, Yu Gothic UI); as da tabela, que precisariam ser baixadas, ficam para quando houver o OK.
 
+> **Desde o visual novo (ADR-0027):** a arte dos quatro foi refeita, minimalista, e entraram cinco: Blink, Fjord Frost, Matcha Garden, Ember Pulse e Lilac Paper. Os desenhos ficam em `rices/art/Pictures.cpp`; a tabela abaixo é o plano original.
+
 | Rice | Clima | Paleta (hex) | Wallpaper | Cursores | Fonte |
 |---|---|---|---|---|---|
 | **Diva Stage** ★ | Vocaloid-*inspired* (sem personagem): palco, luzes, equalizador | `#0B1026` `#2CD5C4` `#FF4FA3` `#7B5CFF` `#E8FCFF` | **original**: holofotes, barras de equalizador e forma de onda em SVG + loop de vídeo renderizado do nosso shader | Bibata recolorido teal/rosa | M PLUS Rounded 1c + JetBrains Mono |

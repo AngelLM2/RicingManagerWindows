@@ -27,8 +27,8 @@ back as it was.
 ## First steps
 
 1. Open **Ricing Manager** from the Start menu.
-2. **Rices** lists your library. Pick one — *Diva Stage*, *Tokyo Midnight*, *Sakura Dawn*,
-   *Mocha Kawaii* — and press **Apply**. It takes a second or two.
+2. **Rices** lists your library. Pick one — *Tokyo Midnight*, *Blink*, *Sakura Dawn*,
+   *Matcha Garden*… — and press **Apply**. It takes a second or two.
 3. Don't like it? **Home → Undo** goes back to exactly how things were before that change (pressing
    it again brings the change back). **Restore the original Windows** goes back to your own Windows.
 

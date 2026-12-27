@@ -35,7 +35,7 @@ foreach ($s in 'unit','system','bar','plugins','tray','video','settings','packag
 ## No PC real (o dono, no fim)
 
 1. Instalar com o `RicingManager-<versão>-setup.exe`; abrir pelo menu Iniciar.
-2. Aplicar cada rice oficial; conferir vídeo (Diva Stage, Tokyo Midnight), cursores, barra.
+2. Aplicar cada rice oficial; conferir vídeo (Diva Stage, Tokyo Midnight, Blink, Ember Pulse), cursores, barra.
 3. Bandeja com os apps de verdade (Discord, Steam, OneDrive, o painel da GPU): clique, menu, dica.
 4. Jogo ou vídeo em tela cheia: o wallpaper de vídeo pausa; volta depois.
 5. Memória do `rmw-wallpaper` tocando vídeo 4K/60 na GPU AMD (meta: 90 MB).

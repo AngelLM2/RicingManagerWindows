@@ -416,7 +416,7 @@ Step 'lifecycle' {
     Check 'break:lifecycle-shutdown-starts-nothing' ($ready -and $down.code -eq 0 -and $auto.code -eq 0 -and $seen.Count -eq 0) "watcher=$ready shutdown=$($down.code) '$($down.output)' autostart=$($auto.code) '$($auto.output)' seen: $($seen -join ', ')"
 
     # (a, d) A bar that reserves a strip; bar.off: it leaves by itself and the strip comes back. Sakura's bar
-    # is 32 px at the top; Windows' taskbar stays auto-hidden (the rice's, undone by a restore), so the
+    # takes 44 px at the top (36 and its gap); Windows' taskbar stays auto-hidden (the rice's, undone by a restore), so the
     # strip is read at the top edge (the area before had Windows' taskbar at the bottom).
     function Top-Strip { (Work-Area).Top - (Screen-Bounds).Top }
     $r = Rmw @('apply', $sakura, '--wait') 180

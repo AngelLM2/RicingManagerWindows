@@ -2,7 +2,7 @@
 
 > 🇧🇷 [Português](#português) · 🇺🇸 [English](#english)
 
-**Status: v1.8.1 (the third real test: a Start that holds any number of apps, windows that fit and slide, smooth bars; and everything we could think of to break it).** A per-user installer with four official rices; a settings window and the command line: apply a rice, edit it, share it as a `.rice`, import one, undo it, go back to the original Windows; light/dark mode on a schedule, global hotkeys and rules, per-monitor slideshows, video wallpapers and live wallpapers (effects and particles; Wallpaper Engine's own wallpapers read from this PC); a custom, fully resizable taskbar with the system tray, five ready-made styles, a dock and its own Start menu; tiling with workspaces (like Linux or a Mac) and Ctrl keys; sounds, icon packs (desktop, folders, programs, file types), the lock screen and the look of every app's window (corners, borders, title bars, Mica); community plugins (bar widgets, skins, tweaks, actions, rules) in a Luau sandbox. User guide: [docs/user-guide.md](docs/user-guide.md).
+**Status: v1.8.1 (the third real test: a Start that holds any number of apps, windows that fit and slide, smooth bars; and everything we could think of to break it).** A per-user installer with nine official rices; a settings window and the command line: apply a rice, edit it, share it as a `.rice`, import one, undo it, go back to the original Windows; light/dark mode on a schedule, global hotkeys and rules, per-monitor slideshows, video wallpapers and live wallpapers (effects and particles; Wallpaper Engine's own wallpapers read from this PC); a custom, fully resizable taskbar with the system tray, five ready-made styles, a dock and its own Start menu; tiling with workspaces (like Linux or a Mac) and Ctrl keys; sounds, icon packs (desktop, folders, programs, file types), the lock screen and the look of every app's window (corners, borders, title bars, Mica); community plugins (bar widgets, skins, tweaks, actions, rules) in a Luau sandbox. User guide: [docs/user-guide.md](docs/user-guide.md).
 
 ## Comece por aqui / Start here
 
@@ -30,26 +30,31 @@ Planejamento completo: [docs/README.md](docs/README.md).
 
 ### Instalar
 
-Rode o `RicingManager-<versão>-setup.exe`: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Ele já traz quatro **rices oficiais**, com arte original desenhada por código (sem nada baixado nem feito por IA):
+Rode o `RicingManager-<versão>-setup.exe`: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Ele já traz nove **rices oficiais**, com arte original desenhada por código (nada baixado):
 
-- **Diva Stage:** palco, holofotes e equalizador em verde-água e rosa, com vídeo.
-- **Tokyo Midnight:** cidade na chuva com neon, com vídeo.
-- **Sakura Dawn:** manhã clara de primavera.
-- **Mocha Kawaii:** pastel, pixel art e kaomoji.
-- **Your Rice:** um kit com as cores e a barra do Diva Stage, para usar com a sua própria imagem.
+- **Tokyo Midnight:** anéis de azul em volta de uma lua rosa, que respiram (vídeo).
+- **Diva Stage:** cortinas de luz, do verde-água ao rosa, e uma dock (vídeo).
+- **Sakura Dawn:** colinas de papel ao amanhecer, claro, com uma ilha no topo.
+- **Mocha Kawaii:** colinas redondas em tons pastel, uma delas acordada; barra lateral.
+- **Blink:** os bichinhos do app, preto no preto, que piscam e olham em volta (vídeo).
+- **Fjord Frost:** montanhas dobradas sob um sol pálido, com barra de status.
+- **Matcha Garden:** terraços de chá vistos de cima, claro e verde.
+- **Ember Pulse:** brasas que sobem e descem como uma música lenta (vídeo).
+- **Lilac Paper:** uma flor de papel sobre branco, com uma dock.
+- **Your Rice:** um kit de cores, cursores e barra, para usar com a sua própria imagem.
 
 Para desinstalar (Configurações → Apps): ele pergunta se você quer o visual do Windows de antes de volta e se mantém os seus dados; a barra do Windows sempre volta. Guia de uso: [docs/user-guide.md](docs/user-guide.md).
 
 ### A janela de configurações (v1.0)
 
-`rmw-settings.exe` abre a janela do Ricing Manager (Fluent, claro ou escuro como o Windows, em pt-BR ou inglês):
+`rmw-settings.exe` abre a janela do Ricing Manager, em pt-BR ou inglês. Ela veste o rice: as cores são as dele, claras ou escuras.
 
-- **Início:** o rice aplicado, o que está sendo gerenciado, "Desfazer" e "Restaurar o Windows original", e o histórico.
+- **Início:** o rice numa prévia da área de trabalho, os outros a um clique (nada muda até aplicar), "Testar", "Desfazer", "Voltar ao meu Windows" e o histórico.
 - **Rices:** aplicar, editar, duplicar, compartilhar (um arquivo `.rice`), importar um `.rice`, salvar o visual atual como um rice, adicionar uma pasta.
-- **Aparência, Wallpapers, Cursores, Sons, Ícones, Barra de tarefas e Plugins:** mudam o rice escolhido (a Aparência também tem o visual das janelas dos outros apps; os Wallpapers, a tela de bloqueio).
+- **Visual (cores, wallpaper, cursores, sons, ícones, tela de bloqueio), Barra e Plugins:** mudam o rice escolhido (as cores também têm o visual das janelas dos outros apps).
   - Os arquivos que você escolhe são copiados para dentro do rice, que continua inteiro e compartilhável.
   - As barras próprias têm um editor visual: arraste os widgets entre as zonas, ou use os botões.
-- **Tiling:** janelas lado a lado, áreas de trabalho como no Linux (1 a 9 por monitor) ou como no Mac (as do Windows), borda colorida na janela em foco, regras por app e atalhos com Ctrl que você muda; desligar devolve cada janela para onde estava.
+- **Janelas:** lado a lado, áreas de trabalho como no Linux (1 a 9 por monitor) ou como no Mac (as do Windows), borda colorida na janela em foco, regras por app e atalhos com Ctrl que você muda; desligar devolve cada janela para onde estava.
 - **Atalhos e regras:** inclusive "Abrir um app" (`launch.app`), escolhido na lista de apps instalados.
 - **Diagnóstico:** processos, memória, problemas recentes e um pacote de suporte.
 - **Configurações:** iniciar com o Windows, idioma, sobre.
@@ -255,13 +260,18 @@ Browse the [English documentation](docs/en/README.md); the original planning his
 
 ### Install
 
-Run `RicingManager-<version>-setup.exe`: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It brings four **official rices**, with original art drawn from code (nothing downloaded, nothing made by AI):
+Run `RicingManager-<version>-setup.exe`: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It brings nine **official rices**, with original art drawn from code (nothing downloaded):
 
-- **Diva Stage:** a concert stage, spotlights and an equalizer in teal and pink, with video.
-- **Tokyo Midnight:** a city in the rain with neon signs, with video.
-- **Sakura Dawn:** a light spring morning.
-- **Mocha Kawaii:** pastel, pixel art and kaomoji.
-- **Your Rice:** a kit with Diva Stage's colors and bar, for your own picture.
+- **Tokyo Midnight:** rings of blue around a pink moon, breathing (video).
+- **Diva Stage:** curtains of light, teal to pink, and a dock (video).
+- **Sakura Dawn:** hills of paper at dawn, light, with an island at the top.
+- **Mocha Kawaii:** round pastel hills, one of them awake; a bar at the side.
+- **Blink:** the app's little ones, black on black, blinking and looking around (video).
+- **Fjord Frost:** folded mountains under a pale sun, with a status bar.
+- **Matcha Garden:** terraces of tea seen from above, light and green.
+- **Ember Pulse:** embers going up and down like a slow song (video).
+- **Lilac Paper:** a paper flower on white, with a dock.
+- **Your Rice:** a kit of colors, cursors and a bar, for your own picture.
 
 Uninstalling (Settings → Apps) asks whether to bring back the Windows look you had before and whether to keep your data; Windows' taskbar always comes back. User guide: [docs/user-guide.md](docs/user-guide.md).
 
