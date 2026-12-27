@@ -300,6 +300,21 @@ bool SoundsLogic::fieldEquivalent(std::string_view field, const Json& a, const J
     return plain(a) == plain(b);
 }
 
+void SoundsLogic::addToOriginal(std::string_view field, Json& original, const Json& before, const Json& applied) const
+{
+    if (field != kOthers || silentMarker(original) || !original.is_object() || !before.is_object())
+    {
+        return;
+    }
+    for (const auto& [event, sound] : before.items())
+    {
+        if (!original.contains(event) && !(applied.is_object() && applied.contains(event)))
+        {
+            original[event] = sound;
+        }
+    }
+}
+
 Result<engine::CaptureResult> SoundsSystem::capture()
 {
     engine::CaptureResult result;

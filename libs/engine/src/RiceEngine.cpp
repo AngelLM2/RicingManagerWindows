@@ -58,16 +58,6 @@ std::unexpected<Error> propagate(Result<T>& result, std::string_view context = {
     return std::unexpected(std::move(result.error()).withContext(context));
 }
 
-// A rice no module has anything of: fine when it changes something else (a bar), else a mistake.
-Result<OperationReport> nothingToChange(bool changesElsewhere)
-{
-    if (changesElsewhere)
-    {
-        return OperationReport{};
-    }
-    return fail(ErrorCode::InvalidArgument, "this rice does not change anything");
-}
-
 std::string moduleNames(const std::vector<FailedModule>& modules)
 {
     std::string names;
@@ -614,7 +604,19 @@ Result<OperationReport> RiceEngine::apply(const domain::Rice& rice, const std::f
     }
     if (steps->empty())
     {
-        return nothingToChange(changesElsewhere);
+        if (!changesElsewhere)
+        {
+            return fail(ErrorCode::InvalidArgument, "this rice does not change anything");
+        }
+        // Bars or the window look only: in the history all the same, or an undo would go past it.
+        auto recorded = recordCoreChange(std::format("Applied \"{}\"", rice.meta.name));
+        if (!recorded)
+        {
+            return propagate(recorded);
+        }
+        OperationReport report;
+        report.historyId = *recorded;
+        return report;
     }
     return run("apply", std::format("Applied \"{}\"", rice.meta.name), std::move(*steps),
                AppliedUpdate::Merge, {});
@@ -665,7 +667,11 @@ Result<OperationReport> RiceEngine::applyAutomatic(const domain::Rice& rice,
     }
     if (steps->empty())
     {
-        return nothingToChange(changesElsewhere);
+        if (!changesElsewhere)
+        {
+            return fail(ErrorCode::InvalidArgument, "this rice does not change anything");
+        }
+        return OperationReport{};
     }
     return run("automatic", label, std::move(*steps), AppliedUpdate::Merge, {}, true);
 }
@@ -833,8 +839,20 @@ Result<OperationReport> RiceEngine::restoreHistory(std::int64_t historyId, const
     {
         return fail(ErrorCode::NotFound, std::format("history entry {} has no snapshot", historyId));
     }
-    auto report = restoreTo(**snapshot, kRestoreHistory, std::format("Went back to before \"{}\"", (*entry)->label),
-                            options, AppliedUpdate::Merge);
+    const std::string label = std::format("Went back to before \"{}\"", (*entry)->label);
+    m_coreToCome = (*snapshot)->core.dump();
+    auto report = restoreTo(**snapshot, kRestoreHistory, label, options, AppliedUpdate::Merge);
+    m_coreToCome.clear();
+    if (report && report->historyId == 0 && m_coreState && m_coreState() != (*snapshot)->core)
+    {
+        // Only the core's part changes: it is undone like any other.
+        auto recorded = recordCoreChange(label);
+        if (!recorded)
+        {
+            return propagate(recorded);
+        }
+        report->historyId = *recorded;
+    }
     if (report)
     {
         report->core = (*snapshot)->core;
@@ -990,7 +1008,7 @@ Result<OperationReport> RiceEngine::restoreTo(const SnapshotRecord& target, std:
             return fail(ErrorCode::System,
                         std::format("{}: {}", report.failed.front().module, report.failed.front().reason));
         }
-        if (update == AppliedUpdate::Remove)
+        if (update == AppliedUpdate::Remove && options.modules.empty())
         {
             // Nothing of ours is left to put back.
             if (auto cleared = m_state.setMeta(kNeedsRestore, std::nullopt); !cleared)
@@ -1000,6 +1018,7 @@ Result<OperationReport> RiceEngine::restoreTo(const SnapshotRecord& target, std:
         }
         return report; // nothing to do
     }
+    report.partial = !options.modules.empty();
     return run(operation, label, std::move(steps), update, std::move(report));
 }
 
@@ -1042,6 +1061,14 @@ Result<void> RiceEngine::rememberOriginals(const Json& beforeModules, const Json
             // ago brought back an older Windows.
             if (applied->contains(field))
             {
+                const auto now = before->find(field);
+                const IModuleLogic* const module = m_catalog.find(id);
+                if (module != nullptr && now != before->end() && state.contains(field))
+                {
+                    const Json was = state[field];
+                    module->addToOriginal(field, state[field], *now, (*applied)[field]);
+                    changed = changed || state[field] != was;
+                }
                 continue;
             }
             if (const auto original = before->find(field);
@@ -1315,7 +1342,7 @@ Result<std::int64_t> RiceEngine::recordOperation(const std::string& label, std::
             return propagate(dropped);
         }
     }
-    if (update == AppliedUpdate::Remove && report.failed.empty())
+    if (update == AppliedUpdate::Remove && report.failed.empty() && !report.partial)
     {
         // The original came back: whatever an interrupted operation left behind with it.
         if (auto cleared = m_state.setMeta(kNeedsRestore, std::nullopt); !cleared)
@@ -1330,6 +1357,61 @@ Result<std::int64_t> RiceEngine::recordOperation(const std::string& label, std::
     return historyId;
 }
 
+Result<std::int64_t> RiceEngine::recordCoreChange(const std::string& label)
+{
+    SnapshotRecord before;
+    before.label = label;
+    before.modules = Json::object();
+    before.changes = Json::object();
+    if (m_coreState)
+    {
+        before.core = m_coreState();
+    }
+    auto transaction = m_state.transaction();
+    if (!transaction)
+    {
+        return propagate(transaction);
+    }
+    auto snapshotId = m_state.addSnapshot(before);
+    if (!snapshotId)
+    {
+        return propagate(snapshotId);
+    }
+    auto historyId = m_state.addHistory(*snapshotId, label, kHistoryLimit);
+    if (!historyId)
+    {
+        return propagate(historyId);
+    }
+    if (auto committed = transaction->commit(); !committed)
+    {
+        return propagate(committed);
+    }
+    return *historyId;
+}
+
+Json coreAfterRestore(const Json& now, const Json& then, std::span<const std::string> modules)
+{
+    if (modules.empty())
+    {
+        return then;
+    }
+    Json core = now;
+    const auto take = [&](std::string_view module, std::initializer_list<const char*> keys) {
+        if (std::ranges::find(modules, module) != modules.end())
+        {
+            for (const char* const key : keys)
+            {
+                core[key] = json::memberOr(then, key, Json());
+            }
+        }
+    };
+    take("taskbar", {"barPlan", "barSource"});
+    take("wallpaper", {"rotation", "videoPlan"});
+    take("appearance", {"schedule"});
+    take("icons", {"machineIcons"});
+    return core;
+}
+
 void RiceEngine::collectGarbage(OperationReport& report)
 {
     bool queryFailed = false;
@@ -1340,7 +1422,7 @@ void RiceEngine::collectGarbage(OperationReport& report)
             queryFailed = true;
             return true; // when in doubt, keep
         }
-        return *referenced;
+        return *referenced || m_coreToCome.find(sha256) != std::string::npos;
     });
     if (!removed || queryFailed)
     {

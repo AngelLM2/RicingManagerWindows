@@ -91,6 +91,15 @@ public:
         (void)field;
         return a == b;
     }
+    // A field we hold is about to be set again. One that keeps many things by name (shortcuts, sound events)
+    // may have some now that were not there the first time: their value goes into the original too.
+    virtual void addToOriginal(std::string_view field, Json& original, const Json& before, const Json& applied) const
+    {
+        (void)field;
+        (void)original;
+        (void)before;
+        (void)applied;
+    }
 
     // The original Windows about to come back: a value that cannot be the user's (a leftover of
     // ours, captured after an earlier install) becomes what Windows itself would have.

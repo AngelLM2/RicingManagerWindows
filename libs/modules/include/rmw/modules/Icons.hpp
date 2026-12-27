@@ -37,6 +37,9 @@ public:
     // has that icon. "copy" never counts.
     [[nodiscard]] bool fieldEquivalent(std::string_view field, const engine::Json& a,
                                        const engine::Json& b) const override;
+    // A shortcut that appeared since our first apply.
+    void addToOriginal(std::string_view field, engine::Json& original, const engine::Json& before,
+                       const engine::Json& applied) const override;
 };
 
 class IconsSystem final : public engine::IModuleSystem

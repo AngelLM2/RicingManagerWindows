@@ -696,12 +696,18 @@ private:
                     a.error(name, std::format("at most {} programs", kMaxIconApps));
                     continue;
                 }
+                std::string lower = name;
+                std::ranges::transform(lower, lower.begin(), [](char c) {
+                    return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
+                });
+                if (std::ranges::contains(config.apps, lower, [](const auto& app) { return app.first; }))
+                {
+                    a.get(name);
+                    a.error(name, std::format("\"{}\" is here twice (capital letters do not count)", lower));
+                    continue;
+                }
                 if (auto file = readPath(a, name, kIconExtensions))
                 {
-                    std::string lower = name;
-                    std::ranges::transform(lower, lower.begin(), [](char c) {
-                        return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
-                    });
                     config.apps.emplace_back(std::move(lower), std::move(*file));
                 }
             }
@@ -729,6 +735,12 @@ private:
                 {
                     y.get(key.str());
                     y.error(key.str(), std::format("at most {} file types", kMaxIconApps));
+                    continue;
+                }
+                if (std::ranges::contains(config.types, extension, [](const auto& type) { return type.first; }))
+                {
+                    y.get(key.str());
+                    y.error(key.str(), std::format("\"{}\" is here twice (capital letters and the dot do not count)", extension));
                     continue;
                 }
                 if (auto file = readPath(y, key.str(), kIconExtensions))

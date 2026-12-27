@@ -30,6 +30,9 @@ public:
     // "copy" never counts.
     [[nodiscard]] bool fieldEquivalent(std::string_view field, const engine::Json& a,
                                        const engine::Json& b) const override;
+    // An event an app added since our first apply.
+    void addToOriginal(std::string_view field, engine::Json& original, const engine::Json& before,
+                       const engine::Json& applied) const override;
 };
 
 class SoundsSystem final : public engine::IModuleSystem

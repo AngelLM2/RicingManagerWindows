@@ -70,6 +70,8 @@ constexpr std::string_view kRotationPendingMeta = "wallpaper_rotation_pending";
 constexpr std::string_view kBarPlanMeta = "bar_plan";
 constexpr std::string_view kWindowLookMeta = "window_look"; // the applied rice's [windows] (M14)
 constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated changed Shell Icons (M14)
+// "Restore the original" began and the core's own part (bars, video, schedule...) has not ended yet.
+constexpr std::string_view kRestorePendingMeta = "restore_pending";
 constexpr std::string_view kBarOffMeta = "bar_off";
 // Other customizers that were running when the original Windows was taken at the first start: the first
 // apply says so (it used to be taken there).
@@ -549,6 +551,14 @@ Result<void> CoreServer::initialize()
     {
         log::warn("an interrupted operation was undone");
     }
+    if (auto pending = m_state->meta(kRestorePendingMeta); recovered && pending && *pending)
+    {
+        // Windows' part came back (or was just finished); ours ends too, or the bars and the schedule of the
+        // rice would return over the original.
+        log::warn("the interrupted restore of the original Windows is finished");
+        bringBack(Json::object());
+        [[maybe_unused]] auto done = m_state->setMeta(kRestorePendingMeta, std::nullopt);
+    }
     return {};
 }
 
@@ -974,12 +984,16 @@ void CoreServer::setBarSource(const std::optional<std::filesystem::path>& folder
 
 Result<void> CoreServer::reloadBars()
 {
-    const auto source = barSource();
-    if (!source)
+    if (!barSource())
     {
         return {};
     }
     const std::scoped_lock lock(m_operation);
+    const auto source = barSource(); // again: the operation that was under way may have taken the bars off
+    if (!source)
+    {
+        return {};
+    }
     auto loaded = loadRice(Json{{"path", utf8Path(*source)}});
     if (!loaded)
     {
@@ -1883,12 +1897,16 @@ Result<void> CoreServer::reapply(const std::vector<std::string>& modules,
 
 Result<bool> CoreServer::syncSchedule()
 {
-    const auto current = schedule();
-    if (!current)
+    if (!schedule())
     {
         return false;
     }
     const std::scoped_lock lock(m_operation);
+    const auto current = schedule(); // again: the operation that was under way may have ended it (a restore)
+    if (!current)
+    {
+        return false;
+    }
     const OperationMark mark(*this);
     domain::Rice rice;
     rice.meta.name = "Scheduled appearance";
@@ -2384,6 +2402,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         }
         else
         {
+            setVideoPlan(std::nullopt); // the last rice's would play over this one's picture
             report->warnings.push_back(std::format("video: {}", plan.error().message()));
         }
     }
@@ -2474,6 +2493,11 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
             }
         }
     }
+    const bool all = original && options.modules.empty();
+    if (all)
+    {
+        [[maybe_unused]] auto pending = m_state->setMeta(kRestorePendingMeta, "1");
+    }
     auto report = original ? m_engine->restoreOriginal(options)
                            : m_engine->restoreHistory(json::intOr(params, "id", 0), options);
     // The original Windows: what is ours goes even when none of Windows' settings could come back.
@@ -2488,8 +2512,14 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
     }
     // A history entry brings back what the core had then (bars, live wallpaper, schedule...); the
     // original Windows, or an entry older than v1.8 that did not keep it, ends all of that.
-    const Json then = report && !original ? report->core : Json::object();
+    // Of some modules only: what goes with the others stays.
+    const Json then = engine::coreAfterRestore(coreState(), report && !original ? report->core : Json::object(),
+                                               options.modules);
     bringBack(then);
+    if (all)
+    {
+        [[maybe_unused]] auto done = m_state->setMeta(kRestorePendingMeta, std::nullopt);
+    }
     collectMachineJob();
     bool machineAsked = false;
     if (auto marked = m_state->meta(kMachineIconsMeta);
@@ -2563,7 +2593,8 @@ void CoreServer::bringBack(const Json& core)
     };
     const auto schedule = text("schedule");
     setSchedule(schedule ? parseScheduleText(*schedule) : std::nullopt);
-    setRotation(json::memberOr(core, "rotation", Json::object()));
+    const Json rotation = json::memberOr(core, "rotation", Json::object());
+    setRotation(rotation.is_object() ? rotation : Json::object());
     setBarPlan(text("barPlan"));
     std::optional<std::filesystem::path> source;
     if (const auto saved = text("barSource"))

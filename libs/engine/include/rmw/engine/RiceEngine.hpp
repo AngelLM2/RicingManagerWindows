@@ -38,6 +38,7 @@ struct OperationReport
     std::vector<SkippedField> skipped;
     std::vector<std::string> warnings;
     std::vector<FailedModule> failed; // restores only
+    bool partial = false;             // a restore of some modules only
     // restoreHistory(): what the core kept outside the modules right before that entry (setCoreState);
     // empty for entries older than v1.8.
     Json core = Json::object();
@@ -192,6 +193,8 @@ private:
     [[nodiscard]] Result<void> rememberOriginals(const Json& beforeModules, const Json& desiredAll);
     [[nodiscard]] Result<void> undoOpenJournalIfAny();
     void backUpOriginal();
+    // A history entry for a change that is only the core's (setCoreState): nothing of Windows' in it.
+    [[nodiscard]] Result<std::int64_t> recordCoreChange(const std::string& label);
     void collectGarbage(OperationReport& report);
 
     StateDb& m_state;
@@ -201,6 +204,12 @@ private:
     std::function<void(std::string_view)> m_afterModule;
     std::filesystem::path m_originalBackup;
     std::function<Json()> m_coreState;
+    std::string m_coreToCome; // the core state a restore under way brings back: its files stay
 };
+
+// What the core keeps after a restore of `modules` only: `now`, with what belongs to those taken from
+// `then` (the bars with the taskbar, the slideshow and the video with the wallpaper, the schedule with the
+// appearance, the PC's icons with the icons). No modules: all of `then`.
+[[nodiscard]] Json coreAfterRestore(const Json& now, const Json& then, std::span<const std::string> modules);
 
 } // namespace rmw::engine

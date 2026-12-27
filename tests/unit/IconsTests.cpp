@@ -91,6 +91,8 @@ txt = "assets/icons/txt.ico"
              "[icons.folders]\nattic = \"assets/a.ico\"\n",          // no such folder (warning: unknown key)
              "[icons.apps]\n\"firefox\" = \"assets/a.ico\"\n",       // not a program's name
              "[icons.apps]\n\"../x.exe\" = \"assets/a.ico\"\n",
+             "[icons.apps]\n\"A.exe\" = \"assets/a.ico\"\n\"a.exe\" = \"assets/b.ico\"\n", // the same program twice
+             "[icons.types]\n\"TXT\" = \"assets/a.ico\"\n\".txt\" = \"assets/b.ico\"\n",
              "[icons.types]\n\"t x t\" = \"assets/a.ico\"\n",
          })
     {
@@ -290,6 +292,20 @@ TEST(IconsExport, OnlyTheUsersIcoFiles)
     EXPECT_EQ(rice->icons->desktop.size(), 1u);
     EXPECT_EQ(rice->icons->folders.size(), 1u);
     EXPECT_EQ(rice->icons->apps.size(), 1u);
+}
+
+TEST(IconsModule, AShortcutThatAppearedSinceJoinsTheOriginal)
+{
+    const auto links = [](const Json& paths) { return Json{{"byShortcut", paths}}; };
+    const Json old = {{"program", "a.exe"}, {"icon", "a.ico"}};
+    const Json ours = {{"program", "a.exe"}, {"icon", "ours.ico"}};
+    const Json added = {{"program", "b.exe"}, {"icon", "b.ico"}};
+    Json original = links({{"a.lnk", old}});
+    IconsLogic().addToOriginal("apps", original, links({{"a.lnk", ours}, {"b.lnk", added}}), links({{"a.lnk", ours}}));
+    EXPECT_EQ(original, links({{"a.lnk", old}, {"b.lnk", added}}));
+    // One we set already is not the original.
+    IconsLogic().addToOriginal("apps", original, links({{"c.lnk", ours}}), links({{"c.lnk", ours}}));
+    EXPECT_FALSE(original["byShortcut"].contains("c.lnk"));
 }
 
 } // namespace

@@ -344,6 +344,24 @@ bool IconsLogic::fieldEquivalent(std::string_view field, const Json& a, const Js
     return comparable(a) == comparable(b);
 }
 
+void IconsLogic::addToOriginal(std::string_view field, Json& original, const Json& before, const Json& applied) const
+{
+    const Json now = json::memberOr(before, "byShortcut", Json());
+    if (field != "apps" || !now.is_object() || !original.is_object() || !original.contains("byShortcut") ||
+        !original["byShortcut"].is_object())
+    {
+        return;
+    }
+    const Json ours = json::memberOr(applied, "byShortcut", Json::object());
+    for (const auto& [path, shortcut] : now.items())
+    {
+        if (!original["byShortcut"].contains(path) && !ours.contains(path))
+        {
+            original["byShortcut"][path] = shortcut;
+        }
+    }
+}
+
 Result<engine::CaptureResult> IconsSystem::capture()
 {
     engine::CaptureResult result;

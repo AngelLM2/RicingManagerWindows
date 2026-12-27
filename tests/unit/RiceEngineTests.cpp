@@ -400,10 +400,10 @@ TEST_F(RiceEngineTest, RiceThatChangesNothingIsRejected)
     ASSERT_FALSE(report.has_value());
     EXPECT_EQ(report.error().code(), rmw::ErrorCode::InvalidArgument);
     // A rice of Ricing Manager's bars only (Windows' taskbar kept): the core shows them; the engine
-    // has nothing to do and says so without failing.
+    // has nothing to do; the history has it, for an undo.
     const auto barsOnly = m_engine->apply(m_rice, package(), true);
     ASSERT_TRUE(barsOnly.has_value()) << barsOnly.error().toString();
-    EXPECT_EQ(barsOnly->historyId, 0);
+    EXPECT_NE(barsOnly->historyId, 0);
     EXPECT_TRUE(barsOnly->modules.empty());
     EXPECT_TRUE(applyCalls().empty());
 }
@@ -531,6 +531,53 @@ TEST_F(RiceEngineTest, HistoryKeepsTheNewestEntries)
     const auto history = m_state->history().value();
     ASSERT_EQ(history.size(), RiceEngine::kHistoryLimit);
     EXPECT_GT(history.front().id, history.back().id);
+}
+
+// The night review of v1.8.1: undoing a rice of bars only undid the one before it.
+TEST_F(RiceEngineTest, ARiceOfBarsOnlyIsUndoneByItself)
+{
+    m_appearance.desired = wants({{"dark", true}});
+    build();
+    Json bars = "none";
+    m_engine->setCoreState([&] { return Json{{"bars", bars}}; });
+    ASSERT_TRUE(m_engine->apply(m_rice, package()).has_value());
+    bars = "first";
+    m_appearance.desired = wants(Json::object());
+    const auto second = m_engine->apply(m_rice, package(), true);
+    ASSERT_TRUE(second.has_value()) << second.error().toString();
+    EXPECT_NE(second->historyId, 0);
+    bars = "second";
+
+    const auto undone = m_engine->restoreHistory(m_state->history().value().front().id);
+    ASSERT_TRUE(undone.has_value()) << undone.error().toString();
+    EXPECT_EQ(undone->core, (Json{{"bars", "first"}}));
+    EXPECT_EQ(m_appearance.fields()["dark"], true); // the first rice stays
+    bars = "first";
+    // Undone again: the second one's bars.
+    const auto redone = m_engine->restoreHistory(m_state->history().value().front().id);
+    ASSERT_TRUE(redone.has_value()) << redone.error().toString();
+    EXPECT_EQ(redone->core, (Json{{"bars", "second"}}));
+}
+
+TEST_F(RiceEngineTest, ARestoreOfOneModuleKeepsTheRestAsItIs)
+{
+    m_appearance.desired = wants({{"dark", true}});
+    m_wallpaper.desired = wants({{"monitor:A", "new-a.jpg"}});
+    build();
+    ASSERT_TRUE(m_engine->apply(m_rice, package()).has_value());
+    ASSERT_TRUE(m_state->setMeta("needs_restore", "1"));
+    ASSERT_TRUE(m_engine->restoreOriginal({.force = false, .modules = {"wallpaper"}}).has_value());
+    EXPECT_EQ(m_wallpaper.fields()["monitor:A"], "orig-a.jpg");
+    EXPECT_EQ(m_appearance.fields()["dark"], true);
+    EXPECT_TRUE(m_engine->needsRestore().value()); // the appearance did not come back
+
+    const Json now = {{"barPlan", "b"}, {"barSource", "s"}, {"videoPlan", "v"}, {"rotation", {{"A", 1}}}, {"schedule", "x"}};
+    const std::vector<std::string> wallpaper{"wallpaper"};
+    const Json after = coreAfterRestore(now, Json::object(), wallpaper);
+    EXPECT_EQ(after["barPlan"], "b");
+    EXPECT_EQ(after["schedule"], "x");
+    EXPECT_TRUE(after["videoPlan"].is_null());
+    EXPECT_EQ(coreAfterRestore(now, Json::object(), {}), Json::object());
 }
 
 TEST_F(RiceEngineTest, LossySnapshotsAreReported)
