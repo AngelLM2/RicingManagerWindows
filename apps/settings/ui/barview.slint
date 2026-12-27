@@ -251,6 +251,7 @@ component BarSpot inherits Rectangle {
     callback picked;
     callback dragged(length, length);
     callback dropped(length, length);
+    property <bool> dragging; // past what a click that is not steady moves
     border-radius: 9px;
     border-width: root.selected ? 2px : touch.has-hover && root.editable ? 1px : 0px;
     border-color: root.ring;
@@ -264,12 +265,14 @@ component BarSpot inherits Rectangle {
             root.picked();
         }
         moved => {
-            if (self.pressed) {
+            if (self.pressed && (root.dragging || abs(self.mouse-x - self.pressed-x) > 10px || abs(self.mouse-y - self.pressed-y) > 10px)) {
+                root.dragging = true;
                 root.dragged(root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
             }
         }
         pointer-event(event) => {
-            if (event.kind == PointerEventKind.up && (abs(self.mouse-x - self.pressed-x) > 10px || abs(self.mouse-y - self.pressed-y) > 10px)) {
+            if (root.dragging && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel)) {
+                root.dragging = false;
                 root.dropped(root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
             }
         }

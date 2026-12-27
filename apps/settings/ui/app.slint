@@ -4,7 +4,7 @@ import { ListView, Palette } from "std-widgets.slint";
 import { Api, Page, NoticeKind, Notice } from "api.slint";
 import { Dye, Look } from "theme.slint";
 import {
-    Button, Heading, Hint, Icon, IconButton, Icons, LineEdit, Mascot, Metrics, Mood, Pressable, ScrollView, Theme,
+    Button, Heading, Hint, Icon, IconButton, Icons, LineEdit, Mascot, Metrics, Mood, Pressable, ScrollView, Theme, Tip, TipLayer,
 } from "common.slint";
 import { Words } from "words.slint";
 import { HomePage } from "pages/home.slint";
@@ -780,6 +780,17 @@ export component AppWindow inherits Window {
                 Api.window-close();
             }
         }
+    }
+
+    TipLayer {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+    property <Page> page: Api.page;
+    changed page => {
+        Tip.text = "";
     }
 
     // A full-window layer that changes when `repaint` flips (invisible: 1/255 of black or none).

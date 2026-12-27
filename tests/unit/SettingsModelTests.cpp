@@ -281,6 +281,30 @@ TEST_F(SettingsModel, BarMovesAndTheKeysTheyWrite)
     settings::addItem(bar, settings::Zone::Center, "media");
     EXPECT_EQ(bar.center.front().id, "media");
 
+    // Along its zone: "before the one there now", and the last place.
+    domain::BarConfig row;
+    for (const auto* id : {"start", "desktops", "windows"})
+    {
+        row.left.push_back({id, {}});
+    }
+    settings::moveItem(row, settings::Zone::Left, 0, settings::Zone::Left, 2);
+    EXPECT_EQ(row.left[1].id, "start");
+    settings::moveItem(row, settings::Zone::Left, 1, settings::Zone::Left, 3);
+    EXPECT_EQ(row.left[2].id, "start");
+    settings::moveItem(row, settings::Zone::Left, 2, settings::Zone::Left, 0);
+    EXPECT_EQ(row.left[0].id, "start");
+
+    // A bar of a ready-made style: what is shown is what is edited, and it is the bar's own from then on.
+    domain::BarConfig styled;
+    styled.style = domain::BarStyle::Dock;
+    const domain::BarConfig shown = domain::withStyle(styled);
+    const std::size_t inCenter = shown.center.size();
+    ASSERT_GT(inCenter, 0u);
+    settings::removeItem(styled, settings::Zone::Center, 0);
+    EXPECT_EQ(styled.center.size(), inCenter - 1);
+    EXPECT_EQ(styled.keys, std::vector<std::string>{"center"});
+    EXPECT_EQ(domain::withStyle(styled).center.size(), inCenter - 1);
+
     // A bar from a skin writes only what it changes.
     domain::BarConfig skinned;
     skinned.skin = "io.github.me.skin";

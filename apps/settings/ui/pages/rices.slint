@@ -17,7 +17,7 @@ component RiceCard inherits Rectangle {
     TouchArea {
         // Double-click: apply, like opening a file.
         double-clicked => {
-            if (root.rice.problem == "" && !Api.busy) {
+            if (root.rice.problem == "" && !Api.busy && !Api.trying) {
                 Api.apply-rice(root.rice.folder);
             }
         }
@@ -95,7 +95,7 @@ component RiceCard inherits Rectangle {
             Button {
                 text: root.rice.active ? @tr("Apply again") : @tr("Apply");
                 primary: !root.rice.active;
-                enabled: root.rice.problem == "" && !Api.busy;
+                enabled: root.rice.problem == "" && !Api.busy && !Api.trying;
                 accessible-label: @tr("Apply {}", root.rice.name);
                 clicked => {
                     Api.apply-rice(root.rice.folder);

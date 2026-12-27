@@ -156,10 +156,7 @@ component FieldEditor inherits SettingRow {
     if root.field.kind == 4: ComboBox {
         preferred-width: 160px;
         model: root.field.choices;
-        // The list first says which one it is: C++ knows only the word.
-        init => {
-            self.current-value = root.field.value;
-        }
+        current-index: root.field.choice;
         accessible-label: root.field.label;
         selected(value) => {
             Api.plugin-config-edited(root.field.key, value);

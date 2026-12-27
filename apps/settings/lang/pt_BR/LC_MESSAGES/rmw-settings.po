@@ -1538,6 +1538,9 @@ msgstr "Nenhum rice ainda"
 msgid "Save your current look, import a .rice, or add a folder with a rice.toml."
 msgstr "Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml."
 
+msgid "settings.toml has a problem, so it is not changed from here until it is fixed: {}"
+msgstr "O settings.toml tem um problema, então ele não é mudado daqui até ser corrigido: {}"
+
 msgid "Start with Windows"
 msgstr "Iniciar com o Windows"
 
@@ -1588,9 +1591,6 @@ msgstr "Escolher o rice para aplicar"
 
 msgid "Choose the app…"
 msgstr "Escolher o app…"
-
-msgid "settings.toml has a problem, so it is not changed from here until it is fixed: {}"
-msgstr "O settings.toml tem um problema, então ele não é mudado daqui até ser corrigido: {}"
 
 msgid "Hotkeys"
 msgstr "Atalhos"

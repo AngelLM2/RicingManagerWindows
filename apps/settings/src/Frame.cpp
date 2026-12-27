@@ -155,6 +155,18 @@ std::optional<LRESULT> Frame::handle(HWND window, UINT message, WPARAM wParam, L
         }
         return 0;
     }
+    case WM_DPICHANGED: {
+        // winit makes the window as large as a caption asks for, and there is none: at every monitor of another
+        // scale it would grow by one. The size Windows suggests is the right one.
+        const RECT suggested = *reinterpret_cast<const RECT*>(lParam); // NOLINT(performance-no-int-to-ptr)
+        const LRESULT result = next();
+        if (IsZoomed(window) == FALSE)
+        {
+            SetWindowPos(window, nullptr, suggested.left, suggested.top, suggested.right - suggested.left,
+                         suggested.bottom - suggested.top, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        return result;
+    }
     case WM_NCHITTEST:
         return hitTest(window, {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)}, next());
     // Maximize is Windows' to point at (its layouts), so its clicks come here and not to Slint.

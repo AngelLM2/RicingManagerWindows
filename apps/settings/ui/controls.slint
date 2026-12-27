@@ -136,41 +136,51 @@ export component IconButton inherits Pressable {
         color: root.has-hover ? Theme.ink : root.tone;
     }
 
-    // After a moment, over what is around it.
-    property <bool> hinting;
+    // Its name, after a moment.
     Timer {
         interval: 550ms;
-        running: root.has-hover && !root.hinting && !root.pressed;
+        running: root.has-hover && !root.pressed && Tip.text == "";
         triggered => {
-            root.hinting = true;
-            tip.show();
+            Tip.x = root.absolute-position.x + root.width / 2;
+            Tip.top = root.absolute-position.y;
+            Tip.bottom = root.absolute-position.y + root.height;
+            Tip.text = root.label;
         }
     }
 
     changed has-hover => {
-        if (!root.has-hover) {
-            root.hinting = false;
-            tip.close();
-        }
+        Tip.text = "";
     }
+    changed pressed => {
+        Tip.text = "";
+    }
+}
 
-    tip := PopupWindow {
-        y: root.height + 6px;
-        x: (root.width - self.width) / 2;
+// The name of the icon under the pointer. The window draws it over everything (TipLayer), as a plain
+// element: a popup would take the next click and the keyboard.
+export global Tip {
+    in-out property <string> text;
+    in-out property <length> x;      // the middle of the icon
+    in-out property <length> top;
+    in-out property <length> bottom;
+}
+
+export component TipLayer inherits Rectangle {
+    if Tip.text != "": Rectangle {
         width: tip-text.preferred-width + 20px;
         height: 30px;
-        close-policy: close-on-click;
-        Rectangle {
-            border-radius: 8px;
-            background: Theme.ink;
-            tip-text := Text {
-                text: root.label;
-                color: Theme.bg;
-                font-size: Metrics.small-text;
-                font-weight: 600;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+        x: max(6px, min(root.width - self.width - 6px, Tip.x - self.width / 2));
+        y: Tip.bottom + 6px + self.height > root.height ? Tip.top - 6px - self.height : Tip.bottom + 6px;
+        border-radius: 8px;
+        background: Theme.ink;
+        tip-text := Text {
+            text: Tip.text;
+            color: Theme.bg;
+            font-size: Metrics.small-text;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: AccessibleRole.none;
         }
     }
 }
@@ -519,7 +529,7 @@ export component LineEdit inherits Rectangle {
 export component ComboBox inherits Rectangle {
     in property <[string]> model;
     in-out property <int> current-index: 0;
-    in-out property <string> current-value: root.model[root.current-index];
+    out property <string> current-value: root.model[root.current-index];
     in property <bool> enabled: true;
     out property <bool> has-focus: focus-scope.has-focus;
     callback selected(string);
@@ -548,14 +558,6 @@ export component ComboBox inherits Rectangle {
     }
     forward-focus: focus-scope;
 
-    // Another list or another index (from C++): the text follows, also after a choice made here.
-    changed current-index => {
-        root.current-value = root.model[root.current-index];
-    }
-    changed rows => {
-        root.current-value = root.model[root.current-index];
-    }
-
     function open() {
         if (root.enabled && root.rows > 0) {
             list.show();
@@ -565,8 +567,7 @@ export component ComboBox inherits Rectangle {
     function pick(index: int) {
         if (index >= 0 && index < root.rows && index != root.current-index) {
             root.current-index = index;
-            root.current-value = root.model[index];
-            root.selected(root.current-value);
+            root.selected(root.model[index]);
         }
     }
 

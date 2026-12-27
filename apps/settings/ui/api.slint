@@ -234,6 +234,7 @@ export struct ConfigField {
     kind: int,          // 0 text, 1 integer, 2 number, 3 toggle, 4 choice, 5 color
     value: string,
     choices: [string],
+    choice: int,        // which one is the value; -1 none
     help: string,
 }
 

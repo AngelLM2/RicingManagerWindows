@@ -465,8 +465,9 @@ void SettingsApp::followWindows()
     // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
     slint::invoke_from_event_loop([this] {
         m_ui->global<Theme>().set_motion(windowsAnimates());
-        if (std::exchange(m_darkNow, windowsUsesDarkApps()) != m_darkNow)
+        if (const bool dark = windowsUsesDarkApps(); dark != m_darkNow)
         {
+            m_darkNow = dark;
             refreshRices(); // those that follow Windows' mode change with it
             showEditedLook();
         }
@@ -548,6 +549,11 @@ void SettingsApp::run()
         if (m_tryHistory != 0)
         {
             endTry(false, true); // a rice being tried goes back first, as the window promised
+            return slint::CloseRequestResponse::KeepWindowShown;
+        }
+        if (m_tryBusy)
+        {
+            m_closeAfterTry = true; // it is being applied, or going back: closed once that is done
             return slint::CloseRequestResponse::KeepWindowShown;
         }
         return slint::CloseRequestResponse::HideWindow;
@@ -1086,6 +1092,12 @@ void SettingsApp::showSeen()
     const auto seen = std::ranges::find_if(m_riceEntries, [&](const settings::RiceEntry& e) {
         return !wanted.empty() && sameFolder(e.folder, wanted);
     });
+    if (seen == m_riceEntries.end() && !m_seen.empty())
+    {
+        m_seen.clear(); // gone from the list: the applied one again
+        showSeen();
+        return;
+    }
     if (seen == m_riceEntries.end())
     {
         api.set_seen_index(-1);
@@ -2302,12 +2314,14 @@ void SettingsApp::pluginConfig()
                                                            : 0;
                 std::vector<slint::SharedString> choices;
                 choices.reserve(field.choices.size());
+                const auto chosen = std::ranges::find(field.choices, text);
                 for (const auto& choice : field.choices)
                 {
                     choices.push_back(shared(choice));
                 }
                 fields.push_back({shared(field.key), shared(field.label.empty() ? field.key : field.label),
                                   kind, shared(text), modelOf(std::move(choices)),
+                                  chosen == field.choices.end() ? -1 : static_cast<int>(chosen - field.choices.begin()),
                                   shared(field.description)});
             }
         }
@@ -2468,23 +2482,35 @@ std::string SettingsApp::historyLabel(std::string_view label) const
 
 void SettingsApp::tryRice(const fs::path& folder)
 {
-    if (m_tryHistory != 0)
+    if (m_tryHistory != 0 || m_tryBusy)
     {
         return; // one at a time: the Home page lets none start meanwhile
     }
     flushEdits();
+    m_tryBusy = true;
     call(
         "rice.apply", Json{{"path", utf8(folder)}},
         [this](Reply reply) {
+            m_tryBusy = false;
+            const bool closing = std::exchange(m_closeAfterTry, false);
             if (!reply)
             {
                 failed(reply.error());
+                if (closing)
+                {
+                    quit();
+                }
                 return;
             }
             const std::string name = json::stringOr(*reply, "name", "");
             const std::int64_t history = json::intOr(*reply, "historyId", 0);
             refreshStatus();
             refreshRices();
+            if (history == 0 && closing)
+            {
+                quit();
+                return;
+            }
             if (history == 0)
             {
                 notice(NoticeKind::Applied, name, true); // nothing changed: nothing to go back to
@@ -2492,6 +2518,11 @@ void SettingsApp::tryRice(const fs::path& folder)
             }
             const auto& api = m_ui->global<Api>();
             m_tryHistory = history;
+            if (closing)
+            {
+                endTry(false, true);
+                return;
+            }
             m_tryLeft = std::max(1, static_cast<int>(api.get_try_seconds()));
             api.set_trying_name(shared(name));
             api.set_trying_left(m_tryLeft);
@@ -2510,13 +2541,18 @@ void SettingsApp::tryRice(const fs::path& folder)
         true);
 }
 
+void SettingsApp::quit()
+{
+    m_ui->hide();
+    slint::quit_event_loop();
+}
+
 void SettingsApp::endTry(bool keep, bool hide)
 {
     const auto close = [this, hide] {
-        if (hide)
+        if (hide || std::exchange(m_closeAfterTry, false))
         {
-            m_ui->hide();
-            slint::quit_event_loop();
+            quit();
         }
     };
     if (m_tryHistory == 0)
@@ -2539,9 +2575,11 @@ void SettingsApp::endTry(bool keep, bool hide)
     // changed meanwhile stays theirs.
     log::info("settings: {} goes back", name);
     api.set_trying_left(0); // the banner says it is going back (Windows takes a few seconds)
+    m_tryBusy = true;
     call(
         "snapshot.restore", Json{{"id", history}, {"force", false}},
         [this, name, close](Reply reply) {
+            m_tryBusy = false;
             m_ui->global<Api>().set_trying(false);
             if (!reply)
             {
@@ -2850,6 +2888,10 @@ void SettingsApp::bind()
 
     // ---- rices -------------------------------------------------------------------------------------
     api.on_apply_rice([this](const slint::SharedString& folder) {
+        if (m_tryHistory != 0 || m_tryBusy)
+        {
+            return; // the end of the try would take it off again: first that is answered
+        }
         flushEdits(); // it may be the rice being edited: applied as it was last changed
         applyFolder(pathOf(folder));
     });
@@ -2857,6 +2899,10 @@ void SettingsApp::bind()
     api.on_keep_tried([this] { endTry(true); });
     api.on_end_try([this] { endTry(false); });
     api.on_apply_edited([this] {
+        if (m_tryHistory != 0 || m_tryBusy)
+        {
+            return;
+        }
         flushEdits();
         if (m_edit)
         {
@@ -3103,6 +3149,7 @@ void SettingsApp::bind()
         const bool any = config.mode || config.accent || config.transparency || config.accentOnTaskbar;
         rice->appearance = any ? std::optional(config) : std::nullopt;
         saveEdited(false);
+        showEditedLook();
     });
 
     // ---- wallpapers ------------------------------------------------------------------------------------
@@ -3489,6 +3536,11 @@ void SettingsApp::bind()
         }
         else
         {
+            return;
+        }
+        if (name == "count")
+        {
+            saveEdited(false); // still being typed: the rows stay
             return;
         }
         if (name == "size" || name == "speed")

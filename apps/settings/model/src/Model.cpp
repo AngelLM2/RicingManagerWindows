@@ -667,16 +667,38 @@ std::vector<domain::BarItem>& zoneOf(domain::BarConfig& bar, Zone zone)
 
 void markKey(domain::BarConfig& bar, std::string_view key)
 {
-    // A bar that names no keys and has no skin writes them all already.
-    if ((bar.keys.empty() && bar.skin.empty()) || std::ranges::contains(bar.keys, key))
+    // A bar that names no keys and has no skin or style writes them all already.
+    if ((bar.keys.empty() && bar.skin.empty() && !bar.style) || std::ranges::contains(bar.keys, key))
     {
         return;
     }
     bar.keys.emplace_back(key);
 }
 
+namespace
+{
+
+// A bar of a ready-made style shows the style's widgets in the zones it does not set itself: before one of
+// them changes, those become the bar's own (what is on the screen is what is edited).
+void ownZone(domain::BarConfig& bar, Zone zone)
+{
+    if (bar.style)
+    {
+        domain::BarConfig shown = domain::withStyle(bar);
+        zoneOf(bar, zone) = std::move(zoneOf(shown, zone));
+    }
+}
+
+} // namespace
+
 void moveItem(domain::BarConfig& bar, Zone from, std::size_t index, Zone to, std::size_t toIndex)
 {
+    ownZone(bar, from);
+    ownZone(bar, to);
+    if (from == to && toIndex > index)
+    {
+        --toIndex; // before the item that is there now, once this one is out
+    }
     auto& source = zoneOf(bar, from);
     if (index >= source.size())
     {
@@ -693,6 +715,7 @@ void moveItem(domain::BarConfig& bar, Zone from, std::size_t index, Zone to, std
 
 void addItem(domain::BarConfig& bar, Zone zone, std::string id)
 {
+    ownZone(bar, zone);
     auto& items = zoneOf(bar, zone);
     if (items.size() < limits::kBarMaxItemsPerZone)
     {
@@ -703,6 +726,7 @@ void addItem(domain::BarConfig& bar, Zone zone, std::string id)
 
 void removeItem(domain::BarConfig& bar, Zone zone, std::size_t index)
 {
+    ownZone(bar, zone);
     auto& items = zoneOf(bar, zone);
     if (index < items.size())
     {

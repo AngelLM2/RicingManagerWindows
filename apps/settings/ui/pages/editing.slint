@@ -144,7 +144,7 @@ export component EditingBanner inherits VerticalLayout {
             Button {
                 text: @tr("Apply");
                 primary: true;
-                enabled: !Api.busy;
+                enabled: !Api.busy && !Api.trying;
                 clicked => {
                     Api.apply-edited();
                 }

@@ -136,6 +136,7 @@ private:
     // keep: the rice stays. Otherwise it goes back to right before its apply; then the window
     // hides when `hide` (it was closed while trying).
     void endTry(bool keep, bool hide = false);
+    void quit();
     [[nodiscard]] domain::Rice* edited() noexcept { return m_edit ? &m_edit->loaded.rice : nullptr; }
     // Copies a picked file or folder into the edited rice on the worker thread (a video may be 4 GB, a
     // slideshow 500 images, each hashed); then `use` gets its package path, if that rice is still the
@@ -213,6 +214,8 @@ private:
     slint::Timer m_try;     // a rice being tried: once a second
     std::int64_t m_tryHistory = 0; // the history entry its apply made (0: nothing is being tried)
     int m_tryLeft = 0;
+    bool m_tryBusy = false;       // it is being applied, or going back
+    bool m_closeAfterTry = false; // the window was closed meanwhile
 
     std::atomic<bool> m_closing{false}; // Ricing Manager exits: the core is not started again
     std::atomic<bool> m_replacingCore{false};

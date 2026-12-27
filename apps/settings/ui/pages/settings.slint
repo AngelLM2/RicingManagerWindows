@@ -1,6 +1,6 @@
 import { Api } from "../api.slint";
 import {
-    Button, Card, Choice, Heading, Hint, Metrics, ScrollView, SettingRow, Switch,
+    Button, Card, Choice, Heading, Hint, Metrics, Problem, ScrollView, SettingRow, Switch,
 } from "../common.slint";
 
 component Toggle inherits SettingRow {
@@ -23,6 +23,10 @@ export component SettingsPage inherits ScrollView {
         padding: Api.narrow ? 20px : Metrics.page-padding;
         spacing: 26px;
         alignment: start;
+
+        if Api.settings-problem != "": Problem {
+            text: @tr("settings.toml has a problem, so it is not changed from here until it is fixed: {}", Api.settings-problem);
+        }
 
         Toggle {
             label: @tr("Start with Windows");
