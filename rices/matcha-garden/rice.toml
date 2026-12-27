@@ -1,0 +1,70 @@
+schema = 1
+
+[meta]
+id          = "io.github.angellm2.rices.matcha-garden"
+name        = "Matcha Garden"
+author      = "Ricing Manager"
+version     = "1.0.0"
+license     = "GPL-3.0-or-later"
+description = "Terraces of tea seen from above, and a cup of it that looks back at you. Light, soft and green."
+
+[palette]
+base    = "#F5F5E9"
+surface = "#FDFDF6"
+text    = "#36452B"
+matcha  = "#5B7F3A"
+leaf    = "#93B265"
+clay    = "#B5673E"
+plum    = "#7C5A86"
+
+[appearance]
+mode              = "light"
+accent            = "#5B7F3A"
+transparency      = true
+accent_on_taskbar = false
+
+[wallpaper]
+background = "#F5F5E9"
+
+[[wallpaper.monitor]]
+match  = "all"
+kind   = "image"
+source = "assets/matcha-garden.png"
+fit    = "fill"
+
+[cursors]
+source = "assets/cursors"
+
+[cursors.map]
+normal      = "normal.cur"
+help        = "help.cur"
+working     = "working.ani"
+busy        = "busy.ani"
+precision   = "precision.cur"
+text        = "text.cur"
+handwriting = "handwriting.cur"
+unavailable = "unavailable.cur"
+vertical    = "vertical.cur"
+horizontal  = "horizontal.cur"
+diagonal1   = "diagonal1.cur"
+diagonal2   = "diagonal2.cur"
+move        = "move.cur"
+alternate   = "alternate.cur"
+link        = "link.cur"
+location    = "location.cur"
+person      = "person.cur"
+
+[[bar]]
+monitor             = "all"
+position            = "bottom"
+mode                = "reserve" # maximized windows end at it
+thickness           = 44
+length              = "64%"
+margin              = [0, 0, 10, 0]
+radius              = 22
+background          = { kind = "acrylic", tint = "palette.surface", opacity = 0.92 }
+foreground          = "palette.text"
+hide_native_taskbar = true
+left                = ["start", "desktops"]
+center              = ["windows"]
+right               = ["volume", "network", "battery", "clock"]

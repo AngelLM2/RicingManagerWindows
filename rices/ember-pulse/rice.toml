@@ -1,0 +1,78 @@
+schema = 1
+
+[meta]
+id          = "io.github.angellm2.rices.ember-pulse"
+name        = "Ember Pulse"
+author      = "Ricing Manager"
+version     = "1.0.0"
+license     = "GPL-3.0-or-later"
+description = "Embers going up and down like a slow song, red to gold, in the Gruvbox colors (an 8 s loop); a still on battery."
+
+[palette]
+base    = "#282828"
+surface = "#32302F"
+text    = "#EBDBB2"
+orange  = "#FE8019"
+yellow  = "#FABD2F"
+red     = "#FB4934"
+aqua    = "#8EC07C"
+
+[appearance]
+mode              = "dark"
+accent            = "#FE8019"
+transparency      = true
+accent_on_taskbar = false
+
+[wallpaper]
+background = "#282828"
+
+[wallpaper.policy]
+pause_on_fullscreen = true
+pause_on_battery    = true
+pause_when_covered  = true
+fps_limit           = 30
+mute                = true
+
+[[wallpaper.monitor]]
+match          = "all"
+kind           = "video"
+source         = "assets/ember-pulse.mp4"
+fallback_image = "assets/ember-pulse.png"
+fit            = "fill"
+
+[cursors]
+source = "assets/cursors"
+
+[cursors.map]
+normal      = "normal.cur"
+help        = "help.cur"
+working     = "working.ani"
+busy        = "busy.ani"
+precision   = "precision.cur"
+text        = "text.cur"
+handwriting = "handwriting.cur"
+unavailable = "unavailable.cur"
+vertical    = "vertical.cur"
+horizontal  = "horizontal.cur"
+diagonal1   = "diagonal1.cur"
+diagonal2   = "diagonal2.cur"
+move        = "move.cur"
+alternate   = "alternate.cur"
+link        = "link.cur"
+location    = "location.cur"
+person      = "person.cur"
+
+[[bar]]
+monitor             = "all"
+position            = "top"
+mode                = "reserve" # maximized windows end at it
+thickness           = 34
+length              = "100%"
+margin              = [6, 8, 0, 8]
+radius              = 10
+background          = { kind = "acrylic", tint = "palette.base", opacity = 0.9 }
+foreground          = "palette.text"
+hide_native_taskbar = true
+left                = ["start", "workspaces", "windows"]
+center              = ["media"]
+right               = ["cpu", "memory", "tray", "volume", "network", "battery", "clock"]

@@ -1,0 +1,67 @@
+schema = 1
+
+[meta]
+id          = "io.github.angellm2.rices.fjord-frost"
+name        = "Fjord Frost"
+author      = "Ricing Manager"
+version     = "1.0.0"
+license     = "GPL-3.0-or-later"
+description = "Folded mountains, colder the farther they are, under a pale sun, in the Nord colors."
+
+[palette]
+base    = "#2E3440"
+surface = "#3B4252"
+text    = "#ECEFF4"
+frost   = "#88C0D0"
+ice     = "#81A1C1"
+lilac   = "#B48EAD"
+sun     = "#EBCB8B"
+
+[appearance]
+mode              = "dark"
+accent            = "#88C0D0"
+transparency      = true
+accent_on_taskbar = false
+
+[wallpaper]
+background = "#2E3440"
+
+[[wallpaper.monitor]]
+match  = "all"
+kind   = "image"
+source = "assets/fjord-frost.png"
+fit    = "fill"
+
+[cursors]
+source = "assets/cursors"
+
+[cursors.map]
+normal      = "normal.cur"
+help        = "help.cur"
+working     = "working.ani"
+busy        = "busy.ani"
+precision   = "precision.cur"
+text        = "text.cur"
+handwriting = "handwriting.cur"
+unavailable = "unavailable.cur"
+vertical    = "vertical.cur"
+horizontal  = "horizontal.cur"
+diagonal1   = "diagonal1.cur"
+diagonal2   = "diagonal2.cur"
+move        = "move.cur"
+alternate   = "alternate.cur"
+link        = "link.cur"
+location    = "location.cur"
+person      = "person.cur"
+
+[[bar]]
+monitor             = "all"
+style               = "status"
+position            = "top"
+mode                = "reserve" # maximized windows end at it
+thickness           = 30
+margin              = [0, 0, 0, 0]
+radius              = 0
+background          = { kind = "solid", tint = "palette.base", opacity = 0.94 }
+foreground          = "palette.text"
+hide_native_taskbar = true

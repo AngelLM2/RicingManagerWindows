@@ -4,18 +4,18 @@ schema = 1
 id          = "io.github.angellm2.rices.mocha-kawaii"
 name        = "Mocha Kawaii"
 author      = "Ricing Manager"
-version     = "1.0.0"
+version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "Pastel lights, a sleepy moon, pixel stars and hearts, kaomoji everywhere, in the Catppuccin Mocha colors."
+description = "Round pastel hills, one of them awake, and a bar standing at the side, in the Catppuccin Mocha colors."
 
 [palette]
-base   = "#1E1E2E"
-mantle = "#181825"
-text   = "#CDD6F4"
-pink   = "#F5C2E7"
-mauve  = "#CBA6F7"
-teal   = "#94E2D5"
-peach  = "#FAB387"
+base    = "#1E1E2E"
+surface = "#2A2B40"
+text    = "#CDD6F4"
+pink    = "#F5C2E7"
+mauve   = "#CBA6F7"
+teal    = "#94E2D5"
+peach   = "#FAB387"
 
 [appearance]
 mode              = "dark"
@@ -56,15 +56,12 @@ person      = "person.cur"
 
 [[bar]]
 monitor             = "all"
-position            = "bottom"
-mode                = "reserve" # maximized windows end above it
-thickness           = 38
-length              = "56%"
-margin              = [0, 0, 12, 0]
-radius              = 19
-background          = { kind = "acrylic", tint = "palette.mantle", opacity = 0.85 }
-foreground          = "palette.pink"
+style               = "side"
+position            = "left"
+mode                = "reserve" # maximized windows end at it
+thickness           = 56
+margin              = [8, 0, 8, 8]
+radius              = 16
+background          = { kind = "acrylic", tint = "palette.base", opacity = 0.92 }
+foreground          = "palette.text"
 hide_native_taskbar = true
-left                = ["start", "windows"]
-center              = ["clock"]
-right               = ["media", "tray", "volume", "battery"]

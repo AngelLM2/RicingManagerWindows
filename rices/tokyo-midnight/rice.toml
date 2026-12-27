@@ -4,9 +4,9 @@ schema = 1
 id          = "io.github.angellm2.rices.tokyo-midnight"
 name        = "Tokyo Midnight"
 author      = "Ricing Manager"
-version     = "1.0.0"
+version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "A city at night in the rain, neon signs (東京, 夜) mirrored on the wet street, in the Tokyo Night colors. The rain falls (a 6 s loop); a still on battery."
+description = "A quiet night city: rings of blue around a low pink moon, in the Tokyo Night colors. The rings breathe (an 8 s loop); a still on battery."
 
 [palette]
 base    = "#1A1B26"
@@ -65,14 +65,14 @@ person      = "person.cur"
 [[bar]]
 monitor             = "all"
 position            = "bottom"
-mode                = "reserve" # maximized windows end above it
-thickness           = 40
-length              = "70%"
-margin              = [0, 0, 10, 0]
+mode                = "reserve" # maximized windows end at it
+thickness           = 48
+length              = "100%"
+margin              = [0, 8, 8, 8]
 radius              = 14
-background          = { kind = "acrylic", tint = "palette.surface", opacity = 0.82 }
+background          = { kind = "acrylic", tint = "palette.surface", opacity = 0.88 }
 foreground          = "palette.text"
 hide_native_taskbar = true
-left                = ["start", "windows"]
-center              = ["media"]
-right               = ["tray", "network", "volume", "battery", "clock"]
+left                = ["start", "workspaces"]
+center              = ["windows"]
+right               = ["media", "tray", "network", "volume", "battery", "clock"]

@@ -4,9 +4,9 @@ schema = 1
 id          = "io.github.angellm2.rices.sakura-dawn"
 name        = "Sakura Dawn"
 author      = "Ricing Manager"
-version     = "1.0.0"
+version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "A light spring morning: a blossoming branch and petals on the wind over soft hills, in the Rosé Pine Dawn colors."
+description = "Hills of paper at dawn under a coral sun, and a small island at the top, in the Rosé Pine Dawn colors."
 
 [palette]
 base    = "#FAF4ED"
@@ -56,15 +56,12 @@ person      = "person.cur"
 
 [[bar]]
 monitor             = "all"
+style               = "island"
 position            = "top"
-mode                = "reserve"
-thickness           = 32
-length              = "100%"
-margin              = [0, 0, 0, 0]
-radius              = 0
-background          = { kind = "solid", tint = "palette.surface", opacity = 0.92 }
+mode                = "reserve" # maximized windows end at it
+thickness           = 36
+margin              = [8, 0, 0, 0]
+radius              = 18
+background          = { kind = "acrylic", tint = "palette.surface", opacity = 0.95 }
 foreground          = "palette.text"
 hide_native_taskbar = true
-left                = ["start", "desktops", "windows"]
-center              = ["clock"]
-right               = ["tray", "volume", "network", "battery", "notifications"]

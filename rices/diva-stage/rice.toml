@@ -4,16 +4,17 @@ schema = 1
 id          = "io.github.angellm2.rices.diva-stage"
 name        = "Diva Stage"
 author      = "Ricing Manager"
-version     = "1.0.0"
+version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "A concert stage at night: spotlights, an equalizer and a waveform in teal and pink. The picture moves (a 12 s loop) and falls back to a still on battery."
+description = "Curtains of light, teal to pink, and a dock that grows under the pointer. The curtains sway (a 12 s loop); a still on battery."
 
 [palette]
-base   = "#0B1026"
-teal   = "#2CD5C4"
-pink   = "#FF4FA3"
-violet = "#7B5CFF"
-text   = "#E8FCFF"
+base    = "#0B1026"
+surface = "#161D3D"
+text    = "#E8FCFF"
+teal    = "#2CD5C4"
+pink    = "#FF4FA3"
+violet  = "#7B5CFF"
 
 [appearance]
 mode              = "dark"
@@ -62,15 +63,12 @@ person      = "person.cur"
 
 [[bar]]
 monitor             = "all"
-position            = "top"
-mode                = "reserve"
-thickness           = 34
-length              = "100%"
-margin              = [6, 8, 0, 8]
-radius              = 12
-background          = { kind = "acrylic", tint = "palette.base", opacity = 0.78 }
+style               = "dock"
+position            = "bottom"
+mode                = "reserve" # maximized windows end at it
+thickness           = 62
+margin              = [0, 0, 10, 0]
+radius              = 22
+background          = { kind = "acrylic", tint = "palette.base", opacity = 0.82 }
 foreground          = "palette.text"
 hide_native_taskbar = true
-left                = ["start", "desktops", "windows"]
-center              = ["clock"]
-right               = ["media", "tray", "volume", "network", "battery"]

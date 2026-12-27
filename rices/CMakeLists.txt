@@ -7,7 +7,7 @@
 
 find_package(wil CONFIG REQUIRED)
 
-add_executable(rmw_rice_art art/RiceArt.cpp)
+add_executable(rmw_rice_art art/RiceArt.cpp art/Pictures.cpp)
 set_target_properties(rmw_rice_art PROPERTIES OUTPUT_NAME "rmw-rice-art")
 target_link_libraries(rmw_rice_art PRIVATE WIL::WIL d2d1 d3d11 dxgi dxguid dwrite windowscodecs mfplat mfreadwrite mfuuid
                                            ole32)
@@ -19,6 +19,11 @@ set(RMW_RICES
     "tokyo-midnight|Tokyo Midnight"
     "sakura-dawn|Sakura Dawn"
     "mocha-kawaii|Mocha Kawaii"
+    "blink|Blink"
+    "fjord-frost|Fjord Frost"
+    "matcha-garden|Matcha Garden"
+    "ember-pulse|Ember Pulse"
+    "lilac-paper|Lilac Paper"
     "your-rice|Your Rice")
 
 set(packages)
