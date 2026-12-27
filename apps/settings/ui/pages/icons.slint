@@ -1,179 +1,242 @@
-import { Button, LineEdit, ScrollView, Palette } from "std-widgets.slint";
 import { Api, IconRow } from "../api.slint";
-import { Card, Hint, PageHeader } from "../common.slint";
+import {
+    Button, Grid, Hint, Icon, IconButton, Icons, LineEdit, Metrics, Pressable, ScrollView, Section, Theme,
+} from "../common.slint";
 import { EditingBanner } from "editing.slint";
 import { Words } from "../words.slint";
 
-// One icon of the rice: what it is, its .ico (or Windows' own) and its buttons.
-component IconLine inherits HorizontalLayout {
-    in property <string> kind;      // "desktop", "folder" or "app"
+// One icon of the rice: a click chooses its .ico; the arrow gives Windows' own back.
+component IconTile inherits Pressable {
+    in property <string> kind;      // "desktop", "folder", "app", "type" or "machine"
     in property <IconRow> icon;
-    in property <string> label;
-    spacing: 8px;
-
-    Text {
-        min-width: 110px;
-        preferred-width: 220px;
-        max-width: 220px;
-        text: root.label;
-        vertical-alignment: center;
-        color: Palette.foreground;
-        overflow: elide;
+    in property <string> name;
+    in property <image> drawing;
+    in property <int> index;
+    property <bool> own: root.icon.file != "";
+    property <color> tone: mod(root.index, 3) == 0 ? Theme.accent : mod(root.index, 3) == 1 ? Theme.accent2 : Theme.accent3;
+    label: @tr("Choose an icon for {}", root.name);
+    ring-radius: 16px;
+    border-radius: 16px;
+    background: root.has-hover ? Theme.line.transparentize(30%) : Theme.panel;
+    animate background { duration: Theme.quick; }
+    clicked => {
+        Api.icon-pick(root.kind, root.icon.key);
     }
 
-    Text {
-        min-width: 80px;
-        preferred-width: 200px;
-        max-width: 200px;
-        text: root.icon.file != "" ? root.icon.file : @tr("Windows' icon");
-        vertical-alignment: center;
-        color: Palette.foreground.transparentize(30%);
-        overflow: elide;
-    }
-
-    Button {
-        text: @tr("Choose an .ico…");
-        accessible-label: @tr("Choose an icon for {}", root.label);
-        clicked => {
-            Api.icon-pick(root.kind, root.icon.key);
+    Rectangle {
+        y: 18px;
+        width: 60px;
+        height: 60px;
+        border-radius: 17px;
+        background: root.own ? root.tone : Theme.line;
+        Icon {
+            size: 30px;
+            source: root.drawing;
+            color: root.own ? Theme.on : Theme.ink;
         }
     }
 
-    if root.icon.file != "": Button {
-        text: @tr("As it is");
-        accessible-label: @tr("Leave {} as it is", root.label);
+    Text {
+        y: 88px;
+        width: parent.width - 14px;
+        text: root.name;
+        color: Theme.ink;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+
+    Hint {
+        y: 109px;
+        width: parent.width - 14px;
+        text: root.own ? root.icon.file : @tr("Windows' icon");
+        font-size: 12.5px;
+        horizontal-alignment: center;
+        overflow: elide;
+        wrap: no-wrap;
+    }
+
+    if root.own: IconButton {
+        x: parent.width - 36px;
+        y: 4px;
+        size: 32px;
+        icon: Icons.undo;
+        label: @tr("Leave {} as it is", root.name);
         clicked => {
             Api.icon-clear(root.kind, root.icon.key);
         }
     }
 }
 
+component NewIcon inherits HorizontalLayout {
+    in property <string> hint;
+    in property <string> name;
+    in property <string> action;
+    in-out property <string> value;
+    callback pick;
+    spacing: 10px;
+    alignment: start;
+
+    LineEdit {
+        preferred-width: 220px;
+        text <=> root.value;
+        placeholder-text: root.hint;
+        accessible-label: root.name;
+        accepted => {
+            if (root.value != "") {
+                root.pick();
+            }
+        }
+    }
+
+    Button {
+        text: @tr("Choose an .ico…");
+        enabled: root.value != "";
+        accessible-label: root.action;
+        clicked => {
+            root.pick();
+        }
+    }
+}
+
+component Tiles inherits Grid {
+    item-min: 132px;
+    most: 6;
+    item-height: 138px;
+    gap: 12px;
+}
+
 // The rice's icons (M14): the desktop's, the user's folders' and programs' (their shortcuts).
 export component IconsPage inherits ScrollView {
     VerticalLayout {
-        padding: 28px;
-        spacing: 14px;
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 24px;
         alignment: start;
-
-        PageHeader {
-            title: @tr("Icons");
-            subtitle: @tr("Your .ico files for the desktop, your folders and your programs.");
-        }
 
         EditingBanner { }
 
-        if Api.editing: Card {
+        if Api.editing: Section {
             title: @tr("Desktop");
-
-            for row in Api.icon-desktop-rows: IconLine {
-                kind: "desktop";
-                icon: row;
-                label: Words.desktop-icon(row.key);
-            }
-
-            Hint {
-                text: @tr("The Recycle Bin has two icons: empty and full.");
+            subtitle: @tr("Click an icon to choose your own .ico.");
+            desktop := Tiles {
+                count: Api.icon-desktop-rows.length;
+                for row[i] in Api.icon-desktop-rows: IconTile {
+                    x: desktop.at-x(i);
+                    y: desktop.at-y(i);
+                    width: desktop.item-width;
+                    height: desktop.item-height;
+                    index: i;
+                    kind: "desktop";
+                    icon: row;
+                    name: Words.desktop-icon(row.key);
+                    drawing: row.key == "recycle-bin-full" ? Icons.binfull : row.key == "recycle-bin" ? Icons.bin
+                        : row.key == "network" ? Icons.web : row.key == "user-files" ? Icons.home
+                        : row.key == "control-panel" ? Icons.settings : Icons.monitor;
+                }
             }
         }
 
-        if Api.editing: Card {
+        if Api.editing: Section {
             title: @tr("Folders");
-
-            for row in Api.icon-folder-rows: IconLine {
-                kind: "folder";
-                icon: row;
-                label: Words.user-folder(row.key);
+            folders := Tiles {
+                count: Api.icon-folder-rows.length;
+                for row[i] in Api.icon-folder-rows: IconTile {
+                    x: folders.at-x(i);
+                    y: folders.at-y(i);
+                    width: folders.item-width;
+                    height: folders.item-height;
+                    index: i + 1;
+                    kind: "folder";
+                    icon: row;
+                    name: Words.user-folder(row.key);
+                    drawing: row.key == "documents" ? Icons.note : row.key == "downloads" ? Icons.download
+                        : row.key == "pictures" ? Icons.photo : row.key == "music" ? Icons.music
+                        : row.key == "videos" ? Icons.video : row.key == "desktop" ? Icons.monitor : Icons.files;
+                }
             }
         }
 
-        if Api.editing: Card {
+        if Api.editing: Section {
             title: @tr("Programs");
-
-            for row in Api.icon-app-rows: IconLine {
-                kind: "app";
-                icon: row;
-                label: row.key;
-            }
-
-            HorizontalLayout {
-                spacing: 8px;
-
-                LineEdit {
-                    min-width: 120px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    text <=> Api.icon-new-program;
-                    placeholder-text: "firefox.exe";
-                    accessible-label: @tr("Program");
-                }
-
-                Button {
-                    text: @tr("Choose an .ico…");
-                    enabled: Api.icon-new-program != "";
-                    accessible-label: @tr("Choose an icon for the program");
-                    clicked => {
-                        Api.icon-pick("app", Api.icon-new-program);
-                    }
+            subtitle: @tr("The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Ricing Manager's bar and Start show it too.");
+            if Api.icon-app-rows.length > 0: programs := Tiles {
+                count: Api.icon-app-rows.length;
+                for row[i] in Api.icon-app-rows: IconTile {
+                    x: programs.at-x(i);
+                    y: programs.at-y(i);
+                    width: programs.item-width;
+                    height: programs.item-height;
+                    index: i + 2;
+                    kind: "app";
+                    icon: row;
+                    name: row.key;
+                    drawing: Icons.window;
                 }
             }
 
-            Hint {
-                text: @tr("The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Ricing Manager's bar and Start show it too.");
+            NewIcon {
+                hint: "firefox.exe";
+                name: @tr("Program");
+                action: @tr("Choose an icon for the program");
+                value <=> Api.icon-new-program;
+                pick => {
+                    Api.icon-pick("app", Api.icon-new-program);
+                }
             }
         }
 
-        if Api.editing: Card {
+        if Api.editing: Section {
             title: @tr("File types");
-
-            for row in Api.icon-type-rows: IconLine {
-                kind: "type";
-                icon: row;
-                label: "." + row.key;
-            }
-
-            HorizontalLayout {
-                spacing: 8px;
-
-                LineEdit {
-                    min-width: 120px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    text <=> Api.icon-new-type;
-                    placeholder-text: "txt";
-                    accessible-label: @tr("File type");
-                }
-
-                Button {
-                    text: @tr("Choose an .ico…");
-                    enabled: Api.icon-new-type != "";
-                    accessible-label: @tr("Choose an icon for the file type");
-                    clicked => {
-                        Api.icon-pick("type", Api.icon-new-type);
-                    }
+            subtitle: @tr("Files of that type show the icon, for the program that opens them now.");
+            if Api.icon-type-rows.length > 0: types := Tiles {
+                count: Api.icon-type-rows.length;
+                for row[i] in Api.icon-type-rows: IconTile {
+                    x: types.at-x(i);
+                    y: types.at-y(i);
+                    width: types.item-width;
+                    height: types.item-height;
+                    index: i;
+                    kind: "type";
+                    icon: row;
+                    name: "." + row.key;
+                    drawing: Icons.note;
                 }
             }
 
-            Hint {
-                text: @tr("Files of that type show the icon, for the program that opens them now.");
+            NewIcon {
+                hint: "txt";
+                name: @tr("File type");
+                action: @tr("Choose an icon for the file type");
+                value <=> Api.icon-new-type;
+                pick => {
+                    Api.icon-pick("type", Api.icon-new-type);
+                }
             }
         }
 
-        if Api.editing: Card {
+        if Api.editing: Section {
             title: @tr("Every folder and drive (advanced)");
-
-            for row in Api.icon-machine-rows: IconLine {
-                kind: "machine";
-                icon: row;
-                label: row.key == "folder" ? @tr("Every folder") : @tr("Every drive");
+            subtitle: @tr("For every user of this PC. It needs \"Folder and drive icons for the whole PC\" on in Settings, and Windows asks for administrator each time.");
+            machine := Tiles {
+                count: Api.icon-machine-rows.length;
+                for row[i] in Api.icon-machine-rows: IconTile {
+                    x: machine.at-x(i);
+                    y: machine.at-y(i);
+                    width: machine.item-width;
+                    height: machine.item-height;
+                    index: i + 1;
+                    kind: "machine";
+                    icon: row;
+                    name: row.key == "folder" ? @tr("Every folder") : @tr("Every drive");
+                    drawing: row.key == "folder" ? Icons.files : Icons.drive;
+                }
             }
 
             Hint {
-                text: @tr("For every user of this PC. It needs \"Folder and drive icons for the whole PC\" on in Settings, and Windows asks for administrator each time.");
+                text: @tr("Windows' own icons are not copied into the rice: a rice you share takes only your files.");
             }
-        }
-
-        if Api.editing: Hint {
-            text: @tr("Windows' own icons are not copied into the rice: a rice you share takes only your files.");
         }
     }
 }

@@ -77,20 +77,32 @@ msgstr "Ricing Manager"
 msgid "Home"
 msgstr "Início"
 
-msgid "Customize"
-msgstr "Personalizar"
+msgid "Visual"
+msgstr "Visual"
 
-msgid "Advanced"
-msgstr "Avançado"
+msgid "Bar"
+msgstr "Barra"
+
+msgid "Windows"
+msgstr "Janelas"
+
+msgid "Plugins"
+msgstr "Plugins"
 
 msgid "Settings"
 msgstr "Configurações"
 
-msgid "Appearance"
-msgstr "Aparência"
+msgid "You are editing the rice {}."
+msgstr "Você está editando o rice {}."
 
-msgid "Wallpapers"
-msgstr "Wallpapers"
+msgid "How a rice looks and sounds."
+msgstr "A aparência e os sons de um rice."
+
+msgid "Colors"
+msgstr "Cores"
+
+msgid "Wallpaper"
+msgstr "Wallpaper"
 
 msgid "Cursors"
 msgstr "Cursores"
@@ -101,20 +113,23 @@ msgstr "Sons"
 msgid "Icons"
 msgstr "Ícones"
 
-msgid "Taskbar"
-msgstr "Barra de tarefas"
+msgid "Lock screen"
+msgstr "Tela de bloqueio"
 
-msgid "Tiling"
-msgstr "Tiling"
+msgid "The app itself, apart from any rice."
+msgstr "O próprio app, à parte de qualquer rice."
 
-msgid "Plugins"
-msgstr "Plugins"
+msgid "General"
+msgstr "Geral"
 
 msgid "Hotkeys and rules"
 msgstr "Atalhos e regras"
 
 msgid "Diagnostics"
 msgstr "Diagnóstico"
+
+msgid "About"
+msgstr "Sobre"
 
 msgid "Choose the app to open"
 msgstr "Escolha o app para abrir"
@@ -170,6 +185,21 @@ msgstr "Remover"
 msgid "Go back"
 msgstr "Voltar"
 
+msgid "Minimize"
+msgstr "Minimizar"
+
+msgid "Restore the window"
+msgstr "Restaurar a janela"
+
+msgid "Maximize"
+msgstr "Maximizar"
+
+msgid "Close"
+msgstr "Fechar"
+
+msgid "Rain in Shibuya"
+msgstr "Chuva em Shibuya"
+
 msgid "Less"
 msgstr "Menos"
 
@@ -178,12 +208,6 @@ msgstr "Mais"
 
 msgid "Light/dark mode and accent"
 msgstr "Modo claro/escuro e destaque"
-
-msgid "Wallpaper"
-msgstr "Wallpaper"
-
-msgid "Lock screen"
-msgstr "Tela de bloqueio"
 
 msgid "Windows' taskbar"
 msgstr "Barra de tarefas do Windows"
@@ -194,11 +218,11 @@ msgstr "Barra do Ricing Manager"
 msgid "Tweaks from plugins"
 msgstr "Ajustes de plugins"
 
-msgid "Bar"
-msgstr "Barra"
-
 msgid "Live wallpaper"
 msgstr "Wallpaper vivo"
+
+msgid "Tiling"
+msgstr "Tiling"
 
 msgid "Light/dark schedule"
 msgstr "Horário de claro/escuro"
@@ -464,9 +488,6 @@ msgstr "Áreas de trabalho"
 msgid "Workspaces (tiling)"
 msgstr "Áreas do tiling"
 
-msgid "Windows"
-msgstr "Janelas"
-
 msgid "System tray"
 msgstr "Bandeja do sistema"
 
@@ -701,74 +722,32 @@ msgstr "Monitor de cima"
 msgid "Bottom monitor"
 msgstr "Monitor de baixo"
 
-msgid "Light or dark mode, the accent color and transparency."
-msgstr "Modo claro ou escuro, a cor de destaque e a transparência."
+msgid "version {}"
+msgstr "versão {}"
 
-msgid "Mode"
-msgstr "Modo"
+msgid "Free software under the GNU GPL, version 3 or later: you may use, study, share and change it. It comes with no warranty."
+msgstr "Software livre sob a GNU GPL, versão 3 ou posterior: você pode usar, estudar, compartilhar e modificar. Vem sem garantia."
 
-msgid "Light or dark"
-msgstr "Claro ou escuro"
+msgid "Built with Slint, toml++, nlohmann/json, SQLite, Luau and WIL, and the fonts Onest, Familjen Grotesk and JetBrains Mono. Their licenses are in the licenses folder next to the program."
+msgstr "Feito com Slint, toml++, nlohmann/json, SQLite, Luau e WIL, e as fontes Onest, Familjen Grotesk e JetBrains Mono. As licenças estão na pasta licenses, ao lado do programa."
 
-msgid "“On a schedule” switches by itself at the times below."
-msgstr "“Por horário” troca sozinho nos horários abaixo."
+msgid "Always light"
+msgstr "Sempre claro"
 
-msgid "Leave as it is"
-msgstr "Deixar como está"
+msgid "Always dark"
+msgstr "Sempre escuro"
 
-msgid "Light"
-msgstr "Claro"
+msgid "As Windows has it"
+msgstr "Como está no Windows"
 
 msgid "Dark"
 msgstr "Escuro"
 
-msgid "Windows decides"
-msgstr "O Windows decide"
+msgid "Light"
+msgstr "Claro"
 
-msgid "On a schedule"
-msgstr "Por horário"
-
-msgid "Light from"
-msgstr "Claro a partir de"
-
-msgid "24-hour time, like 07:00."
-msgstr "Hora em 24 horas, como 07:00."
-
-msgid "Dark from"
-msgstr "Escuro a partir de"
-
-msgid "Accent color"
-msgstr "Cor de destaque"
-
-msgid "Used by Windows for highlights, and by the bar for palette.accent."
-msgstr "Usada pelo Windows nos destaques, e pela barra em palette.accent."
-
-msgid "From this rice's palette"
-msgstr "Da paleta deste rice"
-
-msgid "Color code"
-msgstr "Código da cor"
-
-msgid "#RRGGBB. Empty leaves Windows' accent as it is."
-msgstr "#RRGGBB. Vazio deixa o destaque do Windows como está."
-
-msgid "Accent color code"
-msgstr "Código da cor de destaque"
-
-msgid "Effects"
-msgstr "Efeitos"
-
-msgid "Transparency effects"
-msgstr "Efeitos de transparência"
-
-msgid "On"
-msgstr "Ligado"
-
-msgid "Off"
-msgstr "Desligado"
-
-msgid "Accent color on Start and the taskbar"
-msgstr "Cor de destaque no Iniciar e na barra de tarefas"
+msgid "Files"
+msgstr "Arquivos"
 
 msgid "Other apps' windows"
 msgstr "Janelas dos outros apps"
@@ -779,17 +758,56 @@ msgstr "O Windows 11 desenha isso em todo app; o Ricing Manager ajusta enquanto 
 msgid "Corners"
 msgstr "Cantos"
 
+msgid "As it is"
+msgstr "Como está"
+
 msgid "Round"
 msgstr "Arredondados"
 
-msgid "Slightly round"
-msgstr "Pouco arredondados"
+msgid "Slightly"
+msgstr "Um pouco"
 
 msgid "Square"
 msgstr "Retos"
 
 msgid "Window corners"
 msgstr "Cantos das janelas"
+
+msgid "Dark title bars"
+msgstr "Barras de título escuras"
+
+msgid "On"
+msgstr "Ligado"
+
+msgid "Off"
+msgstr "Desligado"
+
+msgid "Light or dark"
+msgstr "Claro ou escuro"
+
+msgid "On a schedule"
+msgstr "Por horário"
+
+msgid "Light from"
+msgstr "Claro a partir de"
+
+msgid "Dark from"
+msgstr "Escuro a partir de"
+
+msgid "Accent color"
+msgstr "Cor de destaque"
+
+msgid "Used by Windows for highlights, and by the bar. Empty leaves Windows' own."
+msgstr "Usada pelo Windows nos destaques, e pela barra. Vazio deixa a do Windows."
+
+msgid "Accent color code"
+msgstr "Código da cor de destaque"
+
+msgid "Transparency effects"
+msgstr "Efeitos de transparência"
+
+msgid "Accent color on Start and the taskbar"
+msgstr "Cor de destaque no Iniciar e na barra de tarefas"
 
 msgid "Backdrop of the title bar"
 msgstr "Fundo da barra de título"
@@ -805,9 +823,6 @@ msgstr "Acrílico"
 
 msgid "Tabbed"
 msgstr "Com abas"
-
-msgid "Dark title bars"
-msgstr "Barras de título escuras"
 
 msgid "Border color"
 msgstr "Cor da borda"
@@ -830,11 +845,218 @@ msgstr "Os nomes dos arquivos, separados por vírgulas."
 msgid "Colors as #RRGGBB or palette.<name>. When Ricing Manager closes or you restore, Windows' own come back. Apps running as administrator keep theirs."
 msgstr "Cores como #RRGGBB ou palette.<nome>. Quando o Ricing Manager fecha ou você restaura, voltam as do Windows. Apps rodando como administrador ficam com as suas."
 
+msgid "Style"
+msgstr "Estilo"
+
+msgid "edge to edge, apps in the middle"
+msgstr "de ponta a ponta, apps no meio"
+
+msgid "Dock"
+msgstr "Dock"
+
+msgid "floats, icons that grow"
+msgstr "flutua, ícones que crescem"
+
+msgid "Island"
+msgstr "Ilha"
+
+msgid "a pill at the top"
+msgstr "uma pílula no topo"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "thin, with CPU and memory"
+msgstr "fina, com CPU e memória"
+
+msgid "Side"
+msgstr "Lateral"
+
+msgid "standing, on the left"
+msgstr "em pé, à esquerda"
+
+msgid "My own"
+msgstr "Do meu jeito"
+
+msgid "only what you set"
+msgstr "só o que você definir"
+
+msgid "Shape"
+msgstr "Formato"
+
+msgid "Thickness"
+msgstr "Espessura"
+
+msgid "Rounded corners"
+msgstr "Cantos arredondados"
+
+msgid "Length"
+msgstr "Comprimento"
+
+msgid "Opacity"
+msgstr "Opacidade"
+
+msgid "As long as what it shows"
+msgstr "Do tamanho do que mostra"
+
+msgid "Widgets"
+msgstr "Widgets"
+
+msgid "No widget chosen"
+msgstr "Nenhum widget escolhido"
+
+msgid "to the left"
+msgstr "à esquerda"
+
+msgid "in the center"
+msgstr "no centro"
+
+msgid "to the right"
+msgstr "à direita"
+
+msgid "Move the selected widget earlier"
+msgstr "Mover o widget selecionado para antes"
+
+msgid "Move the selected widget later"
+msgstr "Mover o widget selecionado para depois"
+
+msgid "Remove the selected widget"
+msgstr "Remover o widget selecionado"
+
+msgid "Click a widget on the bar above to move or remove it, or drag it. To add one:"
+msgstr "Clique em um widget na barra acima para mover ou remover, ou arraste. Para adicionar:"
+
+msgid "Widget to add"
+msgstr "Widget para adicionar"
+
+msgid "Add"
+msgstr "Adicionar"
+
+msgid "Add the widget"
+msgstr "Adicionar o widget"
+
 msgid "plugin widget"
 msgstr "widget de plugin"
 
-msgid "Empty: drop a widget here or add one below."
-msgstr "Vazia: solte um widget aqui ou adicione um abaixo."
+msgid "Unpin {}"
+msgstr "Desafixar {}"
+
+msgid "Place and look"
+msgstr "Posição e aparência"
+
+msgid "Edge"
+msgstr "Borda"
+
+msgid "Top"
+msgstr "Em cima"
+
+msgid "Bottom"
+msgstr "Embaixo"
+
+msgid "Left"
+msgstr "Esquerda"
+
+msgid "Right"
+msgstr "Direita"
+
+msgid "Monitor"
+msgstr "Monitor"
+
+msgid "Monitor of the bar"
+msgstr "Monitor da barra"
+
+msgid "Reserve: maximized windows stop at the bar. Float: over the desktop."
+msgstr "Reservar: janelas maximizadas param na barra. Flutuar: por cima da área de trabalho."
+
+msgid "Reserve"
+msgstr "Reservar"
+
+msgid "Float"
+msgstr "Flutuar"
+
+msgid "Margins"
+msgstr "Margens"
+
+msgid "From the edges of the screen, in pixels at 100% scale."
+msgstr "A partir das bordas da tela, em pixels na escala de 100%."
+
+msgid "Top margin"
+msgstr "Margem de cima"
+
+msgid "Right margin"
+msgstr "Margem direita"
+
+msgid "Bottom margin"
+msgstr "Margem de baixo"
+
+msgid "Left margin"
+msgstr "Margem esquerda"
+
+msgid "Exact sizes"
+msgstr "Tamanhos exatos"
+
+msgid "Thickness (16 to 512), corners, and the length in % or pixels."
+msgstr "Espessura (16 a 512), cantos, e o comprimento em % ou pixels."
+
+msgid "Corner radius"
+msgstr "Raio dos cantos"
+
+msgid "Length in percent"
+msgstr "Comprimento em porcentagem"
+
+msgid "Background"
+msgstr "Fundo"
+
+msgid "Acrylic and mica blur what is behind the bar."
+msgstr "Acrílico e mica desfocam o que está atrás da barra."
+
+msgid "Solid"
+msgstr "Sólido"
+
+msgid "Transparent"
+msgstr "Transparente"
+
+msgid "Color"
+msgstr "Cor"
+
+msgid "#RRGGBB or palette.<name> from the rice, then Enter."
+msgstr "#RRGGBB ou palette.<nome> do rice, e depois Enter."
+
+msgid "Background color"
+msgstr "Cor do fundo"
+
+msgid "Text and icons"
+msgstr "Texto e ícones"
+
+msgid "#RRGGBB or palette.<name>; empty follows Windows' mode."
+msgstr "#RRGGBB ou palette.<nome>; vazio segue o modo do Windows."
+
+msgid "Text and icon color"
+msgstr "Cor do texto e dos ícones"
+
+msgid "Hide automatically"
+msgstr "Ocultar automaticamente"
+
+msgid "Hide the bar automatically"
+msgstr "Ocultar a barra automaticamente"
+
+msgid "Hide Windows' taskbar"
+msgstr "Esconder a barra de tarefas do Windows"
+
+msgid "Starts from the skin {}: what this bar does not set comes from it."
+msgstr "Parte da skin {}: o que esta barra não define vem dela."
+
+msgid "No bar: Windows' taskbar stays. Add one to have your own."
+msgstr "Nenhuma barra: fica a barra de tarefas do Windows. Adicione uma para ter a sua."
+
+msgid "Add a bar"
+msgstr "Adicionar uma barra"
+
+msgid "Duplicate this bar"
+msgstr "Duplicar esta barra"
+
+msgid "Remove this bar"
+msgstr "Remover esta barra"
 
 msgid "Left (or top)"
 msgstr "Esquerda (ou em cima)"
@@ -845,53 +1067,11 @@ msgstr "Centro"
 msgid "Right (or bottom)"
 msgstr "Direita (ou embaixo)"
 
-msgid "◀ Earlier"
-msgstr "◀ Antes"
+msgid "Pinned apps stay in the dock; every app with a window open shows up after them."
+msgstr "Os apps fixados ficam no dock; todo app com uma janela aberta aparece depois deles."
 
-msgid "Move the selected widget earlier"
-msgstr "Mover o widget selecionado para antes"
-
-msgid "Later ▶"
-msgstr "Depois ▶"
-
-msgid "Move the selected widget later"
-msgstr "Mover o widget selecionado para depois"
-
-msgid "Remove the selected widget"
-msgstr "Remover o widget selecionado"
-
-msgid "To the left"
-msgstr "Para a esquerda"
-
-msgid "To the center"
-msgstr "Para o centro"
-
-msgid "To the right"
-msgstr "Para a direita"
-
-msgid "Widget to add"
-msgstr "Widget para adicionar"
-
-msgid "to the left"
-msgstr "à esquerda"
-
-msgid "to the center"
-msgstr "ao centro"
-
-msgid "to the right"
-msgstr "à direita"
-
-msgid "Zone to add it to"
-msgstr "Zona onde adicionar"
-
-msgid "Add"
-msgstr "Adicionar"
-
-msgid "Add the widget"
-msgstr "Adicionar o widget"
-
-msgid "Windows' own taskbar, and bars of your own on any edge, any size."
-msgstr "A barra de tarefas do Windows, e barras suas em qualquer borda, de qualquer tamanho."
+msgid "Pin an app…"
+msgstr "Fixar um app…"
 
 msgid "Ricing Manager's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors."
 msgstr "O Iniciar do Ricing Manager abre pelo botão Iniciar da barra deste rice: todos os apps, uma busca, seus apps fixados, suas pastas e os botões de energia, nas cores do rice."
@@ -904,12 +1084,6 @@ msgstr "O do Windows"
 
 msgid "Ricing Manager's"
 msgstr "O do Ricing Manager"
-
-msgid "Unpin"
-msgstr "Desafixar"
-
-msgid "Unpin {}"
-msgstr "Desafixar {}"
 
 msgid "Pin an app to Start…"
 msgstr "Fixar um app no Iniciar…"
@@ -935,20 +1109,14 @@ msgstr "Mostrar"
 msgid "Hide"
 msgstr "Esconder"
 
-msgid "Used when no bar of this rice hides it."
-msgstr "Usada quando nenhuma barra deste rice a esconde."
+msgid "Used when no bar of this rice hides it. If something goes wrong, Ctrl+Alt+Win+T turns the bar off and brings it back."
+msgstr "Usada quando nenhuma barra deste rice a esconde. Se algo der errado, Ctrl+Alt+Win+T desliga a barra e traz ela de volta."
 
 msgid "Alignment"
 msgstr "Alinhamento"
 
 msgid "Shows after Windows restarts Explorer."
 msgstr "Aparece depois que o Windows reinicia o Explorer."
-
-msgid "Left"
-msgstr "Esquerda"
-
-msgid "Hide automatically"
-msgstr "Ocultar automaticamente"
 
 msgid "Task view button"
 msgstr "Botão Visão de Tarefas"
@@ -965,197 +1133,11 @@ msgstr "Caixa"
 msgid "Button"
 msgstr "Botão"
 
-msgid "Bars of this rice"
-msgstr "Barras deste rice"
-
-msgid "If something goes wrong, Ctrl+Alt+Win+T turns the bar off and brings Windows' taskbar back."
-msgstr "Se algo der errado, Ctrl+Alt+Win+T desliga a barra e traz de volta a barra de tarefas do Windows."
-
-msgid "Add a bar"
-msgstr "Adicionar uma barra"
-
-msgid "Duplicate this bar"
-msgstr "Duplicar esta barra"
-
-msgid "Remove this bar"
-msgstr "Remover esta barra"
-
-msgid "No bar: Windows' taskbar stays. Add one to have your own."
-msgstr "Nenhuma barra: fica a barra de tarefas do Windows. Adicione uma para ter a sua."
-
-msgid "Dock"
-msgstr "Dock"
-
-msgid "Pinned apps stay in the dock; every app with a window open shows up after them."
-msgstr "Os apps fixados ficam no dock; todo app com uma janela aberta aparece depois deles."
-
-msgid "Pin an app…"
-msgstr "Fixar um app…"
-
-msgid "Widgets"
-msgstr "Widgets"
-
-msgid "Drag a widget to another zone, or select it and use the buttons."
-msgstr "Arraste um widget para outra zona, ou selecione-o e use os botões."
-
-msgid "Place and size"
-msgstr "Posição e tamanho"
-
-msgid "Style"
-msgstr "Estilo"
-
-msgid "A ready-made bar. What you change below stays yours; the style fills the rest."
-msgstr "Uma barra pronta. O que você mudar abaixo fica seu; o estilo preenche o resto."
-
-msgid "My own"
-msgstr "Do meu jeito"
-
-msgid "Windows (apps in the middle)"
-msgstr "Windows (apps no meio)"
-
-msgid "Dock (floating, icons that grow)"
-msgstr "Dock (flutuante, ícones que crescem)"
-
-msgid "Island (a pill at the top)"
-msgstr "Ilha (uma pílula no topo)"
-
-msgid "Status line (thin, at the top)"
-msgstr "Linha de status (fina, no topo)"
-
-msgid "Side (on the left)"
-msgstr "Lateral (à esquerda)"
-
-msgid "Style of the bar"
-msgstr "Estilo da barra"
-
-msgid "Monitor"
-msgstr "Monitor"
-
-msgid "Monitor of the bar"
-msgstr "Monitor da barra"
-
-msgid "Edge"
-msgstr "Borda"
-
-msgid "Top"
-msgstr "Em cima"
-
-msgid "Bottom"
-msgstr "Embaixo"
-
-msgid "Right"
-msgstr "Direita"
-
-msgid "Reserve: maximized windows stop at the bar. Float: over the desktop."
-msgstr "Reservar: janelas maximizadas param na barra. Flutuar: por cima da área de trabalho."
-
-msgid "Reserve"
-msgstr "Reservar"
-
-msgid "Float"
-msgstr "Flutuar"
-
-msgid "Thickness"
-msgstr "Espessura"
-
-msgid "16 to 512 pixels, at 100% scale."
-msgstr "De 16 a 512 pixels, em escala de 100%."
-
-msgid "Length"
-msgstr "Comprimento"
-
-msgid "As long as what it shows, in the middle of its edge."
-msgstr "Do tamanho do que mostra, no meio da borda."
-
-msgid "auto"
-msgstr "auto"
-
-msgid "As long as what it shows"
-msgstr "Do tamanho do que mostra"
-
-msgid "in %"
-msgstr "em %"
-
-msgid "Length in percent"
-msgstr "Comprimento em porcentagem"
-
-msgid "Margins"
-msgstr "Margens"
-
-msgid "Top, right, bottom, left."
-msgstr "Em cima, direita, embaixo, esquerda."
-
-msgid "Top margin"
-msgstr "Margem de cima"
-
-msgid "Right margin"
-msgstr "Margem direita"
-
-msgid "Bottom margin"
-msgstr "Margem de baixo"
-
-msgid "Left margin"
-msgstr "Margem esquerda"
-
-msgid "Rounded corners"
-msgstr "Cantos arredondados"
-
-msgid "Corner radius"
-msgstr "Raio dos cantos"
-
-msgid "Hide the bar automatically"
-msgstr "Ocultar a barra automaticamente"
-
-msgid "Hide Windows' taskbar"
-msgstr "Esconder a barra de tarefas do Windows"
-
-msgid "Look"
-msgstr "Aparência"
-
-msgid "Background"
-msgstr "Fundo"
-
-msgid "Acrylic and mica blur what is behind the bar."
-msgstr "Acrílico e mica desfocam o que está atrás da barra."
-
-msgid "Solid"
-msgstr "Sólido"
-
-msgid "Transparent"
-msgstr "Transparente"
-
-msgid "Color"
-msgstr "Cor"
-
-msgid "#RRGGBB or palette.<name> from the rice, then Enter."
-msgstr "#RRGGBB ou palette.<nome> do rice, e depois Enter."
-
-msgid "Background color"
-msgstr "Cor do fundo"
-
-msgid "Opacity"
-msgstr "Opacidade"
-
-msgid "Text and icons"
-msgstr "Texto e ícones"
-
-msgid "#RRGGBB or palette.<name>; empty follows Windows' mode."
-msgstr "#RRGGBB ou palette.<nome>; vazio segue o modo do Windows."
-
-msgid "Text and icon color"
-msgstr "Cor do texto e dos ícones"
-
-msgid "Starts from the skin {}: what this bar does not set comes from it."
-msgstr "Parte da skin {}: o que esta barra não define vem dela."
-
-msgid "A cursor scheme: a folder of .cur and .ani files, usually with an install.inf."
-msgstr "Um esquema de cursores: uma pasta de arquivos .cur e .ani, em geral com um install.inf."
-
-msgid "Scheme"
-msgstr "Esquema"
-
 msgid "This rice leaves the cursors as they are."
 msgstr "Este rice deixa os cursores como estão."
+
+msgid "A scheme is a folder of .cur and .ani files, usually with an install.inf."
+msgstr "Um esquema é uma pasta com arquivos .cur e .ani, em geral com um install.inf."
 
 msgid "Choose another folder…"
 msgstr "Escolher outra pasta…"
@@ -1169,35 +1151,29 @@ msgstr "Deixar os cursores como estão"
 msgid "Size"
 msgstr "Tamanho"
 
-msgid "Cursor size"
-msgstr "Tamanho do cursor"
-
 msgid "Windows draws them at this size (pixels). Below 32, the rice's pointers are drawn smaller."
 msgstr "O Windows os desenha neste tamanho (pixels). Abaixo de 32, os ponteiros do rice são desenhados menores."
 
-msgid "What runs, what it costs, and what went wrong lately."
-msgstr "O que roda, quanto custa, e o que deu errado ultimamente."
+msgid "Cursor size"
+msgstr "Tamanho do cursor"
 
-msgid "Processes"
-msgstr "Processos"
+msgid "MB of memory in all"
+msgstr "MB de memória no total"
 
-msgid "Memory is private memory (what the process alone uses); CPU is over the last seconds."
-msgstr "Memória é a memória privada (o que só o processo usa); CPU é dos últimos segundos."
+msgid "What the processes alone use. CPU is over the last seconds."
+msgstr "O que só os processos usam. A CPU é a dos últimos segundos."
 
 msgid "Refresh"
 msgstr "Atualizar"
+
+msgid "Nothing went wrong lately."
+msgstr "Nada deu errado ultimamente."
 
 msgid "Recent problems"
 msgstr "Problemas recentes"
 
 msgid "Warnings and errors from the logs, newest first."
 msgstr "Avisos e erros dos logs, os mais novos primeiro."
-
-msgid "Nothing went wrong lately."
-msgstr "Nada deu errado ultimamente."
-
-msgid "Logs and support"
-msgstr "Logs e suporte"
 
 msgid "Open the logs folder"
 msgstr "Abrir a pasta dos logs"
@@ -1207,6 +1183,18 @@ msgstr "Criar um pacote de suporte"
 
 msgid "The bundle is a folder with the logs and the current state, your user folder hidden. Nothing is sent anywhere: you choose whom to give it to."
 msgstr "O pacote é uma pasta com os logs e o estado atual, com a sua pasta de usuário escondida. Nada é enviado: você escolhe para quem entregar."
+
+msgid "Editing “{}”"
+msgstr "Editando “{}”"
+
+msgid "Rename {}"
+msgstr "Renomear {}"
+
+msgid "New name of the rice"
+msgstr "Novo nome do rice"
+
+msgid "Rename"
+msgstr "Renomear"
 
 msgid "Getting your current look ready to edit…"
 msgstr "Preparando o seu visual atual para editar…"
@@ -1229,18 +1217,6 @@ msgstr "Novo rice"
 msgid "Rices"
 msgstr "Rices"
 
-msgid "Editing “{}”"
-msgstr "Editando “{}”"
-
-msgid "Rename {}"
-msgstr "Renomear {}"
-
-msgid "New name of the rice"
-msgstr "Novo nome do rice"
-
-msgid "Rename"
-msgstr "Renomear"
-
 msgid "This is the applied rice: the bar changes as you edit; apply to see the rest."
 msgstr "Este é o rice aplicado: a barra muda enquanto você edita; aplique para ver o resto."
 
@@ -1253,17 +1229,47 @@ msgstr "Aplicar"
 msgid "This rice.toml was written by hand: saving from here keeps every setting but not its comments. Duplicate it in Rices to keep the original as it is."
 msgstr "Este rice.toml foi escrito à mão: salvar daqui mantém todas as configurações, mas não os comentários. Duplique-o em Rices para manter o original como está."
 
+msgid "The desktop with {}"
+msgstr "A área de trabalho com {}"
+
+msgid "bar"
+msgstr "barra"
+
+msgid "mode"
+msgstr "modo"
+
+msgid "dark"
+msgstr "escuro"
+
+msgid "light"
+msgstr "claro"
+
 msgid "Going back to how it was…"
 msgstr "Voltando a como estava…"
 
 msgid "Trying {}"
 msgstr "Testando {}"
 
-msgid "Your original Windows is saved"
-msgstr "Seu Windows original está salvo"
+msgid "One moment…"
+msgstr "Um momento…"
 
-msgid "Your Windows is saved before the first change"
-msgstr "Seu Windows é salvo antes da primeira mudança"
+msgid "Applied now"
+msgstr "Aplicado agora"
+
+msgid "Preview · applied now: {}"
+msgstr "Prévia · aplicado agora: {}"
+
+msgid "Preview"
+msgstr "Prévia"
+
+msgid "Windows as it came"
+msgstr "O Windows como veio"
+
+msgid "No rice applied"
+msgstr "Nenhum rice aplicado"
+
+msgid "The rice's colors"
+msgstr "As cores do rice"
 
 msgid "Windows takes a few seconds to switch the theme back."
 msgstr "O Windows leva alguns segundos para trocar o tema de volta."
@@ -1271,56 +1277,20 @@ msgstr "O Windows leva alguns segundos para trocar o tema de volta."
 msgid "It goes back by itself in {} s. Keep it if you like it."
 msgstr "Volta sozinho em {} s. Mantenha se gostar."
 
-msgid "Taken {}: the theme and its file, wallpaper, colors, cursors, sounds and taskbar."
-msgstr "Salvo em {}: o tema e o arquivo dele, wallpaper, cores, cursores, sons e barra de tarefas."
-
-msgid "The theme and its file, wallpaper, colors, cursors, sounds and taskbar."
-msgstr "O tema e o arquivo dele, wallpaper, cores, cursores, sons e barra de tarefas."
-
-msgid "Nothing has been changed yet."
-msgstr "Nada foi mudado ainda."
-
-msgid "Waiting for Ricing Manager's core."
-msgstr "Esperando o núcleo do Ricing Manager."
-
 msgid "Keep it"
 msgstr "Manter"
 
 msgid "Go back now"
 msgstr "Voltar agora"
 
-msgid "Back to my Windows"
-msgstr "Voltar ao meu Windows"
-
-msgid "applied"
-msgstr "aplicado"
-
-msgid "Try"
-msgstr "Testar"
-
-msgid "Try {} for a moment"
-msgstr "Testar {} por um instante"
-
-msgid "Apply again"
-msgstr "Aplicar de novo"
-
 msgid "Apply {}"
 msgstr "Aplicar {}"
 
-msgid "Import a .rice…"
-msgstr "Importar um .rice…"
+msgid "Try for {} s"
+msgstr "Testar por {} s"
 
-msgid "Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works."
-msgstr "Modo seguro: o Ricing Manager parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando."
-
-msgid "Applied now"
-msgstr "Aplicado agora"
-
-msgid "Windows as it came"
-msgstr "O Windows como veio"
-
-msgid "No rice applied"
-msgstr "Nenhum rice aplicado"
+msgid "Try {} for a moment"
+msgstr "Testar {} por um instante"
 
 msgid "Edit this rice"
 msgstr "Editar este rice"
@@ -1331,17 +1301,38 @@ msgstr "Personalizar meu Windows"
 msgid "Undo the last change"
 msgstr "Desfazer a última mudança"
 
-msgid "Gallery"
-msgstr "Galeria"
+msgid "Apply {} again"
+msgstr "Aplicar {} de novo"
 
-msgid "Try applies a rice for {} seconds, then goes back by itself."
-msgstr "Testar aplica o rice por {} segundos e depois volta sozinho."
+msgid "Edit {}"
+msgstr "Editar {}"
+
+msgid "Duplicate {}"
+msgstr "Duplicar {}"
+
+msgid "Share {} as a .rice file"
+msgstr "Compartilhar {} como arquivo .rice"
+
+msgid "Open the folder of {}"
+msgstr "Abrir a pasta de {}"
+
+msgid "applied"
+msgstr "aplicado"
+
+msgid "Import a .rice…"
+msgstr "Importar um .rice…"
+
+msgid "Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works."
+msgstr "Modo seguro: o Ricing Manager parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando."
+
+msgid "Your rices"
+msgstr "Seus rices"
+
+msgid "Click to see one. Nothing changes in Windows until you apply it."
+msgstr "Clique para ver um. Nada muda no Windows até você aplicar."
 
 msgid "Manage rices"
 msgstr "Gerenciar rices"
-
-msgid "No rices yet. Save your current look, import a .rice, or add a folder with a rice.toml."
-msgstr "Nenhum rice ainda. Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml."
 
 msgid "Running now"
 msgstr "Rodando agora"
@@ -1355,26 +1346,35 @@ msgstr "Volte a como tudo estava antes de qualquer um destes."
 msgid "Go back to before this"
 msgstr "Voltar para antes disto"
 
-msgid "Windows' icon"
-msgstr "Ícone do Windows"
+msgid "Your original Windows is saved, taken {}."
+msgstr "Seu Windows original está salvo, de {}."
 
-msgid "Choose an .ico…"
-msgstr "Escolher um .ico…"
+msgid "Your original Windows is saved"
+msgstr "Seu Windows original está salvo"
+
+msgid "Your Windows is saved before the first change"
+msgstr "Seu Windows é salvo antes da primeira mudança"
+
+msgid "Waiting for Ricing Manager's core."
+msgstr "Esperando o núcleo do Ricing Manager."
+
+msgid "Back to my Windows"
+msgstr "Voltar ao meu Windows"
 
 msgid "Choose an icon for {}"
 msgstr "Escolher um ícone para {}"
 
-msgid "As it is"
-msgstr "Como está"
+msgid "Windows' icon"
+msgstr "Ícone do Windows"
 
 msgid "Leave {} as it is"
 msgstr "Deixar {} como está"
 
-msgid "Your .ico files for the desktop, your folders and your programs."
-msgstr "Seus arquivos .ico para a área de trabalho, suas pastas e seus programas."
+msgid "Choose an .ico…"
+msgstr "Escolher um .ico…"
 
-msgid "The Recycle Bin has two icons: empty and full."
-msgstr "A Lixeira tem dois ícones: vazia e cheia."
+msgid "Click an icon to choose your own .ico."
+msgstr "Clique em um ícone para escolher o seu .ico."
 
 msgid "Folders"
 msgstr "Pastas"
@@ -1382,17 +1382,20 @@ msgstr "Pastas"
 msgid "Programs"
 msgstr "Programas"
 
+msgid "The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Ricing Manager's bar and Start show it too."
+msgstr "Os atalhos do programa ganham o ícone: no seu menu Iniciar, na sua área de trabalho e fixados na barra de tarefas. A barra e o Iniciar do Ricing Manager também o mostram."
+
 msgid "Program"
 msgstr "Programa"
 
 msgid "Choose an icon for the program"
 msgstr "Escolher um ícone para o programa"
 
-msgid "The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Ricing Manager's bar and Start show it too."
-msgstr "Os atalhos do programa ganham o ícone: no seu menu Iniciar, na sua área de trabalho e fixados na barra de tarefas. A barra e o Iniciar do Ricing Manager também o mostram."
-
 msgid "File types"
 msgstr "Tipos de arquivo"
+
+msgid "Files of that type show the icon, for the program that opens them now."
+msgstr "Os arquivos desse tipo mostram o ícone, para o programa que os abre agora."
 
 msgid "File type"
 msgstr "Tipo de arquivo"
@@ -1400,11 +1403,11 @@ msgstr "Tipo de arquivo"
 msgid "Choose an icon for the file type"
 msgstr "Escolher um ícone para o tipo de arquivo"
 
-msgid "Files of that type show the icon, for the program that opens them now."
-msgstr "Os arquivos desse tipo mostram o ícone, para o programa que os abre agora."
-
 msgid "Every folder and drive (advanced)"
 msgstr "Todas as pastas e unidades (avançado)"
+
+msgid "For every user of this PC. It needs \"Folder and drive icons for the whole PC\" on in Settings, and Windows asks for administrator each time."
+msgstr "Para todos os usuários deste PC. Precisa de \"Ícones de pastas e unidades para o PC inteiro\" ligado nas Configurações, e o Windows pede administrador a cada vez."
 
 msgid "Every folder"
 msgstr "Todas as pastas"
@@ -1412,23 +1415,44 @@ msgstr "Todas as pastas"
 msgid "Every drive"
 msgstr "Todas as unidades"
 
-msgid "For every user of this PC. It needs \"Folder and drive icons for the whole PC\" on in Settings, and Windows asks for administrator each time."
-msgstr "Para todos os usuários deste PC. Precisa de \"Ícones de pastas e unidades para o PC inteiro\" ligado nas Configurações, e o Windows pede administrador a cada vez."
-
 msgid "Windows' own icons are not copied into the rice: a rice you share takes only your files."
 msgstr "Os ícones do próprio Windows não são copiados para o rice: um rice que você compartilha leva só os seus arquivos."
+
+msgid "Windows' tips show here"
+msgstr "As dicas do Windows aparecem aqui"
+
+msgid "Picture"
+msgstr "Imagem"
+
+msgid "Windows Spotlight"
+msgstr "Destaque do Windows"
+
+msgid "A picture"
+msgstr "Uma imagem"
+
+msgid "Lock screen picture"
+msgstr "Imagem da tela de bloqueio"
+
+msgid "Change…"
+msgstr "Trocar…"
+
+msgid "Choose a lock screen picture"
+msgstr "Escolher uma imagem para a tela de bloqueio"
+
+msgid "Fun facts, tips and more on the lock screen"
+msgstr "Curiosidades, dicas e mais na tela de bloqueio"
+
+msgid "A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight."
+msgstr "Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows."
 
 msgid "from its folder"
 msgstr "da pasta dele"
 
-msgid "It can:"
-msgstr "Ele pode:"
+msgid "What it can do"
+msgstr "O que ele pode fazer"
 
 msgid "sensitive"
 msgstr "sensível"
-
-msgid "ok"
-msgstr "ok"
 
 msgid "Approve"
 msgstr "Aprovar"
@@ -1448,6 +1472,9 @@ msgstr "Desligar"
 msgid "Turn off {}"
 msgstr "Desligar {}"
 
+msgid "Uninstall {}"
+msgstr "Desinstalar {}"
+
 msgid "Remove from this rice"
 msgstr "Tirar deste rice"
 
@@ -1460,32 +1487,29 @@ msgstr "Tirar {} deste rice"
 msgid "Use {} in this rice"
 msgstr "Usar {} neste rice"
 
-msgid "Settings of {}"
-msgstr "Configurações de {}"
+msgid "Settings in “{}”"
+msgstr "Configurações em “{}”"
 
-msgid "Uninstall {}"
-msgstr "Desinstalar {}"
+msgid "Each rice can set its plugins differently. Press Enter in a text box to save it."
+msgstr "Cada rice pode configurar os plugins do seu jeito. Aperte Enter em um campo de texto para salvar."
 
-msgid "Widgets, skins, tweaks, actions and rules made by the community. Scripts run apart, with only what you approve."
-msgstr "Widgets, skins, ajustes, ações e regras feitos pela comunidade. Os scripts rodam à parte, só com o que você aprovar."
+msgid "Its settings belong to a rice: edit one to change them."
+msgstr "As configurações dele são de um rice: edite um para mudar."
 
-msgid "Install from a file…"
-msgstr "Instalar de um arquivo…"
+msgid "Each plugin runs apart, with only what you approve. If it fails three times in a row, it stops by itself."
+msgstr "Cada plugin roda separado, só com o que você aprovar. Se falhar três vezes seguidas, ele para sozinho."
 
 msgid "Install from a folder…"
 msgstr "Instalar de uma pasta…"
 
-msgid "No plugins installed. Examples come in the plugins folder of Ricing Manager."
-msgstr "Nenhum plugin instalado. Há exemplos na pasta plugins do Ricing Manager."
+msgid "Install from a file…"
+msgstr "Instalar de um arquivo…"
 
-msgid "Settings of {} in “{}”"
-msgstr "Configurações de {} em “{}”"
+msgid "No plugins installed"
+msgstr "Nenhum plugin instalado"
 
-msgid "Saved in the rice: each rice can set its plugins differently. Press Enter in a text box to save it."
-msgstr "Salvas no rice: cada rice pode configurar seus plugins de um jeito. Aperte Enter numa caixa de texto para salvar."
-
-msgid "Close"
-msgstr "Fechar"
+msgid "Widgets, skins, tweaks, actions and rules made by the community. Examples come in the plugins folder of Ricing Manager."
+msgstr "Widgets, skins, ajustes, ações e regras feitos pela comunidade. Há exemplos na pasta plugins do Ricing Manager."
 
 msgid "Forget this folder"
 msgstr "Esquecer esta pasta"
@@ -1496,17 +1520,8 @@ msgstr "Tirar {} da lista (a pasta continua)"
 msgid "by {}"
 msgstr "por {}"
 
-msgid "Edit {}"
-msgstr "Editar {}"
-
-msgid "Duplicate {}"
-msgstr "Duplicar {}"
-
-msgid "Share {} as a .rice file"
-msgstr "Compartilhar {} como arquivo .rice"
-
-msgid "Open the folder of {}"
-msgstr "Abrir a pasta de {}"
+msgid "Apply again"
+msgstr "Aplicar de novo"
 
 msgid "Save my current look as a rice"
 msgstr "Salvar meu visual atual como um rice"
@@ -1517,11 +1532,11 @@ msgstr "Adicionar uma pasta de rice…"
 msgid "A rice is a whole look: wallpaper, colors, cursors, bars and plugins, in one folder you can share."
 msgstr "Um rice é um visual inteiro: wallpaper, cores, cursores, barras e plugins, numa pasta que você pode compartilhar."
 
-msgid "Ricing Manager itself."
-msgstr "O próprio Ricing Manager."
+msgid "No rices yet"
+msgstr "Nenhum rice ainda"
 
-msgid "Startup"
-msgstr "Inicialização"
+msgid "Save your current look, import a .rice, or add a folder with a rice.toml."
+msgstr "Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml."
 
 msgid "Start with Windows"
 msgstr "Iniciar com o Windows"
@@ -1535,17 +1550,17 @@ msgstr "A tecla Win abre o Iniciar do Ricing Manager"
 msgid "When the applied rice uses it. Win with any other key stays Windows' (Win+E, Win+L...)."
 msgstr "Quando o rice aplicado usa ele. Win com qualquer outra tecla continua do Windows (Win+E, Win+L...)."
 
-msgid "Folder and drive icons for the whole PC"
-msgstr "Ícones de pastas e unidades para o PC inteiro"
-
-msgid "Advanced: a rice may change every folder's and drive's icon, for every user of this PC. Windows asks for administrator each time."
-msgstr "Avançado: um rice pode mudar o ícone de todas as pastas e unidades, para todos os usuários deste PC. O Windows pede administrador a cada vez."
-
 msgid "Keep the icon in the tray"
 msgstr "Manter o ícone na bandeja"
 
 msgid "Ricing Manager stays running even when nothing needs it."
 msgstr "O Ricing Manager continua rodando mesmo quando nada precisa dele."
+
+msgid "Folder and drive icons for the whole PC"
+msgstr "Ícones de pastas e unidades para o PC inteiro"
+
+msgid "Advanced: a rice may change every folder's and drive's icon, for every user of this PC. Windows asks for administrator each time."
+msgstr "Avançado: um rice pode mudar o ícone de todas as pastas e unidades, para todos os usuários deste PC. O Windows pede administrador a cada vez."
 
 msgid "Language"
 msgstr "Idioma"
@@ -1556,17 +1571,11 @@ msgstr "Para esta janela e o menu da bandeja."
 msgid "Windows' language"
 msgstr "Idioma do Windows"
 
-msgid "About"
-msgstr "Sobre"
+msgid "Back to the Windows of before"
+msgstr "Voltar ao Windows de antes"
 
-msgid "Ricing Manager for Windows {}"
-msgstr "Ricing Manager for Windows {}"
-
-msgid "Free software under the GNU GPL, version 3 or later: you may use, study, share and change it. It comes with no warranty."
-msgstr "Software livre sob a GNU GPL, versão 3 ou posterior: você pode usar, estudar, compartilhar e modificar. Vem sem garantia."
-
-msgid "Built with Slint, toml++, nlohmann/json, SQLite, Luau and WIL. Their licenses are in the licenses folder next to the program."
-msgstr "Feito com Slint, toml++, nlohmann/json, SQLite, Luau e WIL. As licenças deles estão na pasta licenses ao lado do programa."
+msgid "Nothing has been changed yet."
+msgstr "Nada foi mudado ainda."
 
 msgid "Action"
 msgstr "Ação"
@@ -1574,20 +1583,11 @@ msgstr "Ação"
 msgid "Choose the rice…"
 msgstr "Escolher o rice…"
 
-msgid "Rice: {}"
-msgstr "Rice: {}"
-
 msgid "Choose the rice to apply"
 msgstr "Escolher o rice para aplicar"
 
 msgid "Choose the app…"
 msgstr "Escolher o app…"
-
-msgid "App: {}"
-msgstr "App: {}"
-
-msgid "Keys that run an action anywhere in Windows, and actions that run by themselves."
-msgstr "Teclas que rodam uma ação em qualquer lugar do Windows, e ações que rodam sozinhas."
 
 msgid "settings.toml has a problem, so it is not changed from here until it is fixed: {}"
 msgstr "O settings.toml tem um problema, então ele não é mudado daqui até ser corrigido: {}"
@@ -1598,20 +1598,23 @@ msgstr "Atalhos"
 msgid "Like Win+Alt+D or Ctrl+Alt+N. Press Enter in the box to save it."
 msgstr "Como Win+Alt+D ou Ctrl+Alt+N. Aperte Enter na caixa para salvar."
 
+msgid "Add a hotkey"
+msgstr "Adicionar um atalho"
+
 msgid "Keys"
 msgstr "Teclas"
 
 msgid "Remove the hotkey {}"
 msgstr "Remover o atalho {}"
 
-msgid "Add a hotkey"
-msgstr "Adicionar um atalho"
-
 msgid "Rules"
 msgstr "Regras"
 
 msgid "At a time of day, on battery, when plugged in, or when a monitor is connected."
 msgstr "Num horário do dia, na bateria, na tomada, ou quando um monitor é conectado."
+
+msgid "Add a rule"
+msgstr "Adicionar uma regra"
 
 msgid "At a time"
 msgstr "Num horário"
@@ -1637,23 +1640,8 @@ msgstr "Qual monitor"
 msgid "Remove this rule"
 msgstr "Remover esta regra"
 
-msgid "Add a rule"
-msgstr "Adicionar uma regra"
-
-msgid "What Windows plays for its events: your .wav files, or silence."
-msgstr "O que o Windows toca nos eventos dele: os seus arquivos .wav, ou silêncio."
-
-msgid "Everything else"
-msgstr "O resto"
-
-msgid "Silence for the events below that have no sound of their own"
-msgstr "Silêncio nos eventos abaixo que não têm som próprio"
-
-msgid "Off: those keep the sounds Windows has."
-msgstr "Desligado: esses ficam com os sons que o Windows tem."
-
-msgid "Events"
-msgstr "Eventos"
+msgid "Play {}"
+msgstr "Tocar {}"
 
 msgid "Silent"
 msgstr "Sem som"
@@ -1670,20 +1658,35 @@ msgstr "Escolher um .wav…"
 msgid "Choose a sound for {}"
 msgstr "Escolher um som para {}"
 
-msgid "Play {}"
-msgstr "Tocar {}"
-
 msgid "No sound for {}"
 msgstr "Sem som para {}"
+
+msgid "Silence for the events above that have no sound of their own"
+msgstr "Silêncio nos eventos acima que não têm som próprio"
+
+msgid "Off: those keep the sounds Windows has."
+msgstr "Desligado: esses ficam com os sons que o Windows tem."
 
 msgid "Windows' own sounds are not copied into the rice: a rice you share takes only your files."
 msgstr "Os sons do próprio Windows não são copiados para o rice: um rice que você compartilha leva só os seus arquivos."
 
-msgid "Windows side by side, workspaces and the keys for them, as on Linux."
-msgstr "Janelas lado a lado, áreas de trabalho e os atalhos delas, como no Linux."
+msgid "Browser"
+msgstr "Navegador"
 
-msgid "Not saved: {}"
-msgstr "Não foi salvo: {}"
+msgid "Editor"
+msgstr "Editor"
+
+msgid "Messages"
+msgstr "Mensagens"
+
+msgid "Focus {}"
+msgstr "Focar {}"
+
+msgid "Open a window"
+msgstr "Abrir uma janela"
+
+msgid "A sample: try it here first."
+msgstr "Um exemplo: teste aqui primeiro."
 
 msgid "Organize the windows"
 msgstr "Organizar as janelas"
@@ -1691,17 +1694,56 @@ msgstr "Organizar as janelas"
 msgid "Each new window takes a place beside the others. Turning it off puts every window back where it was."
 msgstr "Cada janela nova ganha um lugar ao lado das outras. Desligar devolve cada janela para onde estava."
 
+msgid "Halves"
+msgstr "Metades"
+
+msgid "Main"
+msgstr "Principal"
+
+msgid "Columns"
+msgstr "Colunas"
+
+msgid "One"
+msgstr "Uma"
+
+msgid "Free"
+msgstr "Livre"
+
+msgid "Size of the main window"
+msgstr "Tamanho da janela principal"
+
+msgid "Space between the windows"
+msgstr "Espaço entre as janelas"
+
+msgid "Space at the edges of the screen"
+msgstr "Espaço nas bordas da tela"
+
+msgid "Animations"
+msgstr "Animações"
+
+msgid "A colored border on the window in focus"
+msgstr "Borda colorida na janela em foco"
+
+msgid "Windows side by side, workspaces and the keys for them, as on Linux."
+msgstr "Janelas lado a lado, áreas de trabalho e os atalhos delas, como no Linux."
+
+msgid "Not saved: {}"
+msgstr "Não foi salvo: {}"
+
 msgid "Workspaces"
 msgstr "Áreas de trabalho"
+
+msgid "How they work"
+msgstr "Como funcionam"
 
 msgid "Like Linux: workspaces 1 to 9 on each monitor. Like a Mac: Windows' own virtual desktops, which slide."
 msgstr "Como no Linux: áreas 1 a 9 em cada monitor. Como no Mac: as áreas de trabalho do próprio Windows, que deslizam."
 
-msgid "Like Linux (each monitor)"
-msgstr "Como no Linux (cada monitor)"
+msgid "Like Linux"
+msgstr "Como no Linux"
 
-msgid "Like a Mac (Windows' desktops)"
-msgstr "Como no Mac (as do Windows)"
+msgid "Like a Mac"
+msgstr "Como no Mac"
 
 msgid "How many workspaces"
 msgstr "Quantas áreas"
@@ -1709,56 +1751,11 @@ msgstr "Quantas áreas"
 msgid "Ctrl+Win+1 to 9 go to them; the bar's \"Workspaces (tiling)\" widget shows the ones in use."
 msgstr "Ctrl+Win+1 a 9 levam até elas; o widget \"Áreas do tiling\" da barra mostra as que estão em uso."
 
-msgid "Layout"
-msgstr "Layout"
-
-msgid "How the windows of a workspace share it. Ctrl+Alt+Space changes it for a while."
-msgstr "Como as janelas de uma área dividem o espaço. Ctrl+Alt+Espaço troca por um tempo."
-
-msgid "Halves that turn (dwindle)"
-msgstr "Metades que giram (dwindle)"
-
-msgid "A main window and a stack"
-msgstr "Uma principal e uma pilha"
-
-msgid "Columns"
-msgstr "Colunas"
-
-msgid "One at a time (monocle)"
-msgstr "Uma de cada vez (monocle)"
-
-msgid "Free (floating)"
-msgstr "Livres (flutuante)"
-
-msgid "Size of the main window (%)"
-msgstr "Tamanho da janela principal (%)"
-
-msgid "Space between the windows"
-msgstr "Espaço entre as janelas"
-
-msgid "In pixels at 100% scale."
-msgstr "Em pixels, na escala de 100%."
-
-msgid "Space at the edges of the screen"
-msgstr "Espaço nas bordas da tela"
-
-msgid "A colored border on the window in focus"
-msgstr "Borda colorida na janela em foco"
-
-msgid "Windows 11. An empty color is the rice's accent."
-msgstr "Windows 11. Sem cor, usa o destaque do rice."
-
 msgid "Color of the border"
 msgstr "Cor da borda"
 
-msgid "Animations"
-msgstr "Animações"
-
-msgid "Windows slide to their places: a workspace that comes in, a window that opens, two that trade places. Off when Windows' animation effects are off."
-msgstr "As janelas deslizam até o lugar delas: uma área que entra, uma janela que abre, duas que trocam de lugar. Desligadas quando os efeitos de animação do Windows estão desligados."
-
-msgid "Advanced mode"
-msgstr "Modo avançado"
+msgid "Windows 11. An empty color is the rice's accent."
+msgstr "Windows 11. Sem cor, usa o destaque do rice."
 
 msgid "Also the windows of apps running as administrator"
 msgstr "Também as janelas de apps rodando como administrador"
@@ -1766,17 +1763,8 @@ msgstr "Também as janelas de apps rodando como administrador"
 msgid "Windows asks for your permission each time tiling starts. Without it, those windows are left where they are, and the keys do nothing while one of them is in front."
 msgstr "O Windows pede a sua permissão cada vez que o tiling começa. Sem isto, essas janelas ficam onde estão, e os atalhos não fazem nada enquanto uma delas está na frente."
 
-msgid "Like Ctrl+Alt+Left. # is the workspace's number (1 to 9). Empty: no key. Press Enter in the box to save it."
-msgstr "Como Ctrl+Alt+Left. # é o número da área (1 a 9). Vazio: sem atalho. Aperte Enter na caixa para salvar."
-
-msgid "Back to the keys it came with"
-msgstr "Voltar aos atalhos de fábrica"
-
-msgid "On some keyboards (ABNT2's included) Ctrl+Alt is AltGr: AltGr never counts as Ctrl+Alt, and the keys it came with leave out Ctrl+Alt with numbers. Win+L and Ctrl+Alt+Del stay Windows'."
-msgstr "Em alguns teclados (inclusive o ABNT2) Ctrl+Alt é o AltGr: o AltGr nunca conta como Ctrl+Alt, e os atalhos de fábrica não usam Ctrl+Alt com números. Win+L e Ctrl+Alt+Del continuam do Windows."
-
-msgid "Apps"
-msgstr "Apps"
+msgid "Rules by app"
+msgstr "Regras por app"
 
 msgid "Windows of these apps float, are left alone, or open on a workspace of their own. The app is its program (Calculator.exe)."
 msgstr "As janelas destes apps ficam soltas, ficam como estão ou abrem numa área própria. O app é o programa dele (Calculator.exe)."
@@ -1799,11 +1787,35 @@ msgstr "O que as janelas fazem"
 msgid "Workspace"
 msgstr "Área"
 
+msgid "Remove the rule for {}"
+msgstr "Remover a regra de {}"
+
 msgid "Add an app"
 msgstr "Adicionar um app"
 
+msgid "Like Ctrl+Alt+Left. # is the workspace's number (1 to 9). Empty: no key. Press Enter in the box to save it."
+msgstr "Como Ctrl+Alt+Left. # é o número da área (1 a 9). Vazio: sem atalho. Aperte Enter na caixa para salvar."
+
+msgid "Back to the keys it came with"
+msgstr "Voltar aos atalhos de fábrica"
+
+msgid "On some keyboards (ABNT2's included) Ctrl+Alt is AltGr: AltGr never counts as Ctrl+Alt, and the keys it came with leave out Ctrl+Alt with numbers. Win+L and Ctrl+Alt+Del stay Windows'."
+msgstr "Em alguns teclados (inclusive o ABNT2) Ctrl+Alt é o AltGr: o AltGr nunca conta como Ctrl+Alt, e os atalhos de fábrica não usam Ctrl+Alt com números. Win+L e Ctrl+Alt+Del continuam do Windows."
+
 msgid "{} (main)"
 msgstr "{} (principal)"
+
+msgid "Image"
+msgstr "Imagem"
+
+msgid "live"
+msgstr "vivo"
+
+msgid "Remove this wallpaper rule"
+msgstr "Remover esta regra de wallpaper"
+
+msgid "Effects"
+msgstr "Efeitos"
 
 msgid "Drawn by Ricing Manager while the rice is on; Windows keeps the plain picture underneath."
 msgstr "Desenhados pelo Ricing Manager enquanto o rice está aplicado; o Windows mantém a imagem simples por baixo."
@@ -1829,29 +1841,17 @@ msgstr "Matiz"
 msgid "Speed"
 msgstr "Velocidade"
 
-msgid "How fast the video plays."
-msgstr "A velocidade em que o vídeo toca."
+msgid "Vignette"
+msgstr "Vinheta"
 
 msgid "Blur"
 msgstr "Desfoque"
 
-msgid "Parallax"
-msgstr "Parallax"
-
-msgid "The picture leans a little away from the mouse, for depth."
-msgstr "A imagem se inclina um pouco para longe do mouse, dando profundidade."
+msgid "Follows the mouse"
+msgstr "Segue o mouse"
 
 msgid "Slow zoom"
 msgstr "Zoom lento"
-
-msgid "A slow zoom and pan, back and forth."
-msgstr "Um zoom e um deslize lentos, de ida e volta."
-
-msgid "Vignette"
-msgstr "Vinheta"
-
-msgid "Darker corners."
-msgstr "Cantos mais escuros."
 
 msgid "Sparkles"
 msgstr "Brilhos"
@@ -1889,6 +1889,12 @@ msgstr "Partículas"
 msgid "Sparkles, petals, snow… drawn over the wallpaper. They rest when the wallpaper pauses."
 msgstr "Brilhos, pétalas, neve… desenhados sobre o wallpaper. Param quando o wallpaper pausa."
 
+msgid "Particles to add"
+msgstr "Partículas para adicionar"
+
+msgid "Add particles"
+msgstr "Adicionar partículas"
+
 msgid "Kind of particles"
 msgstr "Tipo de partículas"
 
@@ -1898,44 +1904,20 @@ msgstr "Cor própria"
 msgid "Color of the particles (#RRGGBB or palette.name)"
 msgstr "Cor das partículas (#RRGGBB ou palette.nome)"
 
+msgid "How many particles"
+msgstr "Quantas partículas"
+
 msgid "Glow"
 msgstr "Halo"
 
 msgid "Remove these particles"
 msgstr "Remover estas partículas"
 
-msgid "How many"
-msgstr "Quantas"
-
-msgid "How many particles"
-msgstr "Quantas partículas"
-
-msgid "Size of the particles"
-msgstr "Tamanho das partículas"
-
-msgid "Speed of the particles"
-msgstr "Velocidade das partículas"
-
-msgid "Particles to add"
-msgstr "Partículas para adicionar"
-
-msgid "Add particles"
-msgstr "Adicionar partículas"
-
 msgid "When several rules fit a monitor, the first one counts; “Every monitor” takes the rest."
 msgstr "Quando várias regras servem para um monitor, vale a primeira; “Todos os monitores” fica com o resto."
 
 msgid "Kind"
 msgstr "Tipo"
-
-msgid "Image"
-msgstr "Imagem"
-
-msgid "Slideshow (a folder)"
-msgstr "Apresentação (uma pasta)"
-
-msgid "Solid color"
-msgstr "Cor sólida"
 
 msgid "Kind of wallpaper"
 msgstr "Tipo de wallpaper"
@@ -2000,8 +1982,14 @@ msgstr "Minutos entre as imagens"
 msgid "Shuffle"
 msgstr "Ordem aleatória"
 
-msgid "Remove this wallpaper rule"
-msgstr "Remover esta regra de wallpaper"
+msgid "Use"
+msgstr "Usar"
+
+msgid "Use {}"
+msgstr "Usar {}"
+
+msgid "The wallpapers Wallpaper Engine has on this computer. Videos play as they are; scenes and web wallpapers only play inside it, so their picture is used, with a slow zoom."
+msgstr "Os wallpapers que o Wallpaper Engine tem neste computador. Vídeos tocam como são; cenas e wallpapers web só tocam dentro dele, então a imagem deles é usada, com um zoom lento."
 
 msgid "Look in a folder…"
 msgstr "Procurar numa pasta…"
@@ -2015,38 +2003,23 @@ msgstr "Fechar a lista do Wallpaper Engine"
 msgid "They stay Wallpaper Engine's and their authors': a rice that uses one is for this computer only and cannot be shared."
 msgstr "Eles continuam sendo do Wallpaper Engine e dos seus autores: um rice que usa um deles é só para este computador e não pode ser compartilhado."
 
-msgid "Use"
-msgstr "Usar"
-
-msgid "Use {}"
-msgstr "Usar {}"
-
-msgid "An image, a slideshow, a video or a color on each monitor, with effects and particles."
-msgstr "Uma imagem, uma apresentação, um vídeo ou uma cor em cada monitor, com efeitos e partículas."
-
-msgid "Monitors"
-msgstr "Monitores"
-
-msgid "Click a monitor to change what it shows."
-msgstr "Clique num monitor para mudar o que ele mostra."
+msgid "For every monitor"
+msgstr "Para todos os monitores"
 
 msgid "Add a rule for every monitor"
 msgstr "Adicionar uma regra para todos os monitores"
 
+msgid "For the main monitor"
+msgstr "Para o monitor principal"
+
 msgid "Add a rule for the main monitor"
 msgstr "Adicionar uma regra para o monitor principal"
-
-msgid "live"
-msgstr "vivo"
 
 msgid "Rule for {}"
 msgstr "Regra para {}"
 
-msgid "Wallpaper Engine"
-msgstr "Wallpaper Engine"
-
-msgid "The wallpapers Wallpaper Engine has on this computer. Videos play as they are; scenes and web wallpapers only play inside it, so their picture is used, with a slow zoom."
-msgstr "Os wallpapers que o Wallpaper Engine tem neste computador. Vídeos tocam como são; cenas e wallpapers web só tocam dentro dele, então a imagem deles é usada, com um zoom lento."
+msgid "What it shows"
+msgstr "O que mostra"
 
 msgid "Videos and live wallpapers"
 msgstr "Vídeos e wallpapers vivos"
@@ -2068,27 +2041,3 @@ msgstr "Quadros por segundo, no máximo"
 
 msgid "Fewer frames, less GPU. 30 is smooth for most videos."
 msgstr "Menos quadros, menos GPU. 30 é suave para a maioria dos vídeos."
-
-msgid "Picture"
-msgstr "Imagem"
-
-msgid "Windows Spotlight"
-msgstr "Destaque do Windows"
-
-msgid "Choose a picture…"
-msgstr "Escolher uma imagem…"
-
-msgid "Choose a lock screen picture"
-msgstr "Escolher uma imagem para a tela de bloqueio"
-
-msgid "Windows Spotlight on the lock screen"
-msgstr "Destaque do Windows na tela de bloqueio"
-
-msgid "Leave the lock screen picture as it is"
-msgstr "Deixar a imagem da tela de bloqueio como está"
-
-msgid "Fun facts, tips and more on the lock screen"
-msgstr "Curiosidades, dicas e mais na tela de bloqueio"
-
-msgid "A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight."
-msgstr "Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows."

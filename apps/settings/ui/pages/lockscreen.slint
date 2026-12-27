@@ -1,0 +1,103 @@
+import { Api } from "../api.slint";
+import {
+    Button, Choice, Hint, Icons, Metrics, Picture, ScrollView, SettingRow, Theme,
+} from "../common.slint";
+import { EditingBanner } from "editing.slint";
+
+// The lock screen (M14): a picture of the rice, or Windows Spotlight.
+export component LockScreenPage inherits ScrollView {
+    property <int> kind: Api.lock-spotlight ? 2 : Api.lock-image != "" ? 1 : 0;
+
+    VerticalLayout {
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 24px;
+        alignment: start;
+
+        EditingBanner { }
+
+        if Api.editing: Picture {
+            height: min(470px, self.width * 0.5);
+            border-radius: 18px;
+            source: Api.has-lock-picture ? Api.lock-picture : Api.edit-picture;
+            has-picture: root.kind == 1 && Api.has-lock-picture;
+            stand-in: root.kind == 2 ? Icons.star : Icons.lock;
+            background: root.kind == 1 ? Theme.panel : Theme.accent.mix(Theme.bg, 34%);
+
+            Rectangle {
+                background: #0a0b1247;
+            }
+
+            Text {
+                y: parent.height * 0.13;
+                text: "23:47";
+                color: white;
+                font-family: Theme.title-font;
+                font-size: parent.height * 0.24;
+                font-weight: 700;
+                letter-spacing: -3px;
+            }
+
+            if Api.lock-tips != 2: Rectangle {
+                x: 24px;
+                y: parent.height - 66px;
+                width: tip.preferred-width + 32px;
+                height: 42px;
+                border-radius: 12px;
+                background: #0a0b12c8;
+                tip := Text {
+                    text: @tr("Windows' tips show here");
+                    color: white;
+                    font-size: 14px;
+                    font-weight: 500;
+                }
+            }
+        }
+
+        if Api.editing: SettingRow {
+            label: @tr("Picture");
+            description: Api.lock-spotlight ? @tr("Windows Spotlight") : Api.lock-image != "" ? Api.lock-image : @tr("As it is");
+            Choice {
+                model: [@tr("As it is"), @tr("A picture"), @tr("Windows Spotlight")];
+                shown: root.kind;
+                label: @tr("Lock screen picture");
+                selected(i) => {
+                    if (i == 0) {
+                        Api.lock-clear();
+                    } else if (i == 2) {
+                        Api.lock-spotlight-on();
+                    } else {
+                        Api.lock-pick();
+                    }
+                }
+            }
+
+            if root.kind == 1: VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Change…");
+                    accessible-label: @tr("Choose a lock screen picture");
+                    clicked => {
+                        Api.lock-pick();
+                    }
+                }
+            }
+        }
+
+        if Api.editing: SettingRow {
+            label: @tr("Fun facts, tips and more on the lock screen");
+            Choice {
+                model: [@tr("As it is"), @tr("Show"), @tr("Hide")];
+                shown: Api.lock-tips;
+                label: @tr("Fun facts, tips and more on the lock screen");
+                selected(i) => {
+                    Api.lock-tips = i;
+                    Api.lock-edited();
+                }
+            }
+        }
+
+        if Api.editing: Hint {
+            text: @tr("A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight.");
+        }
+    }
+}

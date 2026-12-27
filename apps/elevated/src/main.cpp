@@ -25,6 +25,7 @@
 #include <shellapi.h>
 #include <shlobj.h>
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <format>

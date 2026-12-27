@@ -30,7 +30,9 @@
 #include <ctime>
 #include <cwctype>
 #include <format>
+#include <iterator>
 #include <map>
+#include <numeric>
 #include <utility>
 
 namespace rmw::settingsapp
@@ -44,6 +46,8 @@ using ipc::Json;
 
 constexpr std::uint32_t kPreviewWidth = 320;
 constexpr std::uint32_t kPreviewHeight = 180;
+constexpr std::uint32_t kPictureWidth = 1280; // the large one of a page
+constexpr std::uint32_t kPictureHeight = 720;
 constexpr std::size_t kProblemsShown = 40;
 constexpr auto kRefreshEvery = 3s;
 constexpr auto kBarSaveDelay = 400ms;
@@ -73,6 +77,35 @@ std::string text(const slint::SharedString& value)
 slint::SharedString shared(std::string_view value)
 {
     return {value};
+}
+
+slint::Color colorOf(const domain::Color& color)
+{
+    return slint::Color::from_argb_uint8(color.a, color.r, color.g, color.b);
+}
+
+Look lookOf(const settings::Theme& theme)
+{
+    Look look{};
+    look.dark = theme.dark;
+    look.bg = colorOf(theme.background);
+    look.panel = colorOf(theme.panel);
+    look.line = colorOf(theme.line);
+    look.ink = colorOf(theme.ink);
+    look.dim = colorOf(theme.dim);
+    look.accent = colorOf(theme.accent);
+    look.on = colorOf(theme.onAccent);
+    look.accent2 = colorOf(theme.accent2);
+    look.accent3 = colorOf(theme.accent3);
+    look.alert = colorOf(theme.alert);
+    return look;
+}
+
+// The editor pages: they change a rice, so one must be open.
+bool isEditorPage(Page page)
+{
+    return page == Page::Appearance || page == Page::Wallpapers || page == Page::Cursors || page == Page::Sounds ||
+           page == Page::Icons || page == Page::Lockscreen || page == Page::Bar;
 }
 
 // The bar's dock item, made the bar's own: a dock that comes with the bar's style is first copied
@@ -152,6 +185,31 @@ template <class T>
 std::shared_ptr<slint::VectorModel<T>> modelOf(std::vector<T> rows)
 {
     return std::make_shared<slint::VectorModel<T>>(std::move(rows));
+}
+
+BarLook lookOf(const settings::BarSummary& bar)
+{
+    const auto ids = [](const std::vector<std::string>& names) {
+        std::vector<slint::SharedString> out;
+        out.reserve(names.size());
+        std::ranges::transform(names, std::back_inserter(out), [](const std::string& name) { return shared(name); });
+        return modelOf(std::move(out));
+    };
+    BarLook look{};
+    look.shown = true;
+    look.position = static_cast<int>(bar.position);
+    look.thickness = static_cast<int>(bar.thickness);
+    look.length = static_cast<float>(bar.length);
+    look.auto_ = bar.fit;
+    look.radius = static_cast<int>(bar.radius);
+    look.gap = static_cast<int>(bar.gap);
+    look.opacity = static_cast<float>(bar.opacity);
+    look.tint = colorOf(bar.tint);
+    look.ink = colorOf(bar.ink);
+    look.left = ids(bar.left);
+    look.center = ids(bar.center);
+    look.right = ids(bar.right);
+    return look;
 }
 
 bool sameFolder(const fs::path& a, const fs::path& b)
@@ -318,11 +376,18 @@ LRESULT CALLBACK repaintingProc(HWND window, UINT message, WPARAM wParam, LPARAM
         {
             const UINT dpi = GetDpiForWindow(window);
             g_app->setWidth(static_cast<double>(LOWORD(lParam)) * 96.0 / (dpi == 0 ? 96.0 : dpi));
+            g_app->setMaximized(wParam == SIZE_MAXIMIZED);
         }
         break;
     case WM_DISPLAYCHANGE:
     case WM_DPICHANGED:
         whole = true;
+        break;
+    case WM_SETTINGCHANGE:
+        if (g_app != nullptr)
+        {
+            g_app->followWindows();
+        }
         break;
     case WM_SHOWWINDOW:
         whole = wParam != FALSE; // shown again (the tiler's workspaces hide and show it)
@@ -340,7 +405,10 @@ LRESULT CALLBACK repaintingProc(HWND window, UINT message, WPARAM wParam, LPARAM
     default:
         break;
     }
-    const LRESULT result = CallWindowProcW(g_original, window, message, wParam, lParam);
+    const auto next = [&] { return CallWindowProcW(g_original, window, message, wParam, lParam); };
+    const auto framed =
+        g_app != nullptr ? g_app->frameMessage(window, message, wParam, lParam, next) : std::optional<LRESULT>();
+    const LRESULT result = framed ? *framed : next();
     if (whole && g_app != nullptr)
     {
         g_app->repaintAll();
@@ -376,6 +444,33 @@ void SettingsApp::watchWindow()
     {
         log::warn("settings: cannot hear the window come back from another desktop ({})", GetLastError());
     }
+    if (m_frame.attach(handle))
+    {
+        m_ui->set_own_frame(true);
+    }
+    else
+    {
+        log::warn("settings: Windows keeps the title bar ({})", GetLastError());
+    }
+}
+
+void SettingsApp::setMaximized(bool maximized)
+{
+    // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
+    slint::invoke_from_event_loop([this, maximized] { m_ui->global<Api>().set_maximized(maximized); });
+}
+
+void SettingsApp::followWindows()
+{
+    // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
+    slint::invoke_from_event_loop([this] {
+        m_ui->global<Theme>().set_motion(windowsAnimates());
+        if (std::exchange(m_darkNow, windowsUsesDarkApps()) != m_darkNow)
+        {
+            refreshRices(); // those that follow Windows' mode change with it
+            showEditedLook();
+        }
+    });
 }
 
 void SettingsApp::setWidth(double logical)
@@ -408,12 +503,21 @@ void SettingsApp::repaintAll()
 SettingsApp::SettingsApp(fs::path dataDirectory)
     : m_dataDirectory(std::move(dataDirectory))
     , m_ui(AppWindow::create())
+    , m_frame(
+          [this] {
+              return Caption{m_ui->get_caption_height(), m_ui->get_brand_end(), m_ui->get_drag_from(),
+                             m_ui->get_drag_to(), m_ui->get_maximize_at()};
+          },
+          [this](bool hot) { m_ui->set_maximize_hot(hot); })
     , m_worker([this](const std::stop_token& stop) { work(stop); })
 {
     const auto& api = m_ui->global<Api>();
     api.set_version(shared(kVersion));
     api.set_data_folder(shared(utf8(m_dataDirectory)));
+    m_darkNow = windowsUsesDarkApps();
+    m_ui->global<Theme>().set_motion(windowsAnimates());
     bind();
+    showLook();
 }
 
 SettingsApp::~SettingsApp()
@@ -459,7 +563,7 @@ void SettingsApp::run()
         m_windowSetup.stop();
         fitToMonitor();
         watchWindow();
-        setDarkTitleBar(window(), windowsUsesDarkApps());
+        m_ui->global<Api>().invoke_worn(m_ui->global<Theme>().get_look());
         log::info("settings: the window is up");
     });
     log::info("settings: shown");
@@ -741,6 +845,7 @@ void SettingsApp::refreshStatus()
         if (current != text(api.get_active_folder()))
         {
             api.set_active_folder(shared(current));
+            m_seen.clear(); // Home goes back to the applied one, now another
             const fs::path folder(utf8To16Lossy(current));
             const auto entry = std::ranges::find_if(
                 m_riceEntries, [&](const settings::RiceEntry& e) { return sameFolder(e.folder, folder); });
@@ -754,9 +859,7 @@ void SettingsApp::refreshStatus()
         }
         api.set_can_undo(!json::stringOr(rice, "previous", "").empty());
         api.set_safe_mode(json::memberOr(m_status, "safeMode", Json()).is_string());
-        if (const Page page = api.get_page(); page == Page::Appearance || page == Page::Wallpapers ||
-                                              page == Page::Cursors || page == Page::Sounds || page == Page::Icons ||
-                                              page == Page::Bar)
+        if (const Page page = api.get_page(); isEditorPage(page))
         {
             ensureEditing(page); // opened on an editor page before the core answered
         }
@@ -893,7 +996,7 @@ void SettingsApp::refreshRices()
             {
                 extra.emplace_back(utf8To16Lossy(asked));
             }
-            *found = settings::scanLibrary(m_dataDirectory, extra);
+            *found = settings::scanLibrary(m_dataDirectory, extra, windowsUsesDarkApps());
             return Json::object();
         },
         // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
@@ -931,6 +1034,15 @@ void SettingsApp::showRices(const std::vector<fs::path>& remembered)
         // A folder the user added (not the library's): it can be forgotten.
         row.remembered = !sameFolder(entry.folder.parent_path(), library) &&
                          std::ranges::any_of(remembered, [&](const fs::path& f) { return sameFolder(f, entry.folder); });
+        row.look = lookOf(entry.theme);
+        std::vector<slint::Color> colors;
+        colors.reserve(entry.colors.size());
+        std::ranges::transform(entry.colors, std::back_inserter(colors), colorOf);
+        row.colors = modelOf(std::move(colors));
+        if (entry.bar)
+        {
+            row.bar = lookOf(*entry.bar);
+        }
         if (row.active)
         {
             api.set_active_name(row.name);
@@ -939,6 +1051,8 @@ void SettingsApp::showRices(const std::vector<fs::path>& remembered)
     }
     auto model = modelOf(std::move(rows));
     api.set_rices(model);
+    showLook();
+    showSeen();
     for (std::size_t i = 0; i < entries.size(); ++i)
     {
         const std::weak_ptr<slint::VectorModel<RiceRow>> weak = model;
@@ -952,6 +1066,89 @@ void SettingsApp::showRices(const std::vector<fs::path>& remembered)
                                      rows->set_row_data(i, row);
                                  }
                              });
+    }
+}
+
+void SettingsApp::showLook()
+{
+    const fs::path current = pathOf(m_ui->global<Api>().get_active_folder());
+    const auto applied = std::ranges::find_if(m_riceEntries, [&](const settings::RiceEntry& e) {
+        return e.problem.empty() && !current.empty() && sameFolder(e.folder, current);
+    });
+    m_ui->global<Api>().set_look(
+        lookOf(applied != m_riceEntries.end() ? applied->theme : settings::themeOf({}, m_darkNow)));
+}
+
+void SettingsApp::showSeen()
+{
+    const auto& api = m_ui->global<Api>();
+    const fs::path wanted = m_seen.empty() ? pathOf(api.get_active_folder()) : m_seen;
+    const auto seen = std::ranges::find_if(m_riceEntries, [&](const settings::RiceEntry& e) {
+        return !wanted.empty() && sameFolder(e.folder, wanted);
+    });
+    if (seen == m_riceEntries.end())
+    {
+        api.set_seen_index(-1);
+        api.set_has_seen_picture(false);
+        m_seenPicture.clear();
+        return;
+    }
+    api.set_seen_index(static_cast<int>(seen - m_riceEntries.begin()));
+    if (seen->preview == m_seenPicture)
+    {
+        return;
+    }
+    // Until it comes, the small one of the list stands in.
+    api.set_has_seen_picture(false);
+    m_seenPicture = seen->preview;
+    // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
+    m_thumbnails.request(m_seenPicture, kPictureWidth, kPictureHeight,
+                         [this, file = m_seenPicture](const slint::Image& image) {
+                             if (file == m_seenPicture)
+                             {
+                                 m_ui->global<Api>().set_seen_picture(image);
+                                 m_ui->global<Api>().set_has_seen_picture(true);
+                             }
+                         });
+}
+
+void SettingsApp::showEditedLook()
+{
+    const domain::Rice* const rice = edited();
+    if (rice == nullptr)
+    {
+        return;
+    }
+    const auto& api = m_ui->global<Api>();
+    const settings::Theme theme = settings::themeOf(*rice, m_darkNow);
+    api.set_edit_look(lookOf(theme));
+    const int bar = api.get_selected_bar();
+    if (bar >= 0 && std::cmp_less(bar, rice->bars.size()))
+    {
+        api.set_bar_look(lookOf(settings::summaryOf(rice->bars[static_cast<std::size_t>(bar)], *rice, theme)));
+    }
+    const auto partOfDay = [](const domain::TimeOfDay& time) {
+        return static_cast<float>((time.hour * 60) + time.minute) / (24.0F * 60.0F);
+    };
+    const domain::AppearanceSchedule schedule = rice->appearance && rice->appearance->schedule
+                                                    ? *rice->appearance->schedule
+                                                    : domain::AppearanceSchedule{};
+    api.set_light_part(partOfDay(schedule.lightAt));
+    api.set_dark_part(partOfDay(schedule.darkAt));
+
+    const fs::path picture = settings::previewOf(m_edit->folder, *rice);
+    if (picture != m_editPicture)
+    {
+        m_editPicture = picture;
+        api.set_has_edit_picture(false);
+        // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
+        m_thumbnails.request(picture, kPictureWidth, kPictureHeight, [this, picture](const slint::Image& image) {
+            if (picture == m_editPicture)
+            {
+                m_ui->global<Api>().set_edit_picture(image);
+                m_ui->global<Api>().set_has_edit_picture(true);
+            }
+        });
     }
 }
 
@@ -1356,6 +1553,9 @@ void SettingsApp::refreshDiagnostics()
             m_diagnosticsPending = false;
             const auto& words = m_ui->global<Words>();
             std::vector<ProcessRow> rows;
+            const double total = std::accumulate(
+                read->samples.begin(), read->samples.end(), 0.0,
+                [](double sum, const ProcessSample& sample) { return sum + static_cast<double>(sample.privateBytes); });
             for (const auto& sample : read->samples)
             {
                 const std::string role = sample.name == "rmw-core.exe"          ? "core"
@@ -1367,10 +1567,12 @@ void SettingsApp::refreshDiagnostics()
                                                                                 : "";
                 rows.push_back({shared(sample.name), static_cast<int>(sample.pid),
                                 shared(megabytes(sample.privateBytes)), shared(std::format("{:.1f}%", sample.cpuPercent)),
-                                role.empty() ? slint::SharedString() : words.invoke_worker(shared(role))});
+                                role.empty() ? slint::SharedString() : words.invoke_worker(shared(role)),
+                                total > 0.0 ? static_cast<float>(static_cast<double>(sample.privateBytes) / total) : 0.0F});
             }
             const auto& api = m_ui->global<Api>();
             api.set_processes(modelOf(std::move(rows)));
+            api.set_memory_total(static_cast<float>(total / (1024.0 * 1024.0)));
             std::vector<slint::SharedString> problems;
             problems.reserve(read->problems.size());
             for (const auto& line : read->problems)
@@ -1438,10 +1640,7 @@ void SettingsApp::ensureEditing(Page page)
             }
             // Ready to edit; the window stays where the user went meanwhile (v1.7 took them back).
             const Page now = m_ui->global<Api>().get_page();
-            const bool editorPage = now == Page::Appearance || now == Page::Wallpapers ||
-                                    now == Page::Cursors || now == Page::Sounds || now == Page::Icons ||
-                                    now == Page::Bar;
-            startEditing(folder, editorPage ? std::optional(now) : std::nullopt);
+            startEditing(folder, isEditorPage(now) ? std::optional(now) : std::nullopt);
         },
         true);
 }
@@ -1608,7 +1807,7 @@ void SettingsApp::showEdited()
         const fs::path folder = settings::assetPath(m_edit->folder, rice.cursors->source);
         std::error_code ec;
         std::size_t shown = 0;
-        for (fs::directory_iterator it(folder, ec), end; !ec && it != end && shown < 8; it.increment(ec))
+        for (fs::directory_iterator it(folder, ec), end; !ec && it != end && shown < domain::kCursorRoleCount; it.increment(ec))
         {
             const auto extension = utf8(it->path().extension());
             if (extension != ".cur" && extension != ".ani" && extension != ".CUR" && extension != ".ANI")
@@ -1671,6 +1870,21 @@ void SettingsApp::showEdited()
     const auto& lock = rice.lockscreen;
     api.set_lock_image(shared(lock ? lock->image : std::string()));
     api.set_lock_spotlight(lock && lock->spotlight == true);
+    api.set_has_lock_picture(false);
+    if (lock && !lock->image.empty())
+    {
+        const std::string image = lock->image;
+        // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
+        m_thumbnails.request(settings::assetPath(m_edit->folder, image), kPictureWidth, kPictureHeight,
+                             [this, image, folder = m_edit->folder](const slint::Image& picture) {
+                                 const domain::Rice* const now = edited();
+                                 if (stillEditing(folder) && now->lockscreen && now->lockscreen->image == image)
+                                 {
+                                     m_ui->global<Api>().set_lock_picture(picture);
+                                     m_ui->global<Api>().set_has_lock_picture(true);
+                                 }
+                             });
+    }
     api.set_lock_tips(lock && lock->tips ? (*lock->tips ? 1 : 2) : 0);
 
     // Icons (M14): every desktop icon and folder, the programs the rice names.
@@ -2024,6 +2238,7 @@ void SettingsApp::showBars()
         }
     }
     api.set_dock_pinned(modelOf(std::move(pinned)));
+    showEditedLook();
     api.set_refreshed(api.get_refreshed() + 1); // the controls show the model again
 }
 
@@ -2502,6 +2717,7 @@ void SettingsApp::bind()
         case Page::Cursors:
         case Page::Sounds:
         case Page::Icons:
+        case Page::Lockscreen:
             ensureEditing(page);
             break;
         default:
@@ -2509,6 +2725,21 @@ void SettingsApp::bind()
         }
     });
     api.on_dismiss_notice([this] { notice(NoticeKind::None); });
+    api.on_see_rice([this](const slint::SharedString& folder) {
+        m_seen = pathOf(folder);
+        showSeen();
+    });
+    api.on_worn([this](const Look& look) {
+        const auto rgb = [](const slint::Color& color) { return RGB(color.red(), color.green(), color.blue()); };
+        colorFrame(static_cast<HWND>(window()), look.dark, rgb(look.bg), rgb(look.line));
+    });
+    api.on_window_minimize([this] { ShowWindow(static_cast<HWND>(window()), SW_MINIMIZE); });
+    api.on_window_maximize([this] {
+        auto* const handle = static_cast<HWND>(window());
+        ShowWindow(handle, IsZoomed(handle) != FALSE ? SW_RESTORE : SW_MAXIMIZE);
+    });
+    // Like Alt+F4: what closing does (a rice being tried goes back) stays in one place.
+    api.on_window_close([this] { PostMessageW(static_cast<HWND>(window()), WM_CLOSE, 0, 0); });
 
     const auto undo = [this] {
         call(

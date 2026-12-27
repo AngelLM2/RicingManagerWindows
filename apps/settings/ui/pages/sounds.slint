@@ -1,94 +1,153 @@
-import { Button, ScrollView, Switch, Palette } from "std-widgets.slint";
 import { Api, SoundRow } from "../api.slint";
-import { Card, Hint, PageHeader, SettingRow } from "../common.slint";
+import {
+    Button, Hint, IconButton, Icons, Metrics, ScrollView, Section, SettingRow, Switch, Theme,
+} from "../common.slint";
 import { EditingBanner } from "editing.slint";
 import { Words } from "../words.slint";
 
-// The rice's sounds (M14): a .wav for each of Windows' sound events, or silence.
-export component SoundsPage inherits ScrollView {
-    VerticalLayout {
-        padding: 28px;
-        spacing: 14px;
-        alignment: start;
+// One of Windows' sound events: play it, what it plays, and changing it.
+component EventRow inherits Rectangle {
+    in property <SoundRow> sound;
+    in property <int> index;
+    property <bool> own: root.sound.file != "";
+    property <bool> mute: root.sound.silent || (!root.own && Api.sounds-silence);
+    // It was asked to play: its wave lights up for a moment.
+    property <bool> playing;
+    height: 62px;
+    border-radius: 14px;
+    vertical-stretch: 0;
+    background: root.playing ? Theme.panel : hover.has-hover ? Theme.panel.transparentize(50%) : transparent;
+    animate background { duration: Theme.quick; }
 
-        PageHeader {
-            title: @tr("Sounds");
-            subtitle: @tr("What Windows plays for its events: your .wav files, or silence.");
+    hover := TouchArea { }
+
+    Timer {
+        interval: 1500ms;
+        running: root.playing;
+        triggered => {
+            root.playing = false;
         }
+    }
 
-        EditingBanner { }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 16px;
 
-        if Api.editing: Card {
-            title: @tr("Everything else");
-
-            SettingRow {
-                label: @tr("Silence for the events below that have no sound of their own");
-                description: @tr("Off: those keep the sounds Windows has.");
-                Switch {
-                    checked <=> Api.sounds-silence;
-                    accessible-label: @tr("Silence for the events below that have no sound of their own");
-                    toggled => {
-                        Api.sounds-edited();
-                    }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                size: 40px;
+                tone: root.own ? Theme.accent : Theme.dim;
+                icon: root.mute ? Icons.minus : root.playing ? Icons.pause : Icons.play;
+                label: @tr("Play {}", Words.sound-event(root.sound.event));
+                enabled: root.own;
+                clicked => {
+                    root.playing = true;
+                    Api.sound-play(root.sound.event);
                 }
             }
         }
 
-        if Api.editing: Card {
-            title: @tr("Events");
+        VerticalLayout {
+            alignment: center;
+            width: Api.narrow ? 170px : 210px;
+            Text {
+                text: Words.sound-event(root.sound.event);
+                color: Theme.ink;
+                font-size: 15px;
+                font-weight: 600;
+                overflow: elide;
+            }
 
-            for row in Api.sound-rows: HorizontalLayout {
-                spacing: 8px;
+            Hint {
+                text: root.sound.silent ? @tr("Silent") : root.own ? root.sound.file
+                    : Api.sounds-silence ? @tr("Silent (everything else)") : @tr("Windows' sound");
+                overflow: elide;
+                wrap: no-wrap;
+            }
+        }
 
-                Text {
-                    min-width: 110px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    text: Words.sound-event(row.event);
-                    vertical-alignment: center;
-                    color: Palette.foreground;
-                    overflow: elide;
+        wave := Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            property <int> bars: max(0, floor(self.width / 7px));
+            for n in min(60, wave.bars): Rectangle {
+                x: n * 7px;
+                width: 4px;
+                height: root.mute ? 4px
+                    : 4px + 26px * abs(sin((n * 21 + root.index * 57) * 1deg)) * (1 - n / max(1, min(60, wave.bars))) + 5px * abs(sin((n * 97 + root.index * 31) * 1deg));
+                border-radius: 2px;
+                background: root.playing ? Theme.accent : root.mute ? Theme.line : root.own ? Theme.dim : Theme.line;
+                animate background { duration: Theme.quick; }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.own ? @tr("Change…") : @tr("Choose a .wav…");
+                accessible-label: @tr("Choose a sound for {}", Words.sound-event(root.sound.event));
+                clicked => {
+                    Api.sound-pick(root.sound.event);
                 }
+            }
+        }
 
-                Text {
-                    min-width: 80px;
-                    preferred-width: 200px;
-                    max-width: 200px;
-                    text: row.silent ? @tr("Silent") : row.file != "" ? row.file : Api.sounds-silence ? @tr("Silent (everything else)") : @tr("Windows' sound");
-                    vertical-alignment: center;
-                    color: Palette.foreground.transparentize(30%);
-                    overflow: elide;
-                }
-
-                Button {
-                    text: @tr("Choose a .wav…");
-                    accessible-label: @tr("Choose a sound for {}", Words.sound-event(row.event));
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                width: 74px;
+                alignment: start;
+                if !root.sound.silent: IconButton {
+                    icon: Icons.minus;
+                    label: @tr("No sound for {}", Words.sound-event(root.sound.event));
                     clicked => {
-                        Api.sound-pick(row.event);
+                        Api.sound-silence(root.sound.event);
                     }
                 }
 
-                if row.file != "": Button {
-                    text: "▶";
-                    accessible-label: @tr("Play {}", Words.sound-event(row.event));
+                if root.own || root.sound.silent: IconButton {
+                    icon: Icons.undo;
+                    label: @tr("Leave {} as it is", Words.sound-event(root.sound.event));
                     clicked => {
-                        Api.sound-play(row.event);
+                        Api.sound-clear(root.sound.event);
                     }
                 }
+            }
+        }
+    }
+}
 
-                if !row.silent: Button {
-                    text: @tr("Silent");
-                    accessible-label: @tr("No sound for {}", Words.sound-event(row.event));
-                    clicked => {
-                        Api.sound-silence(row.event);
-                    }
-                }
+// The rice's sounds (M14): a .wav for each of Windows' sound events, or silence.
+export component SoundsPage inherits ScrollView {
+    VerticalLayout {
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 24px;
+        alignment: start;
 
-                if row.file != "" || row.silent: Button {
-                    text: @tr("As it is");
-                    accessible-label: @tr("Leave {} as it is", Words.sound-event(row.event));
-                    clicked => {
-                        Api.sound-clear(row.event);
+        EditingBanner { }
+
+        if Api.editing: VerticalLayout {
+            spacing: 4px;
+            for row[i] in Api.sound-rows: EventRow {
+                sound: row;
+                index: i;
+            }
+        }
+
+        if Api.editing: Section {
+            SettingRow {
+                label: @tr("Silence for the events above that have no sound of their own");
+                description: @tr("Off: those keep the sounds Windows has.");
+                VerticalLayout {
+                    alignment: center;
+                    Switch {
+                        checked <=> Api.sounds-silence;
+                        accessible-label: @tr("Silence for the events above that have no sound of their own");
+                        toggled => {
+                            Api.sounds-edited();
+                        }
                     }
                 }
             }

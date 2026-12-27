@@ -1,18 +1,386 @@
-import { Button, ComboBox, LineEdit, ScrollView, Switch, Palette } from "std-widgets.slint";
 import { Api, TilingKeyRow, TilingRuleRow } from "../api.slint";
-import { Card, Hint, PageHeader, Problem, SettingRow, NumberBox } from "../common.slint";
+import {
+    Button, Card, Choice, ComboBox, Heading, Hint, Icon, IconButton, Icons, LabeledSlider, LineEdit, Metrics,
+    NumberBox, PageHeader, Picture, Pressable, Problem, ScrollView, Section, SettingRow, Switch, Theme,
+    ValueComboBox, ValueLineEdit,
+} from "../common.slint";
 import { Words } from "../words.slint";
+
+struct Box {
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+}
+
+// Where each of `count` windows goes, 0..1 of the screen: the same arrangements as rmw-tiler's.
+global Arrange {
+    public pure function box(layout: int, i: int, count: int, main: float) -> Box {
+        return layout == 0 ? self.halves(i, count) : layout == 1 ? self.stack(i, count, main)
+            : layout == 2 ? { x: i / count, y: 0, w: 1 / count, h: 1 }
+            : layout == 3 ? { x: 0, y: 0, w: 1, h: 1 }
+            : self.free(i);
+    }
+
+    // Each window takes half of what is left, turning.
+    pure function halves(i: int, count: int) -> Box {
+        return count == 1 ? { x: 0, y: 0, w: 1, h: 1 }
+            : i == 0 ? { x: 0, y: 0, w: 0.5, h: 1 }
+            : i == 1 ? { x: 0.5, y: 0, w: 0.5, h: count == 2 ? 1 : 0.5 }
+            : i == 2 ? { x: 0.5, y: 0.5, w: count == 3 ? 0.5 : 0.25, h: 0.5 }
+            : i == 3 ? { x: 0.75, y: 0.5, w: 0.25, h: count == 4 ? 0.5 : 0.25 }
+            : { x: 0.75, y: 0.75, w: 0.25, h: 0.25 };
+    }
+
+    pure function stack(i: int, count: int, main: float) -> Box {
+        return count == 1 ? { x: 0, y: 0, w: 1, h: 1 }
+            : i == 0 ? { x: 0, y: 0, w: main, h: 1 }
+            : { x: main, y: (i - 1) / (count - 1), w: 1 - main, h: 1 / (count - 1) };
+    }
+
+    pure function free(i: int) -> Box {
+        return i == 0 ? { x: 0.05, y: 0.08, w: 0.46, h: 0.55 } : i == 1 ? { x: 0.36, y: 0.3, w: 0.44, h: 0.58 }
+            : i == 2 ? { x: 0.56, y: 0.05, w: 0.38, h: 0.46 } : i == 3 ? { x: 0.1, y: 0.5, w: 0.36, h: 0.44 }
+            : { x: 0.62, y: 0.52, w: 0.33, h: 0.42 };
+    }
+}
+
+// A screen to try the settings on: open and close windows, click one to focus it.
+component Playground inherits VerticalLayout {
+    property <int> count: 4;
+    property <int> focused: 0;
+    property <int> layout: Api.tiling-enabled ? Api.tiling-layout : 4;
+    property <float> gap: Api.tiling-gap;
+    property <float> edge: Api.tiling-outer-gap;
+    property <float> main: Api.tiling-master / 100;
+    // What a drag shows before it is let go (and saved).
+    in property <float> live-gap: -1;
+    in property <float> live-edge: -1;
+    in property <float> live-main: -1;
+    spacing: 14px;
+
+    screen := Picture {
+        height: min(430px, self.width * 0.56);
+        border-radius: 18px;
+        source: Api.has-seen-picture ? Api.seen-picture : Api.edit-picture;
+        has-picture: Api.has-seen-picture || Api.has-edit-picture;
+        background: Theme.accent.mix(Theme.bg, 30%);
+        stand-in: Icons.settings;
+
+        for app[i] in [{ name: "Terminal", icon: Icons.term }, { name: @tr("Browser"), icon: Icons.web },
+            { name: @tr("Editor"), icon: Icons.code }, { name: @tr("Music"), icon: Icons.music },
+            { name: @tr("Messages"), icon: Icons.chat }]: Rectangle {
+            property <bool> on: i < root.count;
+            property <Box> place: Arrange.box(root.layout, min(i, root.count - 1), root.count, root.live-main >= 0 ? root.live-main / 100 : root.main);
+            property <length> g: (root.live-gap >= 0 ? root.live-gap : root.gap) * 1px;
+            property <length> e: root.layout == 4 ? 0px : (root.live-edge >= 0 ? root.live-edge : root.edge) * 1px;
+            property <length> room-w: screen.width - 2 * self.e + (root.layout == 4 ? 0px : self.g);
+            property <length> room-h: screen.height - 2 * self.e + (root.layout == 4 ? 0px : self.g);
+            property <bool> front: i == root.focused;
+            visible: self.on && (root.layout != 3 || self.front);
+            x: self.e + self.place.x * self.room-w;
+            y: self.e + self.place.y * self.room-h;
+            width: max(30px, self.place.w * self.room-w - (root.layout == 4 ? 0px : self.g));
+            height: max(30px, self.place.h * self.room-h - (root.layout == 4 ? 0px : self.g));
+            animate x, y, width, height { duration: Api.tiling-animations ? Theme.calm : 0ms; easing: ease-out; }
+            z: self.front ? 2 : 1;
+            border-radius: 12px;
+            border-width: 2px;
+            border-color: self.front && Api.tiling-border ? Theme.accent : Theme.line;
+            background: Theme.bg;
+            clip: true;
+            accessible-role: AccessibleRole.button;
+            accessible-label: @tr("Focus {}", app.name);
+
+            Rectangle {
+                x: 2px;
+                y: 2px;
+                width: parent.width - 4px;
+                height: 30px;
+                border-top-left-radius: 10px;
+                border-top-right-radius: 10px;
+                background: Theme.panel;
+                Text {
+                    x: 11px;
+                    width: parent.width - 16px;
+                    text: app.name;
+                    color: Theme.ink;
+                    font-size: 13px;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+            }
+
+            if parent.height > 84px: Icon {
+                y: (parent.height - self.height) / 2 + 14px;
+                size: min(44px, parent.height - 60px);
+                source: app.icon;
+                color: mod(i, 3) == 0 ? Theme.accent : mod(i, 3) == 1 ? Theme.accent2 : Theme.accent3;
+            }
+
+            TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => {
+                    root.focused = i;
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 10px;
+        Button {
+            text: @tr("Open a window");
+            enabled: root.count < 5;
+            clicked => {
+                root.count += 1;
+                root.focused = root.count - 1;
+            }
+        }
+
+        Button {
+            text: @tr("Close");
+            enabled: root.count > 1;
+            clicked => {
+                root.count -= 1;
+                root.focused = min(root.focused, root.count - 1);
+            }
+        }
+
+        Hint {
+            horizontal-stretch: 1;
+            text: @tr("A sample: try it here first.");
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+            wrap: no-wrap;
+        }
+    }
+}
+
+component LayoutChoice inherits Pressable {
+    in property <int> layout;
+    in property <string> name;
+    property <bool> on: Api.tiling-layout == root.layout;
+    label: root.name;
+    horizontal-stretch: 1;
+    min-width: 58px;
+    height: 80px;
+    ring-radius: 12px;
+    accessible-item-selected: root.on;
+    clicked => {
+        Api.tiling-layout = root.layout;
+        Api.tiling-edited();
+    }
+
+    Rectangle {
+        y: 0;
+        height: 54px;
+        border-radius: 11px;
+        border-width: root.on ? 2px : 0px;
+        border-color: Theme.accent;
+        background: root.has-hover ? Theme.line : Theme.panel;
+        for i in root.layout == 3 ? 1 : 4: Rectangle {
+            property <Box> place: Arrange.box(root.layout, i, root.layout == 3 ? 1 : 4, 0.55);
+            x: 8px + self.place.x * (parent.width - 14px);
+            y: 8px + self.place.y * (parent.height - 14px);
+            width: self.place.w * (parent.width - 14px) - 2px;
+            height: self.place.h * (parent.height - 14px) - 2px;
+            border-radius: 3px;
+            background: i == 0 ? Theme.accent : Theme.dim;
+            border-width: root.layout == 4 ? 1px : 0px;
+            border-color: Theme.panel;
+        }
+    }
+
+    Text {
+        y: 60px;
+        width: parent.width;
+        text: root.name;
+        color: Theme.ink;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+}
+
+component Controls inherits VerticalLayout {
+    out property <float> live-gap: -1;
+    out property <float> live-edge: -1;
+    out property <float> live-main: -1;
+    spacing: 16px;
+    alignment: start;
+
+    SettingRow {
+        label: @tr("Organize the windows");
+        description: @tr("Each new window takes a place beside the others. Turning it off puts every window back where it was.");
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                checked <=> Api.tiling-enabled;
+                accessible-label: @tr("Organize the windows");
+                toggled => {
+                    Api.tiling-edited();
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        LayoutChoice {
+            layout: 0;
+            name: @tr("Halves");
+        }
+
+        LayoutChoice {
+            layout: 1;
+            name: @tr("Main");
+        }
+
+        LayoutChoice {
+            layout: 2;
+            name: @tr("Columns");
+        }
+
+        LayoutChoice {
+            layout: 3;
+            name: @tr("One");
+        }
+
+        LayoutChoice {
+            layout: 4;
+            name: @tr("Free");
+        }
+    }
+
+    if Api.tiling-layout == 1: LabeledSlider {
+        label: @tr("Size of the main window");
+        minimum: 10;
+        maximum: 90;
+        step: 5;
+        unit: "%";
+        shown: Api.tiling-master;
+        moved(value) => {
+            root.live-main = value;
+        }
+        edited(value) => {
+            root.live-main = -1;
+            Api.tiling-master = value;
+            Api.tiling-edited();
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Space between the windows");
+        minimum: 0;
+        maximum: 64;
+        unit: " px";
+        shown: Api.tiling-gap;
+        moved(value) => {
+            root.live-gap = value;
+        }
+        edited(value) => {
+            root.live-gap = -1;
+            Api.tiling-gap = value;
+            Api.tiling-edited();
+        }
+    }
+
+    LabeledSlider {
+        label: @tr("Space at the edges of the screen");
+        minimum: 0;
+        maximum: 64;
+        unit: " px";
+        shown: Api.tiling-outer-gap;
+        moved(value) => {
+            root.live-edge = value;
+        }
+        edited(value) => {
+            root.live-edge = -1;
+            Api.tiling-outer-gap = value;
+            Api.tiling-edited();
+        }
+    }
+
+    SettingRow {
+        label: @tr("Animations");
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                checked <=> Api.tiling-animations;
+                accessible-label: @tr("Animations");
+                toggled => {
+                    Api.tiling-edited();
+                }
+            }
+        }
+    }
+
+    SettingRow {
+        label: @tr("A colored border on the window in focus");
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                checked <=> Api.tiling-border;
+                accessible-label: @tr("A colored border on the window in focus");
+                toggled => {
+                    Api.tiling-edited();
+                }
+            }
+        }
+    }
+}
+
+component KeyLine inherits VerticalLayout {
+    in property <TilingKeyRow> key;
+    in property <int> index;
+    spacing: 2px;
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            horizontal-stretch: 1;
+            text: Words.tiling-command(root.key.command);
+            vertical-alignment: center;
+            color: Theme.ink;
+            font-size: 14.5px;
+            font-weight: 500;
+            overflow: elide;
+        }
+
+        ValueLineEdit {
+            horizontal-stretch: 0;
+            preferred-width: 210px;
+            max-width: 210px;
+            mono: true;
+            shown: root.key.keys;
+            accessible-label: Words.tiling-command(root.key.command);
+            accepted(text) => {
+                Api.tiling-key-edited(root.index, text);
+            }
+        }
+    }
+
+    if root.key.problem != "": Hint {
+        text: root.key.problem;
+        color: Theme.alert;
+        horizontal-alignment: right;
+    }
+}
 
 // Tiling (M13): windows side by side, workspaces, and the keys for both. Everything here is
 // settings.toml [tiling]; rmw-tiler follows it a moment after each change.
 export component TilingPage inherits ScrollView {
     VerticalLayout {
-        padding: 28px;
-        spacing: 14px;
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 26px;
         alignment: start;
 
         PageHeader {
-            title: @tr("Tiling");
+            title: @tr("Windows");
             subtitle: @tr("Windows side by side, workspaces and the keys for them, as on Linux.");
         }
 
@@ -24,32 +392,43 @@ export component TilingPage inherits ScrollView {
             text: @tr("Not saved: {}", Api.tiling-problem);
         }
 
-        Card {
-            title: @tr("Tiling");
-
-            SettingRow {
-                label: @tr("Organize the windows");
-                description: @tr("Each new window takes a place beside the others. Turning it off puts every window back where it was.");
-                Switch {
-                    checked <=> Api.tiling-enabled;
-                    accessible-label: @tr("Organize the windows");
-                    toggled => {
-                        Api.tiling-edited();
-                    }
-                }
+        if !Api.narrow: HorizontalLayout {
+            spacing: 40px;
+            Playground {
+                horizontal-stretch: 2;
+                live-gap: side.live-gap;
+                live-edge: side.live-edge;
+                live-main: side.live-main;
             }
 
+            side := Controls {
+                width: 404px;
+            }
+        }
+
+        if Api.narrow: VerticalLayout {
+            spacing: 22px;
+            Playground {
+                live-gap: below.live-gap;
+                live-edge: below.live-edge;
+                live-main: below.live-main;
+            }
+
+            below := Controls { }
+        }
+
+        Section {
+            title: @tr("Workspaces");
+
             SettingRow {
-                label: @tr("Workspaces");
+                label: @tr("How they work");
                 description: @tr("Like Linux: workspaces 1 to 9 on each monitor. Like a Mac: Windows' own virtual desktops, which slide.");
-                ComboBox {
-                    min-width: 140px;
-                    preferred-width: 260px;
-                    max-width: 260px;
-                    model: [@tr("Like Linux (each monitor)"), @tr("Like a Mac (Windows' desktops)")];
-                    current-index <=> Api.tiling-mode;
-                    accessible-label: @tr("Workspaces");
-                    selected => {
+                Choice {
+                    model: [@tr("Like Linux"), @tr("Like a Mac")];
+                    shown: Api.tiling-mode;
+                    label: @tr("Workspaces");
+                    selected(i) => {
+                        Api.tiling-mode = i;
                         Api.tiling-edited();
                     }
                 }
@@ -71,184 +450,49 @@ export component TilingPage inherits ScrollView {
             }
 
             SettingRow {
-                label: @tr("Layout");
-                description: @tr("How the windows of a workspace share it. Ctrl+Alt+Space changes it for a while.");
-                ComboBox {
-                    min-width: 140px;
-                    preferred-width: 260px;
-                    max-width: 260px;
-                    model: [@tr("Halves that turn (dwindle)"), @tr("A main window and a stack"), @tr("Columns"), @tr("One at a time (monocle)"), @tr("Free (floating)")];
-                    current-index <=> Api.tiling-layout;
-                    accessible-label: @tr("Layout");
-                    selected => {
-                        Api.tiling-edited();
-                    }
-                }
-            }
-
-            if Api.tiling-layout == 1: SettingRow {
-                label: @tr("Size of the main window (%)");
-                NumberBox {
-                    minimum: 10;
-                    maximum: 90;
-                    step-size: 5;
-                    value: Api.tiling-master;
-                    label: @tr("Size of the main window (%)");
-                    edited(value) => {
-                        Api.tiling-master = value;
-                        Api.tiling-edited();
-                    }
-                }
-            }
-
-            SettingRow {
-                label: @tr("Space between the windows");
-                description: @tr("In pixels at 100% scale.");
-                NumberBox {
-                    minimum: 0;
-                    maximum: 64;
-                    value: Api.tiling-gap;
-                    label: @tr("Space between the windows");
-                    edited(value) => {
-                        Api.tiling-gap = value;
-                        Api.tiling-edited();
-                    }
-                }
-            }
-
-            SettingRow {
-                label: @tr("Space at the edges of the screen");
-                NumberBox {
-                    minimum: 0;
-                    maximum: 64;
-                    value: Api.tiling-outer-gap;
-                    label: @tr("Space at the edges of the screen");
-                    edited(value) => {
-                        Api.tiling-outer-gap = value;
-                        Api.tiling-edited();
-                    }
-                }
-            }
-
-            SettingRow {
-                label: @tr("A colored border on the window in focus");
+                label: @tr("Color of the border");
                 description: @tr("Windows 11. An empty color is the rice's accent.");
-                HorizontalLayout {
-                    spacing: 8px;
-                    Switch {
-                        checked <=> Api.tiling-border;
-                        accessible-label: @tr("A colored border on the window in focus");
-                        toggled => {
-                            Api.tiling-edited();
-                        }
-                    }
-                    LineEdit {
-                        width: 110px;
-                        text: Api.tiling-border-color;
-                        placeholder-text: "#89b4fa";
-                        accessible-label: @tr("Color of the border");
-                        accepted(text) => {
-                            Api.tiling-border-color = text;
-                            Api.tiling-edited();
-                        }
-                    }
-                }
-            }
-
-            SettingRow {
-                label: @tr("Animations");
-                description: @tr("Windows slide to their places: a workspace that comes in, a window that opens, two that trade places. Off when Windows' animation effects are off.");
-                Switch {
-                    checked <=> Api.tiling-animations;
-                    accessible-label: @tr("Animations");
-                    toggled => {
+                ValueLineEdit {
+                    horizontal-stretch: 0;
+                    preferred-width: 140px;
+                    max-width: 140px;
+                    mono: true;
+                    shown: Api.tiling-border-color;
+                    placeholder-text: "#89b4fa";
+                    accessible-label: @tr("Color of the border");
+                    accepted(text) => {
+                        Api.tiling-border-color = text;
                         Api.tiling-edited();
                     }
                 }
             }
-        }
-
-        Card {
-            title: @tr("Advanced mode");
 
             SettingRow {
                 label: @tr("Also the windows of apps running as administrator");
                 description: @tr("Windows asks for your permission each time tiling starts. Without it, those windows are left where they are, and the keys do nothing while one of them is in front.");
-                Switch {
-                    checked <=> Api.tiling-admin;
-                    accessible-label: @tr("Also the windows of apps running as administrator");
-                    toggled => {
-                        Api.tiling-edited();
-                    }
-                }
-            }
-        }
-
-        Card {
-            title: @tr("Keys");
-            subtitle: @tr("Like Ctrl+Alt+Left. # is the workspace's number (1 to 9). Empty: no key. Press Enter in the box to save it.");
-
-            for key[index] in Api.tiling-keys: VerticalLayout {
-                spacing: 2px;
-
-                HorizontalLayout {
-                    spacing: 8px;
-
-                    Text {
-                        min-width: 140px;
-                        preferred-width: 300px;
-                        max-width: 300px;
-                        text: Words.tiling-command(key.command);
-                        vertical-alignment: center;
-                        color: Palette.foreground;
-                        overflow: elide;
-                    }
-
-                    LineEdit {
-                        min-width: 110px;
-                        preferred-width: 200px;
-                        max-width: 200px;
-                        text: key.keys;
-                        accessible-label: Words.tiling-command(key.command);
-                        accepted(text) => {
-                            Api.tiling-key-edited(index, text);
+                VerticalLayout {
+                    alignment: center;
+                    Switch {
+                        checked <=> Api.tiling-admin;
+                        accessible-label: @tr("Also the windows of apps running as administrator");
+                        toggled => {
+                            Api.tiling-edited();
                         }
                     }
                 }
-
-                if key.problem != "": Hint {
-                    text: key.problem;
-                    color: #e0403a;
-                }
-            }
-
-            HorizontalLayout {
-                alignment: start;
-                Button {
-                    text: @tr("Back to the keys it came with");
-                    clicked => {
-                        Api.tiling-keys-default();
-                    }
-                }
-            }
-
-            Hint {
-                text: @tr("On some keyboards (ABNT2's included) Ctrl+Alt is AltGr: AltGr never counts as Ctrl+Alt, and the keys it came with leave out Ctrl+Alt with numbers. Win+L and Ctrl+Alt+Del stay Windows'.");
             }
         }
 
-        Card {
-            title: @tr("Apps");
+        Section {
+            title: @tr("Rules by app");
             subtitle: @tr("Windows of these apps float, are left alone, or open on a workspace of their own. The app is its program (Calculator.exe).");
 
             for rule[index] in Api.tiling-rules: HorizontalLayout {
-                spacing: 8px;
+                spacing: 10px;
 
-                LineEdit {
-                    min-width: 110px;
-                    preferred-width: 200px;
-                    max-width: 200px;
-                    text: rule.app;
+                ValueLineEdit {
+                    max-width: 280px;
+                    shown: rule.app;
                     placeholder-text: "Calculator.exe";
                     accessible-label: @tr("App");
                     accepted(text) => {
@@ -256,12 +500,10 @@ export component TilingPage inherits ScrollView {
                     }
                 }
 
-                ComboBox {
-                    min-width: 120px;
+                ValueComboBox {
                     preferred-width: 220px;
-                    max-width: 220px;
                     model: [@tr("Floats"), @tr("Left alone"), @tr("Opens on workspace")];
-                    current-index: rule.action;
+                    shown: rule.action;
                     accessible-label: @tr("What its windows do");
                     selected => {
                         Api.tiling-rule-edited(index, { app: rule.app, window-class: rule.window-class, title: rule.title, action: self.current-index, workspace: rule.workspace });
@@ -278,8 +520,14 @@ export component TilingPage inherits ScrollView {
                     }
                 }
 
-                Button {
-                    text: @tr("Remove");
+                Rectangle {
+                    horizontal-stretch: 0.01;
+                }
+
+                IconButton {
+                    size: Metrics.control;
+                    icon: Icons.trash;
+                    label: @tr("Remove the rule for {}", rule.app);
                     clicked => {
                         Api.tiling-rule-remove(index);
                     }
@@ -289,11 +537,38 @@ export component TilingPage inherits ScrollView {
             HorizontalLayout {
                 alignment: start;
                 Button {
+                    icon: Icons.plus;
                     text: @tr("Add an app");
                     clicked => {
                         Api.tiling-rule-add();
                     }
                 }
+            }
+        }
+
+        Section {
+            title: @tr("Keys");
+            subtitle: @tr("Like Ctrl+Alt+Left. # is the workspace's number (1 to 9). Empty: no key. Press Enter in the box to save it.");
+
+            Card {
+                for key[index] in Api.tiling-keys: KeyLine {
+                    key: key;
+                    index: index;
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: @tr("Back to the keys it came with");
+                    clicked => {
+                        Api.tiling-keys-default();
+                    }
+                }
+            }
+
+            Hint {
+                text: @tr("On some keyboards (ABNT2's included) Ctrl+Alt is AltGr: AltGr never counts as Ctrl+Alt, and the keys it came with leave out Ctrl+Alt with numbers. Win+L and Ctrl+Alt+Del stay Windows'.");
             }
         }
     }

@@ -1,0 +1,491 @@
+// A rice's bar as it will look, drawn from its settings: over a wallpaper, in its own colors. Home
+// shows the rice's; the bar editor shows the one being edited, at its real size.
+import { BarLook } from "api.slint";
+import { Icon, Icons, Mascot, Metrics, Theme } from "common.slint";
+import { Words } from "words.slint";
+
+component WidgetView inherits Rectangle {
+    in property <string> id;
+    in property <image> cover;
+    in property <length> size;      // of its icons
+    in property <bool> upright;
+    in property <color> ink;
+    in property <color> accent;
+    in property <color> on;
+    in property <length> thickness;
+    property <bool> apps: root.id == "windows" || root.id == "dock";
+    property <bool> dots: root.id == "desktops" || root.id == "workspaces";
+    property <bool> stat: root.id == "cpu" || root.id == "memory" || root.id == "network" || root.id == "volume"
+        || root.id == "battery" || root.id == "tray" || root.id == "notifications";
+    property <string> figure: root.id == "volume" ? "64" : root.id == "battery" ? "82" : root.id == "cpu" ? "7%"
+        : root.id == "memory" ? "41%" : root.id == "notifications" ? "3" : "";
+    property <bool> known: root.apps || root.dots || root.stat || root.id == "start" || root.id == "clock"
+        || root.id == "media" || root.id == "separator" || root.id == "spacer";
+    width: root.upright ? root.thickness : self.preferred-width;
+    height: root.upright ? self.preferred-height : root.thickness;
+    preferred-width: across.preferred-width;
+    preferred-height: down.preferred-height;
+
+    // Along a bar at the top or the bottom.
+    across := HorizontalLayout {
+        visible: !root.upright;
+        x: 0;
+        height: parent.height;
+        width: self.preferred-width;
+        padding-left: root.apps || root.dots || root.id == "start" ? 0px : 6px;
+        padding-right: self.padding-left;
+        spacing: root.id == "dock" ? 8px : root.stat ? 4px : root.dots ? 6px : 7px;
+
+        if root.id == "start": VerticalLayout {
+            alignment: center;
+            Mascot {
+                width: root.size * 1.25;
+                alive: false;
+                playful: false;
+            }
+        }
+
+        for name[i] in root.dots ? ["", "2", "", ""] : []: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: name != "" ? 30px : 8px;
+                height: name != "" ? 18px : 8px;
+                border-radius: self.height / 2;
+                background: name != "" ? root.accent : root.ink.transparentize(i == 3 ? 70% : 40%);
+                Text {
+                    text: name;
+                    color: root.on;
+                    font-size: 12px;
+                    font-weight: 700;
+                    accessible-role: AccessibleRole.none;
+                }
+            }
+        }
+
+        for app[i] in root.apps ? [Icons.term, Icons.web, Icons.files, Icons.code] : []: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: root.size;
+                height: root.size;
+                border-radius: root.size * 0.3;
+                background: i == 0 ? root.accent : root.id == "dock" ? root.ink.transparentize(88%) : transparent;
+                Icon {
+                    size: root.size * (root.size < 26px ? 0.78 : 0.62);
+                    source: app;
+                    color: i == 0 ? root.on : root.ink;
+                }
+            }
+        }
+
+        if root.id == "media": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: root.size - 4px;
+                height: root.size - 4px;
+                border-radius: 6px;
+                clip: true;
+                background: root.accent;
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    source: root.cover;
+                    image-fit: ImageFit.cover;
+                    accessible-role: AccessibleRole.none;
+                }
+            }
+        }
+
+        if root.id == "media": Text {
+            text: @tr("Rain in Shibuya");
+            color: root.ink;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+            accessible-role: AccessibleRole.none;
+        }
+
+        if root.stat: VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 18px;
+                color: root.ink;
+                source: root.id == "cpu" ? Icons.cpu : root.id == "memory" ? Icons.memory : root.id == "network" ? Icons.network
+                    : root.id == "volume" ? Icons.volume : root.id == "battery" ? Icons.battery
+                    : root.id == "tray" ? Icons.up : Icons.bell;
+            }
+        }
+
+        if root.stat && root.figure != "": Text {
+            text: root.figure;
+            color: root.ink;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-alignment: center;
+            accessible-role: AccessibleRole.none;
+        }
+
+        if root.id == "clock": Text {
+            text: "23:47";
+            color: root.ink;
+            font-size: 14px;
+            font-weight: 700;
+            vertical-alignment: center;
+            accessible-role: AccessibleRole.none;
+        }
+
+        if root.id == "clock": Text {
+            text: "27/12";
+            color: root.ink.transparentize(18%);
+            font-size: 12.5px;
+            vertical-alignment: center;
+            accessible-role: AccessibleRole.none;
+        }
+
+        if root.id == "separator": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 1px;
+                height: root.thickness * 0.46;
+                background: root.ink.transparentize(55%);
+            }
+        }
+
+        if root.id == "spacer": Rectangle {
+            width: 14px;
+        }
+
+        if !root.known: Text {
+            text: root.id == "text" ? "abc" : root.id;
+            color: root.ink;
+            font-size: 12.5px;
+            font-weight: 600;
+            vertical-alignment: center;
+            accessible-role: AccessibleRole.none;
+        }
+    }
+
+    // Down a bar at a side.
+    down := VerticalLayout {
+        visible: root.upright;
+        y: 0;
+        width: parent.width;
+        height: self.preferred-height;
+        padding-top: 3px;
+        padding-bottom: 3px;
+        spacing: 5px;
+
+        for icon[i] in !root.upright ? [] : root.apps ? [Icons.term, Icons.web, Icons.files] : root.stat
+                ? [root.id == "cpu" ? Icons.cpu : root.id == "memory" ? Icons.memory : root.id == "network" ? Icons.network
+                    : root.id == "volume" ? Icons.volume : root.id == "battery" ? Icons.battery : root.id == "tray" ? Icons.up : Icons.bell]
+                : root.id == "media" ? [Icons.music] : root.known ? [] : [Icons.plug]: HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: root.size;
+                height: root.apps ? root.size : 22px;
+                border-radius: root.size * 0.3;
+                background: root.apps && i == 0 ? root.accent : transparent;
+                Icon {
+                    size: root.apps ? root.size * 0.62 : 18px;
+                    source: icon;
+                    color: root.apps && i == 0 ? root.on : root.ink;
+                }
+            }
+        }
+
+        for name[i] in root.upright && root.dots ? ["", "2", "", ""] : []: HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: name != "" ? 18px : 8px;
+                height: name != "" ? 26px : 8px;
+                border-radius: self.width / 2;
+                background: name != "" ? root.accent : root.ink.transparentize(i == 3 ? 70% : 40%);
+                Text {
+                    text: name;
+                    color: root.on;
+                    font-size: 12px;
+                    font-weight: 700;
+                    accessible-role: AccessibleRole.none;
+                }
+            }
+        }
+
+        if root.upright && root.id == "start": HorizontalLayout {
+            alignment: center;
+            Mascot {
+                width: root.size * 1.1;
+                alive: false;
+                playful: false;
+            }
+        }
+
+        for part in root.upright && root.id == "clock" ? ["23", "47"] : []: Text {
+            text: part;
+            color: root.ink;
+            font-size: 14px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            accessible-role: AccessibleRole.none;
+        }
+
+        if root.upright && root.id == "separator": HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: root.thickness / 2;
+                height: 1px;
+                background: root.ink.transparentize(55%);
+            }
+        }
+
+        if root.upright && root.id == "spacer": Rectangle {
+            height: 14px;
+        }
+    }
+}
+
+// One widget that can be clicked (it gets a ring) or dragged along the bar.
+component BarSpot inherits Rectangle {
+    in property <bool> editable;
+    in property <bool> selected;
+    in property <color> ring;
+    in property <string> name;
+    callback picked;
+    callback dragged(length, length);
+    callback dropped(length, length);
+    border-radius: 9px;
+    border-width: root.selected ? 2px : touch.has-hover && root.editable ? 1px : 0px;
+    border-color: root.ring;
+
+    @children
+
+    touch := TouchArea {
+        enabled: root.editable;
+        mouse-cursor: !root.editable ? MouseCursor.default : self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+        clicked => {
+            root.picked();
+        }
+        moved => {
+            if (self.pressed) {
+                root.dragged(root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up && (abs(self.mouse-x - self.pressed-x) > 10px || abs(self.mouse-y - self.pressed-y) > 10px)) {
+                root.dropped(root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+}
+
+// One of the bar's three zones, lying or standing.
+component Zone inherits Rectangle {
+    in property <[string]> widgets;
+    in property <bool> upright;
+    in property <image> cover;
+    in property <length> icon-size;
+    in property <length> thickness;
+    in property <color> ink;
+    in property <color> accent;
+    in property <color> on;
+    in property <color> ring;
+    in property <bool> editable;
+    in property <int> selected: -1;
+    out property <length> length: root.upright ? down.preferred-height : across.preferred-width;
+    callback picked(int);
+    callback dragged(length, length);
+    callback dropped(int, length, length);
+
+    across := HorizontalLayout {
+        x: 0;
+        width: self.preferred-width;
+        height: root.thickness;
+        spacing: 5px;
+        for id[i] in root.upright ? [] : root.widgets: BarSpot {
+            editable: root.editable;
+            selected: root.selected == i;
+            ring: root.ring;
+            name: id;
+            width: view.preferred-width;
+            picked => { root.picked(i); }
+            dragged(x, y) => { root.dragged(x, y); }
+            dropped(x, y) => { root.dropped(i, x, y); }
+            view := WidgetView {
+                id: id;
+                cover: root.cover;
+                size: root.icon-size;
+                ink: root.ink;
+                accent: root.accent;
+                on: root.on;
+                thickness: root.thickness;
+            }
+        }
+    }
+
+    down := VerticalLayout {
+        y: 0;
+        width: root.thickness;
+        height: self.preferred-height;
+        spacing: 5px;
+        for id[i] in root.upright ? root.widgets : []: BarSpot {
+            editable: root.editable;
+            selected: root.selected == i;
+            ring: root.ring;
+            name: id;
+            height: standing.preferred-height;
+            picked => { root.picked(i); }
+            dragged(x, y) => { root.dragged(x, y); }
+            dropped(x, y) => { root.dropped(i, x, y); }
+            standing := WidgetView {
+                id: id;
+                upright: true;
+                cover: root.cover;
+                size: root.icon-size;
+                ink: root.ink;
+                accent: root.accent;
+                on: root.on;
+                thickness: root.thickness;
+            }
+        }
+    }
+}
+
+export component BarView inherits Rectangle {
+    in property <BarLook> bar;
+    in property <image> cover;
+    in property <color> accent: Theme.accent;
+    in property <color> on: Theme.on;
+    in property <color> ring: Theme.accent2;
+    in property <bool> editable;
+    in property <int> selected-zone: -1;
+    in property <int> selected-index: -1;
+    in property <float> scale: 1;       // a small preview draws a smaller bar
+    out property <int> drop-zone: -1;
+    callback picked(int /* zone */, int /* index */);
+    callback dropped(int /* zone */, int /* index */, int /* to zone */);
+    property <bool> upright: root.bar.position >= 2;
+    property <length> thickness: root.bar.thickness * 1px * root.scale;
+    property <length> icon-size: clamp(root.thickness - 10px, 18px, 40px);
+    property <length> gap: root.bar.gap * 1px * root.scale;
+    property <length> inset: max(8px, root.bar.radius * 0.55px);
+    property <length> edge: root.upright ? root.height : root.width;
+    property <length> content: first.length + second.length + third.length + 2 * root.inset + 16px;
+    property <length> run: min(root.edge - 2 * root.gap, max(60px, root.bar.auto ? root.content : root.edge * root.bar.length - (root.bar.length >= 0.999 ? 2 * root.gap : 0px)));
+    // Where the zones begin: the middle one gives way to the first, and both to the last.
+    property <length> after-first: root.inset + first.length + 6px;
+    property <length> last: root.run - third.length - root.inset;
+    property <length> middle: root.bar.auto ? root.after-first
+        : clamp((root.run - second.length) / 2, root.after-first, max(root.after-first, root.last - second.length - 6px));
+    clip: true;
+
+    function zone-at(x: length, y: length) -> int {
+        if (root.upright) {
+            return clamp(floor((y - body.absolute-position.y) / max(1px, body.height) * 3), 0, 2);
+        }
+        return clamp(floor((x - body.absolute-position.x) / max(1px, body.width) * 3), 0, 2);
+    }
+
+    if root.bar.shown && root.drop-zone >= 0: Rectangle {
+        x: root.upright ? body.x : body.x + body.width * root.drop-zone / 3;
+        y: root.upright ? body.y + body.height * root.drop-zone / 3 : body.y;
+        width: root.upright ? body.width : body.width / 3;
+        height: root.upright ? body.height / 3 : body.height;
+        border-radius: 9px;
+        border-width: 2px;
+        border-color: root.ring;
+        z: 2;
+    }
+
+    body := Rectangle {
+        visible: root.bar.shown;
+        width: root.upright ? root.thickness : root.run;
+        height: root.upright ? root.run : root.thickness;
+        x: root.bar.position == 2 ? root.gap : root.bar.position == 3 ? root.width - self.width - root.gap : (root.width - self.width) / 2;
+        y: root.bar.position == 0 ? root.gap : root.bar.position == 1 ? root.height - self.height - root.gap : (root.height - self.height) / 2;
+        border-radius: min(root.bar.radius * 1px, min(self.width, self.height) / 2);
+        background: root.bar.tint.with-alpha(root.bar.opacity);
+        clip: true;
+
+        first := Zone {
+            x: root.upright ? 0px : root.inset;
+            y: root.upright ? root.inset : 0px;
+            width: root.upright ? root.thickness : self.length;
+            height: root.upright ? self.length : root.thickness;
+            widgets: root.bar.left;
+            upright: root.upright;
+            cover: root.cover;
+            icon-size: root.icon-size;
+            thickness: root.thickness;
+            ink: root.bar.ink;
+            accent: root.accent;
+            on: root.on;
+            ring: root.ring;
+            editable: root.editable;
+            selected: root.selected-zone == 0 ? root.selected-index : -1;
+            picked(i) => {
+                root.picked(0, i);
+            }
+            dragged(x, y) => {
+                root.drop-zone = root.zone-at(x, y);
+            }
+            dropped(i, x, y) => {
+                root.drop-zone = -1;
+                root.dropped(0, i, root.zone-at(x, y));
+            }
+        }
+
+        second := Zone {
+            x: root.upright ? 0px : root.middle;
+            y: root.upright ? root.middle : 0px;
+            width: root.upright ? root.thickness : self.length;
+            height: root.upright ? self.length : root.thickness;
+            widgets: root.bar.center;
+            upright: root.upright;
+            cover: root.cover;
+            icon-size: root.icon-size;
+            thickness: root.thickness;
+            ink: root.bar.ink;
+            accent: root.accent;
+            on: root.on;
+            ring: root.ring;
+            editable: root.editable;
+            selected: root.selected-zone == 1 ? root.selected-index : -1;
+            picked(i) => {
+                root.picked(1, i);
+            }
+            dragged(x, y) => {
+                root.drop-zone = root.zone-at(x, y);
+            }
+            dropped(i, x, y) => {
+                root.drop-zone = -1;
+                root.dropped(1, i, root.zone-at(x, y));
+            }
+        }
+
+        third := Zone {
+            x: root.upright ? 0px : root.last;
+            y: root.upright ? root.last : 0px;
+            width: root.upright ? root.thickness : self.length;
+            height: root.upright ? self.length : root.thickness;
+            widgets: root.bar.right;
+            upright: root.upright;
+            cover: root.cover;
+            icon-size: root.icon-size;
+            thickness: root.thickness;
+            ink: root.bar.ink;
+            accent: root.accent;
+            on: root.on;
+            ring: root.ring;
+            editable: root.editable;
+            selected: root.selected-zone == 2 ? root.selected-index : -1;
+            picked(i) => {
+                root.picked(2, i);
+            }
+            dragged(x, y) => {
+                root.drop-zone = root.zone-at(x, y);
+            }
+            dropped(i, x, y) => {
+                root.drop-zone = -1;
+                root.dropped(2, i, root.zone-at(x, y));
+            }
+        }
+    }
+}

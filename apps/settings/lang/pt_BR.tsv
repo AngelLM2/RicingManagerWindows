@@ -17,10 +17,7 @@ Close the message	Fechar a mensagem
 Ricing Manager	Ricing Manager
 Home	Início
 Rices	Rices
-Appearance	Aparência
-Wallpapers	Wallpapers
 Cursors	Cursores
-Taskbar	Barra de tarefas
 Plugins	Plugins
 Hotkeys and rules	Atalhos e regras
 Diagnostics	Diagnóstico
@@ -128,23 +125,13 @@ Leftmost monitor	Monitor mais à esquerda
 Rightmost monitor	Monitor mais à direita
 Top monitor	Monitor de cima
 Bottom monitor	Monitor de baixo
-Light or dark mode, the accent color and transparency.	Modo claro ou escuro, a cor de destaque e a transparência.
-Mode	Modo
 Light or dark	Claro ou escuro
-“On a schedule” switches by itself at the times below.	“Por horário” troca sozinho nos horários abaixo.
-Leave as it is	Deixar como está
 Light	Claro
 Dark	Escuro
-Windows decides	O Windows decide
 On a schedule	Por horário
 Light from	Claro a partir de
-24-hour time, like 07:00.	Hora em 24 horas, como 07:00.
 Dark from	Escuro a partir de
 Accent color	Cor de destaque
-Used by Windows for highlights, and by the bar for palette.accent.	Usada pelo Windows nos destaques, e pela barra em palette.accent.
-From this rice's palette	Da paleta deste rice
-Color code	Código da cor
-#RRGGBB. Empty leaves Windows' accent as it is.	#RRGGBB. Vazio deixa o destaque do Windows como está.
 Accent color code	Código da cor de destaque
 Effects	Efeitos
 Transparency effects	Efeitos de transparência
@@ -152,27 +139,17 @@ On	Ligado
 Off	Desligado
 Accent color on Start and the taskbar	Cor de destaque no Iniciar e na barra de tarefas
 plugin widget	widget de plugin
-Empty: drop a widget here or add one below.	Vazia: solte um widget aqui ou adicione um abaixo.
 Left (or top)	Esquerda (ou em cima)
 Center	Centro
 Right (or bottom)	Direita (ou embaixo)
-◀ Earlier	◀ Antes
 Move the selected widget earlier	Mover o widget selecionado para antes
-Later ▶	Depois ▶
 Move the selected widget later	Mover o widget selecionado para depois
-To the left	Para a esquerda
-To the center	Para o centro
-To the right	Para a direita
 Remove the selected widget	Remover o widget selecionado
 Widget to add	Widget para adicionar
 to the left	à esquerda
-to the center	ao centro
 to the right	à direita
-Zone to add it to	Zona onde adicionar
 Add	Adicionar
 Add the widget	Adicionar o widget
-Windows' own taskbar, and bars of your own on any edge, any size.	A barra de tarefas do Windows, e barras suas em qualquer borda, de qualquer tamanho.
-Used when no bar of this rice hides it.	Usada quando nenhuma barra deste rice a esconde.
 Alignment	Alinhamento
 Shows after Windows restarts Explorer.	Aparece depois que o Windows reinicia o Explorer.
 Left	Esquerda
@@ -183,14 +160,10 @@ Hidden	Oculta
 Icon	Ícone
 Box	Caixa
 Button	Botão
-Bars of this rice	Barras deste rice
-If something goes wrong, Ctrl+Alt+Win+T turns the bar off and brings Windows' taskbar back.	Se algo der errado, Ctrl+Alt+Win+T desliga a barra e traz de volta a barra de tarefas do Windows.
 Add a bar	Adicionar uma barra
 Remove this bar	Remover esta barra
 No bar: Windows' taskbar stays. Add one to have your own.	Nenhuma barra: fica a barra de tarefas do Windows. Adicione uma para ter a sua.
 Widgets	Widgets
-Drag a widget to another zone, or select it and use the buttons.	Arraste um widget para outra zona, ou selecione-o e use os botões.
-Place and size	Posição e tamanho
 Monitor	Monitor
 Monitor of the bar	Monitor da barra
 Edge	Borda
@@ -202,12 +175,9 @@ Reserve: maximized windows stop at the bar. Float: over the desktop.	Reservar: j
 Reserve	Reservar
 Float	Flutuar
 Thickness	Espessura
-16 to 512 pixels, at 100% scale.	De 16 a 512 pixels, em escala de 100%.
 Length	Comprimento
-in %	em %
 Length in percent	Comprimento em porcentagem
 Margins	Margens
-Top, right, bottom, left.	Em cima, direita, embaixo, esquerda.
 Top margin	Margem de cima
 Right margin	Margem direita
 Bottom margin	Margem de baixo
@@ -216,7 +186,6 @@ Rounded corners	Cantos arredondados
 Corner radius	Raio dos cantos
 Hide the bar automatically	Ocultar a barra automaticamente
 Hide Windows' taskbar	Esconder a barra de tarefas do Windows
-Look	Aparência
 Background	Fundo
 Acrylic and mica blur what is behind the bar.	Acrílico e mica desfocam o que está atrás da barra.
 Solid	Sólido
@@ -231,8 +200,6 @@ Text and icons	Texto e ícones
 #RRGGBB or palette.<name>; empty follows Windows' mode.	#RRGGBB ou palette.<nome>; vazio segue o modo do Windows.
 Text and icon color	Cor do texto e dos ícones
 Starts from the skin {}: what this bar does not set comes from it.	Parte da skin {}: o que esta barra não define vem dela.
-A cursor scheme: a folder of .cur and .ani files, usually with an install.inf.	Um esquema de cursores: uma pasta de arquivos .cur e .ani, em geral com um install.inf.
-Scheme	Esquema
 This rice leaves the cursors as they are.	Este rice deixa os cursores como estão.
 Choose another folder…	Escolher outra pasta…
 Choose a folder…	Escolher uma pasta…
@@ -240,14 +207,10 @@ Leave the cursors as they are	Deixar os cursores como estão
 Size	Tamanho
 Cursor size	Tamanho do cursor
 Windows draws them at this size (pixels). Below 32, the rice's pointers are drawn smaller.	O Windows os desenha neste tamanho (pixels). Abaixo de 32, os ponteiros do rice são desenhados menores.
-What runs, what it costs, and what went wrong lately.	O que roda, quanto custa, e o que deu errado ultimamente.
-Processes	Processos
-Memory is private memory (what the process alone uses); CPU is over the last seconds.	Memória é a memória privada (o que só o processo usa); CPU é dos últimos segundos.
 Refresh	Atualizar
 Recent problems	Problemas recentes
 Warnings and errors from the logs, newest first.	Avisos e erros dos logs, os mais novos primeiro.
 Nothing went wrong lately.	Nada deu errado ultimamente.
-Logs and support	Logs e suporte
 Open the logs folder	Abrir a pasta dos logs
 Make a support bundle	Criar um pacote de suporte
 The bundle is a folder with the logs and the current state, your user folder hidden. Nothing is sent anywhere: you choose whom to give it to.	O pacote é uma pasta com os logs e o estado atual, com a sua pasta de usuário escondida. Nada é enviado: você escolhe para quem entregar.
@@ -268,9 +231,7 @@ History	Histórico
 Go back to how things were before any of these.	Volte a como tudo estava antes de qualquer um destes.
 Go back to before this	Voltar para antes disto
 from its folder	da pasta dele
-It can:	Ele pode:
 sensitive	sensível
-ok	ok
 Approve	Aprovar
 Approve what {} asks for	Aprovar o que {} pede
 Turn on	Ligar
@@ -281,13 +242,8 @@ Remove from this rice	Tirar deste rice
 Use in this rice	Usar neste rice
 Remove {} from this rice	Tirar {} deste rice
 Use {} in this rice	Usar {} neste rice
-Settings of {}	Configurações de {}
 Uninstall {}	Desinstalar {}
-Widgets, skins, tweaks, actions and rules made by the community. Scripts run apart, with only what you approve.	Widgets, skins, ajustes, ações e regras feitos pela comunidade. Os scripts rodam à parte, só com o que você aprovar.
 Install from a folder…	Instalar de uma pasta…
-No plugins installed. Examples come in the plugins folder of Ricing Manager.	Nenhum plugin instalado. Há exemplos na pasta plugins do Ricing Manager.
-Settings of {} in “{}”	Configurações de {} em “{}”
-Saved in the rice: each rice can set its plugins differently. Press Enter in a text box to save it.	Salvas no rice: cada rice pode configurar seus plugins de um jeito. Aperte Enter numa caixa de texto para salvar.
 Close	Fechar
 applied	aplicado
 by {}	por {}
@@ -298,9 +254,6 @@ Open the folder of {}	Abrir a pasta de {}
 A rice is a whole look: wallpaper, colors, cursors, bars and plugins, in one folder you can share.	Um rice é um visual inteiro: wallpaper, cores, cursores, barras e plugins, numa pasta que você pode compartilhar.
 Save my current look as a rice	Salvar meu visual atual como um rice
 Add a rice folder…	Adicionar uma pasta de rice…
-No rices yet. Save your current look, import a .rice, or add a folder with a rice.toml.	Nenhum rice ainda. Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml.
-Ricing Manager itself.	O próprio Ricing Manager.
-Startup	Inicialização
 Start with Windows	Iniciar com o Windows
 Needed for schedules, hotkeys, rules, the bar and video wallpapers after you sign in.	Necessário para horários, atalhos, regras, a barra e wallpapers em vídeo depois que você entra.
 Keep the icon in the tray	Manter o ícone na bandeja
@@ -309,14 +262,10 @@ Language	Idioma
 For this window and the tray menu.	Para esta janela e o menu da bandeja.
 Windows' language	Idioma do Windows
 About	Sobre
-Ricing Manager for Windows {}	Ricing Manager for Windows {}
 Free software under the GNU GPL, version 3 or later: you may use, study, share and change it. It comes with no warranty.	Software livre sob a GNU GPL, versão 3 ou posterior: você pode usar, estudar, compartilhar e modificar. Vem sem garantia.
-Built with Slint, toml++, nlohmann/json, SQLite, Luau and WIL. Their licenses are in the licenses folder next to the program.	Feito com Slint, toml++, nlohmann/json, SQLite, Luau e WIL. As licenças deles estão na pasta licenses ao lado do programa.
 Action	Ação
 Choose the rice…	Escolher o rice…
-Rice: {}	Rice: {}
 Choose the rice to apply	Escolher o rice para aplicar
-Keys that run an action anywhere in Windows, and actions that run by themselves.	Teclas que rodam uma ação em qualquer lugar do Windows, e ações que rodam sozinhas.
 settings.toml has a problem, so it is not changed from here until it is fixed: {}	O settings.toml tem um problema, então ele não é mudado daqui até ser corrigido: {}
 Hotkeys	Atalhos
 Like Win+Alt+D or Ctrl+Alt+N. Press Enter in the box to save it.	Como Win+Alt+D ou Ctrl+Alt+N. Aperte Enter na caixa para salvar.
@@ -338,9 +287,7 @@ Add a rule	Adicionar uma regra
 When several rules fit a monitor, the first one counts; “Every monitor” takes the rest.	Quando várias regras servem para um monitor, vale a primeira; “Todos os monitores” fica com o resto.
 Kind	Tipo
 Image	Imagem
-Slideshow (a folder)	Apresentação (uma pasta)
 Video	Vídeo
-Solid color	Cor sólida
 Kind of wallpaper	Tipo de wallpaper
 Folder	Pasta
 Video file	Arquivo de vídeo
@@ -361,9 +308,6 @@ Change every (minutes)	Trocar a cada (minutos)
 Minutes between pictures	Minutos entre as imagens
 Shuffle	Ordem aleatória
 Remove this wallpaper rule	Remover esta regra de wallpaper
-An image, a slideshow, a video or a color on each monitor, with effects and particles.	Uma imagem, uma apresentação, um vídeo ou uma cor em cada monitor, com efeitos e partículas.
-Monitors	Monitores
-Click a monitor to change what it shows.	Clique num monitor para mudar o que ele mostra.
 Add a rule for every monitor	Adicionar uma regra para todos os monitores
 Add a rule for the main monitor	Adicionar uma regra para o monitor principal
 Slideshow	Apresentação
@@ -380,7 +324,6 @@ Search the apps (Enter picks the first)	Procurar nos apps (Enter escolhe o prime
 Open an app	Abrir um app
 open apps installed on this PC	abrir apps instalados neste PC
 Choose the app…	Escolher o app…
-App: {}	App: {}
 Added to your rices: {}	Adicionado aos seus rices: {}
 Ready to share: {}	Pronto para compartilhar: {}
 Share {} as a .rice file	Compartilhar {} como arquivo .rice
@@ -390,7 +333,6 @@ Getting your current look ready to edit…	Preparando o seu visual atual para ed
 It is saved as a rice of its own, so you can always go back.	Ele é salvo como um rice próprio, para você sempre poder voltar.
 Applied now	Aplicado agora
 Windows as it came	O Windows como veio
-Customize	Personalizar
 Customize my Windows	Personalizar meu Windows
 Apply again	Aplicar de novo
 Drawn by Ricing Manager while the rice is on; Windows keeps the plain picture underneath.	Desenhados pelo Ricing Manager enquanto o rice está aplicado; o Windows mantém a imagem simples por baixo.
@@ -401,14 +343,9 @@ Contrast	Contraste
 Saturation	Saturação
 Hue	Matiz
 Speed	Velocidade
-How fast the video plays.	A velocidade em que o vídeo toca.
 Blur	Desfoque
-Parallax	Parallax
-The picture leans a little away from the mouse, for depth.	A imagem se inclina um pouco para longe do mouse, dando profundidade.
 Slow zoom	Zoom lento
-A slow zoom and pan, back and forth.	Um zoom e um deslize lentos, de ida e volta.
 Vignette	Vinheta
-Darker corners.	Cantos mais escuros.
 Sparkles	Brilhos
 Stars	Estrelas
 Snow	Neve
@@ -426,10 +363,7 @@ Its own color	Cor própria
 Color of the particles (#RRGGBB or palette.name)	Cor das partículas (#RRGGBB ou palette.nome)
 Glow	Halo
 Remove these particles	Remover estas partículas
-How many	Quantas
 How many particles	Quantas partículas
-Size of the particles	Tamanho das partículas
-Speed of the particles	Velocidade das partículas
 Particles to add	Partículas para adicionar
 Add particles	Adicionar partículas
 live	vivo
@@ -441,7 +375,6 @@ Close the Wallpaper Engine list	Fechar a lista do Wallpaper Engine
 They stay Wallpaper Engine's and their authors': a rice that uses one is for this computer only and cannot be shared.	Eles continuam sendo do Wallpaper Engine e dos seus autores: um rice que usa um deles é só para este computador e não pode ser compartilhado.
 Use	Usar
 Use {}	Usar {}
-Wallpaper Engine	Wallpaper Engine
 The wallpapers Wallpaper Engine has on this computer. Videos play as they are; scenes and web wallpapers only play inside it, so their picture is used, with a slow zoom.	Os wallpapers que o Wallpaper Engine tem neste computador. Vídeos tocam como são; cenas e wallpapers web só tocam dentro dele, então a imagem deles é usada, com um zoom lento.
 Looking for Wallpaper Engine's wallpapers…	Procurando os wallpapers do Wallpaper Engine…
 No Wallpaper Engine wallpapers found. If yours are somewhere else, look in their folder.	Nenhum wallpaper do Wallpaper Engine encontrado. Se os seus estão em outro lugar, procure na pasta deles.
@@ -458,20 +391,10 @@ Text or icon	Texto ou ícone
 Dock (pinned and open apps)	Dock (apps fixados e abertos)
 Duplicate this bar	Duplicar esta barra
 Style	Estilo
-A ready-made bar. What you change below stays yours; the style fills the rest.	Uma barra pronta. O que você mudar abaixo fica seu; o estilo preenche o resto.
 My own	Do meu jeito
-Windows (apps in the middle)	Windows (apps no meio)
-Dock (floating, icons that grow)	Dock (flutuante, ícones que crescem)
-Island (a pill at the top)	Ilha (uma pílula no topo)
-Status line (thin, at the top)	Linha de status (fina, no topo)
-Side (on the left)	Lateral (à esquerda)
-Style of the bar	Estilo da barra
-As long as what it shows, in the middle of its edge.	Do tamanho do que mostra, no meio da borda.
-auto	auto
 As long as what it shows	Do tamanho do que mostra
 Dock	Dock
 Pinned apps stay in the dock; every app with a window open shows up after them.	Os apps fixados ficam no dock; todo app com uma janela aberta aparece depois deles.
-Unpin	Desafixar
 Unpin {}	Desafixar {}
 Pin an app…	Fixar um app…
 Ricing Manager's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors.	O Iniciar do Ricing Manager abre pelo botão Iniciar da barra deste rice: todos os apps, uma busca, seus apps fixados, suas pastas e os botões de energia, nas cores do rice.
@@ -512,30 +435,18 @@ Organize the windows	Organizar as janelas
 Each new window takes a place beside the others. Turning it off puts every window back where it was.	Cada janela nova ganha um lugar ao lado das outras. Desligar devolve cada janela para onde estava.
 Workspaces	Áreas de trabalho
 Like Linux: workspaces 1 to 9 on each monitor. Like a Mac: Windows' own virtual desktops, which slide.	Como no Linux: áreas 1 a 9 em cada monitor. Como no Mac: as áreas de trabalho do próprio Windows, que deslizam.
-Like Linux (each monitor)	Como no Linux (cada monitor)
-Like a Mac (Windows' desktops)	Como no Mac (as do Windows)
 How many workspaces	Quantas áreas
 Ctrl+Win+1 to 9 go to them; the bar's "Workspaces (tiling)" widget shows the ones in use.	Ctrl+Win+1 a 9 levam até elas; o widget "Áreas do tiling" da barra mostra as que estão em uso.
-Layout	Layout
-How the windows of a workspace share it. Ctrl+Alt+Space changes it for a while.	Como as janelas de uma área dividem o espaço. Ctrl+Alt+Espaço troca por um tempo.
-Halves that turn (dwindle)	Metades que giram (dwindle)
-A main window and a stack	Uma principal e uma pilha
 Columns	Colunas
-One at a time (monocle)	Uma de cada vez (monocle)
-Free (floating)	Livres (flutuante)
-Size of the main window (%)	Tamanho da janela principal (%)
 Space between the windows	Espaço entre as janelas
-In pixels at 100% scale.	Em pixels, na escala de 100%.
 Space at the edges of the screen	Espaço nas bordas da tela
 A colored border on the window in focus	Borda colorida na janela em foco
 Animations	Animações
-Windows slide to their places: a workspace that comes in, a window that opens, two that trade places. Off when Windows' animation effects are off.	As janelas deslizam até o lugar delas: uma área que entra, uma janela que abre, duas que trocam de lugar. Desligadas quando os efeitos de animação do Windows estão desligados.
 Windows 11. An empty color is the rice's accent.	Windows 11. Sem cor, usa o destaque do rice.
 Color of the border	Cor da borda
 Like Ctrl+Alt+Left. # is the workspace's number (1 to 9). Empty: no key. Press Enter in the box to save it.	Como Ctrl+Alt+Left. # é o número da área (1 a 9). Vazio: sem atalho. Aperte Enter na caixa para salvar.
 Back to the keys it came with	Voltar aos atalhos de fábrica
 On some keyboards (ABNT2's included) Ctrl+Alt is AltGr: AltGr never counts as Ctrl+Alt, and the keys it came with leave out Ctrl+Alt with numbers. Win+L and Ctrl+Alt+Del stay Windows'.	Em alguns teclados (inclusive o ABNT2) Ctrl+Alt é o AltGr: o AltGr nunca conta como Ctrl+Alt, e os atalhos de fábrica não usam Ctrl+Alt com números. Win+L e Ctrl+Alt+Del continuam do Windows.
-Apps	Apps
 Windows of these apps float, are left alone, or open on a workspace of their own. The app is its program (Calculator.exe).	As janelas destes apps ficam soltas, ficam como estão ou abrem numa área própria. O app é o programa dele (Calculator.exe).
 App	App
 Floats	Fica solta
@@ -544,7 +455,6 @@ Opens on workspace	Abre na área
 What its windows do	O que as janelas fazem
 Workspace	Área
 Add an app	Adicionar um app
-Advanced mode	Modo avançado
 Also the windows of apps running as administrator	Também as janelas de apps rodando como administrador
 Windows asks for your permission each time tiling starts. Without it, those windows are left where they are, and the keys do nothing while one of them is in front.	O Windows pede a sua permissão cada vez que o tiling começa. Sem isto, essas janelas ficam onde estão, e os atalhos não fazem nada enquanto uma delas está na frente.
 Sounds	Sons
@@ -566,11 +476,7 @@ Unlock	Desbloquear
 Print complete	Impressão concluída
 Empty the Recycle Bin	Esvaziar a Lixeira
 Folder navigation (click)	Navegar nas pastas (clique)
-What Windows plays for its events: your .wav files, or silence.	O que o Windows toca nos eventos dele: os seus arquivos .wav, ou silêncio.
-Everything else	O resto
-Silence for the events below that have no sound of their own	Silêncio nos eventos abaixo que não têm som próprio
 Off: those keep the sounds Windows has.	Desligado: esses ficam com os sons que o Windows tem.
-Events	Eventos
 Silent	Sem som
 Silent (everything else)	Sem som (o resto)
 Windows' sound	Som do Windows
@@ -596,8 +502,6 @@ Videos	Vídeos
 Windows' icon	Ícone do Windows
 Choose an .ico…	Escolher um .ico…
 Choose an icon for {}	Escolher um ícone para {}
-Your .ico files for the desktop, your folders and your programs.	Seus arquivos .ico para a área de trabalho, suas pastas e seus programas.
-The Recycle Bin has two icons: empty and full.	A Lixeira tem dois ícones: vazia e cheia.
 Folders	Pastas
 Programs	Programas
 Program	Programa
@@ -607,17 +511,13 @@ Windows' own icons are not copied into the rice: a rice you share takes only you
 Lock screen	Tela de bloqueio
 Picture	Imagem
 Windows Spotlight	Destaque do Windows
-Choose a picture…	Escolher uma imagem…
 Choose a lock screen picture	Escolher uma imagem para a tela de bloqueio
-Windows Spotlight on the lock screen	Destaque do Windows na tela de bloqueio
-Leave the lock screen picture as it is	Deixar a imagem da tela de bloqueio como está
 Fun facts, tips and more on the lock screen	Curiosidades, dicas e mais na tela de bloqueio
 A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight.	Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows.
 Other apps' windows	Janelas dos outros apps
 Windows 11 draws these for every app; Ricing Manager sets them while it runs.	O Windows 11 desenha isso em todo app; o Ricing Manager ajusta enquanto está aberto.
 Corners	Cantos
 Round	Arredondados
-Slightly round	Pouco arredondados
 Square	Retos
 Window corners	Cantos das janelas
 Backdrop of the title bar	Fundo da barra de título
@@ -668,23 +568,17 @@ New name of the rice	Novo nome do rice
 Rename	Renomear
 Forget this folder	Esquecer esta pasta
 Take {} off the list (its folder stays)	Tirar {} da lista (a pasta continua)
-Advanced	Avançado
 Trying {}	Testando {}
 Your original Windows is saved	Seu Windows original está salvo
 Your Windows is saved before the first change	Seu Windows é salvo antes da primeira mudança
 It goes back by itself in {} s. Keep it if you like it.	Volta sozinho em {} s. Mantenha se gostar.
-Taken {}: the theme and its file, wallpaper, colors, cursors, sounds and taskbar.	Salvo em {}: o tema e o arquivo dele, wallpaper, cores, cursores, sons e barra de tarefas.
-The theme and its file, wallpaper, colors, cursors, sounds and taskbar.	O tema e o arquivo dele, wallpaper, cores, cursores, sons e barra de tarefas.
 Waiting for Ricing Manager's core.	Esperando o núcleo do Ricing Manager.
 Keep it	Manter
 Go back now	Voltar agora
 Back to my Windows	Voltar ao meu Windows
-Try	Testar
 Try {} for a moment	Testar {} por um instante
 Edit this rice	Editar este rice
 Undo the last change	Desfazer a última mudança
-Gallery	Galeria
-Try applies a rice for {} seconds, then goes back by itself.	Testar aplica o rice por {} segundos e depois volta sozinho.
 Manage rices	Gerenciar rices
 Going back to how it was…	Voltando a como estava…
 Windows takes a few seconds to switch the theme back.	O Windows leva alguns segundos para trocar o tema de volta.
@@ -694,3 +588,92 @@ Went back to before: {}	Voltou para antes de: {}
 Restored the original Windows	Restaurou o Windows original
 Reapplied after a system change	Reaplicou depois de uma mudança do sistema
 Original Windows	Windows original
+Visual	Visual
+You are editing the rice {}.	Você está editando o rice {}.
+How a rice looks and sounds.	A aparência e os sons de um rice.
+Colors	Cores
+The app itself, apart from any rice.	O próprio app, à parte de qualquer rice.
+General	Geral
+Minimize	Minimizar
+Restore the window	Restaurar a janela
+Maximize	Maximizar
+Rain in Shibuya	Chuva em Shibuya
+version {}	versão {}
+Built with Slint, toml++, nlohmann/json, SQLite, Luau and WIL, and the fonts Onest, Familjen Grotesk and JetBrains Mono. Their licenses are in the licenses folder next to the program.	Feito com Slint, toml++, nlohmann/json, SQLite, Luau e WIL, e as fontes Onest, Familjen Grotesk e JetBrains Mono. As licenças estão na pasta licenses, ao lado do programa.
+Always light	Sempre claro
+Always dark	Sempre escuro
+As Windows has it	Como está no Windows
+Files	Arquivos
+Slightly	Um pouco
+Used by Windows for highlights, and by the bar. Empty leaves Windows' own.	Usada pelo Windows nos destaques, e pela barra. Vazio deixa a do Windows.
+edge to edge, apps in the middle	de ponta a ponta, apps no meio
+floats, icons that grow	flutua, ícones que crescem
+Island	Ilha
+a pill at the top	uma pílula no topo
+Status	Status
+thin, with CPU and memory	fina, com CPU e memória
+Side	Lateral
+standing, on the left	em pé, à esquerda
+only what you set	só o que você definir
+Shape	Formato
+No widget chosen	Nenhum widget escolhido
+in the center	no centro
+Click a widget on the bar above to move or remove it, or drag it. To add one:	Clique em um widget na barra acima para mover ou remover, ou arraste. Para adicionar:
+Place and look	Posição e aparência
+From the edges of the screen, in pixels at 100% scale.	A partir das bordas da tela, em pixels na escala de 100%.
+Exact sizes	Tamanhos exatos
+Thickness (16 to 512), corners, and the length in % or pixels.	Espessura (16 a 512), cantos, e o comprimento em % ou pixels.
+Used when no bar of this rice hides it. If something goes wrong, Ctrl+Alt+Win+T turns the bar off and brings it back.	Usada quando nenhuma barra deste rice a esconde. Se algo der errado, Ctrl+Alt+Win+T desliga a barra e traz ela de volta.
+A scheme is a folder of .cur and .ani files, usually with an install.inf.	Um esquema é uma pasta com arquivos .cur e .ani, em geral com um install.inf.
+MB of memory in all	MB de memória no total
+What the processes alone use. CPU is over the last seconds.	O que só os processos usam. A CPU é a dos últimos segundos.
+The desktop with {}	A área de trabalho com {}
+bar	barra
+mode	modo
+dark	escuro
+light	claro
+One moment…	Um momento…
+Preview · applied now: {}	Prévia · aplicado agora: {}
+Preview	Prévia
+The rice's colors	As cores do rice
+Try for {} s	Testar por {} s
+Apply {} again	Aplicar {} de novo
+Your rices	Seus rices
+Click to see one. Nothing changes in Windows until you apply it.	Clique para ver um. Nada muda no Windows até você aplicar.
+Your original Windows is saved, taken {}.	Seu Windows original está salvo, de {}.
+Click an icon to choose your own .ico.	Clique em um ícone para escolher o seu .ico.
+Windows' tips show here	As dicas do Windows aparecem aqui
+A picture	Uma imagem
+Lock screen picture	Imagem da tela de bloqueio
+Change…	Trocar…
+What it can do	O que ele pode fazer
+Settings in “{}”	Configurações em “{}”
+Each rice can set its plugins differently. Press Enter in a text box to save it.	Cada rice pode configurar os plugins do seu jeito. Aperte Enter em um campo de texto para salvar.
+Its settings belong to a rice: edit one to change them.	As configurações dele são de um rice: edite um para mudar.
+Each plugin runs apart, with only what you approve. If it fails three times in a row, it stops by itself.	Cada plugin roda separado, só com o que você aprovar. Se falhar três vezes seguidas, ele para sozinho.
+No plugins installed	Nenhum plugin instalado
+Widgets, skins, tweaks, actions and rules made by the community. Examples come in the plugins folder of Ricing Manager.	Widgets, skins, ajustes, ações e regras feitos pela comunidade. Há exemplos na pasta plugins do Ricing Manager.
+No rices yet	Nenhum rice ainda
+Save your current look, import a .rice, or add a folder with a rice.toml.	Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml.
+Back to the Windows of before	Voltar ao Windows de antes
+Silence for the events above that have no sound of their own	Silêncio nos eventos acima que não têm som próprio
+Browser	Navegador
+Editor	Editor
+Messages	Mensagens
+Focus {}	Focar {}
+Open a window	Abrir uma janela
+A sample: try it here first.	Um exemplo: teste aqui primeiro.
+Halves	Metades
+Main	Principal
+One	Uma
+Free	Livre
+Size of the main window	Tamanho da janela principal
+How they work	Como funcionam
+Like Linux	Como no Linux
+Like a Mac	Como no Mac
+Rules by app	Regras por app
+Remove the rule for {}	Remover a regra de {}
+Follows the mouse	Segue o mouse
+For every monitor	Para todos os monitores
+For the main monitor	Para o monitor principal
+What it shows	O que mostra

@@ -1,35 +1,44 @@
-// The pieces every page uses: Fluent-like cards and rows on Slint's Palette (light and dark follow
-// Windows), the navigation item, a page header, a widget chip.
-import { Palette, Button, ComboBox, LineEdit, Slider, Switch } from "std-widgets.slint";
+// The pieces every page uses, over the controls: titles, sections, rows, chips, a key's cap, the
+// boxes that follow C++.
 import { Api } from "api.slint";
+import { Theme, Metrics } from "theme.slint";
+import { Icon, Icons } from "icons.slint";
+import { Mascot, Mood } from "mascot.slint";
+import {
+    Button, ComboBox, FocusRing, IconButton, LineEdit, Pressable, ScrollView, Segmented, Slider, Switch,
+} from "controls.slint";
 
-export global Metrics {
-    out property <length> page-padding: 28px;
-    out property <length> spacing: 12px;
-    out property <length> radius: 8px;
-    out property <length> small-text: 12px;
-    out property <length> body-text: 14px;
-    out property <length> title-text: 26px;
-    out property <length> card-title-text: 16px;
+export {
+    Button, ComboBox, FocusRing, Icon, IconButton, Icons, LineEdit, Mascot, Metrics, Mood, Pressable, ScrollView,
+    Segmented, Slider, Switch, Theme,
 }
 
 export component Hint inherits Text {
-    color: Palette.foreground.transparentize(35%);
+    color: Theme.dim;
     font-size: Metrics.small-text;
+    wrap: word-wrap;
+}
+
+export component Heading inherits Text {
+    color: Theme.ink;
+    font-family: Theme.title-font;
+    font-size: Metrics.section-text;
+    font-weight: 700;
     wrap: word-wrap;
 }
 
 export component PageHeader inherits VerticalLayout {
     in property <string> title;
     in property <string> subtitle;
-    spacing: 4px;
-    padding-bottom: 8px;
+    spacing: 8px;
 
     Text {
         text: root.title;
+        font-family: Theme.title-font;
         font-size: Metrics.title-text;
-        font-weight: 600;
-        color: Palette.foreground;
+        font-weight: 700;
+        letter-spacing: -1px;
+        color: Theme.ink;
         accessible-role: AccessibleRole.text;
     }
 
@@ -39,26 +48,45 @@ export component PageHeader inherits VerticalLayout {
     }
 }
 
+// A part of a page: its name, a line only when it is needed, what it holds. No box around it: space
+// separates.
+export component Section inherits VerticalLayout {
+    in property <string> title;
+    in property <string> subtitle;
+    spacing: 14px;
+    padding-bottom: 14px;
+
+    if root.title != "": VerticalLayout {
+        spacing: 4px;
+        Heading {
+            text: root.title;
+        }
+
+        if root.subtitle != "": Hint {
+            text: root.subtitle;
+        }
+    }
+
+    @children
+}
+
+// The same on a surface of its own, for what has to stand out.
 export component Card inherits Rectangle {
     in property <string> title;
     in property <string> subtitle;
-    background: Palette.alternate-background;
-    border-radius: Metrics.radius;
-    border-width: 1px;
-    border-color: Palette.border;
+    in property <length> inset: 22px;
+    background: Theme.panel;
+    border-radius: Metrics.panel-radius;
+    vertical-stretch: 0;
 
     VerticalLayout {
-        padding: 16px;
-        spacing: 10px;
+        padding: root.inset;
+        spacing: 12px;
 
         if root.title != "": VerticalLayout {
-            spacing: 2px;
-            Text {
+            spacing: 4px;
+            Heading {
                 text: root.title;
-                font-size: Metrics.card-title-text;
-                font-weight: 600;
-                color: Palette.foreground;
-                wrap: word-wrap;
             }
 
             if root.subtitle != "": Hint {
@@ -74,18 +102,20 @@ export component Card inherits Rectangle {
 export component SettingRow inherits HorizontalLayout {
     in property <string> label;
     in property <string> description;
-    spacing: 16px;
+    spacing: 20px;
     alignment: stretch;
 
     VerticalLayout {
         horizontal-stretch: 1;
+        min-width: 120px;
         alignment: center;
         spacing: 2px;
 
         Text {
             text: root.label;
-            color: Palette.foreground;
-            font-size: Metrics.body-text;
+            color: Theme.ink;
+            font-size: 15px;
+            font-weight: 600;
             wrap: word-wrap;
         }
 
@@ -97,139 +127,82 @@ export component SettingRow inherits HorizontalLayout {
     @children
 }
 
-export component NavItem inherits Rectangle {
-    in property <string> text;
-    in property <string> glyph;
-    in property <bool> selected;
-    in property <bool> compact; // a narrow window: the icon only (the name stays for screen readers)
-    callback clicked;
-
-    height: 38px;
-    border-radius: 6px;
-    background: root.selected ? Palette.foreground.transparentize(90%)
-        : touch.has-hover ? Palette.foreground.transparentize(95%) : transparent;
-    accessible-role: AccessibleRole.button;
-    accessible-label: root.text;
-    accessible-item-selected: root.selected;
-    accessible-action-default => {
-        root.clicked();
-    }
-    forward-focus: focus;
-
-    focus := FocusScope {
-        key-pressed(event) => {
-            if (event.text == " " || event.text == "\n") {
-                root.clicked();
-                return accept;
-            }
-            reject
-        }
-    }
-
-    touch := TouchArea {
-        clicked => {
-            root.clicked();
-        }
-    }
-
-    Rectangle {
-        x: 0;
-        width: 3px;
-        height: 16px;
-        border-radius: 2px;
-        background: root.selected ? Palette.accent-background : transparent;
-    }
-
-    Rectangle {
-        x: 6px;
-        width: parent.width - 12px;
-        height: parent.height - 6px;
-        border-radius: 4px;
-        border-width: focus.has-focus ? 2px : 0px;
-        border-color: Palette.accent-background;
-    }
-
-    HorizontalLayout {
-        padding-left: 14px; // compact: 64 px wide, the icon centered
-        spacing: 12px;
-
-        Text {
-            width: 18px;
-            text: root.glyph;
-            font-family: "Segoe Fluent Icons";
-            font-size: 15px;
-            vertical-alignment: center;
-            color: Palette.foreground;
-        }
-
-        if !root.compact: Text {
-            text: root.text;
-            vertical-alignment: center;
-            color: Palette.foreground;
-            font-size: Metrics.body-text;
-            overflow: elide;
-        }
-    }
-}
-
-// A small rounded label: a widget in a bar zone, a permission, a state.
+// A small rounded label: a state, a permission.
 export component Chip inherits Rectangle {
     in property <string> text;
     in property <bool> strong;
     in property <bool> warn;
-    height: 26px;
-    border-radius: 13px;
-    background: root.warn ? #c4314b33 : root.strong ? Palette.accent-background.transparentize(70%)
-        : Palette.foreground.transparentize(92%);
+    height: 28px;
+    border-radius: 14px;
+    vertical-stretch: 0;
+    horizontal-stretch: 0;
+    background: root.strong ? Theme.accent : Theme.panel;
+    border-width: root.warn ? 1.5px : 0px;
+    border-color: Theme.alert;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
 
     HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
+        padding-left: 12px;
+        padding-right: 12px;
 
         Text {
             text: root.text;
             vertical-alignment: center;
             font-size: Metrics.small-text;
-            color: Palette.foreground;
+            font-weight: 600;
+            color: root.strong ? Theme.on : Theme.ink;
         }
     }
 }
 
-// A square of color; clicking (or Space/Enter once Tab reaches it) picks it.
-export component Swatch inherits Rectangle {
+// A key, as on the keyboard.
+export component KeyCap inherits Rectangle {
+    in property <string> text;
+    in property <color> tone: Theme.bg;
+    height: 27px;
+    min-width: 27px;
+    border-radius: 7px;
+    background: root.tone;
+    vertical-stretch: 0;
+    horizontal-stretch: 0;
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        Text {
+            text: root.text;
+            color: Theme.ink;
+            font-family: Theme.mono-font;
+            font-size: 12.5px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A block of color that can be picked; a ring in the text's color marks the chosen one.
+export component Swatch inherits Pressable {
     in property <color> swatch-color;
     in property <bool> selected;
     in property <string> name;
-    callback clicked;
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
-    background: root.swatch-color;
-    border-width: focus.has-focus ? 3px : root.selected ? 3px : 1px;
-    border-color: focus.has-focus ? Palette.accent-background : root.selected ? Palette.foreground : Palette.border;
-    accessible-role: AccessibleRole.button;
-    accessible-label: root.name;
+    width: 44px;
+    height: 44px;
+    label: root.name;
+    ring-radius: 12px;
     accessible-item-selected: root.selected;
-    accessible-action-default => {
-        root.clicked();
-    }
-    forward-focus: focus;
 
-    focus := FocusScope {
-        key-pressed(event) => {
-            if (event.text == " " || event.text == "\n") {
-                root.clicked();
-                return accept;
-            }
-            reject
-        }
-    }
-
-    TouchArea {
-        clicked => {
-            root.clicked();
+    Rectangle {
+        border-radius: 14px;
+        border-width: root.selected ? 3px : 0px;
+        border-color: Theme.ink;
+        Rectangle {
+            width: root.selected ? parent.width - 11px : parent.width;
+            height: root.selected ? parent.height - 11px : parent.height;
+            border-radius: root.selected ? 9px : 12px;
+            border-width: 1px;
+            border-color: Theme.line;
+            background: root.swatch-color;
         }
     }
 }
@@ -238,6 +211,18 @@ export component Swatch inherits Rectangle {
 // take their value again whenever it changes and whenever C++ shows the rice again (a save, a refusal,
 // another rice or bar). v1.7 showed the previous bar's values after switching bars.
 export component ValueComboBox inherits ComboBox {
+    in property <int> shown;
+    property <int> refreshed: Api.refreshed;
+    current-index: root.shown;
+    changed shown => {
+        root.current-index = root.shown;
+    }
+    changed refreshed => {
+        root.current-index = root.shown;
+    }
+}
+
+export component ValueSegmented inherits Segmented {
     in property <int> shown;
     property <int> refreshed: Api.refreshed;
     current-index: root.shown;
@@ -288,78 +273,162 @@ export component ValueLineEdit inherits LineEdit {
     }
 }
 
+// A few choices: side by side where there is room, a list in a narrow window.
+export component Choice inherits HorizontalLayout {
+    in property <[string]> model;
+    in property <int> shown;
+    in property <string> label;
+    callback selected(int);
+    alignment: end;
+
+    if !Api.narrow: ValueSegmented {
+        model: root.model;
+        shown: root.shown;
+        accessible-label: root.label;
+        selected => {
+            root.selected(self.current-index);
+            self.current-index = root.shown;    // refused, or a dialog was cancelled: as it was
+        }
+    }
+
+    if Api.narrow: ValueComboBox {
+        preferred-width: 200px;
+        model: root.model;
+        shown: root.shown;
+        accessible-label: root.label;
+        selected => {
+            root.selected(self.current-index);
+            self.current-index = root.shown;    // refused, or a dialog was cancelled: as it was
+        }
+    }
+}
+
+// A name, its value in figures, and the slider under them. `moved` is each step of a drag (for a
+// preview), `edited` where it was let go (what is saved).
+export component LabeledSlider inherits VerticalLayout {
+    in property <string> label;
+    in property <string> description;
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in property <float> step: 1;
+    in property <float> shown;
+    in property <float> scale: 1;
+    in property <string> unit;
+    callback edited(float);
+    callback moved(float);
+    spacing: 0px;
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: Theme.ink;
+            font-size: 15px;
+            font-weight: 600;
+            overflow: elide;
+        }
+
+        Text {
+            text: "\{Math.round(slider.value * root.scale)}\{root.unit}";
+            color: Theme.dim;
+            font-family: Theme.mono-font;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.description != "": Hint {
+        text: root.description;
+    }
+
+    slider := ValueSlider {
+        minimum: root.minimum;
+        maximum: root.maximum;
+        step: root.step;
+        shown: root.shown;
+        accessible-label: root.label;
+        moved(value) => {
+            root.moved(value);
+        }
+        changed(value) => {
+            root.edited(value);
+        }
+    }
+}
+
 // A message under a control: a warning or an error (callers put it under an `if`: an invisible
 // element still takes its place in a layout).
 export component Problem inherits Rectangle {
     in property <string> text;
     in property <bool> error: true;
-    border-radius: 6px;
-    background: root.error ? #c4314b26 : #f7b50026;
+    border-radius: Metrics.radius;
+    border-width: 1.5px;
+    border-color: root.error ? Theme.alert : Theme.line;
+    background: Theme.panel;
+    vertical-stretch: 0;
 
     HorizontalLayout {
-        padding: 8px;
+        padding: 12px;
+        spacing: 12px;
+
+        VerticalLayout {
+            alignment: center;
+            Mascot {
+                width: 34px;
+                mood: root.error ? Mood.sad : Mood.idle;
+                playful: false;
+            }
+        }
 
         Text {
+            horizontal-stretch: 1;
             text: root.text;
             wrap: word-wrap;
-            color: Palette.foreground;
-            font-size: Metrics.small-text;
+            color: Theme.ink;
+            font-size: 13.5px;
+            vertical-alignment: center;
         }
     }
 }
 
-// A round button with an icon (Segoe Fluent Icons) and a name for Narrator and the tooltip. Tab
-// reaches it; Space or Enter presses it.
-export component IconButton inherits Rectangle {
-    in property <string> glyph;
-    in property <string> label;
-    in property <bool> enabled: true;
-    callback clicked;
+// Nothing here yet: the logo, a line, and what to do about it.
+export component Empty inherits Rectangle {
+    in property <string> title;
+    in property <string> text;
+    in property <Mood> mood: Mood.idle;
+    background: Theme.panel;
+    border-radius: Metrics.panel-radius;
+    vertical-stretch: 0;
 
-    width: 32px;
-    height: 32px;
-    border-radius: 16px;
-    border-width: focus.has-focus ? 2px : 0px;
-    border-color: Palette.accent-background;
-    background: !root.enabled ? transparent
-        : touch.pressed ? Palette.foreground.transparentize(82%)
-        : touch.has-hover ? Palette.foreground.transparentize(90%) : transparent;
-    animate background { duration: 120ms; easing: ease-out; }
-    accessible-role: AccessibleRole.button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if (root.enabled) {
-            root.clicked();
-        }
-    }
-    forward-focus: focus;
+    HorizontalLayout {
+        padding: 22px;
+        spacing: 22px;
 
-    focus := FocusScope {
-        enabled: root.enabled;
-        key-pressed(event) => {
-            if (event.text == " " || event.text == "\n") {
-                root.clicked();
-                return accept;
+        VerticalLayout {
+            alignment: center;
+            Mascot {
+                width: 84px;
+                mood: root.mood;
             }
-            reject
         }
-    }
 
-    touch := TouchArea {
-        enabled: root.enabled;
-        clicked => {
-            root.clicked();
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 6px;
+
+            Heading {
+                text: root.title;
+            }
+
+            if root.text != "": Hint {
+                text: root.text;
+                font-size: Metrics.body-text;
+            }
+
+            @children
         }
-    }
-
-    Text {
-        text: root.glyph;
-        font-family: "Segoe Fluent Icons";
-        font-size: 15px;
-        color: root.enabled ? Palette.foreground : Palette.foreground.transparentize(60%);
-        horizontal-alignment: center;
-        vertical-alignment: center;
     }
 }
 
@@ -375,10 +444,15 @@ export component NumberBox inherits Rectangle {
     property <int> refreshed: Api.refreshed;
     // The same width everywhere (a row's free space made them 190 or 340 px wide, each its own).
     min-width: 116px;
-    preferred-width: 150px;
-    max-width: 160px;
+    preferred-width: 138px;
+    max-width: 150px;
+    height: Metrics.control;
     horizontal-stretch: 0;
-    min-height: row.min-height;
+    vertical-stretch: 0;
+    border-radius: Metrics.radius;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line;
+    background: Theme.panel;
     accessible-role: AccessibleRole.spinbox;
     accessible-label: root.label;
     accessible-value: root.value;
@@ -415,6 +489,9 @@ export component NumberBox inherits Rectangle {
 
     // Under the box and its buttons: the wheel reaches it only where they leave it alone.
     TouchArea {
+        clicked => {
+            input.focus();
+        }
         scroll-event(event) => {
             if (!input.has-focus) {
                 return reject; // the page under it scrolls
@@ -428,54 +505,73 @@ export component NumberBox inherits Rectangle {
         }
     }
 
-    row := HorizontalLayout {
+    HorizontalLayout {
+        padding: 4px;
         spacing: 2px;
-        alignment: stretch;
 
-        input := LineEdit {
+        IconButton {
+            size: root.height - 8px;
+            icon: Icons.minus;
+            label: @tr("Less");
+            enabled: root.value > root.minimum;
+            clicked => {
+                root.step(-1);
+            }
+        }
+
+        Rectangle {
+            clip: true;
             horizontal-stretch: 1;
-            min-width: 48px;
-            input-type: number;
-            text: root.value;
-            accessible-label: root.label;
-            edited(text) => {
-                // Saved as it is typed, once it is a number it may be (as Slint's SpinBox did).
-                if (text.is-float() && text.to-float() >= root.minimum && text.to-float() <= root.maximum
-                        && Math.round(text.to-float()) != root.value) {
-                    root.edited(Math.round(text.to-float()));
+            input := TextInput {
+                width: 100%;
+                height: 100%;
+                input-type: number;
+                text: root.value;
+                color: Theme.ink;
+                font-size: 14px;
+                font-family: Theme.mono-font;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                single-line: true;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.on;
+                accessible-role: AccessibleRole.none;
+                edited => {
+                    // Saved as it is typed, once it is a number it may be (as Slint's SpinBox did).
+                    if (self.text.is-float() && self.text.to-float() >= root.minimum && self.text.to-float() <= root.maximum
+                            && Math.round(self.text.to-float()) != root.value) {
+                        root.edited(Math.round(self.text.to-float()));
+                    }
                 }
-            }
-            accepted(text) => {
-                root.set(text.is-float() ? Math.round(text.to-float()) : root.value);
-            }
-            changed has-focus => {
-                if (!self.has-focus) {
-                    self.text = root.value;
+                accepted => {
+                    root.set(self.text.is-float() ? Math.round(self.text.to-float()) : root.value);
+                }
+                key-pressed(event) => {
+                    if (event.text == Key.UpArrow) {
+                        root.step(1);
+                        return accept;
+                    }
+                    if (event.text == Key.DownArrow) {
+                        root.step(-1);
+                        return accept;
+                    }
+                    reject
+                }
+                changed has-focus => {
+                    if (!self.has-focus) {
+                        self.text = root.value;
+                    }
                 }
             }
         }
 
-        VerticalLayout {
-            alignment: center;
-            IconButton {
-                glyph: "\u{E738}";
-                label: @tr("Less");
-                enabled: root.value > root.minimum;
-                clicked => {
-                    root.step(-1);
-                }
-            }
-        }
-
-        VerticalLayout {
-            alignment: center;
-            IconButton {
-                glyph: "\u{E710}";
-                label: @tr("More");
-                enabled: root.value < root.maximum;
-                clicked => {
-                    root.step(1);
-                }
+        IconButton {
+            size: root.height - 8px;
+            icon: Icons.plus;
+            label: @tr("More");
+            enabled: root.value < root.maximum;
+            clicked => {
+                root.step(1);
             }
         }
     }
@@ -487,8 +583,84 @@ export component WrapRow inherits Rectangle {
     in property <length> item-width;
     in property <length> item-height;
     in property <int> count;
-    in property <length> gap: 6px;
+    in property <length> gap: 10px;
     out property <int> columns: max(1, floor((self.width + root.gap) / (root.item-width + root.gap)));
     height: max(1, ceil(root.count / root.columns)) * (root.item-height + root.gap) - root.gap;
     min-width: root.item-width;
+}
+
+// The same, with items as wide as their share of the row.
+export component Grid inherits Rectangle {
+    in property <length> item-min: 200px;
+    in property <length> item-height;
+    in property <int> count;
+    in property <int> most: 99;     // columns
+    in property <length> gap: 14px;
+    out property <int> columns: max(1, min(root.most, floor((self.width + root.gap) / (root.item-min + root.gap))));
+    out property <length> item-width: (self.width - (root.columns - 1) * root.gap) / root.columns;
+    height: max(1, ceil(root.count / root.columns)) * (root.item-height + root.gap) - root.gap;
+    min-width: root.item-min;
+    vertical-stretch: 0;
+
+    public pure function at-x(index: int) -> length {
+        return mod(index, root.columns) * (root.item-width + root.gap);
+    }
+
+    public pure function at-y(index: int) -> length {
+        return floor(index / root.columns) * (root.item-height + root.gap);
+    }
+}
+
+// Round corners over a picture. The software renderer clips to straight edges only (ADR-0007), so this
+// covers the four corners with the color around: a frame whose inside edge is the round one.
+export component Corners inherits Rectangle {
+    in property <length> radius;
+    in property <color> around: Theme.bg;
+    property <length> wide: ceil(root.radius / 1px * 0.45) * 1px;
+
+    Rectangle {
+        x: -root.wide;
+        y: -root.wide;
+        width: root.width + 2 * root.wide;
+        height: root.height + 2 * root.wide;
+        border-radius: root.radius + root.wide;
+        border-width: root.wide;
+        border-color: root.around;
+    }
+}
+
+
+// Pictures of the theme behind a page's words: a rice's wallpaper with round corners.
+export component Picture inherits Rectangle {
+    in property <image> source;
+    in property <bool> has-picture: true;
+    in property <image> stand-in: Icons.photo;
+    in property <color> around: Theme.bg;    // what is behind it, for the corners
+    border-radius: 16px;
+    background: Theme.panel;
+
+    if root.has-picture: Image {
+        width: 100%;
+        height: 100%;
+        source: root.source;
+        image-fit: cover;
+        accessible-role: AccessibleRole.none;
+    }
+
+    if !root.has-picture: Icon {
+        size: min(48px, root.height / 2);
+        source: root.stand-in;
+        color: Theme.dim;
+    }
+
+    Rectangle {
+        border-radius: root.border-radius;
+        clip: true;
+        @children
+    }
+
+    if root.has-picture && root.border-radius > 0px: Corners {
+        radius: root.border-radius;
+        around: root.around;
+    }
 }

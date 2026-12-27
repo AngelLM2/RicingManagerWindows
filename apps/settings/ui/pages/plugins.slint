@@ -1,147 +1,118 @@
-import { Button, ComboBox, LineEdit, ScrollView, SpinBox, Switch, Palette } from "std-widgets.slint";
 import { Api, PluginRow, ConfigField } from "../api.slint";
-import { Card, Chip, Hint, PageHeader, Problem, SettingRow, Metrics } from "../common.slint";
+import {
+    Button, Chip, ComboBox, Empty, Grid, Heading, Hint, Icon, IconButton, Icons, LineEdit, Metrics, Mood, PageHeader,
+    Pressable, Problem, ScrollView, SettingRow, Switch, Theme,
+} from "../common.slint";
 import { Words } from "../words.slint";
 
-component PluginCard inherits Rectangle {
+global Look {
+    public pure function icon(id: string) -> image {
+        return id == "io.github.angellm2.clock" ? Icons.clock : id == "io.github.angellm2.weather" ? Icons.cloud
+            : id == "io.github.angellm2.cpu-graph" ? Icons.cpu : id == "io.github.angellm2.now-playing" ? Icons.music
+            : id == "io.github.angellm2.focus-mode" ? Icons.moon : id == "io.github.angellm2.battery" ? Icons.battery
+            : id == "io.github.angellm2.mini-tray" ? Icons.tray : id == "io.github.angellm2.window-list" ? Icons.window
+            : Icons.plug;
+    }
+
+    // What the ones that come with the app show on the bar.
+    public pure function sample(id: string) -> string {
+        return id == "io.github.angellm2.clock" ? "23:47" : id == "io.github.angellm2.weather" ? "21°"
+            : id == "io.github.angellm2.battery" ? "82%" : id == "io.github.angellm2.mini-tray" ? "4"
+            : id == "io.github.angellm2.window-list" ? "3" : "";
+    }
+}
+
+component PluginTile inherits Pressable {
     in property <PluginRow> plugin;
     in property <int> index;
     in property <bool> selected;
-    background: Palette.alternate-background;
-    border-radius: Metrics.radius;
-    border-width: root.selected ? 2px : 1px;
-    border-color: root.selected ? Palette.accent-background : Palette.border;
-    accessible-role: AccessibleRole.groupbox;
-    accessible-label: root.plugin.name;
+    property <bool> on: root.plugin.state == "running" || root.plugin.state == "enabled";
+    property <bool> bad: root.plugin.state == "needs-approval" || root.plugin.state == "stopped" || root.plugin.state == "broken";
+    property <color> tone: mod(root.index, 3) == 0 ? Theme.accent : mod(root.index, 3) == 1 ? Theme.accent2 : Theme.accent3;
+    label: root.plugin.name;
+    accessible-description: Words.state(root.plugin.state);
+    accessible-item-selected: root.selected;
+    ring-radius: 16px;
 
-    VerticalLayout {
-        padding: 14px;
-        spacing: 8px;
+    Rectangle {
+        x: -5px;
+        y: -5px;
+        width: parent.width + 10px;
+        height: parent.height + 10px;
+        border-radius: 21px;
+        border-width: root.selected ? 3px : 0px;
+        border-color: Theme.accent;
+    }
 
-        HorizontalLayout {
-            spacing: 8px;
+    Rectangle {
+        border-radius: 16px;
+        background: Theme.panel;
 
-            VerticalLayout {
-                horizontal-stretch: 1;
-                spacing: 2px;
-
-                HorizontalLayout {
-                    spacing: 8px;
-                    alignment: start;
-
-                    Text {
-                        text: root.plugin.name;
-                        font-size: 16px;
-                        font-weight: 600;
-                        color: Palette.foreground;
-                        vertical-alignment: center;
+        cover := Rectangle {
+            y: 0;
+            height: 86px;
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+            background: root.on ? root.tone : Theme.line;
+            property <color> pen: root.on ? Theme.on : Theme.ink;
+            HorizontalLayout {
+                alignment: center;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        size: 32px;
+                        source: Look.icon(root.plugin.id);
+                        color: cover.pen;
                     }
-
-                    Chip {
-                        text: Words.state(root.plugin.state);
-                        strong: root.plugin.state == "running";
-                        warn: root.plugin.state == "stopped" || root.plugin.state == "broken" || root.plugin.state == "needs-approval";
-                    }
-
-                    if root.plugin.dev: Chip {
-                        text: @tr("from its folder");
-                    }
                 }
 
-                Hint {
-                    text: root.plugin.id + " · " + root.plugin.version + (root.plugin.author != "" ? " · " + root.plugin.author : "");
-                }
-
-                if root.plugin.description != "": Text {
-                    text: root.plugin.description;
-                    wrap: word-wrap;
-                    color: Palette.foreground;
-                    font-size: Metrics.small-text;
-                }
-            }
-        }
-
-        if root.plugin.detail != "": Problem {
-            error: root.plugin.state != "needs-approval";
-            text: root.plugin.detail;
-        }
-
-        if root.plugin.permissions.length > 0: VerticalLayout {
-            spacing: 4px;
-            Hint {
-                text: @tr("It can:");
-            }
-
-            for permission in root.plugin.permissions: HorizontalLayout {
-                spacing: 8px;
-                alignment: start;
-                Chip {
-                    text: permission.sensitive ? @tr("sensitive") : @tr("ok");
-                    warn: permission.sensitive;
-                }
-
-                Text {
-                    text: permission.description;
-                    color: Palette.foreground;
-                    font-size: Metrics.small-text;
+                if Look.sample(root.plugin.id) != "": Text {
+                    text: Look.sample(root.plugin.id);
+                    color: cover.pen;
+                    font-family: Theme.title-font;
+                    font-size: 27px;
+                    font-weight: 700;
                     vertical-alignment: center;
-                    wrap: word-wrap;
+                    accessible-role: AccessibleRole.none;
+                }
+
+                for tall in root.plugin.id == "io.github.angellm2.cpu-graph" ? [10, 16, 12, 24, 34, 20, 14, 28, 40, 30, 18] : []: VerticalLayout {
+                    alignment: center;
+                    padding-left: -5px;
+                    Rectangle {
+                        width: 6px;
+                        height: tall * 1px;
+                        border-radius: 3px;
+                        background: cover.pen;
+                    }
                 }
             }
         }
 
-        HorizontalLayout {
-            spacing: 8px;
-            alignment: start;
-
-            if root.plugin.state == "needs-approval": Button {
-                text: @tr("Approve");
-                primary: true;
-                accessible-label: @tr("Approve what {} asks for", root.plugin.name);
-                clicked => {
-                    Api.plugin-approve(root.plugin.id);
-                }
+        VerticalLayout {
+            y: 86px;
+            height: parent.height - 86px;
+            padding-left: 16px;
+            padding-right: 16px;
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: root.plugin.name;
+                color: Theme.ink;
+                font-size: 16px;
+                font-weight: 700;
+                overflow: elide;
+                accessible-role: AccessibleRole.none;
             }
 
-            if root.plugin.can-enable && (root.plugin.state == "off" || root.plugin.state == "stopped"): Button {
-                text: @tr("Turn on");
-                accessible-label: @tr("Turn on {}", root.plugin.name);
-                clicked => {
-                    Api.plugin-enable(root.plugin.id, true);
-                }
-            }
-
-            if root.plugin.can-enable && (root.plugin.state == "running" || root.plugin.state == "enabled"): Button {
-                text: @tr("Turn off");
-                accessible-label: @tr("Turn off {}", root.plugin.name);
-                clicked => {
-                    Api.plugin-enable(root.plugin.id, false);
-                }
-            }
-
-            if Api.editing: Button {
-                text: root.plugin.in-rice ? @tr("Remove from this rice") : @tr("Use in this rice");
-                accessible-label: root.plugin.in-rice ? @tr("Remove {} from this rice", root.plugin.name) : @tr("Use {} in this rice", root.plugin.name);
-                clicked => {
-                    Api.plugin-use(root.plugin.id, !root.plugin.in-rice);
-                }
-            }
-
-            if root.plugin.has-config && Api.editing: Button {
-                text: @tr("Settings");
-                accessible-label: @tr("Settings of {}", root.plugin.name);
-                clicked => {
-                    Api.plugin-selected(root.plugin.id);
-                }
-            }
-
-            Button {
-                text: @tr("Uninstall");
-                accessible-label: @tr("Uninstall {}", root.plugin.name);
-                clicked => {
-                    Api.confirm-what = "remove-plugin";
-                    Api.confirm-arg = root.plugin.id;
-                }
+            Text {
+                text: Words.state(root.plugin.state);
+                color: root.bad ? Theme.alert : Theme.dim;
+                font-size: 13px;
+                font-weight: root.bad ? 600 : 500;
+                overflow: elide;
+                accessible-role: AccessibleRole.none;
             }
         }
     }
@@ -153,9 +124,8 @@ component FieldEditor inherits SettingRow {
     description: root.field.help;
 
     if root.field.kind == 0 || root.field.kind == 5: LineEdit {
-        min-width: 120px;
-        preferred-width: 220px;
-        max-width: 220px;
+        horizontal-stretch: 0;
+        max-width: 160px;
         text: root.field.value;
         accessible-label: root.field.label;
         accepted(text) => {
@@ -164,9 +134,9 @@ component FieldEditor inherits SettingRow {
     }
 
     if root.field.kind == 1 || root.field.kind == 2: LineEdit {
-        min-width: 90px;
-        preferred-width: 120px;
-        max-width: 120px;
+        horizontal-stretch: 0;
+        max-width: 110px;
+        mono: true;
         text: root.field.value;
         input-type: decimal;
         accessible-label: root.field.label;
@@ -184,11 +154,12 @@ component FieldEditor inherits SettingRow {
     }
 
     if root.field.kind == 4: ComboBox {
-        min-width: 120px;
-        preferred-width: 220px;
-        max-width: 220px;
+        preferred-width: 160px;
         model: root.field.choices;
-        current-value: root.field.value;
+        // The list first says which one it is: C++ knows only the word.
+        init => {
+            self.current-value = root.field.value;
+        }
         accessible-label: root.field.label;
         selected(value) => {
             Api.plugin-config-edited(root.field.key, value);
@@ -196,71 +167,269 @@ component FieldEditor inherits SettingRow {
     }
 }
 
-export component PluginsPage inherits ScrollView {
+// The plugin on show: what it is, what it may do, its settings in the edited rice.
+component Details inherits Rectangle {
+    in property <PluginRow> plugin;
+    background: Theme.panel;
+    border-radius: 20px;
+    vertical-stretch: 0;
+
     VerticalLayout {
-        padding: 28px;
-        spacing: 14px;
+        padding: 26px;
+        spacing: 18px;
         alignment: start;
 
-        PageHeader {
-            title: @tr("Plugins");
-            subtitle: @tr("Widgets, skins, tweaks, actions and rules made by the community. Scripts run apart, with only what you approve.");
+        VerticalLayout {
+            spacing: 6px;
+            Text {
+                text: root.plugin.name;
+                color: Theme.ink;
+                font-family: Theme.title-font;
+                font-size: 30px;
+                font-weight: 700;
+                letter-spacing: -0.5px;
+                wrap: word-wrap;
+            }
+
+            Hint {
+                text: root.plugin.version + (root.plugin.author != "" ? " · " + root.plugin.author : "") + (root.plugin.dev ? " · " + @tr("from its folder") : "");
+            }
+
+            if root.plugin.description != "": Text {
+                text: root.plugin.description;
+                color: Theme.dim;
+                font-size: 15px;
+                wrap: word-wrap;
+            }
         }
 
-        HorizontalLayout {
+        if root.plugin.detail != "": Text {
+            text: root.plugin.detail;
+            color: Theme.alert;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+
+        if root.plugin.permissions.length > 0: VerticalLayout {
             spacing: 8px;
-            alignment: start;
-
-            Button {
-                text: @tr("Install from a file…");
-                enabled: !Api.busy;
-                clicked => {
-                    Api.plugin-install-file();
-                }
+            Text {
+                text: @tr("What it can do");
+                color: Theme.ink;
+                font-size: 15px;
+                font-weight: 700;
             }
 
-            Button {
-                text: @tr("Install from a folder…");
-                clicked => {
-                    Api.plugin-install();
-                }
-            }
+            for permission in root.plugin.permissions: Rectangle {
+                border-radius: 12px;
+                background: Theme.bg;
+                HorizontalLayout {
+                    padding: 11px;
+                    padding-left: 13px;
+                    spacing: 11px;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            size: 20px;
+                            source: permission.sensitive ? Icons.info : Icons.shield;
+                            color: permission.sensitive ? Theme.alert : Theme.dim;
+                        }
+                    }
 
-            Button {
-                text: @tr("Refresh");
-                clicked => {
-                    Api.plugins-refresh();
-                }
-            }
-        }
-
-        if Api.plugins.length == 0: Hint {
-            text: @tr("No plugins installed. Examples come in the plugins folder of Ricing Manager.");
-        }
-
-        if Api.selected-plugin >= 0 && Api.selected-plugin < Api.plugins.length && Api.editing: Card {
-            title: @tr("Settings of {} in “{}”", Api.plugins[Api.selected-plugin].name, Api.edit-name);
-            subtitle: @tr("Saved in the rice: each rice can set its plugins differently. Press Enter in a text box to save it.");
-
-            for field in Api.plugin-config: FieldEditor {
-                field: field;
-            }
-
-            HorizontalLayout {
-                alignment: end;
-                Button {
-                    text: @tr("Close");
-                    clicked => {
-                        Api.plugin-selected("");
+                    Text {
+                        horizontal-stretch: 1;
+                        text: permission.description + (permission.sensitive ? " · " + @tr("sensitive") : "");
+                        color: Theme.ink;
+                        font-size: 14px;
+                        font-weight: 500;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
                     }
                 }
             }
         }
 
-        for plugin[index] in Api.plugins: PluginCard {
-            plugin: plugin;
-            index: index;
-            selected: index == Api.selected-plugin;
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+
+            if root.plugin.state == "needs-approval": Button {
+                text: @tr("Approve");
+                primary: true;
+                accessible-label: @tr("Approve what {} asks for", root.plugin.name);
+                clicked => {
+                    Api.plugin-approve(root.plugin.id);
+                }
+            }
+
+            if root.plugin.can-enable && (root.plugin.state == "off" || root.plugin.state == "stopped"): Button {
+                text: @tr("Turn on");
+                primary: true;
+                accessible-label: @tr("Turn on {}", root.plugin.name);
+                clicked => {
+                    Api.plugin-enable(root.plugin.id, true);
+                }
+            }
+
+            if root.plugin.can-enable && (root.plugin.state == "running" || root.plugin.state == "enabled"): Button {
+                text: @tr("Turn off");
+                accessible-label: @tr("Turn off {}", root.plugin.name);
+                clicked => {
+                    Api.plugin-enable(root.plugin.id, false);
+                }
+            }
+
+            Button {
+                text: @tr("Uninstall");
+                accessible-label: @tr("Uninstall {}", root.plugin.name);
+                clicked => {
+                    Api.confirm-what = "remove-plugin";
+                    Api.confirm-arg = root.plugin.id;
+                }
+            }
+        }
+
+        if Api.editing: HorizontalLayout {
+            alignment: start;
+            Button {
+                primary: !root.plugin.in-rice && root.plugin.state != "needs-approval" && !root.plugin.can-enable;
+                text: root.plugin.in-rice ? @tr("Remove from this rice") : @tr("Use in this rice");
+                accessible-label: root.plugin.in-rice ? @tr("Remove {} from this rice", root.plugin.name) : @tr("Use {} in this rice", root.plugin.name);
+                clicked => {
+                    Api.plugin-use(root.plugin.id, !root.plugin.in-rice);
+                }
+            }
+        }
+
+        if Api.editing && root.plugin.has-config && Api.plugin-config.length > 0: VerticalLayout {
+            spacing: 12px;
+            Text {
+                text: @tr("Settings in “{}”", Api.edit-name);
+                color: Theme.ink;
+                font-size: 15px;
+                font-weight: 700;
+                overflow: elide;
+            }
+
+            for field in Api.plugin-config: FieldEditor {
+                field: field;
+            }
+
+            Hint {
+                text: @tr("Each rice can set its plugins differently. Press Enter in a text box to save it.");
+            }
+        }
+
+        if !Api.editing && root.plugin.has-config: Hint {
+            text: @tr("Its settings belong to a rice: edit one to change them.");
+        }
+
+        Hint {
+            text: @tr("Each plugin runs apart, with only what you approve. If it fails three times in a row, it stops by itself.");
+        }
+    }
+}
+
+export component PluginsPage inherits ScrollView {
+    property <int> seen: Api.selected-plugin >= 0 && Api.selected-plugin < Api.plugins.length ? Api.selected-plugin : -1;
+    property <int> count: Api.plugins.length;
+
+    // Something is always on show.
+    function show-first() {
+        if (root.seen < 0 && root.count > 0) {
+            Api.plugin-selected(Api.plugins[0].id);
+        }
+    }
+    init => {
+        root.show-first();
+    }
+    changed count => {
+        root.show-first();
+    }
+
+    VerticalLayout {
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 24px;
+        alignment: start;
+
+        HorizontalLayout {
+            spacing: 10px;
+            PageHeader {
+                horizontal-stretch: 1;
+                title: @tr("Plugins");
+            }
+
+            VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    spacing: 10px;
+                    IconButton {
+                        size: Metrics.control;
+                        icon: Icons.refresh;
+                        label: @tr("Refresh");
+                        clicked => {
+                            Api.plugins-refresh();
+                        }
+                    }
+
+                    Button {
+                        text: @tr("Install from a folder…");
+                        clicked => {
+                            Api.plugin-install();
+                        }
+                    }
+
+                    Button {
+                        primary: true;
+                        text: @tr("Install from a file…");
+                        enabled: !Api.busy;
+                        clicked => {
+                            Api.plugin-install-file();
+                        }
+                    }
+                }
+            }
+        }
+
+        if Api.plugins.length == 0: Empty {
+            mood: Mood.sleepy;
+            title: @tr("No plugins installed");
+            text: @tr("Widgets, skins, tweaks, actions and rules made by the community. Examples come in the plugins folder of Ricing Manager.");
+        }
+
+        if Api.plugins.length > 0: HorizontalLayout {
+            spacing: Api.narrow ? 22px : 36px;
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                padding: 5px;
+                tiles := Grid {
+                    item-min: 190px;
+                    item-height: 148px;
+                    gap: 18px;
+                    count: Api.plugins.length;
+                    for plugin[i] in Api.plugins: PluginTile {
+                        x: tiles.at-x(i);
+                        y: tiles.at-y(i);
+                        width: tiles.item-width;
+                        height: tiles.item-height;
+                        plugin: plugin;
+                        index: i;
+                        selected: i == root.seen;
+                        clicked => {
+                            Api.plugin-selected(plugin.id);
+                        }
+                    }
+                }
+            }
+
+            if root.seen >= 0: VerticalLayout {
+                alignment: start;
+                width: Api.narrow ? 340px : 392px;
+                Details {
+                    plugin: Api.plugins[root.seen];
+                }
+            }
         }
     }
 }

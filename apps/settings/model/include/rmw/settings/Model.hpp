@@ -4,6 +4,7 @@
 #include "rmw/domain/Diagnostics.hpp"
 #include "rmw/domain/Rice.hpp"
 #include "rmw/domain/Settings.hpp"
+#include "rmw/settings/Theme.hpp"
 
 #include <array>
 #include <cstdint>
@@ -35,14 +36,20 @@ struct RiceEntry
     std::string problem;           // why it does not read (empty: it does)
     std::filesystem::path preview; // an image of it (its first wallpaper), absolute; may be empty
     bool shareable = true;         // false: it holds others' files (Wallpaper Engine), kept here
+    Theme theme;                   // what the window wears while it shows it
+    std::vector<domain::Color> colors; // its palette, a few of them
+    std::optional<BarSummary> bar; // its first bar
 };
 
-// What one folder holds. Never fails: an unreadable rice says why in `problem`.
-[[nodiscard]] RiceEntry readEntry(const std::filesystem::path& folder);
+// The picture that stands for a rice (its first wallpaper's), absolute; empty: it has none.
+[[nodiscard]] std::filesystem::path previewOf(const std::filesystem::path& folder, const domain::Rice& rice);
+// What one folder holds. Never fails: an unreadable rice says why in `problem`. `darkNow`: as in themeOf.
+[[nodiscard]] RiceEntry readEntry(const std::filesystem::path& folder, bool darkNow = true);
 // The library's rices plus `extra` folders (the active rice, folders the user added), each once,
 // by name.
 [[nodiscard]] std::vector<RiceEntry> scanLibrary(const std::filesystem::path& dataDirectory,
-                                                 std::span<const std::filesystem::path> extra);
+                                                 std::span<const std::filesystem::path> extra,
+                                                 bool darkNow = true);
 // A new, empty folder in the library for a rice called `name` ("My look", "My look 2"...).
 [[nodiscard]] Result<std::filesystem::path> newRiceFolder(const std::filesystem::path& dataDirectory,
                                                           std::string_view name);

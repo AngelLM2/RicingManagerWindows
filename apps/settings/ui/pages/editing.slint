@@ -1,27 +1,104 @@
-import { Button, LineEdit, Palette } from "std-widgets.slint";
 import { Api, Page } from "../api.slint";
-import { Card, Hint, IconButton, Problem, Metrics } from "../common.slint";
+import { Button, Empty, Hint, IconButton, Icons, LineEdit, Mood, Problem, Theme } from "../common.slint";
 
-// Above the editor pages: which rice they change, and applying it. Changes are saved to the rice's
+// The edited rice's name, and changing it: Enter keeps the new one, Esc leaves it as it was.
+component RiceName inherits VerticalLayout {
+    spacing: 8px;
+
+    if !Api.renaming: HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+
+        Text {
+            text: @tr("Editing “{}”", Api.edit-name);
+            font-size: 15px;
+            font-weight: 700;
+            color: Theme.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        IconButton {
+            size: 32px;
+            icon: Icons.edit;
+            label: @tr("Rename {}", Api.edit-name);
+            clicked => {
+                Api.renaming = true;
+            }
+        }
+    }
+
+    if Api.renaming: HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+
+        name := LineEdit {
+            min-width: 140px;
+            preferred-width: 260px;
+            text: Api.edit-name;
+            accessible-label: @tr("New name of the rice");
+            init => {
+                self.focus();
+                self.select-all();
+            }
+            accepted(text) => {
+                Api.rename-edited(text);
+            }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    Api.renaming = false;
+                    return accept;
+                }
+                reject
+            }
+        }
+
+        Button {
+            text: @tr("Rename");
+            clicked => {
+                Api.rename-edited(name.text);
+            }
+        }
+
+        IconButton {
+            size: 42px;
+            icon: Icons.close;
+            label: @tr("Cancel");
+            clicked => {
+                Api.renaming = false;
+            }
+        }
+    }
+
+    if Api.renaming && Api.rename-problem != "": Problem {
+        text: Api.rename-problem;
+    }
+}
+
+// Over the pages that change a rice: which one, and applying it. Changes are saved to the rice's
 // folder as they are made; applying makes Windows show them (the bar follows by itself when the rice
 // is the applied one).
 export component EditingBanner inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 12px;
 
-    if !Api.editing && Api.preparing-edit: Card {
+    if !Api.editing && Api.preparing-edit: Empty {
+        mood: Mood.thinking;
         title: @tr("Getting your current look ready to edit…");
-        subtitle: @tr("It is saved as a rice of its own, so you can always go back.");
+        text: @tr("It is saved as a rice of its own, so you can always go back.");
     }
 
-    if !Api.editing && !Api.preparing-edit: Card {
+    if !Api.editing && !Api.preparing-edit: Empty {
+        mood: Mood.curious;
         title: @tr("Pick a rice to change");
-        subtitle: @tr("These pages change a rice. Start from the one you use, or from a new one.");
+        text: @tr("These pages change a rice. Start from the one you use, or from a new one.");
 
         HorizontalLayout {
-            spacing: 8px;
+            padding-top: 8px;
+            spacing: 10px;
             alignment: start;
 
             Button {
+                primary: true;
                 text: @tr("Edit the applied rice");
                 enabled: Api.active-folder != "";
                 clicked => {
@@ -40,96 +117,30 @@ export component EditingBanner inherits VerticalLayout {
                 text: @tr("Rices");
                 clicked => {
                     Api.page = Page.rices;
+                    Api.page-shown(Page.rices);
                 }
             }
         }
     }
 
-    if Api.editing: Rectangle {
-        background: Palette.accent-background.transparentize(85%);
-        border-radius: Metrics.radius;
+    if Api.editing: HorizontalLayout {
+        spacing: 16px;
 
-        HorizontalLayout {
-            padding: 12px;
-            spacing: 12px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
 
-            VerticalLayout {
-                horizontal-stretch: 1;
-                alignment: center;
-                spacing: 4px;
+            RiceName { }
 
-                if !Api.renaming: HorizontalLayout {
-                    spacing: 6px;
-                    alignment: start;
-
-                    Text {
-                        text: @tr("Editing “{}”", Api.edit-name);
-                        font-weight: 600;
-                        color: Palette.foreground;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-
-                    IconButton {
-                        glyph: "\u{E8AC}";
-                        label: @tr("Rename {}", Api.edit-name);
-                        clicked => {
-                            Api.renaming = true;
-                        }
-                    }
-                }
-
-                // Enter keeps the new name, Esc leaves it as it was.
-                if Api.renaming: HorizontalLayout {
-                    spacing: 6px;
-                    alignment: start;
-
-                    name := LineEdit {
-                        min-width: 160px;
-                        preferred-width: 300px;
-                        text: Api.edit-name;
-                        accessible-label: @tr("New name of the rice");
-                        init => {
-                            self.focus();
-                            self.select-all();
-                        }
-                        accepted(text) => {
-                            Api.rename-edited(text);
-                        }
-                        key-pressed(event) => {
-                            if (event.text == Key.Escape) {
-                                Api.renaming = false;
-                                return accept;
-                            }
-                            reject
-                        }
-                    }
-
-                    Button {
-                        text: @tr("Rename");
-                        clicked => {
-                            Api.rename-edited(name.text);
-                        }
-                    }
-
-                    Button {
-                        text: @tr("Cancel");
-                        clicked => {
-                            Api.renaming = false;
-                        }
-                    }
-                }
-
-                if Api.renaming && Api.rename-problem != "": Problem {
-                    text: Api.rename-problem;
-                }
-
-                Hint {
-                    text: Api.edit-active ? @tr("This is the applied rice: the bar changes as you edit; apply to see the rest.")
-                        : @tr("Saved in its folder as you edit. Apply it to see it.");
-                }
+            if !Api.renaming: Hint {
+                text: Api.edit-active ? @tr("This is the applied rice: the bar changes as you edit; apply to see the rest.")
+                    : @tr("Saved in its folder as you edit. Apply it to see it.");
             }
+        }
 
+        VerticalLayout {
+            alignment: center;
             Button {
                 text: @tr("Apply");
                 primary: true;
@@ -146,7 +157,7 @@ export component EditingBanner inherits VerticalLayout {
         text: @tr("This rice.toml was written by hand: saving from here keeps every setting but not its comments. Duplicate it in Rices to keep the original as it is.");
     }
 
-    for warning in Api.edit-warnings: Problem {
+    for warning in Api.editing ? Api.edit-warnings : []: Problem {
         error: false;
         text: warning;
     }

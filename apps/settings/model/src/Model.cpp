@@ -16,6 +16,7 @@
 #include <format>
 #include <fstream>
 #include <initializer_list>
+#include <ranges>
 
 namespace rmw::settings
 {
@@ -27,6 +28,7 @@ namespace fs = std::filesystem;
 constexpr std::uint64_t kVideoMaxBytes = std::uint64_t{4} << 30; // the core's own limit
 constexpr std::uint64_t kSettingsMaxBytes = 1u << 20;
 constexpr std::size_t kFolderFilesMax = 500;
+constexpr std::size_t kEntryColors = 7; // of its palette, shown in a row
 
 constexpr std::initializer_list<std::string_view> kImageExtensions = {"jpg", "jpeg", "png", "bmp"};
 constexpr std::initializer_list<std::string_view> kVideoExtensions = {"mp4", "m4v", "webm"};
@@ -192,7 +194,30 @@ fs::path ricesFolder(const fs::path& dataDirectory)
     return dataDirectory / L"rices";
 }
 
-RiceEntry readEntry(const fs::path& folder)
+fs::path previewOf(const fs::path& folder, const domain::Rice& rice)
+{
+    if (!rice.wallpaper)
+    {
+        return {};
+    }
+    if (rice.wallpaper->layout == domain::WallpaperLayout::Span && !rice.wallpaper->spanSource.empty())
+    {
+        return assetPath(folder, rice.wallpaper->spanSource);
+    }
+    for (const auto& rule : rice.wallpaper->monitors)
+    {
+        const std::string& picture = rule.kind == domain::WallpaperKind::Image   ? rule.source
+                                     : rule.kind == domain::WallpaperKind::Video ? rule.fallbackImage
+                                                                                 : std::string();
+        if (!picture.empty())
+        {
+            return assetPath(folder, picture);
+        }
+    }
+    return {};
+}
+
+RiceEntry readEntry(const fs::path& folder, bool darkNow)
 {
     RiceEntry entry;
     entry.folder = folder;
@@ -208,32 +233,20 @@ RiceEntry readEntry(const fs::path& folder)
     entry.author = rice.meta.author;
     entry.description = rice.meta.description;
     entry.shareable = rice.meta.canShare();
-    if (rice.wallpaper)
+    entry.theme = themeOf(rice, darkNow);
+    for (const auto& color : rice.palette | std::views::take(kEntryColors))
     {
-        if (rice.wallpaper->layout == domain::WallpaperLayout::Span)
-        {
-            entry.preview = assetPath(folder, rice.wallpaper->spanSource);
-        }
-        for (const auto& rule : rice.wallpaper->monitors)
-        {
-            if (!entry.preview.empty())
-            {
-                break;
-            }
-            if (rule.kind == domain::WallpaperKind::Image)
-            {
-                entry.preview = assetPath(folder, rule.source);
-            }
-            else if (rule.kind == domain::WallpaperKind::Video && !rule.fallbackImage.empty())
-            {
-                entry.preview = assetPath(folder, rule.fallbackImage);
-            }
-        }
+        entry.colors.push_back(color.color);
     }
+    if (!rice.bars.empty())
+    {
+        entry.bar = summaryOf(rice.bars.front(), rice, entry.theme);
+    }
+    entry.preview = previewOf(folder, rice);
     return entry;
 }
 
-std::vector<RiceEntry> scanLibrary(const fs::path& dataDirectory, std::span<const fs::path> extra)
+std::vector<RiceEntry> scanLibrary(const fs::path& dataDirectory, std::span<const fs::path> extra, bool darkNow)
 {
     std::vector<fs::path> folders;
     std::error_code ec;
@@ -256,7 +269,7 @@ std::vector<RiceEntry> scanLibrary(const fs::path& dataDirectory, std::span<cons
     entries.reserve(folders.size());
     for (const auto& folder : folders)
     {
-        entries.push_back(readEntry(folder));
+        entries.push_back(readEntry(folder, darkNow));
     }
     std::ranges::sort(entries, [](const RiceEntry& a, const RiceEntry& b) {
         return std::ranges::lexicographical_compare(a.name, b.name, [](char x, char y) {

@@ -1,0 +1,78 @@
+// The line icons (24x24, white: `Icon` paints them in the theme's color). One file each in icons/.
+export global Icons {
+    out property <image> battery: @image-url("icons/battery.svg");
+    out property <image> bell: @image-url("icons/bell.svg");
+    out property <image> bin: @image-url("icons/bin.svg");
+    out property <image> binfull: @image-url("icons/binfull.svg");
+    out property <image> bolt: @image-url("icons/bolt.svg");
+    out property <image> chat: @image-url("icons/chat.svg");
+    out property <image> check: @image-url("icons/check.svg");
+    out property <image> clock: @image-url("icons/clock.svg");
+    out property <image> close: @image-url("icons/close.svg");
+    out property <image> cloud: @image-url("icons/cloud.svg");
+    out property <image> code: @image-url("icons/code.svg");
+    out property <image> copy: @image-url("icons/copy.svg");
+    out property <image> cpu: @image-url("icons/cpu.svg");
+    out property <image> cursor: @image-url("icons/cursor.svg");
+    out property <image> down: @image-url("icons/down.svg");
+    out property <image> download: @image-url("icons/download.svg");
+    out property <image> drive: @image-url("icons/drive.svg");
+    out property <image> edit: @image-url("icons/edit.svg");
+    out property <image> files: @image-url("icons/files.svg");
+    out property <image> gamepad: @image-url("icons/gamepad.svg");
+    out property <image> grip: @image-url("icons/grip.svg");
+    out property <image> home: @image-url("icons/home.svg");
+    out property <image> icons: @image-url("icons/icons.svg");
+    out property <image> info: @image-url("icons/info.svg");
+    out property <image> keys: @image-url("icons/keys.svg");
+    out property <image> layers: @image-url("icons/layers.svg");
+    out property <image> left: @image-url("icons/left.svg");
+    out property <image> lock: @image-url("icons/lock.svg");
+    out property <image> mail: @image-url("icons/mail.svg");
+    out property <image> maximize: @image-url("icons/maximize.svg");
+    out property <image> memory: @image-url("icons/memory.svg");
+    out property <image> minus: @image-url("icons/minus.svg");
+    out property <image> monitor: @image-url("icons/monitor.svg");
+    out property <image> moon: @image-url("icons/moon.svg");
+    out property <image> music: @image-url("icons/music.svg");
+    out property <image> network: @image-url("icons/network.svg");
+    out property <image> note: @image-url("icons/note.svg");
+    out property <image> palette: @image-url("icons/palette.svg");
+    out property <image> panel: @image-url("icons/panel.svg");
+    out property <image> pause: @image-url("icons/pause.svg");
+    out property <image> photo: @image-url("icons/photo.svg");
+    out property <image> play: @image-url("icons/play.svg");
+    out property <image> plug: @image-url("icons/plug.svg");
+    out property <image> plus: @image-url("icons/plus.svg");
+    out property <image> printer: @image-url("icons/printer.svg");
+    out property <image> pulse: @image-url("icons/pulse.svg");
+    out property <image> refresh: @image-url("icons/refresh.svg");
+    out property <image> restore: @image-url("icons/restore.svg");
+    out property <image> right: @image-url("icons/right.svg");
+    out property <image> search: @image-url("icons/search.svg");
+    out property <image> settings: @image-url("icons/settings.svg");
+    out property <image> share: @image-url("icons/share.svg");
+    out property <image> shield: @image-url("icons/shield.svg");
+    out property <image> star: @image-url("icons/star.svg");
+    out property <image> sun: @image-url("icons/sun.svg");
+    out property <image> term: @image-url("icons/term.svg");
+    out property <image> trash: @image-url("icons/trash.svg");
+    out property <image> tray: @image-url("icons/tray.svg");
+    out property <image> undo: @image-url("icons/undo.svg");
+    out property <image> up: @image-url("icons/up.svg");
+    out property <image> user: @image-url("icons/user.svg");
+    out property <image> video: @image-url("icons/video.svg");
+    out property <image> volume: @image-url("icons/volume.svg");
+    out property <image> web: @image-url("icons/web.svg");
+    out property <image> window: @image-url("icons/window.svg");
+}
+
+export component Icon inherits Image {
+    in property <length> size: 20px;
+    in property <brush> color;
+    width: root.size;
+    height: root.size;
+    colorize: root.color;
+    image-fit: contain;
+    accessible-role: AccessibleRole.none;
+}

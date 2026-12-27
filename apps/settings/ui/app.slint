@@ -1,7 +1,11 @@
-// rmw-settings (docs/04 M7, docs/07): the settings and gallery of Ricing Manager.
-import { Button, LineEdit, ListView, Palette } from "std-widgets.slint";
+// rmw-settings (docs/04 M7, docs/07, docs/18): the settings and gallery of Ricing Manager. The window
+// wears the rice: its colors come from Theme, which this file keeps on the right rice.
+import { ListView, Palette } from "std-widgets.slint";
 import { Api, Page, NoticeKind, Notice } from "api.slint";
-import { NavItem, Hint, IconButton, Metrics } from "common.slint";
+import { Dye, Look } from "theme.slint";
+import {
+    Button, Heading, Hint, Icon, IconButton, Icons, LineEdit, Mascot, Metrics, Mood, Pressable, ScrollView, Theme,
+} from "common.slint";
 import { Words } from "words.slint";
 import { HomePage } from "pages/home.slint";
 import { RicesPage } from "pages/rices.slint";
@@ -10,41 +14,65 @@ import { WallpapersPage } from "pages/wallpapers.slint";
 import { CursorsPage } from "pages/cursors.slint";
 import { SoundsPage } from "pages/sounds.slint";
 import { IconsPage } from "pages/icons.slint";
+import { LockScreenPage } from "pages/lockscreen.slint";
 import { BarPage } from "pages/bar.slint";
 import { PluginsPage } from "pages/plugins.slint";
 import { ShortcutsPage } from "pages/shortcuts.slint";
 import { TilingPage } from "pages/tiling.slint";
 import { DiagnosticsPage } from "pages/diagnostics.slint";
 import { SettingsPage } from "pages/settings.slint";
+import { AboutPage } from "pages/about.slint";
 
-export { Api, Words, Page }
+export { Api, Words, Page, Theme }
 
-// One page of a group (Customize, Advanced), over the page.
-component Tab inherits Rectangle {
+// A place of the app, in the title bar: its name, and a line under the one that is open.
+component NavTab inherits Pressable {
     in property <string> text;
     in property <bool> selected;
-    callback clicked;
-    height: 36px;
-    width: label.preferred-width + 28px;
-    border-radius: 6px;
-    background: root.selected ? Palette.foreground.transparentize(90%)
-        : touch.has-hover ? Palette.foreground.transparentize(95%) : transparent;
+    label: root.text;
+    ring-radius: 8px;
+    width: name.preferred-width + (Api.narrow ? 20px : 32px);
+    height: 44px;
     accessible-role: AccessibleRole.tab;
-    accessible-label: root.text;
     accessible-item-selected: root.selected;
+
+    name := Text {
+        text: root.text;
+        color: root.selected || root.has-hover ? Theme.ink : Theme.dim;
+        font-size: 15px;
+        font-weight: root.selected ? 700 : 500;
+        accessible-role: AccessibleRole.none;
+    }
+
+    Rectangle {
+        y: parent.height - 3px;
+        width: root.selected ? parent.width : 0px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: Theme.accent;
+        animate width { duration: Theme.calm; easing: ease-out; }
+    }
+}
+
+// Minimize, maximize and close, when the window draws its own title bar.
+component FrameButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> closes;
+    in property <bool> hot: touch.has-hover;
+    callback clicked;
+    width: 46px;
+    background: !root.hot ? transparent : root.closes ? #c42b1c : Theme.panel;
+    accessible-role: AccessibleRole.button;
+    accessible-label: root.label;
     accessible-action-default => {
         root.clicked();
     }
-    forward-focus: focus;
 
-    focus := FocusScope {
-        key-pressed(event) => {
-            if (event.text == " " || event.text == "\n") {
-                root.clicked();
-                return accept;
-            }
-            reject
-        }
+    Icon {
+        size: 16px;
+        source: root.icon;
+        color: root.hot ? (root.closes ? white : Theme.ink) : Theme.dim;
     }
 
     touch := TouchArea {
@@ -52,40 +80,81 @@ component Tab inherits Rectangle {
             root.clicked();
         }
     }
+}
 
-    label := Text {
-        text: root.text;
-        color: Palette.foreground;
-        font-size: Metrics.body-text;
-        font-weight: root.selected ? 600 : 400;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
+// A page of a place (Visual, Settings), in the column at its side.
+component SideTab inherits Pressable {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> selected;
+    label: root.text;
+    ring-radius: 12px;
+    height: 48px;
+    border-radius: 12px;
+    background: root.selected ? Theme.panel : root.has-hover ? Theme.panel.transparentize(50%) : transparent;
+    animate background { duration: Theme.quick; }
+    accessible-role: AccessibleRole.tab;
+    accessible-item-selected: root.selected;
 
-    Rectangle {
-        y: parent.height - 3px;
-        x: (parent.width - self.width) / 2;
-        width: 18px;
-        height: 3px;
-        border-radius: 2px;
-        background: root.selected ? Palette.accent-background : transparent;
+    HorizontalLayout {
+        padding-left: Api.narrow ? 0px : 14px;
+        spacing: 12px;
+        alignment: Api.narrow ? center : start;
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 20px;
+                source: root.icon;
+                color: root.selected ? Theme.accent : Theme.dim;
+            }
+        }
+
+        if !Api.narrow: Text {
+            text: root.text;
+            color: root.selected || root.has-hover ? Theme.ink : Theme.dim;
+            font-size: 15px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: AccessibleRole.none;
+        }
     }
 }
 
-// The tabs of a group; a narrow window scrolls them sideways.
-component TabStrip inherits Rectangle {
-    height: 52px;
-    accessible-role: AccessibleRole.tab-list;
+component SideBar inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    width: Api.narrow ? 68px : 272px;
 
-    Flickable {
-        x: 28px;
-        y: 12px;
-        width: parent.width - 56px;
-        height: 40px;
-        content-width: max(self.width, tabs.preferred-width);
-        tabs := HorizontalLayout {
+    ScrollView {
+        VerticalLayout {
             alignment: start;
+            padding-left: Api.narrow ? 12px : Metrics.page-padding;
+            padding-right: Api.narrow ? 8px : 8px;
+            padding-top: Api.narrow ? 12px : 28px;
+            padding-bottom: 16px;
             spacing: 4px;
+            accessible-role: AccessibleRole.tab-list;
+
+            if !Api.narrow: Text {
+                text: root.title;
+                color: Theme.ink;
+                font-family: Theme.title-font;
+                font-size: 35px; // "Configurações" fits
+                font-weight: 700;
+                letter-spacing: -1px;
+            }
+
+            if !Api.narrow: Hint {
+                text: root.note;
+                font-size: 14px;
+            }
+
+            if !Api.narrow: Rectangle {
+                height: 14px;
+            }
+
             @children
         }
     }
@@ -95,20 +164,41 @@ component InfoBar inherits Rectangle {
     in property <Notice> notice;
     property <bool> bad: root.notice.kind == NoticeKind.failed || root.notice.kind == NoticeKind.not-connected
         || root.notice.kind == NoticeKind.restored-partly || root.notice.kind == NoticeKind.not-saved;
-    background: root.bad ? #c4314b33 : Palette.accent-background.transparentize(80%);
-    border-radius: Metrics.radius;
+    property <bool> waiting: root.notice.kind == NoticeKind.connecting || root.notice.kind == NoticeKind.copying;
+    background: Theme.panel;
+    border-radius: 16px;
+    border-width: root.bad ? 1.5px : 0px;
+    border-color: Theme.alert;
+    vertical-stretch: 0;
     accessible-role: AccessibleRole.text;
     accessible-label: message.text;
 
     HorizontalLayout {
-        padding: 10px;
-        spacing: 10px;
+        padding: 12px;
+        padding-left: 16px;
+        spacing: 14px;
+
+        VerticalLayout {
+            alignment: center;
+            Mascot {
+                width: 40px;
+                playful: false;
+                mood: root.bad ? Mood.sad : root.waiting ? Mood.thinking
+                    : root.notice.kind == NoticeKind.undone || root.notice.kind == NoticeKind.restored
+                        || root.notice.kind == NoticeKind.restored-kept || root.notice.kind == NoticeKind.removed ? Mood.back
+                    : root.notice.kind == NoticeKind.created || root.notice.kind == NoticeKind.added
+                        || root.notice.kind == NoticeKind.installed ? Mood.star
+                    : root.notice.kind == NoticeKind.shared || root.notice.kind == NoticeKind.exported ? Mood.love
+                    : Mood.happy;
+            }
+        }
 
         message := Text {
             horizontal-stretch: 1;
             vertical-alignment: center;
             wrap: word-wrap;
-            color: Palette.foreground;
+            color: Theme.ink;
+            font-size: 14.5px;
             text: root.notice.kind == NoticeKind.applied ? @tr("Applied: {}", root.notice.detail)
                 : root.notice.kind == NoticeKind.restored ? @tr("Restored: {}", root.notice.detail)
                 : root.notice.kind == NoticeKind.restored-partly ? @tr("Everything else came back. Not back: {}", root.notice.detail)
@@ -131,19 +221,50 @@ component InfoBar inherits Rectangle {
                 : @tr("That did not work: {}", root.notice.detail);
         }
 
-        if root.notice.can-undo: Button {
-            text: @tr("Undo");
-            clicked => {
-                Api.undo-last();
+        if root.notice.can-undo: VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Undo");
+                clicked => {
+                    Api.undo-last();
+                }
             }
         }
 
-        IconButton {
-            glyph: "\u{E711}";
-            label: @tr("Close the message");
-            clicked => {
-                Api.dismiss-notice();
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.close;
+                label: @tr("Close the message");
+                clicked => {
+                    Api.dismiss-notice();
+                }
             }
+        }
+    }
+}
+
+// What asks something, over the window.
+component Dialog inherits Rectangle {
+    in property <length> wanted-width: 480px;
+    in property <length> wanted-height: 0px;    // 0: as tall as what it holds
+    background: #00000099;
+
+    TouchArea { }
+
+    Rectangle {
+        width: min(root.wanted-width, parent.width - 48px);
+        height: min(root.wanted-height > 0px ? root.wanted-height : inside.preferred-height, parent.height - 48px);
+        background: Theme.bg;
+        border-radius: 20px;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+
+        inside := VerticalLayout {
+            padding: 26px;
+            spacing: 16px;
+            @children
         }
     }
 }
@@ -151,231 +272,308 @@ component InfoBar inherits Rectangle {
 export component AppWindow inherits Window {
     title: @tr("Ricing Manager");
     icon: @image-url("../../resources/icon.png");
-    preferred-width: 1180px;
-    preferred-height: 720px;
+    preferred-width: 1280px;
+    preferred-height: 812px;
     // At 200% a 1080p screen has ~490 logical pixels of height for it: 560 did not fit. The pages
     // and the side bar scroll.
     min-width: 820px;
     min-height: 420px;
-    background: Palette.background;
-    default-font-family: "Segoe UI Variable Text";
+    background: Theme.bg;
+    default-font-family: Theme.text-font;
     // Flipped by SettingsApp when the window comes back (moved, restored, another monitor): the
     // whole window is drawn again, so no part stays unpainted.
     in-out property <bool> repaint;
-    // A narrow window gives the pages the room: the side bar shows icons only. Set by SettingsApp from the
-    // window's size (a binding on the window's own width would loop through its layout).
+    // A narrow window stacks the pages' columns. Set by SettingsApp from the window's size (a binding on
+    // the window's own width would loop through its layout).
     in property <bool> narrow;
-    property <bool> compact-nav: root.narrow;
+    // The title bar is ours (SettingsApp took Windows' away): it needs its three buttons. SettingsApp
+    // moves the window by what lies between these two, and offers Windows 11's layouts over maximize.
+    in property <bool> own-frame;
+    in property <bool> maximize-hot;    // the pointer is over it (Windows tells, not Slint)
+    out property <length> caption-height: 56px;
+    out property <length> brand-end: brand.x + brand.width;
+    out property <length> drag-from: tabs.x + tabs.width;
+    out property <length> drag-to: gear.x;
+    out property <length> maximize-at: frame-buttons.x + 46px;
 
-    property <bool> in-customize: Api.page == Page.appearance || Api.page == Page.wallpapers
-        || Api.page == Page.cursors || Api.page == Page.sounds || Api.page == Page.icons;
-    property <bool> in-advanced: Api.page == Page.bar || Api.page == Page.tiling || Api.page == Page.plugins
-        || Api.page == Page.shortcuts || Api.page == Page.diagnostics;
-    // The tab a group opens on: the one last seen there.
-    property <Page> last-customize: Page.appearance;
-    property <Page> last-advanced: Page.bar;
+    property <bool> in-visual: Api.page == Page.appearance || Api.page == Page.wallpapers || Api.page == Page.cursors
+        || Api.page == Page.sounds || Api.page == Page.icons || Api.page == Page.lockscreen;
+    property <bool> in-settings: Api.page == Page.settings || Api.page == Page.shortcuts || Api.page == Page.diagnostics
+        || Api.page == Page.about;
+    // The page a place opens on: the one last seen there.
+    property <Page> last-visual: Page.appearance;
+    property <Page> last-settings: Page.settings;
+
+    // ---- what the window wears ----
+    property <bool> editing-page: Api.editing && (root.in-visual || Api.page == Page.bar);
+    property <bool> showing: Api.page == Page.home && Api.seen-index >= 0 && Api.seen-index < Api.rices.length
+        && Api.rices[Api.seen-index].problem == "";
+    property <Look> wanted: root.editing-page ? Api.edit-look : root.showing ? Api.rices[Api.seen-index].look : Api.look;
+
+    function wear() {
+        Theme.look = root.wanted;
+        dye.wear(root.wanted);
+        Palette.color-scheme = root.wanted.dark ? ColorScheme.dark : ColorScheme.light;
+        Api.worn(root.wanted);
+    }
+
+    init => {
+        Api.narrow = root.narrow;
+        root.wear();
+    }
+    changed wanted => {
+        root.wear();
+    }
+    changed narrow => {
+        Api.narrow = root.narrow;
+    }
 
     function go(page: Page) {
         Api.page = page;
         Api.page-shown(page);
     }
 
-    // Wherever the page changes (a button of a page too), the group remembers its tab.
+    // Wherever the page changes (a button of a page too), the place remembers it.
     property <Page> shown: Api.page;
     changed shown => {
-        if (self.in-customize) {
-            self.last-customize = self.shown;
+        if (self.in-visual) {
+            self.last-visual = self.shown;
         }
-        if (self.in-advanced) {
-            self.last-advanced = self.shown;
+        if (self.in-settings) {
+            self.last-settings = self.shown;
         }
     }
 
-    HorizontalLayout {
-        Rectangle {
-            width: root.compact-nav ? 64px : 236px;
-            background: Palette.alternate-background;
+    dye := Dye { }
 
-            // A short window: the side bar scrolls (v1.6 cut its last items off).
-            nav-scroll := Flickable {
-                content-width: self.width;
-                content-height: max(self.height, nav.min-height);
+    VerticalLayout {
+        // ---- the title bar ----
+        bar := Rectangle {
+            height: root.caption-height;
 
-            // Four places (v2): Home (the gallery and the way back), Customize (the rice's look),
-            // Advanced (bars, tiling, plugins, hotkeys, diagnostics) and Settings. The pages of a
-            // group are the tabs over the page.
-            nav := VerticalLayout {
-                height: nav-scroll.content-height;
-                padding: root.compact-nav ? 8px : 12px;
-                spacing: 2px;
+            brand := HorizontalLayout {
+                x: Api.narrow ? 16px : Metrics.page-padding;
+                width: self.preferred-width;
+                height: parent.height;
+                spacing: 11px;
 
-                Text {
-                    text: root.compact-nav ? "RM" : "Ricing Manager";
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: Palette.foreground;
-                    height: 48px;
-                    horizontal-alignment: root.compact-nav ? center : left;
-                    vertical-alignment: center;
+                VerticalLayout {
+                    alignment: center;
+                    Mascot {
+                        width: 38px;
+                        mood: Api.safe-mode ? Mood.sleepy
+                            : Api.trying && Api.trying-left == 0 ? Mood.back
+                            : Api.trying ? Mood.curious
+                            : Api.busy || Api.preparing-edit ? Mood.thinking
+                            : Api.notice.kind == NoticeKind.applied || Api.notice.kind == NoticeKind.saved ? Mood.happy
+                            : Mood.idle;
+                    }
                 }
 
-                NavItem {
+                if !Api.narrow: Text {
+                    text: "Ricing Manager";
+                    color: Theme.ink;
+                    font-family: Theme.title-font;
+                    font-size: 17px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+
+            tabs := HorizontalLayout {
+                x: brand.x + brand.width + (Api.narrow ? 10px : 32px);
+                y: 6px;
+                width: self.preferred-width;
+                height: 44px;
+                accessible-role: AccessibleRole.tab-list;
+
+                NavTab {
                     text: @tr("Home");
-                    glyph: "\u{E80F}";
-                    compact: root.compact-nav;
                     selected: Api.page == Page.home || Api.page == Page.rices;
                     clicked => {
                         root.go(Page.home);
                     }
                 }
 
-                NavItem {
-                    text: @tr("Customize");
-                    glyph: "\u{E790}";
-                    compact: root.compact-nav;
-                    selected: root.in-customize;
+                NavTab {
+                    text: @tr("Visual");
+                    selected: root.in-visual;
                     clicked => {
-                        root.go(root.last-customize);
+                        root.go(root.last-visual);
                     }
                 }
 
-                NavItem {
-                    text: @tr("Advanced");
-                    glyph: "\u{E9E9}";
-                    compact: root.compact-nav;
-                    selected: root.in-advanced;
-                    clicked => {
-                        root.go(root.last-advanced);
-                    }
-                }
-
-                Rectangle {
-                    vertical-stretch: 1;
-                }
-
-                NavItem {
-                    text: @tr("Settings");
-                    glyph: "\u{E713}";
-                    compact: root.compact-nav;
-                    selected: Api.page == Page.settings;
-                    clicked => {
-                        root.go(Page.settings);
-                    }
-                }
-            }
-            }
-        }
-
-        VerticalLayout {
-            horizontal-stretch: 1;
-
-            if root.in-customize: TabStrip {
-                Tab {
-                    text: @tr("Appearance");
-                    selected: Api.page == Page.appearance;
-                    clicked => {
-                        root.go(Page.appearance);
-                    }
-                }
-
-                Tab {
-                    text: @tr("Wallpapers");
-                    selected: Api.page == Page.wallpapers;
-                    clicked => {
-                        root.go(Page.wallpapers);
-                    }
-                }
-
-                Tab {
-                    text: @tr("Cursors");
-                    selected: Api.page == Page.cursors;
-                    clicked => {
-                        root.go(Page.cursors);
-                    }
-                }
-
-                Tab {
-                    text: @tr("Sounds");
-                    selected: Api.page == Page.sounds;
-                    clicked => {
-                        root.go(Page.sounds);
-                    }
-                }
-
-                Tab {
-                    text: @tr("Icons");
-                    selected: Api.page == Page.icons;
-                    clicked => {
-                        root.go(Page.icons);
-                    }
-                }
-            }
-
-            if root.in-advanced: TabStrip {
-                Tab {
-                    text: @tr("Taskbar");
+                NavTab {
+                    text: @tr("Bar");
                     selected: Api.page == Page.bar;
                     clicked => {
                         root.go(Page.bar);
                     }
                 }
 
-                Tab {
-                    text: @tr("Tiling");
+                NavTab {
+                    text: @tr("Windows");
                     selected: Api.page == Page.tiling;
                     clicked => {
                         root.go(Page.tiling);
                     }
                 }
 
-                Tab {
+                NavTab {
                     text: @tr("Plugins");
                     selected: Api.page == Page.plugins;
                     clicked => {
                         root.go(Page.plugins);
                     }
                 }
+            }
 
-                Tab {
+            gear := IconButton {
+                x: (root.own-frame ? frame-buttons.x : parent.width - 12px) - self.width - 5px;
+                y: 10px;
+                icon: Icons.settings;
+                label: @tr("Settings");
+                tone: root.in-settings ? Theme.accent : Theme.dim;
+                accessible-item-selected: root.in-settings;
+                clicked => {
+                    root.go(root.last-settings);
+                }
+            }
+        }
+
+        if Api.notice.kind != NoticeKind.none: HorizontalLayout {
+            padding-left: Api.narrow ? 20px : Metrics.page-padding;
+            padding-right: self.padding-left;
+            padding-top: 4px;
+            padding-bottom: 8px;
+
+            InfoBar {
+                notice: Api.notice;
+            }
+        }
+
+        // ---- the page ----
+        HorizontalLayout {
+            vertical-stretch: 1;
+
+            if root.in-visual: SideBar {
+                title: @tr("Visual");
+                note: Api.editing ? @tr("You are editing the rice {}.", Api.edit-name) : @tr("How a rice looks and sounds.");
+
+                SideTab {
+                    text: @tr("Colors");
+                    icon: Icons.palette;
+                    selected: Api.page == Page.appearance;
+                    clicked => {
+                        root.go(Page.appearance);
+                    }
+                }
+
+                SideTab {
+                    text: @tr("Wallpaper");
+                    icon: Icons.photo;
+                    selected: Api.page == Page.wallpapers;
+                    clicked => {
+                        root.go(Page.wallpapers);
+                    }
+                }
+
+                SideTab {
+                    text: @tr("Cursors");
+                    icon: Icons.cursor;
+                    selected: Api.page == Page.cursors;
+                    clicked => {
+                        root.go(Page.cursors);
+                    }
+                }
+
+                SideTab {
+                    text: @tr("Sounds");
+                    icon: Icons.volume;
+                    selected: Api.page == Page.sounds;
+                    clicked => {
+                        root.go(Page.sounds);
+                    }
+                }
+
+                SideTab {
+                    text: @tr("Icons");
+                    icon: Icons.icons;
+                    selected: Api.page == Page.icons;
+                    clicked => {
+                        root.go(Page.icons);
+                    }
+                }
+
+                SideTab {
+                    text: @tr("Lock screen");
+                    icon: Icons.lock;
+                    selected: Api.page == Page.lockscreen;
+                    clicked => {
+                        root.go(Page.lockscreen);
+                    }
+                }
+            }
+
+            if root.in-settings: SideBar {
+                title: @tr("Settings");
+                note: @tr("The app itself, apart from any rice.");
+
+                SideTab {
+                    text: @tr("General");
+                    icon: Icons.settings;
+                    selected: Api.page == Page.settings;
+                    clicked => {
+                        root.go(Page.settings);
+                    }
+                }
+
+                SideTab {
                     text: @tr("Hotkeys and rules");
+                    icon: Icons.keys;
                     selected: Api.page == Page.shortcuts;
                     clicked => {
                         root.go(Page.shortcuts);
                     }
                 }
 
-                Tab {
+                SideTab {
                     text: @tr("Diagnostics");
+                    icon: Icons.pulse;
                     selected: Api.page == Page.diagnostics;
                     clicked => {
                         root.go(Page.diagnostics);
                     }
                 }
-            }
 
-            if Api.notice.kind != NoticeKind.none: HorizontalLayout {
-                padding-left: 28px;
-                padding-right: 28px;
-                padding-top: 12px;
-
-                InfoBar {
-                    notice: Api.notice;
+                SideTab {
+                    text: @tr("About");
+                    icon: Icons.info;
+                    selected: Api.page == Page.about;
+                    clicked => {
+                        root.go(Page.about);
+                    }
                 }
             }
 
-            if Api.page == Page.home: HomePage { }
-            if Api.page == Page.rices: RicesPage { }
-            if Api.page == Page.appearance: AppearancePage { }
-            if Api.page == Page.wallpapers: WallpapersPage { }
-            if Api.page == Page.cursors: CursorsPage { }
-            if Api.page == Page.sounds: SoundsPage { }
-            if Api.page == Page.icons: IconsPage { }
-            if Api.page == Page.bar: BarPage { }
-            if Api.page == Page.plugins: PluginsPage { }
-            if Api.page == Page.tiling: TilingPage { }
-            if Api.page == Page.shortcuts: ShortcutsPage { }
-            if Api.page == Page.diagnostics: DiagnosticsPage { }
-            if Api.page == Page.settings: SettingsPage { }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                if Api.page == Page.home: HomePage { }
+                if Api.page == Page.rices: RicesPage { }
+                if Api.page == Page.appearance: AppearancePage { }
+                if Api.page == Page.wallpapers: WallpapersPage { }
+                if Api.page == Page.cursors: CursorsPage { }
+                if Api.page == Page.sounds: SoundsPage { }
+                if Api.page == Page.icons: IconsPage { }
+                if Api.page == Page.lockscreen: LockScreenPage { }
+                if Api.page == Page.bar: BarPage { }
+                if Api.page == Page.plugins: PluginsPage { }
+                if Api.page == Page.tiling: TilingPage { }
+                if Api.page == Page.shortcuts: ShortcutsPage { }
+                if Api.page == Page.diagnostics: DiagnosticsPage { }
+                if Api.page == Page.settings: SettingsPage { }
+                if Api.page == Page.about: AboutPage { }
+            }
         }
     }
 
@@ -401,80 +599,66 @@ export component AppWindow inherits Window {
             reject
         }
 
-        Rectangle {
-            background: #00000080;
+        Dialog {
+            wanted-width: 520px;
+            wanted-height: 580px;
 
-            TouchArea { }
+            Heading {
+                text: @tr("Choose the app to open");
+            }
 
-            Rectangle {
-                width: min(520px, parent.width - 48px);
-                height: min(560px, parent.height - 48px);
-                background: Palette.background;
-                border-radius: 10px;
-                border-width: 1px;
-                border-color: Palette.border;
+            search := LineEdit {
+                icon: Icons.search;
+                placeholder-text: @tr("Search");
+                accessible-label: @tr("Search the apps (Enter picks the first)");
+                edited(text) => {
+                    Api.app-filter-edited(text);
+                }
+                accepted => {
+                    if (Api.apps-shown.length > 0) {
+                        Api.app-picked(Api.apps-shown[0].id);
+                    }
+                }
+            }
 
-                VerticalLayout {
-                    padding: 20px;
-                    spacing: 12px;
+            ListView {
+                vertical-stretch: 1;
+                for app in Api.apps-shown: Rectangle {
+                    height: 42px;
+                    border-radius: 10px;
+                    background: row.has-hover ? Theme.panel : transparent;
+                    accessible-role: AccessibleRole.button;
+                    accessible-label: app.name;
+                    accessible-action-default => {
+                        Api.app-picked(app.id);
+                    }
 
                     Text {
-                        text: @tr("Choose the app to open");
-                        font-size: 18px;
-                        font-weight: 600;
-                        color: Palette.foreground;
+                        x: 12px;
+                        width: parent.width - 24px;
+                        text: app.name;
+                        font-size: 14.5px;
+                        font-weight: 500;
+                        color: Theme.ink;
+                        overflow: elide;
+                        accessible-role: AccessibleRole.none;
                     }
 
-                    search := LineEdit {
-                        placeholder-text: @tr("Search");
-                        accessible-label: @tr("Search the apps (Enter picks the first)");
-                        edited(text) => {
-                            Api.app-filter-edited(text);
-                        }
-                        accepted => {
-                            if (Api.apps-shown.length > 0) {
-                                Api.app-picked(Api.apps-shown[0].id);
-                            }
+                    row := TouchArea {
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => {
+                            Api.app-picked(app.id);
                         }
                     }
+                }
+            }
 
-                    ListView {
-                        vertical-stretch: 1;
-                        for app in Api.apps-shown: Rectangle {
-                            height: 36px;
-                            border-radius: 4px;
-                            background: row.has-hover ? Palette.foreground.transparentize(92%) : transparent;
-                            accessible-role: AccessibleRole.button;
-                            accessible-label: app.name;
-                            accessible-action-default => {
-                                Api.app-picked(app.id);
-                            }
-
-                            HorizontalLayout {
-                                padding-left: 10px;
-                                Text {
-                                    text: app.name;
-                                    vertical-alignment: center;
-                                    color: Palette.foreground;
-                                }
-                            }
-
-                            row := TouchArea {
-                                clicked => {
-                                    Api.app-picked(app.id);
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalLayout {
-                        alignment: end;
-                        cancel-pick := Button {
-                            text: @tr("Cancel");
-                            clicked => {
-                                Api.app-picked("");
-                            }
-                        }
+            HorizontalLayout {
+                alignment: end;
+                cancel-pick := Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        Api.app-picked("");
                     }
                 }
             }
@@ -503,28 +687,21 @@ export component AppWindow inherits Window {
             reject
         }
 
-        Rectangle {
-            background: #00000080;
+        Dialog {
+            HorizontalLayout {
+                spacing: 18px;
+                VerticalLayout {
+                    alignment: start;
+                    Mascot {
+                        width: 66px;
+                        mood: Api.confirm-what == "remove-plugin" || Api.confirm-what == "remove-bar" ? Mood.surprised : Mood.back;
+                    }
+                }
 
-            TouchArea { }
-
-            Rectangle {
-                width: min(480px, parent.width - 48px);
-                height: dialog.preferred-height;
-                background: Palette.background;
-                border-radius: 10px;
-                border-width: 1px;
-                border-color: Palette.border;
-
-                dialog := VerticalLayout {
-                    padding: 20px;
-                    spacing: 14px;
-
-                    Text {
-                        font-size: 18px;
-                        font-weight: 600;
-                        wrap: word-wrap;
-                        color: Palette.foreground;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 8px;
+                    Heading {
                         text: Api.confirm-what == "restore-original" ? @tr("Restore the original Windows?")
                             : Api.confirm-what == "undo" ? @tr("Undo the last rice?")
                             : Api.confirm-what == "snapshot" ? @tr("Go back to before this change?")
@@ -535,7 +712,8 @@ export component AppWindow inherits Window {
 
                     Text {
                         wrap: word-wrap;
-                        color: Palette.foreground;
+                        color: Theme.dim;
+                        font-size: 14.5px;
                         text: Api.confirm-what == "restore-original" ? @tr("Wallpaper, colors, cursors, taskbar and bars go back to how they were before the first rice. Your rices stay in their folders.")
                             : Api.confirm-what == "undo" ? @tr("The rice applied before this one comes back.")
                             : Api.confirm-what == "snapshot" ? @tr("Everything that changed since then goes back.")
@@ -543,30 +721,63 @@ export component AppWindow inherits Window {
                             : Api.confirm-what == "remove-bar" ? @tr("Windows' taskbar comes back if no other bar hides it.")
                             : "";
                     }
+                }
+            }
 
-                    HorizontalLayout {
-                        spacing: 8px;
-                        alignment: end;
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
 
-                        cancel-confirm := Button {
-                            text: @tr("Cancel");
-                            clicked => {
-                                Api.confirm-what = "";
-                            }
-                        }
-
-                        go-confirm := Button {
-                            text: Api.confirm-what == "remove-plugin" ? @tr("Uninstall")
-                                : Api.confirm-what == "remove-bar" ? @tr("Remove")
-                                : @tr("Go back");
-                            primary: true;
-                            clicked => {
-                                Api.confirmed(Api.confirm-what, Api.confirm-arg);
-                                Api.confirm-what = "";
-                            }
-                        }
+                cancel-confirm := Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        Api.confirm-what = "";
                     }
                 }
+
+                go-confirm := Button {
+                    text: Api.confirm-what == "remove-plugin" ? @tr("Uninstall")
+                        : Api.confirm-what == "remove-bar" ? @tr("Remove")
+                        : @tr("Go back");
+                    primary: true;
+                    clicked => {
+                        Api.confirmed(Api.confirm-what, Api.confirm-arg);
+                        Api.confirm-what = "";
+                    }
+                }
+            }
+        }
+    }
+
+    // Over the dialogs too: a window can always be moved, sized and closed.
+    frame-buttons := HorizontalLayout {
+        x: root.width - 138px;
+        y: 0;
+        width: 138px;
+        height: root.caption-height;
+        if root.own-frame: FrameButton {
+            icon: Icons.minus;
+            label: @tr("Minimize");
+            clicked => {
+                Api.window-minimize();
+            }
+        }
+
+        if root.own-frame: FrameButton {
+            icon: Api.maximized ? Icons.restore : Icons.maximize;
+            label: Api.maximized ? @tr("Restore the window") : @tr("Maximize");
+            hot: root.maximize-hot;
+            clicked => {
+                Api.window-maximize();
+            }
+        }
+
+        if root.own-frame: FrameButton {
+            icon: Icons.close;
+            label: @tr("Close");
+            closes: true;
+            clicked => {
+                Api.window-close();
             }
         }
     }

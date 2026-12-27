@@ -37,8 +37,7 @@ struct FileFilter
 // A folder in Explorer, when the user asks for it.
 void openFolder(const std::filesystem::path& folder);
 
-// The title bar follows the light/dark mode the window shows.
-void setDarkTitleBar(void* window, bool dark);
+// Apps are dark now (Windows' "Choose your mode").
 [[nodiscard]] bool windowsUsesDarkApps();
 
 // Windows' display language is Portuguese.

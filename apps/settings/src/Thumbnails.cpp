@@ -19,6 +19,7 @@ namespace
 {
 
 constexpr std::size_t kCacheMax = 256;
+constexpr std::uint32_t kCachedWidth = 400; // larger ones (3 MB each) are kept by who asked, not here
 constexpr auto kStopPatience = std::chrono::seconds(1);
 
 // The bitmap's pixels, top-down RGBA. Thumbnails of photos come without alpha (all zero): opaque.
@@ -109,8 +110,14 @@ void Thumbnails::request(const std::filesystem::path& file, std::uint32_t width,
         return;
     }
     // The answer comes back to this thread, which keeps it.
+    const bool large = width > kCachedWidth;
     // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
-    Ready store = [this, key, ready = std::move(ready)](const slint::Image& image) {
+    Ready store = [this, key, large, ready = std::move(ready)](const slint::Image& image) {
+        if (large)
+        {
+            ready(image);
+            return;
+        }
         if (m_cache.size() >= kCacheMax)
         {
             m_cache.clear();
@@ -120,7 +127,8 @@ void Thumbnails::request(const std::filesystem::path& file, std::uint32_t width,
     };
     {
         const std::scoped_lock lock(m_mutex);
-        m_jobs.push_back({file, width, height, std::move(store)});
+        // The large one is what the page is about: before the small ones that wait.
+        m_jobs.insert(large ? m_jobs.begin() : m_jobs.end(), Job{file, width, height, std::move(store)});
     }
     m_wake.notify_one();
 }
@@ -147,7 +155,7 @@ void Thumbnails::work(const std::stop_token& stop)
         }
         wil::unique_hbitmap bitmap;
         const SIZE size{static_cast<LONG>(job.width), static_cast<LONG>(job.height)};
-        if (FAILED(factory->GetImage(size, SIIGBF_BIGGERSIZEOK, bitmap.put())))
+        if (FAILED(factory->GetImage(size, job.width > kCachedWidth ? SIIGBF_RESIZETOFIT : SIIGBF_BIGGERSIZEOK, bitmap.put())))
         {
             continue;
         }

@@ -1,0 +1,89 @@
+// What the window wears. The colors are the rice's (the one on show, or the one being edited):
+// SettingsApp makes a Look of each rice with settings::themeOf(), which also keeps the contrast
+// readable, and app.slint puts the right one here. No page writes a color of its own.
+import "fonts/Onest.ttf";
+import "fonts/FamiljenGrotesk.ttf";
+import "fonts/JetBrainsMono.ttf";
+
+export struct Look {
+    dark: bool,
+    bg: color,
+    panel: color,   // a surface over bg
+    line: color,    // a quiet border
+    ink: color,     // text
+    dim: color,     // second text, still readable (4.5:1)
+    accent: color,
+    on: color,      // text over accent
+    accent2: color,
+    accent3: color,
+    alert: color,   // something is wrong: a red, whatever the rice
+}
+
+export global Theme {
+    in-out property <Look> look: {
+        dark: true, bg: #1a1b26, panel: #24283b, line: #3a4060, ink: #dde3fb, dim: #a3add3,
+        accent: #7aa2f7, on: #10131f, accent2: #bb9af7, accent3: #f7768e, alert: #f7768e,
+    };
+    // These follow `look` through Dye (a global cannot animate): read them, never write them.
+    in-out property <color> bg: root.look.bg;
+    in-out property <color> panel: root.look.panel;
+    in-out property <color> line: root.look.line;
+    in-out property <color> ink: root.look.ink;
+    in-out property <color> dim: root.look.dim;
+    in-out property <color> accent: root.look.accent;
+    in-out property <color> on: root.look.on;
+    in-out property <color> accent2: root.look.accent2;
+    in-out property <color> accent3: root.look.accent3;
+    in-out property <color> alert: root.look.alert;
+
+    // Windows' "Animation effects": off, nothing here moves by itself.
+    in property <bool> motion: true;
+    out property <duration> quick: root.motion ? 130ms : 0ms;
+    out property <duration> calm: root.motion ? 260ms : 0ms;
+
+    out property <string> text-font: "Onest";
+    out property <string> title-font: "Familjen Grotesk";
+    out property <string> mono-font: "JetBrains Mono";
+}
+
+// In the window once: it takes Theme from one rice's colors to the next, not in one blink.
+export component Dye inherits Rectangle {
+    width: 0px;
+    height: 0px;
+    property <color> bg <=> Theme.bg;
+    property <color> panel <=> Theme.panel;
+    property <color> line <=> Theme.line;
+    property <color> ink <=> Theme.ink;
+    property <color> dim <=> Theme.dim;
+    property <color> accent <=> Theme.accent;
+    property <color> on <=> Theme.on;
+    property <color> accent2 <=> Theme.accent2;
+    property <color> accent3 <=> Theme.accent3;
+    property <color> alert <=> Theme.alert;
+    animate bg, panel, line, ink, dim, accent, on, accent2, accent3, alert { duration: Theme.calm; easing: ease-out; }
+
+    public function wear(look: Look) {
+        root.bg = look.bg;
+        root.panel = look.panel;
+        root.line = look.line;
+        root.ink = look.ink;
+        root.dim = look.dim;
+        root.accent = look.accent;
+        root.on = look.on;
+        root.accent2 = look.accent2;
+        root.accent3 = look.accent3;
+        root.alert = look.alert;
+    }
+}
+
+export global Metrics {
+    out property <length> page-padding: 32px;
+    out property <length> spacing: 12px;
+    out property <length> control: 42px;    // buttons, boxes, segments
+    out property <length> radius: 11px;     // controls
+    out property <length> panel-radius: 18px;
+    out property <length> small-text: 13px;
+    out property <length> body-text: 14.5px;
+    out property <length> section-text: 21px;
+    out property <length> title-text: 40px;
+}

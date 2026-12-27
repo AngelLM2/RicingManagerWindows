@@ -2,7 +2,7 @@
 # Slint with its software renderer, a client of rmw-core, gone when its window closes.
 
 # What it does with files and the rice model, without UI: always built (the unit tests use it).
-add_library(rmw_settings_model STATIC model/src/Model.cpp model/src/WallpaperEngine.cpp)
+add_library(rmw_settings_model STATIC model/src/Model.cpp model/src/Theme.cpp model/src/WallpaperEngine.cpp)
 add_library(rmw::settings_model ALIAS rmw_settings_model)
 target_include_directories(rmw_settings_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/model/include")
 target_link_libraries(rmw_settings_model PUBLIC rmw::base rmw::domain PRIVATE rmw::json rmw::platform)
@@ -18,6 +18,7 @@ find_package(wil CONFIG REQUIRED)
 
 add_executable(rmw_settings WIN32
     src/main.cpp
+    src/Frame.cpp
     src/SettingsApp.cpp
     src/Shell.cpp
     src/Thumbnails.cpp
@@ -26,6 +27,8 @@ add_executable(rmw_settings WIN32
 set_target_properties(rmw_settings PROPERTIES
     OUTPUT_NAME "rmw-settings"
     # pt-BR (and any other language) from lang/<language>/LC_MESSAGES/rmw-settings.po, built in.
+    # The fonts and the icons too, as they are: the SVGs stay sharp at every scale.
+    SLINT_EMBED_RESOURCES embed-files
     SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/lang"
     SLINT_TRANSLATION_DOMAIN "rmw-settings"
     SLINT_NO_DEFAULT_TRANSLATION_CONTEXT ON

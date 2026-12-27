@@ -194,16 +194,6 @@ void openFolder(const fs::path& folder)
     ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 }
 
-void setDarkTitleBar(void* window, bool dark)
-{
-    if (window == nullptr)
-    {
-        return;
-    }
-    const BOOL value = dark ? TRUE : FALSE;
-    DwmSetWindowAttribute(static_cast<HWND>(window), DWMWA_USE_IMMERSIVE_DARK_MODE, &value, sizeof(value));
-}
-
 bool windowsUsesDarkApps()
 {
     DWORD light = 1;

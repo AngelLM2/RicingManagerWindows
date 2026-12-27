@@ -2,6 +2,8 @@
 // these properties and call these callbacks; SettingsApp.cpp fills them and does the work (the
 // core over IPC, files, dialogs). Texts are English here, translated by @tr (lang/).
 
+import { Look } from "theme.slint";
+
 export enum Page {
     home,
     rices,
@@ -16,6 +18,8 @@ export enum Page {
     shortcuts,
     diagnostics,
     settings,
+    lockscreen,
+    about,
 }
 
 // What just happened, for the info bar. `detail` comes from the core or the file system as is.
@@ -61,6 +65,23 @@ export struct HistoryRow {
     when: string,
 }
 
+// A rice's bar as the previews draw it (a bar's widgets are their names, the first bar counts).
+export struct BarLook {
+    shown: bool,
+    position: int,      // 0 top, 1 bottom, 2 left, 3 right
+    thickness: int,     // logical pixels
+    length: float,      // 0..1 of the edge
+    auto: bool,         // as long as what it shows
+    radius: int,
+    gap: int,           // from its edge
+    opacity: float,     // 0..1
+    tint: color,
+    ink: color,
+    left: [string],
+    center: [string],
+    right: [string],
+}
+
 export struct RiceRow {
     name: string,
     folder: string,
@@ -72,6 +93,9 @@ export struct RiceRow {
     has-preview: bool,
     shareable: bool, // false: it holds Wallpaper Engine files; it stays on this computer
     remembered: bool, // a folder the user added (not the library's): it can be forgotten
+    look: Look,         // the window's colors while it shows this rice
+    colors: [color],    // its palette
+    bar: BarLook,
 }
 
 export struct MonitorBox {
@@ -277,11 +301,22 @@ export struct ProcessRow {
     memory: string,
     cpu: string,
     role: string,
+    part: float,        // of the memory of all of them, 0..1
 }
 
 export global Api {
     // ---- the window ------------------------------------------------------------------------
     in-out property <Page> page: Page.home;
+    in-out property <bool> narrow;      // little room: columns stack, rows of choices become lists
+    // The colors the window wears: the applied rice's, or the one's being edited on its pages. Home
+    // wears the rice on show.
+    in property <Look> look;
+    in property <Look> edit-look;
+    in property <bool> maximized;
+    callback window-minimize();
+    callback window-maximize();
+    callback window-close();
+    callback worn(Look);                // the window's frame takes them too
     in property <string> version;
     in property <bool> connected;
     in property <bool> busy;            // an operation runs in the core
@@ -312,6 +347,10 @@ export global Api {
 
     // ---- rices -----------------------------------------------------------------------------
     in property <[RiceRow]> rices;
+    in property <int> seen-index: -1;   // the rice Home shows (the one clicked, else the applied one), in `rices`
+    in property <image> seen-picture;   // its picture, large
+    in property <bool> has-seen-picture;
+    callback see-rice(string /* folder */);
     callback apply-rice(string /* folder */);
     callback edit-rice(string /* folder */);
     callback duplicate-rice(string /* folder */);
@@ -340,6 +379,8 @@ export global Api {
     in property <string> edit-folder;
     in property <bool> edit-active;     // it is the applied rice: the bar follows each save
     in property <bool> edit-hand-written;
+    in property <image> edit-picture;   // its wallpaper, large
+    in property <bool> has-edit-picture;
     in property <[string]> edit-warnings;
     callback apply-edited();
     // A new name for the edited rice (its [meta] name): checked like a file name, since it is shared
@@ -360,6 +401,8 @@ export global Api {
     // Why a field was not saved (the others were): shown under it, until it reads.
     in property <string> schedule-problem;
     in property <string> accent-problem;
+    in property <float> light-part: 0.29;       // the two times as parts of the day, 0..1
+    in property <float> dark-part: 0.79;
     callback appearance-edited();
 
     // ---- wallpapers ------------------------------------------------------------------------
@@ -427,6 +470,8 @@ export global Api {
     // ---- the lock screen (M14) -------------------------------------------------------------
     in property <string> lock-image;           // [lockscreen] image, or ""
     in property <bool> lock-spotlight;         // [lockscreen] spotlight = true
+    in property <image> lock-picture;
+    in property <bool> has-lock-picture;
     in-out property <int> lock-tips;           // 0 leave, 1 show, 2 hide
     callback lock-pick();
     callback lock-spotlight-on();
@@ -460,6 +505,7 @@ export global Api {
     in property <[string]> bar-names;
     in-out property <int> selected-bar: -1;
     in-out property <BarModel> bar;
+    in-out property <BarLook> bar-look;         // the same bar as its preview draws it
     in property <[WidgetChoice]> widget-choices;
     in property <[string]> widget-labels;       // the same, for the add menu
     callback bar-selected(int);
@@ -536,6 +582,7 @@ export global Api {
 
     // ---- diagnostics -----------------------------------------------------------------------
     in property <[ProcessRow]> processes;
+    in property <float> memory-total;           // MB, of all of them
     in property <[string]> recent-problems;
     in property <string> data-folder;
     callback diagnostics-refresh();

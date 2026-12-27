@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Frame.hpp"
 #include "Shell.hpp"
 #include "Thumbnails.hpp"
 
@@ -57,6 +58,16 @@ public:
     void repaintAll();
     // The window's width in logical pixels: below 1000 the side bar shows icons only.
     void setWidth(double logical);
+    // The window became maximized, or is not any more.
+    void setMaximized(bool maximized);
+    // A message of the window, for its own title bar first (`next`: what would happen without it).
+    [[nodiscard]] std::optional<LRESULT> frameMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
+                                                      const std::function<LRESULT()>& next)
+    {
+        return m_frame.handle(window, message, wParam, lParam, next);
+    }
+    // Windows' settings changed (its light or dark mode, its animations).
+    void followWindows();
     // The window closed: the worker stops after what it does now. False when that takes longer than
     // `patience` (a call the core takes minutes over, a large copy): the process then leaves without it.
     [[nodiscard]] bool stop(std::chrono::milliseconds patience);
@@ -85,6 +96,10 @@ private:
     void refreshStatus();
     void refreshRices(); // reads every rice.toml: on the worker thread
     void showRices(const std::vector<std::filesystem::path>& remembered);
+    void showSeen(); // the rice Home is about: the one clicked, else the applied one
+    void showLook(); // the colors of the window, away from the rices' own pages
+    // The edited rice's colors and its selected bar, as they are now (unsaved changes too).
+    void showEditedLook();
     void refreshPlugins();
     void refreshMonitors();
     void refreshSettings();
@@ -158,6 +173,11 @@ private:
     slint::ComponentHandle<AppWindow> m_ui;
     Thumbnails m_thumbnails;
     ProcessWatch m_processes;
+    Frame m_frame;
+    bool m_darkNow = true; // Windows' mode, for the rices that follow it
+    std::filesystem::path m_seen;        // the rice Home shows (empty: the applied one)
+    std::filesystem::path m_seenPicture; // the file its large picture came from
+    std::filesystem::path m_editPicture; // the same, of the edited rice
     std::optional<Edit> m_edit;
     bool m_preparingEdit = false;
     std::optional<domain::Settings> m_settings;

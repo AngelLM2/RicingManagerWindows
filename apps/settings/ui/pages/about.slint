@@ -1,0 +1,70 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Api } from "../api.slint";
+import { Hint, Mascot, Metrics, ScrollView, Theme } from "../common.slint";
+
+export component AboutPage inherits ScrollView {
+    VerticalLayout {
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 32px;
+        alignment: start;
+
+        Rectangle {
+            height: min(392px, self.width * 0.42);
+            border-radius: 22px;
+            background: Theme.panel;
+            // It looks at the pointer, and a click makes it react.
+            Mascot {
+                width: parent.height * 1.02;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 40px;
+            VerticalLayout {
+                width: 290px;
+                alignment: start;
+                spacing: 8px;
+                Text {
+                    text: "Ricing Manager";
+                    color: Theme.ink;
+                    font-family: Theme.title-font;
+                    font-size: 34px;
+                    font-weight: 700;
+                    letter-spacing: -0.5px;
+                }
+
+                Text {
+                    text: @tr("version {}", Api.version);
+                    color: Theme.dim;
+                    font-family: Theme.mono-font;
+                    font-size: 14px;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                spacing: 12px;
+                Text {
+                    text: @tr("Free software under the GNU GPL, version 3 or later: you may use, study, share and change it. It comes with no warranty.");
+                    wrap: word-wrap;
+                    color: Theme.ink;
+                    font-size: 16px;
+                }
+
+                Hint {
+                    text: @tr("Built with Slint, toml++, nlohmann/json, SQLite, Luau and WIL, and the fonts Onest, Familjen Grotesk and JetBrains Mono. Their licenses are in the licenses folder next to the program.");
+                    font-size: Metrics.body-text;
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    AboutSlint {
+                        width: 170px;
+                        height: 90px;
+                    }
+                }
+            }
+        }
+    }
+}

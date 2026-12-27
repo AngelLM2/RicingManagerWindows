@@ -1,106 +1,202 @@
-import { Button, ScrollView, Palette } from "std-widgets.slint";
 import { Api } from "../api.slint";
-import { Card, Hint, PageHeader, SettingRow, Metrics } from "../common.slint";
+import {
+    Button, Card, Corners, Heading, Hint, IconButton, Icons, Mascot, Metrics, Mood, ScrollView, Section, Theme,
+} from "../common.slint";
+
+global Tones {
+    public pure function of(i: int) -> color {
+        return i == 0 ? Theme.accent : i == 1 ? Theme.accent2 : i == 2 ? Theme.accent3
+            : i == 3 ? Theme.accent.mix(Theme.bg, 55%) : i == 4 ? Theme.accent2.mix(Theme.bg, 55%) : Theme.dim;
+    }
+}
 
 export component DiagnosticsPage inherits ScrollView {
     VerticalLayout {
-        padding: 28px;
-        spacing: 14px;
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 30px;
         alignment: start;
 
-        PageHeader {
-            title: @tr("Diagnostics");
-            subtitle: @tr("What runs, what it costs, and what went wrong lately.");
-        }
+        VerticalLayout {
+            spacing: 18px;
 
-        Card {
-            title: @tr("Processes");
-            subtitle: @tr("Memory is private memory (what the process alone uses); CPU is over the last seconds.");
+            HorizontalLayout {
+                spacing: 16px;
+                Text {
+                    text: Math.round(Api.memory-total);
+                    color: Theme.ink;
+                    font-family: Theme.title-font;
+                    font-size: 88px;
+                    font-weight: 700;
+                    letter-spacing: -3px;
+                    height: 80px;
+                    vertical-alignment: center;
+                }
 
-            for process in Api.processes: HorizontalLayout {
-                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: end;
+                    padding-bottom: 8px;
+                    Text {
+                        text: @tr("MB of memory in all");
+                        color: Theme.ink;
+                        font-size: 18px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+
+                    Hint {
+                        text: @tr("What the processes alone use. CPU is over the last seconds.");
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: end;
+                    padding-bottom: 8px;
+                    IconButton {
+                        size: Metrics.control;
+                        icon: Icons.refresh;
+                        label: @tr("Refresh");
+                        clicked => {
+                            Api.diagnostics-refresh();
+                        }
+                    }
+                }
+            }
+
+            strip := Rectangle {
+                height: 56px;
+                border-radius: 14px;
+                clip: true;
+                background: Theme.panel;
+                HorizontalLayout {
+                    spacing: 3px;
+                    alignment: start;
+                    for process[i] in Api.processes: Rectangle {
+                        width: max(3px, (strip.width - 3px * Api.processes.length) * process.part);
+                        background: Tones.of(i);
+                    }
+                }
+
+                Corners {
+                    radius: 14px;
+                }
+            }
+
+            for process[i] in Api.processes: HorizontalLayout {
+                height: 34px;
+                spacing: 14px;
+
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 14px;
+                        height: 14px;
+                        border-radius: 5px;
+                        background: Tones.of(i);
+                    }
+                }
 
                 Text {
-                    width: 180px;
+                    width: 190px;
                     text: process.name;
-                    color: Palette.foreground;
+                    color: Theme.ink;
+                    font-size: 15px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
                 }
 
                 Hint {
                     horizontal-stretch: 1;
                     text: process.role;
-                    font-size: Metrics.small-text;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    wrap: no-wrap;
                 }
 
                 Text {
                     width: 90px;
                     text: process.memory;
+                    color: Theme.ink;
+                    font-family: Theme.mono-font;
+                    font-size: 14px;
                     horizontal-alignment: right;
-                    color: Palette.foreground;
+                    vertical-alignment: center;
                 }
 
                 Text {
-                    width: 70px;
+                    width: 64px;
                     text: process.cpu;
+                    color: Theme.dim;
+                    font-family: Theme.mono-font;
+                    font-size: 14px;
                     horizontal-alignment: right;
-                    color: Palette.foreground;
-                }
-            }
-
-            HorizontalLayout {
-                alignment: start;
-                Button {
-                    text: @tr("Refresh");
-                    clicked => {
-                        Api.diagnostics-refresh();
-                    }
+                    vertical-alignment: center;
                 }
             }
         }
 
         Card {
-            title: @tr("Recent problems");
-            subtitle: @tr("Warnings and errors from the logs, newest first.");
+            HorizontalLayout {
+                spacing: 24px;
+                VerticalLayout {
+                    alignment: center;
+                    Mascot {
+                        width: 84px;
+                        mood: Api.recent-problems.length == 0 ? Mood.happy : Mood.sad;
+                    }
+                }
 
-            if Api.recent-problems.length == 0: Hint {
-                text: @tr("Nothing went wrong lately.");
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 4px;
+                    Heading {
+                        text: Api.recent-problems.length == 0 ? @tr("Nothing went wrong lately.") : @tr("Recent problems");
+                    }
+
+                    Hint {
+                        text: Api.recent-problems.length == 0 ? Api.data-folder : @tr("Warnings and errors from the logs, newest first.");
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("Open the logs folder");
+                        clicked => {
+                            Api.open-logs();
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        primary: true;
+                        text: @tr("Make a support bundle");
+                        clicked => {
+                            Api.support-bundle();
+                        }
+                    }
+                }
             }
+        }
 
+        if Api.recent-problems.length > 0: VerticalLayout {
+            spacing: 8px;
             for line in Api.recent-problems: Text {
                 text: line;
                 wrap: word-wrap;
-                font-family: "Cascadia Mono";
-                font-size: 11px;
-                color: Palette.foreground;
+                font-family: Theme.mono-font;
+                font-size: 12px;
+                color: Theme.dim;
             }
         }
 
-        Card {
-            title: @tr("Logs and support");
-            subtitle: Api.data-folder;
-
-            HorizontalLayout {
-                spacing: 8px;
-                alignment: start;
-
-                Button {
-                    text: @tr("Open the logs folder");
-                    clicked => {
-                        Api.open-logs();
-                    }
-                }
-
-                Button {
-                    text: @tr("Make a support bundle");
-                    clicked => {
-                        Api.support-bundle();
-                    }
-                }
-            }
-
-            Hint {
-                text: @tr("The bundle is a folder with the logs and the current state, your user folder hidden. Nothing is sent anywhere: you choose whom to give it to.");
-            }
+        Hint {
+            text: @tr("The bundle is a folder with the logs and the current state, your user folder hidden. Nothing is sent anywhere: you choose whom to give it to.");
         }
     }
 }

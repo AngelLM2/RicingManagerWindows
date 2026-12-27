@@ -1,26 +1,31 @@
-import { ComboBox, LineEdit, ScrollView, Palette } from "std-widgets.slint";
 import { Api, SwatchColor } from "../api.slint";
-import { Card, Hint, PageHeader, Problem, SettingRow, Swatch, WrapRow } from "../common.slint";
+import {
+    Choice, Corners, Heading, Hint, Icon, Icons, LineEdit, Metrics, Picture, Problem, ScrollView, Section, SettingRow, Swatch,
+    Theme, WrapRow,
+} from "../common.slint";
 import { EditingBanner } from "editing.slint";
 
-// The accent colors offered as swatches (Windows' own and a few more); any #RRGGBB can be typed.
-// As many rows as they need: a palette of 26 colors ran past the card in one.
+// The accent colors offered as swatches; any #RRGGBB can be typed. As many rows as they need: a palette
+// of 26 colors ran past the card in one.
 component AccentSwatches inherits WrapRow {
     in property <[SwatchColor]> colors: [
-        { color: #0078D4, hex: "#0078D4" }, { color: #0063B1, hex: "#0063B1" }, { color: #8E8CD8, hex: "#8E8CD8" },
-        { color: #6B69D6, hex: "#6B69D6" }, { color: #C239B3, hex: "#C239B3" }, { color: #E3008C, hex: "#E3008C" },
-        { color: #E74856, hex: "#E74856" }, { color: #CA5010, hex: "#CA5010" }, { color: #FF8C00, hex: "#FF8C00" },
-        { color: #FFB900, hex: "#FFB900" }, { color: #10893E, hex: "#10893E" }, { color: #00B7C3, hex: "#00B7C3" },
-        { color: #2D7D9A, hex: "#2D7D9A" }, { color: #7A7574, hex: "#7A7574" }, { color: #7AA2F7, hex: "#7AA2F7" },
-        { color: #BB9AF7, hex: "#BB9AF7" },
+        { color: #0078D4, hex: "#0078D4" }, { color: #7AA2F7, hex: "#7AA2F7" }, { color: #00B7C3, hex: "#00B7C3" },
+        { color: #2CD5C4, hex: "#2CD5C4" }, { color: #10893E, hex: "#10893E" }, { color: #A3BE8C, hex: "#A3BE8C" },
+        { color: #FFB900, hex: "#FFB900" }, { color: #FF8C00, hex: "#FF8C00" }, { color: #CA5010, hex: "#CA5010" },
+        { color: #E74856, hex: "#E74856" }, { color: #FF4FA3, hex: "#FF4FA3" }, { color: #C239B3, hex: "#C239B3" },
+        { color: #BB9AF7, hex: "#BB9AF7" }, { color: #6B69D6, hex: "#6B69D6" }, { color: #7A7574, hex: "#7A7574" },
+        { color: #F5C2E7, hex: "#F5C2E7" },
     ];
-    item-width: 32px;
-    item-height: 32px;
+    in property <bool> big;
+    item-width: root.big ? 72px : 44px;
+    item-height: root.big ? 52px : 44px;
     count: root.colors.length;
 
     for swatch[i] in root.colors: Swatch {
         x: mod(i, root.columns) * (root.item-width + root.gap);
         y: floor(i / root.columns) * (root.item-height + root.gap);
+        width: root.item-width;
+        height: root.item-height;
         swatch-color: swatch.color;
         name: swatch.hex;
         selected: Api.accent == swatch.hex;
@@ -31,68 +36,273 @@ component AccentSwatches inherits WrapRow {
     }
 }
 
+// Placed by hand: what fits depends on the width, and a layout would ask for one.
+component Part inherits Rectangle {
+    in property <bool> day;
+    in property <string> text;
+    property <color> pen: root.day ? #3a3550 : #c0caf5;
+    property <bool> named: root.text != "" && root.width > 130px;
+    background: root.day ? #f3efe6 : #0e0f18;
+    clip: true;
+
+    Icon {
+        visible: root.width > 30px;
+        x: (root.width - 22px - (root.named ? name.preferred-width + 10px : 0px)) / 2;
+        y: (root.height - 22px) / 2;
+        size: 22px;
+        source: root.day ? Icons.sun : Icons.moon;
+        color: root.pen;
+    }
+
+    name := Text {
+        visible: root.named;
+        x: (root.width - self.preferred-width + 32px) / 2;
+        width: self.preferred-width;
+        height: root.height;
+        text: root.text;
+        color: root.pen;
+        font-size: 14px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+}
+
+// A whole day, from midnight to midnight: when it is light and when it is dark.
+component Day inherits Rectangle {
+    // On a schedule Light can come after Dark (light through the night): three parts either way.
+    property <bool> always: Api.theme-mode != 4;
+    property <bool> light: Api.theme-mode == 1 || (root.always && !Api.edit-look.dark);
+    property <float> first: min(Api.light-part, Api.dark-part);
+    property <float> second: max(Api.light-part, Api.dark-part);
+    property <bool> outside: Api.light-part > Api.dark-part;    // light at midnight
+    height: 84px;
+    border-radius: 14px;
+    clip: true;
+    vertical-stretch: 0;
+
+    if root.always: Part {
+        width: 100%;
+        height: 100%;
+        day: root.light;
+        text: Api.theme-mode == 1 ? @tr("Always light") : Api.theme-mode == 2 ? @tr("Always dark") : @tr("As Windows has it");
+    }
+
+    if !root.always: HorizontalLayout {
+        Part {
+            width: root.width * root.first;
+            day: root.outside;
+        }
+
+        Part {
+            width: root.width * (root.second - root.first);
+            day: !root.outside;
+            text: root.outside ? @tr("Dark") : @tr("Light");
+        }
+
+        Part {
+            horizontal-stretch: 1;
+            day: root.outside;
+        }
+    }
+
+    Corners {
+        radius: 14px;
+    }
+}
+
+// Another app's window, as the settings beside it leave it.
+component WindowSample inherits Picture {
+    property <bool> dark: Api.windows-dark == 1 || (Api.windows-dark == 0 && Api.edit-look.dark);
+    property <length> corner: Api.windows-corners == 3 ? 0px : Api.windows-corners == 2 ? 5px : 13px;
+    property <color> paper: root.dark ? #1f2030 : #f5f4f8;
+    property <color> pen: root.dark ? #dde3fb : #2b2a3a;
+    height: 270px;
+    vertical-stretch: 0;
+    source: Api.edit-picture;
+    has-picture: Api.has-edit-picture;
+
+    Rectangle {
+        width: min(348px, parent.width - 60px);
+        height: 184px;
+        border-radius: root.corner;
+        border-width: 2px;
+        border-color: Theme.accent;
+        background: root.paper;
+
+        Rectangle {
+            x: 2px;
+            y: 2px;
+            width: parent.width - 4px;
+            height: 36px;
+            border-top-left-radius: max(0px, root.corner - 2px);
+            border-top-right-radius: max(0px, root.corner - 2px);
+            background: Api.windows-backdrop == 3 ? Theme.accent.mix(root.paper, 30%) : Api.windows-backdrop == 1 ? root.pen.mix(root.paper, 8%)
+                : Theme.accent.mix(root.paper, 14%);
+            Text {
+                x: 14px;
+                text: @tr("Files");
+                color: root.pen;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            Icon {
+                x: parent.width - 28px;
+                size: 14px;
+                source: Icons.close;
+                color: root.pen;
+            }
+        }
+
+        for i in 8: Icon {
+            x: 16px + mod(i, 4) * (parent.width - 32px) / 4 + ((parent.width - 32px) / 4 - 38px) / 2;
+            y: 54px + floor(i / 4) * 58px;
+            size: 38px;
+            source: Icons.files;
+            color: Theme.accent;
+        }
+    }
+}
+
+component CodeRow inherits VerticalLayout {
+    in property <string> label;
+    in property <string> description;
+    in property <string> name;
+    in property <string> hint;
+    in property <string> problem;
+    in property <length> wide: 170px;
+    in-out property <string> value;
+    callback saved;
+    spacing: 8px;
+
+    SettingRow {
+        label: root.label;
+        description: root.description;
+        LineEdit {
+            horizontal-stretch: 0;
+            min-width: 100px;
+            preferred-width: root.wide;
+            max-width: root.wide;
+            mono: true;
+            text <=> root.value;
+            placeholder-text: root.hint;
+            accessible-label: root.name;
+            accepted => {
+                root.saved();
+            }
+            edited => {
+                root.saved();
+            }
+        }
+    }
+
+    if root.problem != "": Problem {
+        text: root.problem;
+    }
+}
+
+component WindowsSettings inherits VerticalLayout {
+    spacing: 12px;
+    alignment: start;
+    Heading {
+        text: @tr("Other apps' windows");
+    }
+
+    Hint {
+        text: @tr("Windows 11 draws these for every app; Ricing Manager sets them while it runs.");
+    }
+
+    SettingRow {
+        label: @tr("Corners");
+        Choice {
+            model: [@tr("As it is"), @tr("Round"), @tr("Slightly"), @tr("Square")];
+            shown: Api.windows-corners;
+            label: @tr("Window corners");
+            selected(i) => {
+                Api.windows-corners = i;
+                Api.windows-edited();
+            }
+        }
+    }
+
+    SettingRow {
+        label: @tr("Dark title bars");
+        Choice {
+            model: [@tr("As it is"), @tr("On"), @tr("Off")];
+            shown: Api.windows-dark;
+            label: @tr("Dark title bars");
+            selected(i) => {
+                Api.windows-dark = i;
+                Api.windows-edited();
+            }
+        }
+    }
+}
+
 export component AppearancePage inherits ScrollView {
     VerticalLayout {
-        padding: 28px;
-        spacing: 14px;
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 24px;
         alignment: start;
-
-        PageHeader {
-            title: @tr("Appearance");
-            subtitle: @tr("Light or dark mode, the accent color and transparency.");
-        }
 
         EditingBanner { }
 
-        if Api.editing: Card {
-            title: @tr("Mode");
+        if Api.editing: Section {
+            HorizontalLayout {
+                spacing: 16px;
+                Heading {
+                    horizontal-stretch: 1;
+                    text: @tr("Light or dark");
+                    vertical-alignment: center;
+                }
 
-            SettingRow {
-                label: @tr("Light or dark");
-                description: @tr("“On a schedule” switches by itself at the times below.");
-                ComboBox {
-                    min-width: 120px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    model: [@tr("Leave as it is"), @tr("Light"), @tr("Dark"), @tr("Windows decides"), @tr("On a schedule")];
-                    current-index <=> Api.theme-mode;
-                    accessible-label: @tr("Light or dark");
-                    selected => {
+                Choice {
+                    model: [@tr("As it is"), @tr("Light"), @tr("Dark"), "Windows", @tr("On a schedule")];
+                    shown: Api.theme-mode;
+                    label: @tr("Light or dark");
+                    selected(i) => {
+                        Api.theme-mode = i;
                         Api.appearance-edited();
                     }
                 }
             }
 
-            if Api.theme-mode == 4: SettingRow {
-                label: @tr("Light from");
-                description: @tr("24-hour time, like 07:00.");
-                LineEdit {
-                    width: 100px;
-                    text <=> Api.light-at;
-                    accessible-label: @tr("Light from");
-                    accepted => {
-                        Api.appearance-edited();
-                    }
-                    edited => {
-                        if (self.text.character-count == 5) {
+            Day { }
+
+            if Api.theme-mode == 4: HorizontalLayout {
+                spacing: 36px;
+                SettingRow {
+                    label: @tr("Light from");
+                    LineEdit {
+                        width: 100px;
+                        mono: true;
+                        text <=> Api.light-at;
+                        accessible-label: @tr("Light from");
+                        accepted => {
                             Api.appearance-edited();
+                        }
+                        edited => {
+                            if (self.text.character-count == 5) {
+                                Api.appearance-edited();
+                            }
                         }
                     }
                 }
-            }
 
-            if Api.theme-mode == 4: SettingRow {
-                label: @tr("Dark from");
-                LineEdit {
-                    width: 100px;
-                    text <=> Api.dark-at;
-                    accessible-label: @tr("Dark from");
-                    accepted => {
-                        Api.appearance-edited();
-                    }
-                    edited => {
-                        if (self.text.character-count == 5) {
+                SettingRow {
+                    label: @tr("Dark from");
+                    LineEdit {
+                        width: 100px;
+                        mono: true;
+                        text <=> Api.dark-at;
+                        accessible-label: @tr("Dark from");
+                        accepted => {
                             Api.appearance-edited();
+                        }
+                        edited => {
+                            if (self.text.character-count == 5) {
+                                Api.appearance-edited();
+                            }
                         }
                     }
                 }
@@ -103,39 +313,37 @@ export component AppearancePage inherits ScrollView {
             }
         }
 
-        if Api.editing: Card {
-            title: @tr("Accent color");
-            subtitle: @tr("Used by Windows for highlights, and by the bar for palette.accent.");
-
-            AccentSwatches { }
-
-            if Api.palette-colors.length > 0: VerticalLayout {
-                spacing: 6px;
-                Hint {
-                    text: @tr("From this rice's palette");
-                }
-
-                AccentSwatches {
-                    colors: Api.palette-colors;
-                }
-            }
-
-            SettingRow {
-                label: @tr("Color code");
-                description: @tr("#RRGGBB. Empty leaves Windows' accent as it is.");
-                LineEdit {
-                    min-width: 90px;
-                    preferred-width: 120px;
-                    max-width: 120px;
-                    text <=> Api.accent;
-                    placeholder-text: "#0078D4";
-                    accessible-label: @tr("Accent color code");
-                    accepted => {
-                        Api.appearance-edited();
+        if Api.editing: Section {
+            HorizontalLayout {
+                spacing: 16px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 4px;
+                    Heading {
+                        text: @tr("Accent color");
                     }
-                    edited => {
-                        if (self.text.character-count == 7 || self.text.character-count == 0) {
+
+                    Hint {
+                        text: @tr("Used by Windows for highlights, and by the bar. Empty leaves Windows' own.");
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    LineEdit {
+                        width: 130px;
+                        mono: true;
+                        text <=> Api.accent;
+                        placeholder-text: "#0078D4";
+                        accessible-label: @tr("Accent color code");
+                        accepted => {
                             Api.appearance-edited();
+                        }
+                        edited => {
+                            if (self.text.character-count == 7 || self.text.character-count == 0) {
+                                Api.appearance-edited();
+                            }
                         }
                     }
                 }
@@ -144,21 +352,24 @@ export component AppearancePage inherits ScrollView {
             if Api.accent-problem != "": Problem {
                 text: Api.accent-problem;
             }
+
+            if Api.palette-colors.length > 0: AccentSwatches {
+                big: true;
+                colors: Api.palette-colors;
+            }
+
+            AccentSwatches { }
         }
 
-        if Api.editing: Card {
-            title: @tr("Effects");
-
+        if Api.editing: Section {
             SettingRow {
                 label: @tr("Transparency effects");
-                ComboBox {
-                    min-width: 120px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    model: [@tr("Leave as it is"), @tr("On"), @tr("Off")];
-                    current-index <=> Api.transparency;
-                    accessible-label: @tr("Transparency effects");
-                    selected => {
+                Choice {
+                    model: [@tr("As it is"), @tr("On"), @tr("Off")];
+                    shown: Api.transparency;
+                    label: @tr("Transparency effects");
+                    selected(i) => {
+                        Api.transparency = i;
                         Api.appearance-edited();
                     }
                 }
@@ -166,14 +377,12 @@ export component AppearancePage inherits ScrollView {
 
             SettingRow {
                 label: @tr("Accent color on Start and the taskbar");
-                ComboBox {
-                    min-width: 120px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    model: [@tr("Leave as it is"), @tr("On"), @tr("Off")];
-                    current-index <=> Api.accent-on-taskbar;
-                    accessible-label: @tr("Accent color on Start and the taskbar");
-                    selected => {
+                Choice {
+                    model: [@tr("As it is"), @tr("On"), @tr("Off")];
+                    shown: Api.accent-on-taskbar;
+                    label: @tr("Accent color on Start and the taskbar");
+                    selected(i) => {
+                        Api.accent-on-taskbar = i;
                         Api.appearance-edited();
                     }
                 }
@@ -181,142 +390,83 @@ export component AppearancePage inherits ScrollView {
         }
 
         // Other apps' windows (M14): rmw-tiler paints them from the outside.
-        if Api.editing: Card {
-            title: @tr("Other apps' windows");
-            subtitle: @tr("Windows 11 draws these for every app; Ricing Manager sets them while it runs.");
-
-            SettingRow {
-                label: @tr("Corners");
-                ComboBox {
-                    min-width: 120px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    model: [@tr("Leave as it is"), @tr("Round"), @tr("Slightly round"), @tr("Square")];
-                    current-index <=> Api.windows-corners;
-                    accessible-label: @tr("Window corners");
-                    selected => {
-                        Api.windows-edited();
-                    }
+        if Api.editing: Section {
+            if !Api.narrow: HorizontalLayout {
+                spacing: 32px;
+                WindowSample {
+                    horizontal-stretch: 1;
+                    min-width: 260px;
                 }
+
+                WindowsSettings {
+                    horizontal-stretch: 1;
+                    max-width: 520px;
+                }
+            }
+
+            if Api.narrow: VerticalLayout {
+                spacing: 16px;
+                WindowSample { }
+                WindowsSettings { }
             }
 
             SettingRow {
                 label: @tr("Backdrop of the title bar");
-                ComboBox {
-                    min-width: 120px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    model: [@tr("Leave as it is"), @tr("None"), @tr("Mica"), @tr("Acrylic"), @tr("Tabbed")];
-                    current-index <=> Api.windows-backdrop;
-                    accessible-label: @tr("Backdrop of the title bar");
-                    selected => {
+                Choice {
+                    model: [@tr("As it is"), @tr("None"), @tr("Mica"), @tr("Acrylic"), @tr("Tabbed")];
+                    shown: Api.windows-backdrop;
+                    label: @tr("Backdrop of the title bar");
+                    selected(i) => {
+                        Api.windows-backdrop = i;
                         Api.windows-edited();
                     }
                 }
             }
 
-            SettingRow {
-                label: @tr("Dark title bars");
-                ComboBox {
-                    min-width: 120px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    model: [@tr("Leave as it is"), @tr("On"), @tr("Off")];
-                    current-index <=> Api.windows-dark;
-                    accessible-label: @tr("Dark title bars");
-                    selected => {
-                        Api.windows-edited();
-                    }
-                }
-            }
-
-            SettingRow {
+            CodeRow {
                 label: @tr("Border color");
-                LineEdit {
-                    min-width: 90px;
-                    preferred-width: 160px;
-                    max-width: 160px;
-                    text <=> Api.windows-border;
-                    placeholder-text: "#7AA2F7 or none";
-                    accessible-label: @tr("Window border color");
-                    accepted => {
-                        Api.windows-edited();
-                    }
-                    edited => {
-                        Api.windows-edited();
-                    }
+                name: @tr("Window border color");
+                hint: "#7AA2F7 or none";
+                value <=> Api.windows-border;
+                problem: Api.windows-border-problem;
+                saved => {
+                    Api.windows-edited();
                 }
             }
 
-            if Api.windows-border-problem != "": Problem {
-                text: Api.windows-border-problem;
-            }
-
-            SettingRow {
+            CodeRow {
                 label: @tr("Title bar color");
-                LineEdit {
-                    min-width: 90px;
-                    preferred-width: 160px;
-                    max-width: 160px;
-                    text <=> Api.windows-caption;
-                    placeholder-text: "#1A1B26";
-                    accessible-label: @tr("Title bar color");
-                    accepted => {
-                        Api.windows-edited();
-                    }
-                    edited => {
-                        Api.windows-edited();
-                    }
+                name: @tr("Title bar color");
+                hint: "#1A1B26";
+                value <=> Api.windows-caption;
+                problem: Api.windows-caption-problem;
+                saved => {
+                    Api.windows-edited();
                 }
             }
 
-            if Api.windows-caption-problem != "": Problem {
-                text: Api.windows-caption-problem;
-            }
-
-            SettingRow {
+            CodeRow {
                 label: @tr("Title color");
-                LineEdit {
-                    min-width: 90px;
-                    preferred-width: 160px;
-                    max-width: 160px;
-                    text <=> Api.windows-title;
-                    placeholder-text: "#C0CAF5";
-                    accessible-label: @tr("Title color");
-                    accepted => {
-                        Api.windows-edited();
-                    }
-                    edited => {
-                        Api.windows-edited();
-                    }
+                name: @tr("Title color");
+                hint: "#C0CAF5";
+                value <=> Api.windows-title;
+                problem: Api.windows-title-problem;
+                saved => {
+                    Api.windows-edited();
                 }
             }
 
-            if Api.windows-title-problem != "": Problem {
-                text: Api.windows-title-problem;
-            }
-
-            SettingRow {
+            CodeRow {
                 label: @tr("Programs left as they are");
                 description: @tr("Their file names, separated by commas.");
-                LineEdit {
-                    min-width: 120px;
-                    preferred-width: 220px;
-                    max-width: 220px;
-                    text <=> Api.windows-exclude;
-                    placeholder-text: "code.exe, steam.exe";
-                    accessible-label: @tr("Programs left as they are");
-                    accepted => {
-                        Api.windows-edited();
-                    }
-                    edited => {
-                        Api.windows-edited();
-                    }
+                name: @tr("Programs left as they are");
+                hint: "code.exe, steam.exe";
+                wide: 260px;
+                value <=> Api.windows-exclude;
+                problem: Api.windows-exclude-problem;
+                saved => {
+                    Api.windows-edited();
                 }
-            }
-
-            if Api.windows-exclude-problem != "": Problem {
-                text: Api.windows-exclude-problem;
             }
 
             Hint {
