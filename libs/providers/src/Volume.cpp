@@ -34,6 +34,7 @@ struct VolumeWatcher::Shared
     std::deque<Command> commands;
     bool alive = true;
     bool changed = true;
+    bool otherDevice = false; // Windows plays through another device now (headphones plugged in)
     std::function<void(const VolumeState&)> listener;
 };
 
@@ -96,6 +97,67 @@ private:
     std::shared_ptr<Shared> m_shared;
 };
 
+// Windows tells it, on its own thread, that sound goes to another device now.
+class DeviceCallback final : public IMMNotificationClient
+{
+public:
+    explicit DeviceCallback(std::shared_ptr<Shared> shared)
+        : m_shared(std::move(shared))
+    {
+    }
+    virtual ~DeviceCallback() = default;
+    DeviceCallback(const DeviceCallback&) = delete;
+    DeviceCallback& operator=(const DeviceCallback&) = delete;
+    DeviceCallback(DeviceCallback&&) = delete;
+    DeviceCallback& operator=(DeviceCallback&&) = delete;
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** object) override
+    {
+        if (object == nullptr)
+        {
+            return E_POINTER;
+        }
+        if (id == __uuidof(IUnknown) || id == __uuidof(IMMNotificationClient))
+        {
+            *object = static_cast<IMMNotificationClient*>(this);
+            AddRef();
+            return S_OK;
+        }
+        *object = nullptr;
+        return E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return ++m_references; }
+    ULONG STDMETHODCALLTYPE Release() override
+    {
+        const ULONG left = --m_references;
+        if (left == 0)
+        {
+            delete this;
+        }
+        return left;
+    }
+    HRESULT STDMETHODCALLTYPE OnDefaultDeviceChanged(EDataFlow flow, ERole role, LPCWSTR) override
+    {
+        if (flow == eRender && role == eConsole)
+        {
+            {
+                const std::scoped_lock lock(m_shared->mutex);
+                m_shared->otherDevice = true;
+            }
+            m_shared->wake.notify_all();
+        }
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE OnDeviceStateChanged(LPCWSTR, DWORD) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDeviceAdded(LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDeviceRemoved(LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnPropertyValueChanged(LPCWSTR, const PROPERTYKEY) override { return S_OK; }
+
+private:
+    std::atomic<ULONG> m_references{1};
+    std::shared_ptr<Shared> m_shared;
+};
+
 std::pair<wil::com_ptr<IAudioEndpointVolume>, wil::com_ptr<Callback>> connect(
     const std::shared_ptr<Shared>& shared)
 {
@@ -143,27 +205,51 @@ void run(const std::shared_ptr<Shared>& shared)
     }
     wil::com_ptr<IAudioEndpointVolume> volume;
     wil::com_ptr<Callback> callback;
+    const auto disconnect = [&] {
+        if (volume && callback)
+        {
+            volume->UnregisterControlChangeNotify(callback.get());
+        }
+        volume.reset();
+        callback.reset();
+    };
+    wil::com_ptr<IMMDeviceEnumerator> devices;
+    wil::com_ptr<DeviceCallback> deviceCallback;
+    deviceCallback.attach(new DeviceCallback(shared));
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(devices.put()))) ||
+        FAILED(devices->RegisterEndpointNotificationCallback(deviceCallback.get())))
+    {
+        devices.reset(); // a lost device is still noticed, when its volume cannot be read
+    }
     auto lastTry = std::chrono::steady_clock::time_point{};
     while (true)
     {
         std::deque<Shared::Command> commands;
         bool changed = false;
+        bool otherDevice = false;
         std::function<void(const VolumeState&)> listener;
         {
             std::unique_lock lock(shared->mutex);
             shared->wake.wait_for(
-                lock, 10s, [&] { return !shared->alive || shared->changed || !shared->commands.empty(); });
+                lock, 10s, [&] { return !shared->alive || shared->changed || shared->otherDevice || !shared->commands.empty(); });
             if (!shared->alive)
             {
                 break;
             }
             commands.swap(shared->commands);
             changed = std::exchange(shared->changed, false);
+            otherDevice = std::exchange(shared->otherDevice, false);
             listener = shared->listener;
+        }
+        float level = 0.0F;
+        if (otherDevice || (volume && FAILED(volume->GetMasterVolumeLevelScalar(&level))))
+        {
+            disconnect(); // another device plays now, or this one is gone
+            changed = true;
+            lastTry = {};
         }
         if (!volume && std::chrono::steady_clock::now() - lastTry > 10s)
         {
-            // The default device may change (headphones): connect again when lost.
             lastTry = std::chrono::steady_clock::now();
             std::tie(volume, callback) = connect(shared);
             changed = true;
@@ -180,12 +266,13 @@ void run(const std::shared_ptr<Shared>& shared)
             listener(stateOf(volume.get()));
         }
     }
-    if (volume && callback)
+    disconnect();
+    if (devices)
     {
-        volume->UnregisterControlChangeNotify(callback.get());
+        devices->UnregisterEndpointNotificationCallback(deviceCallback.get());
     }
-    volume.reset();
-    callback.reset();
+    devices.reset();
+    deviceCallback.reset();
     CoUninitialize();
 }
 

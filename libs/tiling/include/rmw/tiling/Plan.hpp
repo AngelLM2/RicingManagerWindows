@@ -91,7 +91,7 @@ struct Original
 {
     WindowId window = 0;
     std::uint32_t process = 0; // the window's process: a handle that was reused is left alone
-    Rect rect;                 // where it was before the tiler placed it
+    Rect rect;                 // where it was before the tiler placed it (maximized: where it goes when it no longer is)
     bool maximized = false;
     bool hidden = false; // the tiler hid it (it is on a workspace not shown)
     bool placed = true;  // the tiler moved it (a floating window it only hid keeps its place)

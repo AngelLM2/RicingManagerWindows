@@ -18,7 +18,9 @@ public:
         OpenOurs, // Win pressed and released alone: swallow its release, open our Start
     };
     // A key went down or up (not one the hook sent itself).
-    [[nodiscard]] Verdict key(std::uint32_t virtualKey, bool down) noexcept;
+    // `wasUp`: Windows had it up until now. Its release may have gone unseen (Win+L: the lock screen gets it),
+    // and then a press is a new one, not the repeat of the old.
+    [[nodiscard]] Verdict key(std::uint32_t virtualKey, bool down, bool wasUp = false) noexcept;
 
 private:
     bool m_winDown = false;

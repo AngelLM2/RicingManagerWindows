@@ -484,6 +484,12 @@ tiling::Original originalOf(Window window) noexcept
     GetWindowRect(hwnd(window), &rect);
     original.rect = rectOf(rect);
     original.maximized = IsZoomed(hwnd(window)) != FALSE;
+    WINDOWPLACEMENT placement{};
+    placement.length = sizeof(placement);
+    if (original.maximized && GetWindowPlacement(hwnd(window), &placement) != FALSE)
+    {
+        original.rect = rectOf(placement.rcNormalPosition); // the size it goes back to, not the screen's
+    }
     return original;
 }
 
@@ -513,11 +519,20 @@ std::vector<tiling::Original> putBack(std::span<const tiling::Original> windows)
         if (original.placed && IsIconic(w) == FALSE)
         {
             const tiling::Rect r = onSomeMonitor(original.rect);
-            SetWindowPos(w, nullptr, r.left, r.top, r.width(), r.height(),
-                         SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
             if (original.maximized)
             {
-                ShowWindowAsync(w, SW_MAXIMIZE);
+                WINDOWPLACEMENT placement{};
+                placement.length = sizeof(placement);
+                placement.flags = WPF_ASYNCWINDOWPLACEMENT;
+                placement.showCmd = SW_SHOWMAXIMIZED;
+                placement.ptMaxPosition = {-1, -1};
+                placement.rcNormalPosition = {r.left, r.top, r.right, r.bottom};
+                SetWindowPlacement(w, &placement);
+            }
+            else
+            {
+                SetWindowPos(w, nullptr, r.left, r.top, r.width(), r.height(),
+                             SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
             }
         }
         setBorder(w, std::nullopt);

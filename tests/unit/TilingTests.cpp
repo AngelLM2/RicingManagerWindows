@@ -326,6 +326,49 @@ TEST(TilingDesktop, MonitorsAndWorkspacesThatGoAway)
     EXPECT_EQ(desktop.monitorCount(), 2u);
 }
 
+TEST(TilingDesktop, AMonitorThatReturnsGetsItsWindowsBack)
+{
+    Desktop desktop(4, LayoutKind::Columns);
+    desktop.setMonitors(twoMonitors());
+    desktop.add(1, 0);
+    desktop.add(2, 1);
+    desktop.add(3, 1, 3);
+    desktop.add(4, 1);
+    auto one = twoMonitors();
+    one.pop_back();
+    desktop.setMonitors(one); // the second one sleeps
+    EXPECT_EQ(desktop.find(3), (Place{0, 3}));
+    desktop.remove(4); // closed meanwhile
+    desktop.setMonitors(twoMonitors());
+    EXPECT_EQ(desktop.find(1), (Place{0, 0}));
+    EXPECT_EQ(desktop.find(2), (Place{1, 0}));
+    EXPECT_EQ(desktop.find(3), (Place{1, 3}));
+    EXPECT_FALSE(desktop.find(4));
+    EXPECT_EQ(desktop.all().size(), 3u); // each one once
+
+    // The first one sleeps: the same, with the order changed.
+    desktop.setMonitors({twoMonitors()[1]});
+    EXPECT_EQ(desktop.find(1), (Place{0, 0}));
+    desktop.setWorkspaceCount(2);
+    desktop.setMonitors(twoMonitors());
+    EXPECT_EQ(desktop.find(1), (Place{0, 0}));
+    EXPECT_EQ(desktop.find(2), (Place{1, 0}));
+    EXPECT_EQ(desktop.find(3), (Place{1, 1}));
+    // One takes the other's place in the same change: nothing is lost or doubled.
+    desktop.setMonitors({twoMonitors()[0]});
+    desktop.setMonitors({twoMonitors()[1]});
+    EXPECT_EQ(desktop.all().size(), 3u);
+}
+
+TEST(TilingLayout, AnEdgeDraggedIsAResizeAMonitorOfAnotherScaleIsNot)
+{
+    const Rect before{100, 100, 900, 700};
+    EXPECT_FALSE(resized(before, {300, 180, 1100, 780}, 8));  // moved
+    EXPECT_TRUE(resized(before, {100, 100, 1000, 700}, 8));   // its right edge
+    EXPECT_TRUE(resized(before, {40, 60, 900, 700}, 8));      // its top left corner
+    EXPECT_FALSE(resized(before, {2000, 150, 3200, 1050}, 8)); // on a monitor at 150%
+}
+
 Plan samplePlan()
 {
     Plan plan;

@@ -141,6 +141,7 @@ private:
     std::map<tiling::WindowId, tiling::Rect> m_dragFrom; // where a window was when the person took it
     std::uint64_t m_switchedAt = 0; // our last workspace switch (GetTickCount64)
     tiling::MinimumSizes m_minimums;        // what each app refused to go under (learnMinimum)
+    std::set<tiling::WindowId> m_refused;   // not in its place in a round of settle(), although its app answers
     std::unique_ptr<Animator> m_animator;   // windows sliding to their places
     std::unique_ptr<KeyHook> m_keys;
     Looks m_looks; // the rice's [windows] (M14): with tiling or alone

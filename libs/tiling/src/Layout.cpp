@@ -324,6 +324,17 @@ std::vector<Rect> arrange(LayoutKind layout, const Rect& area, std::size_t count
     return {};
 }
 
+bool resized(const Rect& before, const Rect& after, std::int32_t slack) noexcept
+{
+    const auto stayed = [slack](std::int32_t a, std::int32_t b) { return std::abs(a - b) <= slack; };
+    if (stayed(before.width(), after.width()) && stayed(before.height(), after.height()))
+    {
+        return false;
+    }
+    return (stayed(before.left, after.left) || stayed(before.right, after.right)) &&
+           (stayed(before.top, after.top) || stayed(before.bottom, after.bottom));
+}
+
 Rect fitted(const Rect& slot, const Size& minimum, const Rect& area) noexcept
 {
     const std::int32_t width = std::max(slot.width(), minimum.width);

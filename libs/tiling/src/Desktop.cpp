@@ -7,6 +7,12 @@
 
 namespace rmw::tiling
 {
+namespace
+{
+
+constexpr std::size_t kMaxLost = 16; // monitors remembered while they are away
+
+} // namespace
 
 Desktop::Desktop(int workspaces, LayoutKind layout)
     : m_count(std::clamp(workspaces, 1, domain::kMaxWorkspaces))
@@ -29,6 +35,7 @@ Change Desktop::setMonitors(std::vector<Monitor> monitors)
     }
     const auto before = shownWindows();
     std::vector<Screen> screens;
+    std::vector<std::pair<std::size_t, std::string>> returned; // of `screens`: they had gone away; and who took their windows
     screens.reserve(monitors.size());
     // By name first; a monitor whose name changed (a DisplayPort one waking up, a driver update) is the
     // one that was in the same place.
@@ -62,18 +69,51 @@ Change Desktop::setMonitors(std::vector<Monitor> monitors)
         if (found[i])
         {
             Screen kept = std::move(*found[i]);
+            for (Lost& lost : m_lost)
+            {
+                if (lost.refuge == kept.monitor.key)
+                {
+                    lost.refuge = monitors[i].key; // the same monitor, by its new name
+                }
+            }
             kept.monitor = std::move(monitors[i]);
             screens.push_back(std::move(kept));
         }
         else
         {
-            screens.push_back(makeScreen(std::move(monitors[i])));
+            auto lost = std::ranges::find(m_lost, monitors[i].key, [](const Lost& l) { return l.screen.monitor.key; });
+            if (lost == m_lost.end())
+            {
+                lost = std::ranges::find(m_lost, monitors[i].bounds, [](const Lost& l) { return l.screen.monitor.bounds; });
+            }
+            if (lost != m_lost.end())
+            {
+                returned.emplace_back(screens.size(), std::move(lost->refuge));
+                screens.push_back(std::move(lost->screen));
+                screens.back().monitor = std::move(monitors[i]);
+                m_lost.erase(lost);
+            }
+            else
+            {
+                screens.push_back(makeScreen(std::move(monitors[i])));
+            }
         }
+    }
+    for (const auto& [i, refuge] : returned)
+    {
+        Screen none; // the refuge itself is gone: nothing of this one is there any more
+        Screen* from = &none;
+        for (std::vector<Screen>* const list : {&m_screens, &screens}) // it may be leaving just now
+        {
+            const auto found = std::ranges::find(*list, refuge, [](const Screen& s) { return s.monitor.key; });
+            from = found != list->end() ? &*found : from;
+        }
+        bringBack(screens[i], *from);
     }
     // What is left in m_screens went away. Its workspaces join the first monitor's of the same number; the
     // one it showed joins the one shown there, so its windows stay in sight.
     Screen& refuge = screens.front();
-    for (const Screen& gone : m_screens)
+    for (Screen& gone : m_screens)
     {
         for (std::size_t w = 0; w < gone.workspaces.size(); ++w)
         {
@@ -85,9 +125,36 @@ Change Desktop::setMonitors(std::vector<Monitor> monitors)
                 refuge.workspaces[to].add(window, workspace.floating(window));
             }
         }
+        for (Lost& lost : m_lost)
+        {
+            if (lost.refuge == gone.monitor.key)
+            {
+                lost.refuge = refuge.monitor.key; // its windows moved on
+            }
+        }
+        if (m_lost.size() == kMaxLost)
+        {
+            m_lost.erase(m_lost.begin());
+        }
+        m_lost.push_back({std::move(gone), refuge.monitor.key});
     }
     m_screens = std::move(screens);
     return difference(before, shownWindows());
+}
+
+void Desktop::bringBack(Screen& back, Screen& refuge)
+{
+    for (Workspace& workspace : back.workspaces)
+    {
+        const std::vector<WindowId> windows(workspace.windows().begin(), workspace.windows().end());
+        for (const WindowId window : windows)
+        {
+            if (!std::ranges::any_of(refuge.workspaces, [&](Workspace& w) { return w.remove(window); }))
+            {
+                workspace.remove(window); // closed, or moved to another monitor, meanwhile
+            }
+        }
+    }
 }
 
 std::vector<Monitor> Desktop::monitors() const
@@ -101,6 +168,25 @@ std::vector<Monitor> Desktop::monitors() const
     return out;
 }
 
+void Desktop::resize(Screen& screen, int count) const
+{
+    if (count > m_count)
+    {
+        screen.workspaces.resize(static_cast<std::size_t>(count), Workspace(m_layout));
+        return;
+    }
+    Workspace& last = screen.workspaces[static_cast<std::size_t>(count - 1)];
+    for (auto i = static_cast<std::size_t>(count); i < screen.workspaces.size(); ++i)
+    {
+        for (const WindowId window : screen.workspaces[i].windows())
+        {
+            last.add(window, screen.workspaces[i].floating(window));
+        }
+    }
+    screen.workspaces.resize(static_cast<std::size_t>(count), Workspace(m_layout));
+    screen.active = std::min(screen.active, count - 1);
+}
+
 Change Desktop::setWorkspaceCount(int count)
 {
     count = std::clamp(count, 1, domain::kMaxWorkspaces);
@@ -111,21 +197,11 @@ Change Desktop::setWorkspaceCount(int count)
     const auto before = shownWindows();
     for (Screen& screen : m_screens)
     {
-        if (count > m_count)
-        {
-            screen.workspaces.resize(static_cast<std::size_t>(count), Workspace(m_layout));
-            continue;
-        }
-        Workspace& last = screen.workspaces[static_cast<std::size_t>(count - 1)];
-        for (auto i = static_cast<std::size_t>(count); i < screen.workspaces.size(); ++i)
-        {
-            for (const WindowId window : screen.workspaces[i].windows())
-            {
-                last.add(window, screen.workspaces[i].floating(window));
-            }
-        }
-        screen.workspaces.resize(static_cast<std::size_t>(count), Workspace(m_layout));
-        screen.active = std::min(screen.active, count - 1);
+        resize(screen, count);
+    }
+    for (Lost& lost : m_lost)
+    {
+        resize(lost.screen, count);
     }
     m_count = count;
     return difference(before, shownWindows());
@@ -134,13 +210,14 @@ Change Desktop::setWorkspaceCount(int count)
 void Desktop::setLayout(LayoutKind layout)
 {
     m_layout = layout;
-    for (Screen& screen : m_screens)
-    {
+    const auto lay = [layout](Screen& screen) {
         for (Workspace& workspace : screen.workspaces)
         {
             workspace.setLayout(layout);
         }
-    }
+    };
+    std::ranges::for_each(m_screens, lay);
+    std::ranges::for_each(m_lost, lay, &Lost::screen);
 }
 
 Change Desktop::add(WindowId window, std::size_t monitor, std::optional<int> workspace, bool floating)

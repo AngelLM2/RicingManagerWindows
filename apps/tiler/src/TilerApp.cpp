@@ -41,7 +41,8 @@ constexpr UINT kAfterAnimationMs = 60;
 constexpr std::int32_t kSlideMin = 8; // closer than this to its place: a window just goes there
 constexpr auto kSwitchDuration = std::chrono::milliseconds(220);
 constexpr auto kMoveDuration = std::chrono::milliseconds(180);
-constexpr int kSettleRounds = 2;
+constexpr int kSettleRounds = 3;
+constexpr UINT kAnswerMs = 50; // an app that takes longer than this to answer is busy
 constexpr UINT kFocusDelayMs = 30; // after the shows: a window still hidden takes no focus
 constexpr DWORD kBeatMs = 250;
 constexpr std::uint64_t kAreaCheckMs = 2000;
@@ -868,6 +869,7 @@ void TilerApp::scheduleLayout()
 void TilerApp::layout()
 {
     m_targets.clear();
+    m_refused.clear();
     if (!m_desktop || !m_plan)
     {
         return;
@@ -1041,10 +1043,16 @@ void TilerApp::settle()
             continue;
         }
         const tiling::Rect frame = frameOf(window);
-        if (!nearly(frame, rect) && !learnMinimum(id, frame, rect))
+        // An app still busy has not looked at its new place yet: the size it has now says nothing of it. Only one
+        // that answers and refused twice keeps a size of its own.
+        DWORD_PTR answer = 0;
+        const bool answers = nearly(frame, rect) ||
+                             SendMessageTimeoutW(w, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, kAnswerMs, &answer) != 0;
+        if (nearly(frame, rect) || (answers && !m_refused.insert(id).second && learnMinimum(id, frame, rect)))
         {
-            place(window, rect);
+            continue;
         }
+        place(window, rect);
     }
     for (const tiling::WindowId id : gone)
     {
@@ -1192,8 +1200,7 @@ void TilerApp::onMoved(Window window)
     // Its size changed: an edge was dragged, not the window. Back to its slot (the cursor may well be over
     // the neighbour, which a move would swap it with).
     if (const tiling::Rect after = frameOf(window);
-        before && (std::abs(after.width() - before->width()) > kSlideMin ||
-                   std::abs(after.height() - before->height()) > kSlideMin))
+        before && tiling::resized(*before, after, kSlideMin))
     {
         scheduleLayout();
         return;
@@ -1203,6 +1210,7 @@ void TilerApp::onMoved(Window window)
     const std::size_t monitor = monitorIndex(m_monitors, nullptr);
     if (monitor != place->monitor)
     {
+        m_minimums.erase(id); // in pixels of the scale it had
         tiling::Change change = m_desktop->moveToMonitor(id, monitor);
         change.focus.reset();
         apply(std::move(change));
@@ -1397,6 +1405,7 @@ void TilerApp::moveToward(tiling::Direction direction)
     {
         if (const auto other = m_desktop->monitorToward(place->monitor, direction))
         {
+            m_minimums.erase(id); // in pixels of the scale it had
             tiling::Change change = m_desktop->moveToMonitor(id, *other);
             change.focus.reset();
             apply(std::move(change));
@@ -1438,7 +1447,16 @@ void TilerApp::syncMonitors()
         return;
     }
     m_monitors = monitorsNow();
+    m_minimums.clear(); // in pixels of the scales there were
     apply(m_desktop->setMonitors(m_monitors));
+    if (mac())
+    {
+        // Windows shows one virtual desktop on every monitor, a new one too.
+        for (std::size_t m = 0; m < m_desktop->monitorCount(); ++m)
+        {
+            m_desktop->goTo(m, std::min(m_virtualState.current, m_desktop->workspaceCount() - 1));
+        }
+    }
     scheduleLayout();
     publish();
 }

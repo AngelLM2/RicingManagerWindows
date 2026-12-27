@@ -489,7 +489,8 @@ void Renderer::setPaused(bool paused)
 void Renderer::lose(long hr, std::string_view what)
 {
     if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET || hr == D2DERR_RECREATE_TARGET ||
-        hr == MF_E_DXGI_DEVICE_NOT_INITIALIZED || hr == MF_E_VIDEO_RECORDING_DEVICE_INVALIDATED)
+        hr == MF_E_DXGI_DEVICE_NOT_INITIALIZED || hr == MF_E_VIDEO_RECORDING_DEVICE_INVALIDATED ||
+        FAILED(m_graphics->parts().device->GetDeviceRemovedReason())) // whatever the call answered
     {
         m_deviceLost = true;
     }

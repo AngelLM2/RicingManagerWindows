@@ -839,9 +839,17 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
             RECT now{};
             GetCursorPos(&cursor);
             GetWindowRect(hwnd, &now);
-            if (m_autohide && !m_tucked && m_revealTarget > 0.0 && PtInRect(&now, cursor) == FALSE)
+            if (m_autohide && !m_tucked && m_revealTarget > 0.0)
             {
-                tuck();
+                if (PtInRect(&now, cursor) == FALSE)
+                {
+                    tuck();
+                }
+                else if (!m_trackingMouse)
+                {
+                    // Over a clear part of the bar, which the mouse goes through: no message says when it leaves.
+                    SetTimer(hwnd, kTuckTimer, kTuckDelayMs, nullptr);
+                }
             }
         }
         return 0;

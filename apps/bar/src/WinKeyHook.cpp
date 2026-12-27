@@ -28,13 +28,13 @@ bool isWin(std::uint32_t virtualKey) noexcept
 
 } // namespace
 
-WinKeyTracker::Verdict WinKeyTracker::key(std::uint32_t virtualKey, bool down) noexcept
+WinKeyTracker::Verdict WinKeyTracker::key(std::uint32_t virtualKey, bool down, bool wasUp) noexcept
 {
     if (isWin(virtualKey))
     {
         if (down)
         {
-            if (!m_winDown)
+            if (!m_winDown || wasUp)
             {
                 m_winDown = true;
                 m_combined = false;
@@ -63,7 +63,9 @@ struct WinKeyHook::Access
             if (event->dwExtraInfo != kOurs)
             {
                 const bool down = wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN;
-                if (g_hook->m_tracker.key(event->vkCode, down) == WinKeyTracker::Verdict::OpenOurs)
+                // (The hook runs before Windows takes note of this event.)
+                const bool wasUp = GetAsyncKeyState(static_cast<int>(event->vkCode)) >= 0;
+                if (g_hook->m_tracker.key(event->vkCode, down, wasUp) == WinKeyTracker::Verdict::OpenOurs)
                 {
                     // The release waits: the mask goes first, then it (from the loop, just after).
                     PostThreadMessageW(GetCurrentThreadId(), kSendMask, event->vkCode, 0);

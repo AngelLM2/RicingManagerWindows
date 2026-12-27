@@ -51,7 +51,8 @@ public:
 
     // The monitors now (the first is the primary). One that stays (same name, or same place under a new
     // name) keeps its workspaces; the workspaces of one that went away join the first's of the same
-    // number, the one it showed joining the one shown. No monitors: nothing changes.
+    // number, the one it showed joining the one shown, and go back to it when it returns (a screen that
+    // slept, a dock), unless they were moved to another monitor meanwhile. No monitors: nothing changes.
     Change setMonitors(std::vector<Monitor> monitors);
     [[nodiscard]] std::vector<Monitor> monitors() const;
     [[nodiscard]] std::size_t monitorCount() const noexcept { return m_screens.size(); }
@@ -100,13 +101,24 @@ private:
         std::vector<Workspace> workspaces;
         int active = 0;
     };
+    // A monitor that went away, as it was, and the one its windows went to.
+    struct Lost
+    {
+        Screen screen;
+        std::string refuge;
+    };
 
     [[nodiscard]] Screen makeScreen(Monitor monitor) const;
     [[nodiscard]] std::vector<WindowId> shownWindows() const;
     // What changed between two lists of shown windows.
     static Change difference(const std::vector<WindowId>& before, const std::vector<WindowId>& after);
 
+    // The windows of `back`, a monitor that returns, still where they took refuge: out of there, in it again.
+    static void bringBack(Screen& back, Screen& refuge);
+    void resize(Screen& screen, int count) const;
+
     std::vector<Screen> m_screens;
+    std::vector<Lost> m_lost;
     int m_count;
     LayoutKind m_layout;
 };

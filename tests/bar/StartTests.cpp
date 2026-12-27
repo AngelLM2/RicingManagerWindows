@@ -108,6 +108,12 @@ TEST(StartWinKey, AloneOpensOursAnyShortcutStaysWindows)
     EXPECT_EQ(tracker.key(VK_LWIN, true), Pass);
     EXPECT_EQ(tracker.key(VK_SHIFT, false), Pass);
     EXPECT_EQ(tracker.key(VK_LWIN, false), OpenOurs);
+    // Win+L, and the lock screen got the release: the next Win is a new one, alone.
+    EXPECT_EQ(tracker.key(VK_LWIN, true, true), Pass);
+    EXPECT_EQ(tracker.key('L', true, true), Pass);
+    EXPECT_EQ(tracker.key(VK_LWIN, true, true), Pass);
+    EXPECT_EQ(tracker.key(VK_LWIN, true, false), Pass); // auto-repeat
+    EXPECT_EQ(tracker.key(VK_LWIN, false), OpenOurs);
     // A release without its press (the hook started while it was down): Windows'.
     EXPECT_EQ(tracker.key(VK_LWIN, false), Pass);
 }

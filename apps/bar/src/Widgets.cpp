@@ -65,16 +65,24 @@ export component RmwStart inherits Rectangle {
         hovered: touch.has-hover;
         pressed: touch.pressed;
     }
-    // Four tiles in the accent color; they draw together a little when pressed.
-    property <length> tile: touch.pressed ? 6.5px : 7px;
-    animate tile { duration: 90ms; easing: ease-out; }
-    for i in 4: Rectangle {
-        x: (parent.width - 2 * root.tile - 2px) / 2 + mod(i, 2) * (root.tile + 2px);
-        y: (parent.height - 2 * root.tile - 2px) / 2 + floor(i / 2) * (root.tile + 2px);
-        width: root.tile;
-        height: root.tile;
-        border-radius: 1.5px;
-        background: root.accent;
+    // The app's face (ADR-0027): its eyes open wide under the pointer and shut when pressed. A thin rim of
+    // the bar's own text color keeps the black tile apart from a black bar.
+    face := Rectangle {
+        width: 32px;
+        height: 22px;
+        border-radius: 6.5px;
+        background: black;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(22%);
+        for i in 2: Rectangle {
+            width: 5.5px;
+            height: touch.pressed ? 1.5px : touch.has-hover ? 13px : 11.5px;
+            x: parent.width / 2 + (i == 0 ? -8.5px : 3px);
+            y: (parent.height - self.height) / 2;
+            border-radius: min(self.width, self.height) / 2;
+            background: white;
+            animate height { duration: 90ms; easing: ease-out; }
+        }
     }
     touch := TouchArea {
         clicked => { root.clicked(); }
