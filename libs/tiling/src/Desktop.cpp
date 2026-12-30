@@ -105,8 +105,8 @@ Change Desktop::setMonitors(std::vector<Monitor> monitors)
         Screen* from = &none;
         for (std::vector<Screen>* const list : {&m_screens, &screens}) // it may be leaving just now
         {
-            const auto found = std::ranges::find(*list, refuge, [](const Screen& s) { return s.monitor.key; });
-            from = found != list->end() ? &*found : from;
+            const auto at = std::ranges::find(*list, refuge, [](const Screen& s) { return s.monitor.key; });
+            from = at != list->end() ? &*at : from;
         }
         bringBack(screens[i], *from);
     }
