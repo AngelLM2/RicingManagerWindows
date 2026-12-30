@@ -123,7 +123,14 @@ slint::Brush backgroundOf(const domain::BarConfig& bar, bool light)
         opacity = tint != nullptr ? 0.5 : 0.0;
         break;
     }
-    return {colorOf(base, background.opacity.value_or(opacity))};
+    opacity = background.opacity.value_or(opacity);
+    const bool wantsBlur = background.kind == domain::BarBackground::Kind::Acrylic ||
+                           background.kind == domain::BarBackground::Kind::Mica;
+    if (wantsBlur && !blursBehind(bar))
+    {
+        opacity = 1.0 - ((1.0 - opacity) * 0.5); // what is behind shows sharp: half as much of it
+    }
+    return {colorOf(base, opacity)};
 }
 
 slint::Color foregroundOf(const domain::BarConfig& bar, bool light)

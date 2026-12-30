@@ -18,6 +18,17 @@ namespace rmw::barapp
 // One bar on one monitor: our window — app bar, position, DPI, input, presentation — with Slint
 // laying out and drawing into it through its software renderer.
 //
+// Whether Windows blurs what is behind the bar (acrylic, mica). It blurs a rectangle, and rounds a window by
+// 8 px at most (a window region does not cut the blur): behind a rounder bar, a dock or an island, the blur
+// stood square, or black where Windows draws none. That bar goes without: its tint alone, smooth to the edge.
+[[nodiscard]] constexpr bool blursBehind(const domain::BarConfig& bar) noexcept
+{
+    constexpr unsigned kWindowsRadius = 8;
+    return (bar.background.kind == domain::BarBackground::Kind::Acrylic ||
+            bar.background.kind == domain::BarBackground::Kind::Mica) &&
+           bar.radius <= kWindowsRadius;
+}
+
 // Presentation: a layered window with per-pixel alpha (solid, transparent, rounded corners); or,
 // for acrylic and mica, a normal window over DWM's acrylic, painted with premultiplied alpha.
 class BarWindow final : public slint::platform::WindowAdapter
@@ -60,7 +71,6 @@ private:
     void resizeTarget(std::int32_t width, std::int32_t height);
     void releaseTarget() noexcept;
     void applyBackdrop();
-    void cutCorners();
     // Auto-hide: tucked away but for a thin strip at the edge, back when the mouse comes.
     void tuck();
     void untuck();
