@@ -87,6 +87,26 @@ void askAppsForTrayIcons() noexcept
     }
 }
 
+int hiddenTaskbarDepth(void* monitor) noexcept
+{
+    try
+    {
+        for (auto* const window : taskbarWindows())
+        {
+            RECT rect{};
+            if (IsWindowVisible(window) == FALSE && GetWindowRect(window, &rect) != FALSE &&
+                MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST) == static_cast<HMONITOR>(monitor))
+            {
+                return static_cast<int>(std::min(rect.right - rect.left, rect.bottom - rect.top));
+            }
+        }
+    }
+    catch (...) // NOLINT(bugprone-empty-catch): only the list's allocation could fail: as if there were none
+    {
+    }
+    return 0;
+}
+
 void showNativeTaskbars() noexcept
 {
     try

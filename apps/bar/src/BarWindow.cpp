@@ -1,6 +1,7 @@
 #include "BarWindow.hpp"
 
 #include "rmw/base/Log.hpp"
+#include "rmw/platform/NativeTaskbar.hpp"
 
 #include <windows.h>
 
@@ -396,6 +397,28 @@ void BarWindow::checkStrip()
                   m_reserved.top, m_reserved.width(), m_reserved.height(), work.left, work.top, work.width(),
                   work.height());
         claimWorkArea(work);
+        return;
+    }
+    // The other way round: after Explorer restarts it may keep counting its own taskbar, which this bar
+    // hides, and windows would stop short of the bar by that much.
+    const LONG gap = [&]() -> LONG {
+        switch (edgeOf(m_config.position))
+        {
+        case ABE_TOP:
+            return work.top - m_reserved.bottom;
+        case ABE_BOTTOM:
+            return m_reserved.top - work.bottom;
+        case ABE_LEFT:
+            return work.left - m_reserved.right;
+        default:
+            return m_reserved.left - work.right;
+        }
+    }();
+    if (gap > 0 && m_config.hideNativeTaskbar && gap == platform::hiddenTaskbarDepth(m_monitor))
+    {
+        log::warn("bar: Windows still counts its hidden taskbar ({} px) in the work area ({},{} {}x{})", gap, work.left,
+                  work.top, work.width(), work.height());
+        claimWorkArea(work);
     }
 }
 
@@ -420,16 +443,16 @@ void BarWindow::claimWorkArea(const bar::Rect& work)
     switch (edgeOf(m_config.position))
     {
     case ABE_TOP:
-        area.top = std::max(area.top, static_cast<LONG>(m_reserved.bottom));
+        area.top = m_reserved.bottom;
         break;
     case ABE_BOTTOM:
-        area.bottom = std::min(area.bottom, static_cast<LONG>(m_reserved.top));
+        area.bottom = m_reserved.top;
         break;
     case ABE_LEFT:
-        area.left = std::max(area.left, static_cast<LONG>(m_reserved.right));
+        area.left = m_reserved.right;
         break;
     default:
-        area.right = std::min(area.right, static_cast<LONG>(m_reserved.left));
+        area.right = m_reserved.left;
         break;
     }
     if (area.right <= area.left || area.bottom <= area.top)

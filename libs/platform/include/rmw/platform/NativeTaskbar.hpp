@@ -20,6 +20,10 @@ inline constexpr const wchar_t* kTraySpyProperty = L"RicingManagerWindows.TrayWi
 // message-only windows too, which a broadcast misses. Not the windows of this process.
 void askAppsForTrayIcons() noexcept;
 
+// How much of the screen a hidden native taskbar of that monitor (HMONITOR) would take: its height (or its
+// width, on a side); 0 when it shows, or when there is none.
+[[nodiscard]] int hiddenTaskbarDepth(void* monitor) noexcept;
+
 // Shows every native taskbar again. Never blocks: Explorer may be hung (ShowWindowAsync).
 void showNativeTaskbars() noexcept;
 
