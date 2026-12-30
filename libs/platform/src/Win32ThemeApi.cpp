@@ -280,11 +280,16 @@ public:
         }
         // One picture everywhere, the one Windows names: it goes back the way Settings sets it (per monitor,
         // Windows would name its cache, TranscodedWallpaper, as the picture).
-        const auto named = readString(LR"(Control Panel\Desktop)", L"WallPaper");
-        kept.m_everywhere = !kept.m_pictures.empty() && named && sameText(utf16To8Lossy(*named), kept.m_pictures[0].second) &&
-                            std::ranges::all_of(kept.m_pictures, [&](const auto& picture) {
-                                return sameText(picture.second, kept.m_pictures[0].second);
-                            });
+        // (Windows may answer with that cache for a monitor even then: the name it has is the one to keep.)
+        const std::string named = pictureNamed();
+        const bool one = std::ranges::all_of(kept.m_pictures, [&](const auto& picture) {
+            return sameText(picture.second, kept.m_pictures[0].second);
+        });
+        if (!kept.m_pictures.empty() && one && !named.empty() && !isCache(named) &&
+            (sameText(named, kept.m_pictures[0].second) || isCache(kept.m_pictures[0].second)))
+        {
+            kept.m_everywhere = named;
+        }
         if (const auto position = api.position())
         {
             kept.m_position = *position;
@@ -300,11 +305,12 @@ public:
         }
         Win32WallpaperApi api;
         bool changed = false;
-        const bool moved = std::ranges::any_of(m_pictures, [&](const auto& picture) {
-            const auto now = api.wallpaper(picture.first);
-            return now && !sameText(*now, picture.second);
-        });
-        if (moved && m_everywhere && api.setDesktopWallpaper(m_pictures[0].second))
+        const bool moved = (!m_everywhere.empty() && !sameText(pictureNamed(), m_everywhere)) ||
+                           std::ranges::any_of(m_pictures, [&](const auto& picture) {
+                               const auto now = api.wallpaper(picture.first);
+                               return now && !sameText(*now, picture.second);
+                           });
+        if (moved && !m_everywhere.empty() && api.setDesktopWallpaper(m_everywhere))
         {
             changed = true;
         }
@@ -337,8 +343,22 @@ private:
         return equalsIgnoreCase(left, right);
     }
 
+    // The picture Windows names for the whole desktop.
+    static std::string pictureNamed()
+    {
+        const auto named = readString(LR"(Control Panel\Desktop)", L"WallPaper");
+        return named ? utf16To8Lossy(*named) : std::string();
+    }
+
+    // Windows' own copy of the picture (TranscodedWallpaper, Transcoded_000...): never one to go back to.
+    static bool isCache(const std::string& file)
+    {
+        const std::wstring name = std::filesystem::path(utf8To16Lossy(file)).filename().native();
+        return name.size() >= 10 && equalsIgnoreCase(std::wstring_view(name).substr(0, 10), L"Transcoded");
+    }
+
     std::vector<std::pair<std::string, std::string>> m_pictures; // device path, picture
-    bool m_everywhere = false;
+    std::string m_everywhere; // one picture on every monitor: its name ("" when they differ)
     std::optional<ports::WallpaperPosition> m_position;
 };
 
