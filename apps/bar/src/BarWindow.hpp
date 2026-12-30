@@ -60,6 +60,7 @@ private:
     void resizeTarget(std::int32_t width, std::int32_t height);
     void releaseTarget() noexcept;
     void applyBackdrop();
+    void cutCorners();
     // Auto-hide: tucked away but for a thin strip at the edge, back when the mouse comes.
     void tuck();
     void untuck();

@@ -11,6 +11,7 @@
 #include <windowsx.h>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 #include <cstring>
 
@@ -51,6 +52,7 @@ struct CompositionData
     SIZE_T size = 0;
 };
 using SetCompositionFn = BOOL(WINAPI*)(HWND, CompositionData*);
+constexpr unsigned kDwmRadius = 8; // how much DWM rounds a window, at 100%
 constexpr int kAccentAcrylic = 4;
 constexpr int kAccentPolicyAttribute = 19;
 
@@ -362,6 +364,7 @@ void BarWindow::place()
     const bar::Rect at = currentRect();
     SetWindowPos(hwnd, m_besideFullscreen ? HWND_NOTOPMOST : HWND_TOPMOST, at.left, at.top, rect.width(),
                  rect.height(), SWP_NOACTIVATE);
+    cutCorners();
     if (m_autohide && !m_tucked)
     {
         SetTimer(hwnd, kTuckTimer, kTuckDelayMs * 2, nullptr); // seen once, then out of the way
@@ -633,6 +636,7 @@ void BarWindow::reshape()
         const bar::Rect at = currentRect();
         SetWindowPos(static_cast<HWND>(m_window), nullptr, at.left, at.top, rect.width(), rect.height(),
                      SWP_NOZORDER | SWP_NOACTIVATE);
+        cutCorners();
     }
     window().dispatch_resize_event(slint::LogicalSize(
         {static_cast<float>(rect.width() / m_scale), static_cast<float>(rect.height() / m_scale)}));
@@ -771,10 +775,28 @@ void BarWindow::present()
     InvalidateRect(hwnd, nullptr, FALSE); // WM_PAINT copies the premultiplied pixels over the backdrop
 }
 
+// DWM rounds a window by 8 px and no more: behind a rounder bar (a dock, an island) the blur stayed square,
+// black where Windows draws no blur. That bar is cut to its own shape instead.
+void BarWindow::cutCorners()
+{
+    if (m_layered || m_config.radius <= kDwmRadius || m_rect.empty())
+    {
+        return;
+    }
+    const auto radius = std::min(static_cast<std::int32_t>(std::lround(m_config.radius * m_scale)),
+                                 std::min(m_rect.width(), m_rect.height()) / 2);
+    HRGN shape = CreateRoundRectRgn(0, 0, m_rect.width() + 1, m_rect.height() + 1, radius * 2, radius * 2);
+    if (shape != nullptr && SetWindowRgn(static_cast<HWND>(m_window), shape, TRUE) == 0)
+    {
+        DeleteObject(shape); // Windows owns it only when it took it
+    }
+}
+
 void BarWindow::applyBackdrop()
 {
     const auto hwnd = static_cast<HWND>(m_window);
-    const DWM_WINDOW_CORNER_PREFERENCE corners = m_config.radius > 0 ? DWMWCP_ROUND : DWMWCP_DONOTROUND;
+    const DWM_WINDOW_CORNER_PREFERENCE corners =
+        m_config.radius > 0 && m_config.radius <= kDwmRadius ? DWMWCP_ROUND : DWMWCP_DONOTROUND;
     DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &corners, sizeof(corners));
     const MARGINS everywhere{-1, -1, -1, -1};
     DwmExtendFrameIntoClientArea(hwnd, &everywhere);
