@@ -139,7 +139,7 @@ function Registry-Snapshot {
                 if ($line -match '^HKEY_') { $section = $line.Trim(); continue }
                 # Windows Search keeps its own state there (it changes when Explorer starts): only the
                 # person's choice, the search box, counts.
-                if ($section -match '\\CurrentVersion\\Search$' -and $line.Trim() -notmatch '^SearchboxTaskbarMode\s') { continue }
+                if ($section -match '\\CurrentVersion\\Search(\\|$)' -and $line.Trim() -notmatch '^SearchboxTaskbarMode\s') { continue }
                 if ($line.Trim() -and $line -notmatch $volatile) { "$section :: $($line.Trim())" }
             }
         } else { "[$key absent]" }

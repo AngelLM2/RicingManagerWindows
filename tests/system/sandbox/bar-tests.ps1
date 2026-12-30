@@ -394,10 +394,13 @@ Start-Sleep -Seconds 2
 $before = (Bar-Rect).Width
 $widths = New-Object System.Collections.Generic.List[int]
 $console = Start-Process charmap.exe -PassThru # an app of its own: a console may join a Terminal already in the dock
-$sampleUntil = (Get-Date).AddSeconds(3)
+$sampleUntil = (Get-Date).AddSeconds(12) # an app's first start may take a while
 while ((Get-Date) -lt $sampleUntil) {
     $w = (Bar-Rect).Width
-    if ($widths.Count -eq 0 -or $widths[$widths.Count - 1] -ne $w) { $widths.Add($w) }
+    if ($widths.Count -eq 0 -or $widths[$widths.Count - 1] -ne $w) {
+        $widths.Add($w)
+        if ($widths.Count -eq 2) { $sampleUntil = (Get-Date).AddSeconds(2) }
+    }
     Start-Sleep -Milliseconds 4
 }
 $grew = Wait-Until { (Bar-Rect).Width -ge $before + 30 -and (Centered (Bar-Rect)) } 10
