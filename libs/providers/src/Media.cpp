@@ -6,8 +6,11 @@
 
 #include <objbase.h>
 #include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Graphics.Imaging.h>
 #include <winrt/Windows.Media.Control.h>
+#include <winrt/Windows.Storage.Streams.h>
 
+#include <algorithm>
 #include <mutex>
 
 namespace rmw::providers
@@ -22,11 +25,14 @@ struct MediaWatcher::Shared
     std::mutex mutex;
     bool alive = true;
     std::function<void(const MediaState&)> listener;
+    MediaDetails details = MediaDetails::Words;
+    MediaState last; // what was told: a change of the time alone keeps the rest
     GlobalSystemMediaTransportControlsSessionManager manager{nullptr};
     GlobalSystemMediaTransportControlsSession session{nullptr};
     GlobalSystemMediaTransportControlsSessionManager::CurrentSessionChanged_revoker sessionChanged;
     GlobalSystemMediaTransportControlsSession::MediaPropertiesChanged_revoker propertiesChanged;
     GlobalSystemMediaTransportControlsSession::PlaybackInfoChanged_revoker playbackChanged;
+    GlobalSystemMediaTransportControlsSession::TimelinePropertiesChanged_revoker timelineChanged;
 
     GlobalSystemMediaTransportControlsSession current()
     {
@@ -40,6 +46,7 @@ struct MediaWatcher::Shared
         sessionChanged.revoke();
         propertiesChanged.revoke();
         playbackChanged.revoke();
+        timelineChanged.revoke();
         session = nullptr;
         manager = nullptr;
     }
@@ -92,11 +99,73 @@ void publish(const std::shared_ptr<Shared>& shared, const MediaState& state)
             return;
         }
         listener = shared->listener;
+        shared->last = state;
     }
     if (listener)
     {
         listener(state);
     }
+}
+
+constexpr std::uint32_t kCoverSide = 96; // drawn at up to 36 logical px
+
+// The cover, made small. Pool thread; null when there is none or it does not decode.
+std::shared_ptr<const IconPixels> coverOf(const winrt::Windows::Storage::Streams::IRandomAccessStreamReference& picture)
+{
+    using namespace winrt::Windows::Graphics::Imaging;
+    if (!picture)
+    {
+        return nullptr;
+    }
+    try
+    {
+        const auto stream = picture.OpenReadAsync().get();
+        const auto decoder = BitmapDecoder::CreateAsync(stream).get();
+        const std::uint32_t width = decoder.PixelWidth();
+        const std::uint32_t height = decoder.PixelHeight();
+        if (width == 0 || height == 0)
+        {
+            return nullptr;
+        }
+        const double scale = std::min(1.0, static_cast<double>(kCoverSide) / std::min(width, height));
+        BitmapTransform transform;
+        transform.InterpolationMode(BitmapInterpolationMode::Fant);
+        transform.ScaledWidth(std::clamp(static_cast<std::uint32_t>(width * scale), 1U, 4 * kCoverSide));
+        transform.ScaledHeight(std::clamp(static_cast<std::uint32_t>(height * scale), 1U, 4 * kCoverSide));
+        const auto data = decoder
+                              .GetPixelDataAsync(BitmapPixelFormat::Rgba8, BitmapAlphaMode::Straight, transform,
+                                                 ExifOrientationMode::IgnoreExifOrientation,
+                                                 ColorManagementMode::DoNotColorManage)
+                              .get()
+                              .DetachPixelData();
+        auto cover = std::make_shared<IconPixels>();
+        cover->width = static_cast<int>(transform.ScaledWidth());
+        cover->height = static_cast<int>(transform.ScaledHeight());
+        cover->rgba.assign(data.begin(), data.end());
+        const std::size_t expected = std::size_t{4} * transform.ScaledWidth() * transform.ScaledHeight();
+        return cover->rgba.size() == expected ? cover : nullptr;
+    }
+    catch (const winrt::hresult_error& e)
+    {
+        log::info("media: no cover ({:#x})", static_cast<unsigned>(e.code().value));
+        return nullptr;
+    }
+}
+
+void readTimeline(const GlobalSystemMediaTransportControlsSession& session, MediaState& state)
+{
+    const auto timeline = session.GetTimelineProperties();
+    if (!timeline)
+    {
+        return;
+    }
+    const auto seconds = [](winrt::Windows::Foundation::TimeSpan span) { return std::chrono::duration<double>(span).count(); };
+    state.lengthSeconds = std::max(0.0, seconds(timeline.EndTime()) - seconds(timeline.StartTime()));
+    state.positionSeconds = std::max(0.0, seconds(timeline.Position()) - seconds(timeline.StartTime()));
+    const auto now = std::chrono::system_clock::now();
+    const auto at = winrt::clock::to_sys(timeline.LastUpdatedTime());
+    // Some players never say when: as if it were now.
+    state.at = at > now || now - at > std::chrono::hours(24) ? now : std::chrono::time_point_cast<std::chrono::system_clock::duration>(at);
 }
 
 // Pool thread.
@@ -117,7 +186,32 @@ void refresh(const std::shared_ptr<Shared>& shared)
     state.title = winrt::to_string(properties.Title());
     state.artist = winrt::to_string(properties.Artist());
     state.album = winrt::to_string(properties.AlbumTitle());
+    if (shared->details == MediaDetails::Full)
+    {
+        state.cover = coverOf(properties.Thumbnail());
+        readTimeline(session, state);
+    }
     publish(shared, state);
+}
+
+// Pool thread: only the time moved (players say it every few seconds, and at every jump).
+void refreshTimeline(const std::shared_ptr<Shared>& shared)
+{
+    const auto session = shared->current();
+    if (!session)
+    {
+        return;
+    }
+    MediaState state;
+    {
+        const std::scoped_lock lock(shared->mutex);
+        state = shared->last;
+    }
+    if (state.session)
+    {
+        readTimeline(session, state);
+        publish(shared, state);
+    }
 }
 
 // Pool thread: a player opened, closed or took over.
@@ -131,6 +225,7 @@ void follow(const std::shared_ptr<Shared>& shared)
         }
         shared->propertiesChanged.revoke();
         shared->playbackChanged.revoke();
+        shared->timelineChanged.revoke();
         auto session = shared->manager.GetCurrentSession();
         shared->session = session;
         if (session)
@@ -143,6 +238,16 @@ void follow(const std::shared_ptr<Shared>& shared)
             };
             shared->propertiesChanged = session.MediaPropertiesChanged(winrt::auto_revoke, changed);
             shared->playbackChanged = session.PlaybackInfoChanged(winrt::auto_revoke, changed);
+            if (shared->details == MediaDetails::Full)
+            {
+                shared->timelineChanged = session.TimelinePropertiesChanged(
+                    winrt::auto_revoke, [weak = std::weak_ptr(shared)](auto&&, auto&&) {
+                        if (auto alive = weak.lock())
+                        {
+                            refreshTimeline(alive);
+                        }
+                    });
+            }
         }
     }
     refresh(shared);
@@ -183,9 +288,10 @@ void command(const std::shared_ptr<Shared>& shared, Action action)
 
 } // namespace
 
-MediaWatcher::MediaWatcher(std::function<void(const MediaState&)> changed)
+MediaWatcher::MediaWatcher(std::function<void(const MediaState&)> changed, MediaDetails details)
     : m_shared(std::make_shared<Shared>())
 {
+    m_shared->details = details;
     m_shared->listener = std::move(changed);
     background([shared = m_shared] { attach(shared); });
 }

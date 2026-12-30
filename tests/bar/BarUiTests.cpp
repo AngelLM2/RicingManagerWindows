@@ -1,6 +1,9 @@
+#include "AppLook.hpp"
+#include "EmbeddedUi.hpp"
 #include "PluginWidgets.hpp"
 #include "StartMenu.hpp"
 #include "Surface.hpp"
+#include "TrayPanel.hpp"
 #include "Widgets.hpp"
 
 #include "rmw/bar/Source.hpp"
@@ -11,10 +14,14 @@
 #include <slint-platform.h>
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <functional>
 #include <regex>
+#include <thread>
 
 // The bar's drawing without windows: a platform whose windows are only a renderer and a size.
 namespace
@@ -92,6 +99,16 @@ slint::ComponentHandle<slint::interpreter::ComponentInstance> compile(const std:
         std::abort(); // the tests below cannot go on
     }
     return definition->create();
+}
+
+// Lets what grows and unfolds get there.
+void settle()
+{
+    for (int i = 0; i < 25; ++i)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(16));
+        slint::platform::update_timers_and_animations();
+    }
 }
 
 std::uint32_t alphaOf(std::uint32_t pixel)
@@ -181,20 +198,28 @@ TEST(BarSurface, GeneratedBarsCompileAndDraw)
         {
             windows->push_back(
                 Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(i))},
-                                                 {"title", Value(slint::SharedString("A window"))},
+                                                 {"name", Value(slint::SharedString("An app"))},
+                                                 {"line", Value(slint::SharedString(i == 0 ? "term" : ""))},
                                                  {"icon", Value(slint::Image())},
+                                                 {"mask", Value(true)},
                                                  {"active", Value(i == 0)}}));
         }
         instance->set_property("w7-windows", Value(std::shared_ptr<slint::Model<Value>>(windows)));
-        // Two tray icons shown and three behind the chevron (what TrayWidget sets).
+        // Two tray icons in the bar and three in the panel (what TrayWidget sets).
         auto icons = std::make_shared<slint::VectorModel<Value>>();
         for (int i = 0; i < 2; ++i)
         {
             icons->push_back(Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(i))},
-                                                              {"icon", Value(slint::Image())}}));
+                                                              {"icon", Value(slint::Image())},
+                                                              {"name", Value(slint::SharedString("Discord"))}}));
         }
         EXPECT_TRUE(instance->set_property("w8-icons", Value(std::shared_ptr<slint::Model<Value>>(icons))));
         EXPECT_TRUE(instance->set_property("w8-hidden-count", Value(3.0)));
+        EXPECT_TRUE(instance->set_property("w8-arrow", Value(slint::SharedString("up"))));
+        // What the providers read.
+        EXPECT_EQ(instance->get_property("bar-thickness")->to_number(), 40.0);
+        EXPECT_EQ(std::string_view(*instance->get_property("bar-edge")->to_string()),
+                  position == rmw::domain::BarPosition::Bottom ? "bottom" : "left");
         const bool horizontal = position == rmw::domain::BarPosition::Bottom;
         HeadlessPlatform::last->resize(horizontal ? 800 : 48, horizontal ? 48 : 600);
         Surface surface;
@@ -226,7 +251,8 @@ TEST(BarSurface, DockSpacerSeparatorAndTextDrawAndAutoLengthFollowsThem)
             for (int i = 0; i < count; ++i)
             {
                 model->push_back(Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(i))},
-                                                                  {"title", Value(slint::SharedString("An app"))},
+                                                                  {"name", Value(slint::SharedString("An app"))},
+                                                                  {"line", Value(slint::SharedString("web"))},
                                                                   {"icon", Value(slint::Image())},
                                                                   {"running", Value(i % 2 == 0)},
                                                                   {"active", Value(i == 0)},
@@ -251,6 +277,88 @@ TEST(BarSurface, DockSpacerSeparatorAndTextDrawAndAutoLengthFollowsThem)
         const auto pixels = surface.pixels();
         EXPECT_TRUE(std::ranges::any_of(pixels, [&](std::uint32_t p) { return p != pixels[0]; }));
     }
+}
+
+TEST(BarSurface, TheAppInFrontHasItsNameAndTheOthersTheirIconAlone)
+{
+    // The owner: a window's name was its path. The tile holds the app's name, and only the one in front.
+    rmw::domain::BarConfig config;
+    config.length = {true, 100.0, true};
+    config.center = {{"windows", {}}};
+    const auto generated =
+        rmw::bar::generateBarSource(config, rmw::barapp::builtinKinds(), rmw::barapp::builtinSources());
+    auto instance = compile(generated.source);
+    const auto lengthWith = [&](const char* name, bool active, bool labels) {
+        auto windows = std::make_shared<slint::VectorModel<Value>>();
+        windows->push_back(Value(slint::interpreter::Struct{{"id", Value(0.0)},
+                                                            {"name", Value(slint::SharedString(name))},
+                                                            {"line", Value(slint::SharedString("term"))},
+                                                            {"icon", Value(slint::Image())},
+                                                            {"active", Value(active)}}));
+        instance->set_property("w0-labels", Value(labels));
+        instance->set_property("w0-windows", Value(std::shared_ptr<slint::Model<Value>>(windows)));
+        HeadlessPlatform::last->resize(800, 48);
+        Surface surface;
+        HeadlessPlatform::last->draw(surface, false, matteOf(instance));
+        settle();
+        HeadlessPlatform::last->draw(surface, false, matteOf(instance));
+        return instance->get_property("content-length")->to_number().value();
+    };
+    const double alone = lengthWith("Terminal", false, true);
+    const double named = lengthWith("Terminal", true, true);
+    EXPECT_GT(named, alone + 40.0);
+    EXPECT_GT(lengthWith("Google Chrome", true, true), named + 20.0);
+    EXPECT_NEAR(lengthWith("Google Chrome", true, false), alone, 1.0) << "labels = false: icons only";
+    EXPECT_NEAR(lengthWith("Google Chrome", false, true), alone, 1.0);
+}
+
+TEST(BarSurface, TheNetworkIsAnIconAndNothingElse)
+{
+    rmw::domain::BarConfig config;
+    config.length = {true, 100.0, true};
+    config.center = {{"network", {}}};
+    const auto generated =
+        rmw::bar::generateBarSource(config, rmw::barapp::builtinKinds(), rmw::barapp::builtinSources());
+    auto instance = compile(generated.source);
+    ASSERT_TRUE(instance->set_property("w0-shown", Value(true)));
+    ASSERT_TRUE(instance->set_property("w0-level", Value(-1.0)));
+    ASSERT_TRUE(instance->set_property("w0-line", Value(slint::SharedString("wifi"))));
+    HeadlessPlatform::last->resize(200, 40);
+    Surface surface;
+    HeadlessPlatform::last->draw(surface, false, matteOf(instance));
+    EXPECT_LT(instance->get_property("content-length")->to_number().value(), 50.0);
+    EXPECT_TRUE(std::ranges::any_of(surface.pixels(), [&](std::uint32_t p) { return p != surface.pixels()[0]; }));
+}
+
+TEST(BarSurface, TheTraysPanelGrowsWithItsIcons)
+{
+    auto instance =
+        compile(std::string(rmw::barapp::builtinSources()) + std::string(rmw::barapp::trayPanelSource()));
+    auto icons = std::make_shared<slint::VectorModel<Value>>();
+    const auto add = [&] {
+        icons->push_back(Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(icons->row_count()))},
+                                                          {"icon", Value(slint::Image())},
+                                                          {"name", Value(slint::SharedString("Discord"))}}));
+    };
+    add();
+    ASSERT_TRUE(instance->set_property("icons", Value(std::shared_ptr<slint::Model<Value>>(icons))));
+    ASSERT_TRUE(instance->set_property("heading", Value(slint::SharedString("In the background"))));
+    const auto side = [&](const char* name) { return instance->get_property(name)->to_number().value(); };
+    const double narrow = side("want-width");
+    const double low = side("want-height");
+    EXPECT_GE(narrow, 180.0) << "the heading fits, even with one icon";
+    for (int i = 0; i < 6; ++i)
+    {
+        add();
+    }
+    EXPECT_GT(side("want-width"), narrow);
+    EXPECT_GT(side("want-height"), low) << "seven icons take two rows";
+    HeadlessPlatform::last->resize(static_cast<std::uint32_t>(side("want-width")),
+                                   static_cast<std::uint32_t>(side("want-height")));
+    Surface surface;
+    HeadlessPlatform::last->draw(surface, true, matteOf(instance, "menu-matte"));
+    EXPECT_EQ(alphaOf(surface.pixels()[0]), 0u) << "round corners let the desktop show";
+    EXPECT_TRUE(std::ranges::any_of(surface.pixels(), [&](std::uint32_t p) { return alphaOf(p) > 200; }));
 }
 
 TEST(BarSurface, TheStartMenuCompilesAndDraws)
@@ -303,9 +411,10 @@ TEST(BarSurface, TheStartZoneNeverRunsIntoTheCenter)
     {
         windows->push_back(
             Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(i))},
-                                             {"title", Value(slint::SharedString("A long window title"))},
+                                             {"name", Value(slint::SharedString("An app with a long name"))},
+                                             {"line", Value(slint::SharedString("window"))},
                                              {"icon", Value(slint::Image())},
-                                             {"active", Value(false)}}));
+                                             {"active", Value(i == 11)}}));
     }
     instance->set_property("w1-windows", Value(std::shared_ptr<slint::Model<Value>>(windows)));
     instance->set_property("w1-labels", Value(true));
@@ -513,6 +622,93 @@ TEST(BarClock, FormatsSafely)
     EXPECT_TRUE(std::regex_match(rmw::barapp::formatClock("%d/%m/%Y"), std::regex(R"(\d\d/\d\d/\d{4})")));
     EXPECT_EQ(rmw::barapp::formatClock("100%% %Q %"), "100% %Q %");
     EXPECT_FALSE(rmw::barapp::formatClock("%A").empty()); // the user's language
+}
+
+TEST(BarApps, KnownProgramsHaveALineIcon)
+{
+    using rmw::barapp::lineIconOf;
+    EXPECT_EQ(lineIconOf("chrome.exe", L"Chrome"), "web");
+    EXPECT_EQ(lineIconOf("Explorer.EXE", L"Microsoft.Windows.Explorer"), "files");
+    EXPECT_EQ(lineIconOf("WindowsTerminal.exe", L"Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"), "term");
+    // A Store app's window belongs to a host: its id says who it is.
+    EXPECT_EQ(lineIconOf("ApplicationFrameHost.exe", L"Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"), "calc");
+    EXPECT_EQ(lineIconOf("some-game.exe", LR"(C:\Games\some-game.exe)"), "");
+    EXPECT_EQ(lineIconOf("", L""), "");
+    // Every name leads to a picture: an unknown one shows the generic window, a wrong one would too.
+    const std::string_view sources = rmw::barapp::builtinSources();
+    for (const std::string_view program : {"chrome", "explorer", "cmd", "code", "notepad", "spotify", "vlc", "photos",
+                                           "mspaint", "discord", "outlook", "steam", "systemsettings", "taskmgr", "calc",
+                                           "winstore.app"})
+    {
+        const std::string_view line = lineIconOf(program, L"");
+        ASSERT_FALSE(line.empty()) << program;
+        EXPECT_NE(sources.find(std::format("name == \"{}\"", line)), std::string_view::npos) << line;
+    }
+}
+
+TEST(BarApps, NamesArePeoplesNames)
+{
+    EXPECT_EQ(rmw::barapp::tidyAppName("Google Chrome"), "Google Chrome");
+    EXPECT_EQ(rmw::barapp::tidyAppName("discord.exe"), "Discord");
+    EXPECT_EQ(rmw::barapp::tidyAppName("  Terminal "), "Terminal");
+    EXPECT_EQ(rmw::barapp::tidyAppName(".exe"), "");
+    EXPECT_EQ(rmw::barapp::tidyAppName(""), "");
+}
+
+rmw::providers::IconPixels picture(int side, const std::function<std::array<std::uint8_t, 4>(int, int)>& at)
+{
+    rmw::providers::IconPixels out;
+    out.width = side;
+    out.height = side;
+    for (int y = 0; y < side; ++y)
+    {
+        for (int x = 0; x < side; ++x)
+        {
+            const auto pixel = at(x, y);
+            out.rgba.insert(out.rgba.end(), pixel.begin(), pixel.end());
+        }
+    }
+    return out;
+}
+
+TEST(BarApps, AnIconInOneColorKeepsWhatItShows)
+{
+    const auto alpha = [](const rmw::providers::IconPixels& icon, int x, int y) {
+        return static_cast<int>(icon.rgba[((static_cast<std::size_t>(y) * static_cast<std::size_t>(icon.width)) +
+                                           static_cast<std::size_t>(x)) * 4 + 3]);
+    };
+    // A white cross on a blue square: the cross.
+    const auto plate = rmw::barapp::oneColor(picture(32, [](int x, int y) -> std::array<std::uint8_t, 4> {
+        const bool cross = (x > 13 && x < 18 && y > 5 && y < 26) || (y > 13 && y < 18 && x > 5 && x < 26);
+        return cross ? std::array<std::uint8_t, 4>{255, 255, 255, 255} : std::array<std::uint8_t, 4>{20, 60, 200, 255};
+    }));
+    EXPECT_GT(alpha(plate, 16, 16), 240);
+    EXPECT_LT(alpha(plate, 3, 3), 60);
+    // A dark shape alone: still there, on any bar.
+    const auto shape = rmw::barapp::oneColor(picture(32, [](int x, int y) -> std::array<std::uint8_t, 4> {
+        const bool inside = x > 10 && x < 21 && y > 4 && y < 27;
+        return {10, 10, 10, static_cast<std::uint8_t>(inside ? 255 : 0)};
+    }));
+    EXPECT_EQ(alpha(shape, 15, 15), 255);
+    EXPECT_EQ(alpha(shape, 1, 1), 0);
+    // A plain square: whole, not an empty tile.
+    const auto plain = rmw::barapp::oneColor(picture(16, [](int, int) -> std::array<std::uint8_t, 4> { return {200, 30, 30, 255}; }));
+    EXPECT_EQ(alpha(plain, 8, 8), 255);
+    EXPECT_TRUE(rmw::barapp::oneColor({}).empty());
+}
+
+TEST(BarTray, ThePanelOpensOverTheBarNextToTheClick)
+{
+    using enum rmw::domain::BarPosition;
+    using rmw::bar::Rect;
+    using rmw::barapp::trayPanelRect;
+    const Rect work{0, 0, 1920, 1032};
+    EXPECT_EQ(trayPanelRect(Bottom, {0, 1032, 1920, 1080}, work, 1000, 1056, 300, 200, 8), (Rect{850, 824, 1150, 1024}));
+    // Near the corner it stays on the screen.
+    EXPECT_EQ(trayPanelRect(Bottom, {0, 1032, 1920, 1080}, work, 1900, 1056, 300, 200, 8), (Rect{1612, 824, 1912, 1024}));
+    EXPECT_EQ(trayPanelRect(Top, {0, 0, 1920, 30}, {0, 30, 1920, 1080}, 1900, 15, 300, 200, 8), (Rect{1612, 38, 1912, 238}));
+    EXPECT_EQ(trayPanelRect(Left, {0, 0, 52, 1080}, {52, 0, 1920, 1080}, 26, 900, 300, 200, 8), (Rect{60, 800, 360, 1000}));
+    EXPECT_EQ(trayPanelRect(Right, {1868, 0, 1920, 1080}, {0, 0, 1868, 1080}, 1900, 20, 300, 200, 8), (Rect{1560, 8, 1860, 208}));
 }
 
 } // namespace

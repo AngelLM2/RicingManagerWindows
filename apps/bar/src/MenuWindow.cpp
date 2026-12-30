@@ -9,6 +9,7 @@
 #include <array>
 #include <cstring>
 #include <string>
+#include <utility>
 
 namespace rmw::barapp
 {
@@ -19,6 +20,9 @@ constexpr const wchar_t* kClassName = L"RicingManagerWindows.Start";
 constexpr UINT kRender = WM_APP + 21;
 constexpr UINT_PTR kAnimationTimer = 1;
 constexpr UINT kFrameMs = 16;
+
+bool g_wantsWindow = false; // the platform's next window is a menu's
+MenuWindow* g_created = nullptr;
 
 // UTF-8 of one UTF-32 character.
 slint::SharedString textOf(char32_t c)
@@ -449,6 +453,52 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
         break;
     }
     return DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+Menu makeMenu(const std::string& source, std::string_view what)
+{
+    slint::interpreter::ComponentCompiler compiler;
+    auto definition = compiler.build_from_source(source, "menu.slint");
+    if (!definition)
+    {
+        for (const auto& diagnostic : compiler.diagnostics())
+        {
+            log::error("{}: line {}: {}", what, diagnostic.line, std::string_view(diagnostic.message));
+        }
+        return {};
+    }
+    Menu menu;
+    g_wantsWindow = true;
+    g_created = nullptr;
+    menu.instance = definition->create();
+    g_wantsWindow = false;
+    menu.window = std::exchange(g_created, nullptr);
+    if (menu.window == nullptr)
+    {
+        log::error("{}: no window", what);
+        return {};
+    }
+    const slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> weak(*menu.instance);
+    menu.window->setMatte([weak](bool white) {
+        if (auto strong = weak.lock())
+        {
+            const auto matte = white ? slint::Color::from_rgb_uint8(255, 255, 255) : slint::Color::from_rgb_uint8(0, 0, 0);
+            (*strong)->set_property("menu-matte", slint::interpreter::Value(slint::Brush(matte)));
+        }
+    });
+    return menu;
+}
+
+bool menuWantsWindow() noexcept
+{
+    return g_wantsWindow;
+}
+
+std::unique_ptr<slint::platform::WindowAdapter> makeMenuWindow()
+{
+    auto window = std::make_unique<MenuWindow>();
+    g_created = window.get();
+    return window;
 }
 
 } // namespace rmw::barapp

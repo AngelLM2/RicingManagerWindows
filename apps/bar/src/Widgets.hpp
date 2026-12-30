@@ -1,5 +1,7 @@
 #pragma once
 
+#include "WidgetKinds.hpp"
+
 #include "rmw/bar/Source.hpp"
 #include "rmw/providers/Windows.hpp"
 
@@ -19,10 +21,8 @@ namespace rmw::barapp
 
 using Instance = slint::ComponentHandle<slint::interpreter::ComponentInstance>;
 
-// The widgets built into the bar (docs/04 M3). Each is a .slint component plus a provider that
-// feeds it; plugins (M4) bring their own components and their data comes from the plugin host.
-[[nodiscard]] std::span<const bar::WidgetKind> builtinKinds() noexcept;
-[[nodiscard]] std::string_view builtinSources() noexcept;
+// Each widget is a .slint component (WidgetKinds.hpp) plus a provider that feeds it; plugins (M4) bring
+// their own components and their data comes from the plugin host.
 
 // Feeds one slot of a bar: sets its properties, answers its callbacks, keeps its timers.
 class Provider

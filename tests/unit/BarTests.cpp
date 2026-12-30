@@ -120,7 +120,7 @@ length = "auto"
     EXPECT_TRUE(dock.length.fit);
     EXPECT_TRUE(std::ranges::any_of(dock.center, [](const auto& item) { return item.id == "dock"; }));
     EXPECT_EQ(plan->bars[1].position, BarPosition::Top);
-    EXPECT_EQ(plan->bars[1].thickness, 28u);
+    EXPECT_EQ(plan->bars[1].thickness, 30u);
     // Through the worker's JSON, "auto" stays.
     const auto again = planFromJson(toJson(*plan));
     ASSERT_TRUE(again.has_value()) << again.error().message();

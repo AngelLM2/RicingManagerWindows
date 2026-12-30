@@ -1,5 +1,7 @@
 #include "DockWidget.hpp"
 
+#include "AppFaces.hpp"
+#include "Tooltip.hpp"
 #include "WindowList.hpp"
 
 #include "rmw/base/Log.hpp"
@@ -19,6 +21,8 @@
 #include <format>
 #include <map>
 #include <memory>
+#include <optional>
+#include <ranges>
 #include <vector>
 
 namespace rmw::barapp
@@ -29,7 +33,7 @@ namespace
 using slint::interpreter::Value;
 
 constexpr std::size_t kMaxPinned = 32;
-constexpr int kDockIconSize = 64; // the icon grows under the mouse: a little more than shown
+constexpr std::size_t kMaxTipTitles = 8;
 
 std::wstring lower(std::wstring text)
 {
@@ -44,7 +48,9 @@ public:
         : m_property(slot.prefix + "-apps")
         , m_instance(instance)
         , m_tracker(&WindowTracker::instance())
+        , m_color(settingString(*slot.item, "icons", "line") == "color")
     {
+        instance->set_property(slot.prefix + "-labels", Value(settingBool(*slot.item, "labels", true)));
         if (const auto* pinned = slot.item->config.find("pinned"))
         {
             if (const auto* list = std::get_if<domain::Value::Array>(&pinned->data))
@@ -62,8 +68,7 @@ public:
         }
         for (auto& app : m_pinned)
         {
-            const auto pixels = providers::appIconPixels(utf8To16Lossy(app.id), kDockIconSize);
-            app.icon = imageFromPixels(pixels);
+            app.face = AppFaces::instance().of(utf8To16Lossy(app.id), nullptr);
         }
         instance->set_callback(slot.prefix + "-open", [this](std::span<const Value> arguments) {
             if (!arguments.empty())
@@ -71,8 +76,23 @@ public:
                 if (const auto number = arguments[0].to_number();
                     number && *number >= 0 && *number < static_cast<double>(m_groups.size()))
                 {
+                    Tooltip::instance().hide();
                     open(m_groups[static_cast<std::size_t>(*number)]);
                 }
+            }
+            return Value();
+        });
+        instance->set_callback(slot.prefix + "-hover", [this](std::span<const Value> arguments) {
+            const auto number = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
+            const bool over = arguments.size() == 2 && arguments[1].to_bool().value_or(false);
+            if (over && number && *number >= 0 && *number < static_cast<double>(m_keys.size()))
+            {
+                m_hovered = m_keys[static_cast<std::size_t>(*number)];
+                Tooltip::instance().rest([this] { return tip(); });
+            }
+            else if (!over)
+            {
+                Tooltip::instance().hide();
             }
             return Value();
         });
@@ -80,7 +100,11 @@ public:
         update();
     }
 
-    ~DockProvider() override { m_tracker->unsubscribe(m_subscription); }
+    ~DockProvider() override
+    {
+        Tooltip::instance().hide();
+        m_tracker->unsubscribe(m_subscription);
+    }
     DockProvider(const DockProvider&) = delete;
     DockProvider& operator=(const DockProvider&) = delete;
     DockProvider(DockProvider&&) = delete;
@@ -91,13 +115,14 @@ private:
     {
         std::string id;      // as `rmw apps` gives it (what is opened)
         std::wstring match;  // comparableAppId
-        slint::Image icon;
+        AppFace face;
     };
     struct Group
     {
         std::string pinnedId; // empty: not pinned
         std::wstring identity;
         std::vector<void*> windows;
+        std::string name;
     };
 
     void open(const Group& group)
@@ -119,6 +144,28 @@ private:
         WindowTracker::activate(*next);
     }
 
+    // What rests under the mouse: the app's windows by their titles, or its name.
+    [[nodiscard]] std::string tip() const
+    {
+        const auto at = std::ranges::find(m_keys, m_hovered);
+        const auto index = static_cast<std::size_t>(at - m_keys.begin());
+        if (at == m_keys.end() || index >= m_groups.size())
+        {
+            return {};
+        }
+        std::string text;
+        const auto& windows = m_tracker->windows();
+        for (void* const window : m_groups[index].windows | std::views::take(kMaxTipTitles))
+        {
+            const auto entry = std::ranges::find(windows, window, &WindowTracker::Entry::window);
+            if (entry != windows.end() && !entry->title.empty())
+            {
+                text += (text.empty() ? "" : "\r\n") + entry->title;
+            }
+        }
+        return text.empty() ? m_groups[index].name : text;
+    }
+
     std::wstring identityOf(void* window)
     {
         if (const auto known = m_identities.find(window); known != m_identities.end())
@@ -134,7 +181,7 @@ private:
         groups.reserve(m_pinned.size() + m_tracker->windows().size());
         for (const auto& app : m_pinned)
         {
-            groups.push_back({app.id, app.match, {}});
+            groups.push_back({app.id, app.match, {}, {}});
         }
         std::map<void*, std::wstring> seen;
         std::map<void*, const WindowTracker::Entry*> entries;
@@ -148,7 +195,7 @@ private:
             });
             if (group == groups.end())
             {
-                groups.push_back({{}, identity, {}});
+                groups.push_back({{}, identity, {}, {}});
                 group = std::prev(groups.end());
             }
             group->windows.push_back(entry.window);
@@ -158,25 +205,30 @@ private:
         std::vector<std::wstring> keys;
         std::vector<Value> rows;
         void* front = m_tracker->foreground();
+        const auto shown = m_instance.lock();
+        const int side = shown ? AppFaces::sideIn(*shown) : 0;
         for (std::size_t i = 0; i < groups.size(); ++i)
         {
-            const Group& group = groups[i];
+            Group& group = groups[i];
             const WindowTracker::Entry* first = group.windows.empty() ? nullptr : entries[group.windows.front()];
             const auto pinned = std::ranges::find(m_pinned, group.pinnedId, &Pinned::id);
-            slint::Image icon = pinned != m_pinned.end() && !group.pinnedId.empty() ? pinned->icon : slint::Image();
-            if (first != nullptr && (icon.size().width == 0))
+            AppFace face = pinned != m_pinned.end() && !group.pinnedId.empty() ? pinned->face : AppFace();
+            if (first != nullptr && face.line.empty() && (!face.picture || face.picture->empty()))
             {
-                icon = first->icon;
+                face = first->face;
             }
-            const std::string title = first != nullptr ? first->title : group.pinnedId;
-            const slint::interpreter::Struct item{
+            if (face.name.empty())
+            {
+                face.name = group.pinnedId;
+            }
+            group.name = face.name;
+            slint::interpreter::Struct item{
                 {"id", Value(static_cast<double>(i))},
-                {"title", Value(slint::SharedString(title))},
-                {"icon", Value(icon)},
                 {"running", Value(!group.windows.empty())},
                 {"active", Value(std::ranges::find(group.windows, front) != group.windows.end())},
                 {"count", Value(static_cast<double>(group.windows.size()))},
             };
+            AppFaces::show(item, face, m_color, side);
             rows.emplace_back(item);
             // What names an icon from one update to the next: its pin, its app, or (no app known) its window.
             keys.push_back(!group.pinnedId.empty() ? L"pin:" + utf8To16Lossy(group.pinnedId)
@@ -200,6 +252,8 @@ private:
     std::string m_property;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
     WindowTracker* m_tracker;
+    bool m_color = false; // the apps' own icons
+    std::wstring m_hovered; // its key
     std::vector<Pinned> m_pinned;
     std::vector<Group> m_groups; // what the shown icons are, in order
     std::shared_ptr<slint::VectorModel<Value>> m_model; // one for good: its rows change in place

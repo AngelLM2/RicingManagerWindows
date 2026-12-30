@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AppFaces.hpp"
 #include "Widgets.hpp"
 
 #include "rmw/providers/Windows.hpp"
@@ -26,7 +27,7 @@ public:
     {
         void* window = nullptr; // HWND
         std::string title;
-        slint::Image icon;
+        AppFace face; // its app's
         bool iconLoaded = false;
         bool appIcon = false; // the app's (the Shell's): a new title does not change it
     };
@@ -49,6 +50,9 @@ public:
     // button does).
     static void activate(void* window);
 
+    // A window's icon as its app drew it (plugins show it).
+    [[nodiscard]] static slint::Image iconOf(const Entry& entry);
+
     // The apps' icons are drawn again (the rice's program icons changed).
     void forgetIcons();
 
@@ -57,21 +61,19 @@ private:
     WindowTracker();
     void schedule();
     void refresh();
-    // The app's icon from the Shell (sharp at any scale), once per app; the window's own otherwise.
-    // `fromApp` says which.
-    slint::Image iconFor(void* window, bool& fromApp);
+    // The app's icon from the Shell (sharp at any scale); the window's own otherwise. `fromApp` says which.
+    static AppFace faceFor(void* window, bool& fromApp);
 
     std::unique_ptr<providers::WindowEventHooks> m_hooks;
     std::vector<Entry> m_windows;
-    // By app; an empty image: the Shell has none for it (asked once, not at every title change).
-    std::map<std::wstring, slint::Image> m_appIcons;
     void* m_foreground = nullptr;
     std::map<std::size_t, std::function<void()>> m_subscribers;
     std::size_t m_nextSubscriber = 1;
     bool m_scheduled = false;
 };
 
-// The "windows" widget: one button per window (icon, and the title unless labels = false).
+// The "windows" widget: a tile per window with its app's icon; the one in front has the app's name too
+// (labels = false: not). The window's title is the tip. icons = "color": the apps' own icons, not the line ones.
 [[nodiscard]] std::unique_ptr<Provider> makeWindowListProvider(const bar::Slot& slot,
                                                                const Instance& instance);
 

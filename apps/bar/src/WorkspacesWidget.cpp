@@ -235,4 +235,9 @@ void setBarWindowLookup(std::function<void*(const slint::interpreter::ComponentI
     g_barWindow = std::move(lookup);
 }
 
+void* barWindowOf(const Instance& instance)
+{
+    return g_barWindow ? g_barWindow(instance.operator->()) : nullptr;
+}
+
 } // namespace rmw::barapp

@@ -1,5 +1,8 @@
 #include "WindowList.hpp"
 
+#include "AppLook.hpp"
+#include "Tooltip.hpp"
+
 #include "rmw/base/Log.hpp"
 #include "rmw/providers/Windows.hpp"
 
@@ -19,9 +22,8 @@ namespace
 using slint::interpreter::Value;
 using namespace std::chrono_literals;
 
-constexpr int kIconSize = 32;    // a window's own icon: drawn at 22 logical px
-constexpr int kAppIconSize = 48; // the app's, from the Shell: sharp up to 200% DPI
-constexpr std::size_t kAppIconsKept = 256;
+constexpr int kIconSize = 32; // a window's own icon, for an app the Shell has none for
+constexpr int kPluginIconSize = 48; // sharp up to 200%
 constexpr auto kSettle = 60ms; // events come in bursts: look once they stop
 constexpr UINT kIconTimeoutMs = 50;
 // Asking windows for their icons costs up to 3 x 50 ms each: at most this much per pass (the UI
@@ -50,10 +52,9 @@ HICON iconHandle(HWND window)
     return reinterpret_cast<HICON>(GetClassLongPtrW(window, GCLP_HICON)); // NOLINT(performance-no-int-to-ptr)
 }
 
-// The icon at kIconSize pixels, for Slint.
-slint::Image imageOf(HICON icon)
+providers::IconPixels windowIcon(HWND window)
 {
-    return imageFromPixels(providers::iconPixels(icon, kIconSize));
+    return providers::iconPixels(iconHandle(window), kIconSize);
 }
 
 class WindowListProvider final : public Provider
@@ -63,6 +64,7 @@ public:
         : m_property(slot.prefix + "-windows")
         , m_instance(instance)
         , m_tracker(&WindowTracker::instance())
+        , m_color(settingString(*slot.item, "icons", "line") == "color")
     {
         instance->set_property(slot.prefix + "-labels", Value(settingBool(*slot.item, "labels", true)));
         instance->set_callback(slot.prefix + "-activate", [this](std::span<const Value> arguments) {
@@ -71,8 +73,23 @@ public:
                 if (const auto number = arguments[0].to_number();
                     number && *number >= 0 && *number < static_cast<double>(m_shown.size()))
                 {
+                    Tooltip::instance().hide();
                     WindowTracker::activate(m_shown[static_cast<std::size_t>(*number)]);
                 }
+            }
+            return Value();
+        });
+        instance->set_callback(slot.prefix + "-hover", [this](std::span<const Value> arguments) {
+            const auto number = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
+            const bool over = arguments.size() == 2 && arguments[1].to_bool().value_or(false);
+            if (over && number && *number >= 0 && *number < static_cast<double>(m_shown.size()))
+            {
+                m_hovered = m_shown[static_cast<std::size_t>(*number)];
+                Tooltip::instance().rest([this] { return titleOf(m_hovered); });
+            }
+            else if (!over)
+            {
+                Tooltip::instance().hide();
             }
             return Value();
         });
@@ -80,27 +97,39 @@ public:
         update();
     }
 
-    ~WindowListProvider() override { m_tracker->unsubscribe(m_subscription); }
+    ~WindowListProvider() override
+    {
+        Tooltip::instance().hide();
+        m_tracker->unsubscribe(m_subscription);
+    }
     WindowListProvider(const WindowListProvider&) = delete;
     WindowListProvider& operator=(const WindowListProvider&) = delete;
     WindowListProvider(WindowListProvider&&) = delete;
     WindowListProvider& operator=(WindowListProvider&&) = delete;
 
 private:
+    [[nodiscard]] std::string titleOf(void* window) const
+    {
+        const auto& windows = m_tracker->windows();
+        const auto entry = std::ranges::find(windows, window, &WindowTracker::Entry::window);
+        return entry != windows.end() ? entry->title : std::string();
+    }
+
     void update()
     {
         std::vector<void*> next;
         std::vector<Value> rows;
+        const auto shown = m_instance.lock();
+        const int side = shown ? AppFaces::sideIn(*shown) : 0;
         for (const auto& entry : m_tracker->windows())
         {
             const auto id = static_cast<double>(next.size());
             next.push_back(entry.window);
-            const slint::interpreter::Struct item{
+            slint::interpreter::Struct item{
                 {"id", Value(id)},
-                {"title", Value(slint::SharedString(entry.title))},
-                {"icon", Value(entry.icon)},
                 {"active", Value(entry.window == m_tracker->foreground())},
             };
+            AppFaces::show(item, entry.face, m_color, side);
             rows.emplace_back(item);
         }
         const bool fresh = m_model == nullptr;
@@ -118,6 +147,8 @@ private:
     std::string m_property;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
     WindowTracker* m_tracker;
+    bool m_color = false; // the apps' own icons
+    void* m_hovered = nullptr;
     std::size_t m_subscription = 0;
     std::shared_ptr<slint::VectorModel<Value>> m_model; // one for good: its rows change in place
     std::vector<void*> m_shown; // index in the model -> HWND
@@ -182,7 +213,7 @@ void WindowTracker::schedule()
 
 void WindowTracker::forgetIcons()
 {
-    m_appIcons.clear();
+    AppFaces::instance().forget();
     for (auto& entry : m_windows)
     {
         entry.iconLoaded = false;
@@ -190,30 +221,24 @@ void WindowTracker::forgetIcons()
     schedule(); // drawn again a few at a time, like new windows
 }
 
-slint::Image WindowTracker::iconFor(void* window, bool& fromApp)
+AppFace WindowTracker::faceFor(void* window, bool& fromApp)
 {
-    fromApp = false;
-    const std::wstring identity = providers::appIdentity(window);
-    if (!identity.empty())
+    AppFace face = AppFaces::instance().of(providers::appIdentity(window), window);
+    fromApp = !face.line.empty() || (face.picture && !face.picture->empty());
+    if (!fromApp)
     {
-        auto cached = m_appIcons.find(identity);
-        if (cached == m_appIcons.end())
-        {
-            if (m_appIcons.size() >= kAppIconsKept)
-            {
-                m_appIcons.clear();
-            }
-            // Also when the Shell has none: not asked again at every title change.
-            cached = m_appIcons.emplace(identity, imageFromPixels(providers::appIconPixels(identity, kAppIconSize)))
-                         .first;
-        }
-        if (cached->second.size().width > 0)
-        {
-            fromApp = true;
-            return cached->second;
-        }
+        face.picture = std::make_shared<AppPicture>(windowIcon(static_cast<HWND>(window)));
     }
-    return imageOf(iconHandle(static_cast<HWND>(window)));
+    return face;
+}
+
+slint::Image WindowTracker::iconOf(const Entry& entry)
+{
+    if (entry.face.picture && !entry.face.picture->empty())
+    {
+        return entry.face.picture->at(kPluginIconSize, false);
+    }
+    return imageFromPixels(windowIcon(static_cast<HWND>(entry.window)));
 }
 
 void WindowTracker::refresh()
@@ -245,7 +270,10 @@ void WindowTracker::refresh()
     {
         if (std::ranges::none_of(next, [&](const Entry& entry) { return entry.window == *it; }))
         {
-            next.push_back({*it, providers::windowTitle(*it), {}, false, false});
+            // Until its app's name and icon are asked for (just below, or on the next pass).
+            Entry entry{.window = *it, .title = providers::windowTitle(*it)};
+            entry.face.name = tidyAppName(providers::windowApp(*it));
+            next.push_back(std::move(entry));
             changed = true;
         }
     }
@@ -262,7 +290,7 @@ void WindowTracker::refresh()
             iconsLeft = true;
             continue;
         }
-        entry.icon = iconFor(entry.window, entry.appIcon);
+        entry.face = faceFor(entry.window, entry.appIcon);
         entry.iconLoaded = true;
         changed = true;
     }

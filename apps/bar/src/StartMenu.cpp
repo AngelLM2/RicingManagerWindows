@@ -38,9 +38,6 @@ constexpr std::size_t kIconsPerBatch = 24;                 // handed to the menu
 constexpr auto kBatchEvery = std::chrono::milliseconds(100); // ... or what there is after this long
 constexpr auto kReopenGuard = std::chrono::milliseconds(300);
 
-bool g_wantsWindow = false; // the platform's next window is the menu's
-MenuWindow* g_created = nullptr;
-
 constexpr std::string_view kSource = R"slint(
 import { LineEdit, ListView, ScrollView } from "std-widgets.slint";
 
@@ -617,53 +614,19 @@ std::string_view startMenuSource() noexcept
     return kSource;
 }
 
-bool startMenuWantsWindow() noexcept
-{
-    return g_wantsWindow;
-}
-
-std::unique_ptr<slint::platform::WindowAdapter> makeStartMenuWindow()
-{
-    auto window = std::make_unique<MenuWindow>();
-    g_created = window.get();
-    return window;
-}
-
 std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan)
 {
-    slint::interpreter::ComponentCompiler compiler;
-    auto definition = compiler.build_from_source(std::string(kSource), "start.slint");
-    if (!definition)
+    Menu made = makeMenu(std::string(kSource), "start menu");
+    if (made.window == nullptr)
     {
-        for (const auto& diagnostic : compiler.diagnostics())
-        {
-            log::error("start menu: start.slint:{}: {}", diagnostic.line, std::string(diagnostic.message));
-        }
         return nullptr;
     }
     std::unique_ptr<StartMenu> menu(new StartMenu());
     menu->m_plan = plan;
-    g_wantsWindow = true;
-    g_created = nullptr;
-    menu->m_instance = definition->create();
-    g_wantsWindow = false;
-    menu->m_window = g_created;
-    g_created = nullptr;
-    if (menu->m_window == nullptr)
-    {
-        log::error("start menu: no window");
-        return nullptr;
-    }
+    menu->m_instance = std::move(made.instance);
+    menu->m_window = made.window;
     auto& instance = *menu->m_instance;
     StartMenu* self = menu.get();
-    const slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> weak(instance);
-    menu->m_window->setMatte([weak](bool white) {
-        if (auto strong = weak.lock())
-        {
-            const auto matte = white ? slint::Color::from_rgb_uint8(255, 255, 255) : slint::Color::from_rgb_uint8(0, 0, 0);
-            (*strong)->set_property("menu-matte", Value(slint::Brush(matte)));
-        }
-    });
     menu->m_window->setOnHidden([self] {
         if (auto& i = self->m_instance)
         {

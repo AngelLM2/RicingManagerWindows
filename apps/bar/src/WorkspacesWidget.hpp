@@ -15,5 +15,7 @@ namespace rmw::barapp
 
 // The window that shows a bar (set by BarApp): the widget finds its monitor through it.
 void setBarWindowLookup(std::function<void*(const slint::interpreter::ComponentInstance*)> lookup);
+// The HWND of the bar a widget is in; nullptr while the bar is being made.
+[[nodiscard]] void* barWindowOf(const Instance& instance);
 
 } // namespace rmw::barapp

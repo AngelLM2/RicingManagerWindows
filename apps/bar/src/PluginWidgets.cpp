@@ -435,7 +435,7 @@ Result<slint::Image> PluginWidgets::image(const PluginWidget& widget, std::strin
         {
             if (reinterpret_cast<std::uintptr_t>(entry.window) == id)
             {
-                return entry.icon;
+                return WindowTracker::iconOf(entry);
             }
         }
         return slint::Image(); // gone, or not a taskbar window

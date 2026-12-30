@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <span>
+#include <vector>
 
 namespace rmw::providers
 {
@@ -118,6 +119,46 @@ std::optional<NetworkRates> NetworkSampler::sample()
     m_out = out;
     m_at = now;
     return rates;
+}
+
+NetworkLink networkLink()
+{
+    constexpr ULONG kFlags = GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_SKIP_UNICAST | GAA_FLAG_SKIP_ANYCAST |
+                             GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER | GAA_FLAG_SKIP_FRIENDLY_NAME;
+    ULONG size = 16 * 1024;
+    std::vector<std::uint64_t> buffer; // aligned for the structures in it
+    ULONG result = ERROR_BUFFER_OVERFLOW;
+    for (int attempt = 0; attempt < 3 && result == ERROR_BUFFER_OVERFLOW; ++attempt)
+    {
+        buffer.resize((size / sizeof(std::uint64_t)) + 1);
+        result = GetAdaptersAddresses(AF_UNSPEC, kFlags, nullptr,
+                                      reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()), &size);
+    }
+    if (result != NO_ERROR)
+    {
+        return NetworkLink::Offline; // ERROR_NO_DATA: no adapter at all
+    }
+    NetworkLink link = NetworkLink::Offline;
+    ULONG best = 0;
+    for (const auto* adapter = reinterpret_cast<const IP_ADAPTER_ADDRESSES*>(buffer.data()); adapter != nullptr;
+         adapter = adapter->Next)
+    {
+        // A VPN goes through one of the others: the icon is theirs.
+        if (adapter->OperStatus != IfOperStatusUp || adapter->FirstGatewayAddress == nullptr ||
+            adapter->IfType == IF_TYPE_PPP || adapter->IfType == IF_TYPE_TUNNEL)
+        {
+            continue;
+        }
+        const ULONG metric = adapter->Ipv4Metric != 0 ? adapter->Ipv4Metric : adapter->Ipv6Metric;
+        if (link == NetworkLink::Offline || metric < best)
+        {
+            const bool wireless = adapter->IfType == IF_TYPE_IEEE80211 || adapter->IfType == IF_TYPE_WWANPP ||
+                                  adapter->IfType == IF_TYPE_WWANPP2;
+            link = wireless ? NetworkLink::Wireless : NetworkLink::Wired;
+            best = metric;
+        }
+    }
+    return link;
 }
 
 BatteryInfo sampleBattery()

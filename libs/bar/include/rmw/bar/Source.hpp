@@ -38,6 +38,8 @@ struct WidgetKind
     // (Windows' accent color, for what is active). Built-ins do; a plugin's widget may.
     bool takesItemRadius = false;
     bool takesAccent = false;
+    // Whether it declares `on` (what is read over the accent) and `size` (an icon's tile). Built-ins do.
+    bool takesTile = false;
 };
 
 struct Slot
@@ -55,8 +57,8 @@ struct GeneratedBar
 };
 
 // `widgetSources` defines every component and struct the kinds refer to. The root has properties
-// "bar-background" (brush), "bar-radius" (length), "bar-foreground" (color) and "bar-matte" (the
-// window background the bar's renderer switches between black and white).
+// "bar-background" (brush), "bar-radius" (length), "bar-foreground", "bar-accent" and "bar-on" (colors) and
+// "bar-matte" (the window background the bar's renderer switches between black and white).
 [[nodiscard]] GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const WidgetKind> kinds,
                                              std::string_view widgetSources);
 

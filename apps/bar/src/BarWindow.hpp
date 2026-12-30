@@ -53,6 +53,8 @@ public:
     [[nodiscard]] void* hwnd() const noexcept { return m_window; }
     [[nodiscard]] const domain::BarConfig& config() const noexcept { return m_config; }
     // How to switch the window's background between black and white (Surface::Matte).
+    // The monitor's scale, before the bar is placed: its widgets draw their icons for it.
+    void learnScale();
     void setMatte(Surface::Matte matte) { m_matte = std::move(matte); }
     // How long the bar wants to be, in logical pixels (length = "auto", M10).
     void setContentLength(std::function<double()> length) { m_contentLength = std::move(length); }

@@ -65,14 +65,27 @@ component WidgetView inherits Rectangle {
         for app[i] in root.apps ? [Icons.term, Icons.web, Icons.files, Icons.code] : []: VerticalLayout {
             alignment: center;
             Rectangle {
-                width: root.size;
+                // The one in front has its name (the bar's RmwTile).
+                property <length> drawn: root.size * (root.size < 26px ? 0.78 : 0.62);
+                property <length> inset: (root.size - self.drawn) / 2;
+                width: i == 0 ? root.size + title.preferred-width + 19px - self.inset : root.size;
                 height: root.size;
                 border-radius: root.size * 0.3;
-                background: i == 0 ? root.accent : root.id == "dock" ? root.ink.transparentize(88%) : transparent;
+                background: i == 0 ? root.accent : root.id == "dock" ? root.ink.transparentize(90%) : transparent;
                 Icon {
-                    size: root.size * (root.size < 26px ? 0.78 : 0.62);
+                    x: parent.inset;
+                    size: parent.drawn;
                     source: app;
                     color: i == 0 ? root.on : root.ink;
+                }
+                title := Text {
+                    visible: i == 0;
+                    x: parent.inset + parent.drawn + 7px;
+                    text: "Terminal";
+                    color: root.on;
+                    font-size: 13px;
+                    font-weight: 600;
+                    accessible-role: AccessibleRole.none;
                 }
             }
         }
@@ -134,7 +147,7 @@ component WidgetView inherits Rectangle {
         }
 
         if root.id == "clock": Text {
-            text: "27/12";
+            text: root.thickness > 38px ? @tr("Sun, Dec 27") : @tr("Dec 27");
             color: root.ink.transparentize(18%);
             font-size: 12.5px;
             vertical-alignment: center;
@@ -218,11 +231,11 @@ component WidgetView inherits Rectangle {
             }
         }
 
-        for part in root.upright && root.id == "clock" ? ["23", "47"] : []: Text {
+        for part[i] in root.upright && root.id == "clock" ? ["23", "47"] : []: Text {
             text: part;
-            color: root.ink;
+            color: root.ink.transparentize(i == 0 ? 0% : 18%);
             font-size: 14px;
-            font-weight: 700;
+            font-weight: i == 0 ? 700 : 500;
             horizontal-alignment: center;
             accessible-role: AccessibleRole.none;
         }

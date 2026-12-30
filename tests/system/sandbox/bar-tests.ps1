@@ -217,9 +217,24 @@ if ($bar) {
 $status = (Invoke-Rmw @('status')).output
 Check 'bar:status' ($status -match 'Bar: running') $status
 
+# What plays: its cover and how far it is (a player of ours, without sound).
+$cover = Join-Path $Work 'cover.png'
+$bitmap = New-Object System.Drawing.Bitmap 300, 300
+$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+$graphics.Clear([System.Drawing.Color]::Orange)
+$bitmap.Save($cover, [System.Drawing.Imaging.ImageFormat]::Png)
+$graphics.Dispose(); $bitmap.Dispose()
+$player = Start-Process (Join-Path $Bin 'rmw_media_test_app.exe') -ArgumentList '"Chuva em Shibuya"', '"An artist"', "`"$cover`"", '200', '60' -PassThru
+$mediaLog = Join-Path $data 'logs\bar.log'
+$plays = Wait-Until { (Get-Content $mediaLog -Raw) -match 'media: w\d+ shows a track \(cover 96x96, 200 s long\)' } 15
+Check 'bar:media-cover-and-length' $plays "player running: $(-not $player.HasExited); $((Get-Content $mediaLog | Where-Object { $_ -match 'media:' } | Select-Object -Last 3) -join ' | ')"
+Start-Sleep -Seconds 1
+Shot 'bar-1-media'
+if (-not $player.HasExited) { Stop-Process -Id $player.Id -Force }
+
 # The window list: its first button (after start and the desktop number) is the oldest window.
 # Click: it comes to the front; again: it minimizes; again: it is back.
-$buttonX = 6 + 40 + 4 + 30 + 4 + 90
+$buttonX = 8 + 34 + 5 + 38 + 5 + 17 # its icon: past Start and one desktop
 $buttonY = $screen.Bottom - 22
 # Each click is asked of Windows, which animates: wait for each state (up to 2 s).
 Click $buttonX $buttonY
@@ -343,10 +358,10 @@ function Centered($Rect) { [Math]::Abs(($Rect.Left + $Rect.Right) - ($screen.Lef
 $styled = Join-Path $Work 'rice-styled'
 $styleChecks = [ordered]@{
     'windows' = { (Work-Area).Bottom -eq $screen.Bottom - 48 -and (Bar-Rect).Width -eq $screen.Width }
-    'status'  = { (Work-Area).Top -eq $screen.Top + 28 -and (Bar-Rect).Height -eq 28 }
+    'status'  = { (Work-Area).Top -eq $screen.Top + 30 -and (Bar-Rect).Height -eq 30 }
     'side'    = { (Work-Area).Left -eq $screen.Left + 52 -and (Bar-Rect).Width -eq 52 }
     # The island and the dock keep maximized windows clear of them too (v1.7), margins included.
-    'island'  = { $b = Bar-Rect; (Work-Area).Top -eq $screen.Top + 44 -and $b.Top -eq $screen.Top + 8 -and $b.Width -lt $screen.Width -and (Centered $b) }
+    'island'  = { $b = Bar-Rect; (Work-Area).Top -eq $screen.Top + 46 -and $b.Top -eq $screen.Top + 8 -and $b.Width -lt $screen.Width -and (Centered $b) }
     'dock'    = { $b = Bar-Rect; (Work-Area).Bottom -eq $screen.Bottom - 70 -and $b.Bottom -eq $screen.Bottom - 10 -and $b.Width -lt $screen.Width / 2 -and (Centered $b) }
 }
 # The Sandbox turns Windows' animation effects off; on for this part (the bar slides when they are on).
@@ -385,7 +400,8 @@ Start-Sleep -Seconds 2
 $max = Maximized-Clear
 Check 'bar:top-and-dock-maximized-clear' ($r.code -eq 0 -and $max.clear) "$($max.detail) apply=$($r.code)"
 Shot 'bar-4b-top-and-dock'
-Write-Rice $styled "[[bar]]`nstyle = `"dock`"`n"
+# Icons only: a name that folds in as another app comes to the front would change the length too.
+Write-Rice $styled "[[bar]]`nstyle = `"dock`"`ncenter = [`"start`", { id = `"dock`", labels = false }, `"separator`", `"tray`", `"clock`"]`n"
 [void](Invoke-Rmw @('apply', $styled, '--wait'))
 Start-Sleep -Seconds 2
 
@@ -445,7 +461,7 @@ Note 'start-app' "$appName = $appId"
 $startRice = Join-Path $Work 'rice-start'
 Write-Rice $startRice ("[start]`nmenu = `"ours`"`npinned = [`"" + ($appId -replace '\\', '\\') + "`"]`n`n[[bar]]`nstyle = `"status`"`n")
 $r = Invoke-Rmw @('apply', $startRice, '--wait')
-$placed = Wait-Until { (Work-Area).Top -eq $screen.Top + 28 -and (Bar-Rect).Height -eq 28 } 20
+$placed = Wait-Until { (Work-Area).Top -eq $screen.Top + 30 -and (Bar-Rect).Height -eq 30 } 20
 Check 'start:apply' ($r.code -eq 0 -and $placed) "$($r.output) work=$(Work-Area) bar=$(Bar-Rect) native=$(Native-Visible)"
 Start-Sleep -Seconds 2
 

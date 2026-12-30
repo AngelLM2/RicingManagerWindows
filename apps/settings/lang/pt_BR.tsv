@@ -598,6 +598,8 @@ Minimize	Minimizar
 Restore the window	Restaurar a janela
 Maximize	Maximizar
 Rain in Shibuya	Chuva em Shibuya
+Dec 27	27 dez
+Sun, Dec 27	dom, 27 dez
 version {}	versão {}
 Built with Slint, toml++, nlohmann/json, SQLite, Luau and WIL, and the fonts Onest, Familjen Grotesk and JetBrains Mono. Their licenses are in the licenses folder next to the program.	Feito com Slint, toml++, nlohmann/json, SQLite, Luau e WIL, e as fontes Onest, Familjen Grotesk e JetBrains Mono. As licenças estão na pasta licenses, ao lado do programa.
 Always light	Sempre claro

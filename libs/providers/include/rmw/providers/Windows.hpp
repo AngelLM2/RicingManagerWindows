@@ -50,6 +50,10 @@ struct IconPixels
 // Who a window belongs to, as Start knows it: its AppUserModelID (packaged and grouped apps, File
 // Explorer) or else its executable's path. Windows of one app share it. "" when it cannot be read.
 [[nodiscard]] std::wstring appIdentity(void* window);
+// What the user calls the app: as Start lists it ("Terminal", "Explorador de Arquivos"), or else what its
+// executable says of itself ("Google Chrome"), or the file's name. `window`: one of its windows, or
+// nullptr. COM must be initialized on the calling thread. "" when nothing is known.
+[[nodiscard]] std::string appName(const std::wstring& identity, void* window);
 // The app's icon as the Shell draws it (Start, the taskbar), at most `size` pixels: sharp at any
 // scale, where a window's own icon is often 16 px. COM must be initialized on the calling thread.
 // Empty when there is none.
@@ -58,6 +62,8 @@ struct IconPixels
 // .ico the caller checked. appIconPixels() then draws that file for any identity that names the
 // program (its path, or a Start entry ending in it). Any thread.
 void setAppIconFiles(std::map<std::wstring, std::wstring> byProgram);
+// Whether the rice has its own icon for the app. Any thread.
+[[nodiscard]] bool hasAppIconFile(const std::wstring& identity);
 
 // WinEvent hooks out of context (nothing of ours goes into other processes) for what changes a
 // taskbar: foreground, minimize, show/hide/destroy, title, cloak. `changed` runs on the thread that

@@ -52,6 +52,16 @@ private:
     std::chrono::steady_clock::time_point m_at;
 };
 
+// How this PC reaches its network: the adapter with a way out (a gateway) that Windows prefers.
+enum class NetworkLink : std::uint8_t
+{
+    Offline,
+    Wired, // also a virtual machine's, a phone's by USB
+    Wireless,
+};
+
+[[nodiscard]] NetworkLink networkLink();
+
 struct BatteryInfo
 {
     bool present = false; // a desktop has none

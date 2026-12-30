@@ -1,5 +1,9 @@
 #pragma once
 
+#include "rmw/providers/Windows.hpp"
+
+#include <chrono>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -15,8 +19,19 @@ struct MediaState
     std::string artist;
     std::string album;
     std::string app; // the player's app id ("Spotify.exe", a Store app's AppUserModelID)
+    // With MediaDetails::Full only:
+    std::shared_ptr<const IconPixels> cover; // small; null when the player gives none
+    double positionSeconds = 0.0;            // at `at`; it goes on while `playing`
+    double lengthSeconds = 0.0;              // 0: the player does not say
+    std::chrono::system_clock::time_point at;
 
     friend bool operator==(const MediaState&, const MediaState&) = default;
+};
+
+enum class MediaDetails : std::uint8_t
+{
+    Words, // what plays, and whether it does
+    Full,  // the cover and how far it is, too
 };
 
 // What Windows is playing (what shows in the volume flyout's media controls), through the system
@@ -27,7 +42,8 @@ class MediaWatcher
 public:
     // `changed` runs on a pool thread. It may run once more while the watcher is being destroyed:
     // capture only what outlives it (a shared handle).
-    explicit MediaWatcher(std::function<void(const MediaState&)> changed);
+    explicit MediaWatcher(std::function<void(const MediaState&)> changed,
+                          MediaDetails details = MediaDetails::Words);
     ~MediaWatcher();
     MediaWatcher(const MediaWatcher&) = delete;
     MediaWatcher& operator=(const MediaWatcher&) = delete;

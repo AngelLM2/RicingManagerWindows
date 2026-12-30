@@ -47,6 +47,8 @@ public static extern bool SetCursorPos(int x, int y);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern void mouse_event(uint flags, int dx, int dy, uint data, System.UIntPtr extra);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern bool GetWindowRect(System.IntPtr window, ref RECT rect);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern System.IntPtr GetDC(System.IntPtr window);
@@ -167,17 +169,38 @@ function Overflow {
     if ($match.Count -eq 0) { return -1 }
     [int]$match[$match.Count - 1].Groups[1].Value
 }
-# Where an icon is: the tray is alone in the start zone (6 px in, 28 px a button), maybe after the
-# chevron (22 px). The bar's height tells the scale (thickness 44).
-function Icon-Point($App, [bool] $Chevron = $false) {
+# Where an icon is: the tray is alone in the start zone (8 px in, 26 px a button). The bar's height tells the
+# scale (thickness 44).
+function Icon-Point($App) {
     $number = Icon-Number $App
     $index = [array]::IndexOf((Shown), $number)
     if ($index -lt 0) { return $null }
     $bar = Bar-Rect
     $scale = $bar.Height / 44.0
-    $x = $bar.Left + [int](($(if ($Chevron) { 22 } else { 0 }) + 6 + 28 * $index + 14) * $scale)
+    $x = $bar.Left + [int]((8 + 26 * $index + 13) * $scale)
     $y = $bar.Top + [int]($bar.Height / 2)
     return [System.Drawing.Point]::new($x, $y)
+}
+# The panel the chevron opens: its icons and its place (the last "panel shows icons" line), until it closes.
+function Panel {
+    $match = [regex]::Matches((Log-Text $barLog), 'tray: w\d+ panel (?:shows icons \[([\d, ]*)\] at (-?\d+),(-?\d+) (\d+)x(\d+)|closed)')
+    if ($match.Count -eq 0) { return $null }
+    $g = $match[$match.Count - 1].Groups
+    if (-not $g[1].Success) { return $null }
+    [pscustomobject]@{
+        icons = @($g[1].Value -split ',\s*' | Where-Object { $_ } | ForEach-Object { [int]$_ })
+        rect = [System.Drawing.Rectangle]::new([int]$g[2].Value, [int]$g[3].Value, [int]$g[4].Value, [int]$g[5].Value)
+    }
+}
+# Tiles of 42 px, 46 apart, 10 from the left and 42 from the top; 4 to 6 in a row (tray-panel.slint).
+function Panel-Point($App) {
+    $panel = Panel
+    $index = if ($panel) { [array]::IndexOf($panel.icons, (Icon-Number $App)) } else { -1 }
+    if ($index -lt 0) { return $null }
+    $scale = (Bar-Rect).Height / 44.0
+    $columns = [math]::Max(4, [math]::Min(6, $panel.icons.Count))
+    [System.Drawing.Point]::new($panel.rect.Left + [int]((10 + 46 * ($index % $columns) + 21) * $scale),
+        $panel.rect.Top + [int]((42 + 46 * [math]::Floor($index / $columns) + 21) * $scale))
 }
 function Last-Rect($App) {
     $match = [regex]::Matches((App-Log $App), 'rect ok (-?\d+) (-?\d+) (-?\d+) (-?\d+)')
@@ -339,48 +362,52 @@ foreach ($key in (Get-ChildItem $settings -ErrorAction SilentlyContinue)) {
     }
 }
 Note 'promoted-entries' "$promoted test icon(s) promoted"
-Write-Rice $rice '"tray"'
+Write-Rice $rice '{ id = "tray", show = "promoted" }'
 $r = Invoke-Rmw @('apply', $rice, '--wait')
 $dNumber = Icon-Number $d
 $promotedShown = Wait-Until { $s = Shown; ($s -contains (Icon-Number $b)) -and -not ($s -contains $dNumber) -and (Overflow) -ge 1 } 15
 Check 'tray:only-promoted-shown' $promotedShown "shown: $(Shown), overflow $(Overflow)"
+
+# On its own the tray is a chevron, and every app in the background is in the panel it opens over the bar.
+Write-Rice $rice '"tray"'
+$r = Invoke-Rmw @('apply', $rice, '--wait')
+Check 'tray:one-chevron-by-default' (Wait-Until { @(Shown).Count -eq 0 -and (Overflow) -ge 2 } 15) "shown: $(Shown), overflow $(Overflow)"
+[void](Wait-Until { (Bar-Rect).Height -gt 0 } 5) # the log says it a moment before the new bar is up
 $bar = Bar-Rect
 $scale = $bar.Height / 44.0
-Left-Click ($bar.Left + [int]((6 + 11) * $scale)) ($bar.Top + [int]($bar.Height / 2)) # the chevron
-Check 'tray:chevron-shows-the-rest' (Wait-Until { (Shown) -contains $dNumber } 5) "shown: $(Shown)"
-Shot 'tray-4-overflow-open'
-# v1.8 (the owner: "as barras precisam ser mais fluidas quando vão expandir"): closing and opening the
-# overflow slides the icons; the row of pixels across the tray passes through several states.
-function Tray-Row {
-    $width = [int](300 * $scale)
-    $bitmap = New-Object System.Drawing.Bitmap $width, 1
-    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-    $target = $graphics.GetHdc()
-    $screenDc = [Rmw.Win]::GetDC([IntPtr]::Zero)
-    # Past the chevron (its own hover fades in and out): only the icons.
-    [void][Rmw.Win]::BitBlt($target, 0, 0, $width, 1, $screenDc, $bar.Left + [int](30 * $scale), $bar.Top + [int]($bar.Height / 2), 0x40CC0020)
-    [void][Rmw.Win]::ReleaseDC([IntPtr]::Zero, $screenDc)
-    $graphics.ReleaseHdc($target)
-    $row = (0..($width - 1) | Where-Object { $_ % 3 -eq 0 } | ForEach-Object { $bitmap.GetPixel($_, 0).ToArgb() }) -join ','
-    $graphics.Dispose(); $bitmap.Dispose()
-    $row
-}
-function Frames-After-Chevron {
-    $states = New-Object System.Collections.Generic.List[string]
-    Mouse ($bar.Left + [int]((6 + 11) * $scale)) ($bar.Top + [int]($bar.Height / 2)) @(0x0002, 0x0004) 0
-    $until = (Get-Date).AddMilliseconds(700)
-    while ((Get-Date) -lt $until) {
-        $row = Tray-Row
-        if ($states.Count -eq 0 -or $states[$states.Count - 1] -ne $row) { $states.Add($row) }
-    }
-    $states.Count
-}
+$chevronX = $bar.Left + [int]((8 + 14) * $scale)
+$chevronY = $bar.Top + [int]($bar.Height / 2)
+Left-Click $chevronX $chevronY
+$opened = Wait-Until { $p = Panel; $p -and $p.icons -contains $dNumber -and $p.icons -contains (Icon-Number $b) } 5
+$panel = Panel
+Check 'tray:chevron-opens-the-panel' $opened "panel: $($panel.icons) at $($panel.rect)"
+Check 'tray:panel-is-over-the-bar' ($panel -and $panel.rect.Bottom -le $bar.Top -and $panel.rect.Left -ge $screen.Left -and $panel.rect.Top -ge $screen.Top) "panel $($panel.rect), bar $bar"
+$point = Panel-Point $d
+if ($point) {
+    [void][Rmw.Win]::SetCursorPos($point.X, $point.Y)
+    Start-Sleep -Milliseconds 500
+    Shot 'tray-4-panel-open'
+    Left-Click $point.X $point.Y
+    Check 'tray:panel-left-click' (Wait-Until { (App-Log $d) -match 'event select' } 5) (App-Log $d)
+} else { Check 'tray:panel-left-click' $false "no position for d ($($panel.icons))" }
+if (-not (Panel)) { Left-Click $chevronX $chevronY; [void](Wait-Until { $null -ne (Panel) } 5) }
+$point = Panel-Point $d
+if ($point) {
+    Right-Click $point.X $point.Y
+    Check 'tray:panel-right-click' (Wait-Until { (App-Log $d) -match 'event contextmenu' } 5) (App-Log $d)
+} else { Check 'tray:panel-right-click' $false 'the panel did not open again' }
+if (-not (Panel)) { Left-Click $chevronX $chevronY; [void](Wait-Until { $null -ne (Panel) } 5) }
+Left-Click $chevronX $chevronY
+Check 'tray:chevron-closes-the-panel' (Wait-Until { $null -eq (Panel) } 5) ''
+Left-Click $chevronX $chevronY
+[void](Wait-Until { $null -ne (Panel) } 5)
+[Rmw.Win]::keybd_event(0x1B, 0, 0, [UIntPtr]::Zero); [Rmw.Win]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero) # Esc
+Check 'tray:esc-closes-the-panel' (Wait-Until { $null -eq (Panel) } 5) ''
 Start-Sleep -Milliseconds 500
-$closing = Frames-After-Chevron
-Start-Sleep -Milliseconds 500
-$opening = Frames-After-Chevron
-Check 'v18:tray-slides-open-and-closed' ($closing -ge 3 -and $opening -ge 3) "states while closing: $closing, opening: $opening"
-Check 'v18:tray-open-again' (Wait-Until { (Shown) -contains $dNumber } 5) "shown: $(Shown)"
+Left-Click $chevronX $chevronY
+[void](Wait-Until { $null -ne (Panel) } 5)
+Left-Click ([int]($screen.Width / 2)) ([int]($screen.Height / 3)) # somewhere else
+Check 'tray:a-click-elsewhere-closes-the-panel' (Wait-Until { $null -eq (Panel) } 5) ''
 
 # ---- 8. a plugin sees the tray and clicks it -------------------------------------------------------------
 $clicker = Join-Path $Work 'plugin-tray-clicker'

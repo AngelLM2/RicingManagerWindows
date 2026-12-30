@@ -4,17 +4,22 @@
 
 #include "rmw/bar/Geometry.hpp"
 
+#include <slint-interpreter.h>
 #include <slint-platform.h>
 
 #include <chrono>
 #include <cstdint>
 #include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
 
 namespace rmw::barapp
 {
 
-// The window of Ricing Manager's Start menu (M11): a popup over everything that, unlike the bar,
-// takes the focus (to type a search) and goes away when it loses it. Layered, per-pixel alpha:
+// The window of what opens from the bar: Ricing Manager's Start menu (M11) and the tray's panel. A popup over
+// everything that, unlike the bar, takes the focus (to type a search) and goes away when it loses it. Layered, per-pixel alpha:
 // rounded corners and a translucent tint, drawn by Slint through the Surface.
 class MenuWindow final : public slint::platform::WindowAdapter
 {
@@ -81,5 +86,20 @@ private:
     void* m_old = nullptr;    // HGDIOBJ
     void* m_bits = nullptr;
 };
+
+// A component in a MenuWindow, prepared and not shown.
+struct Menu
+{
+    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> instance;
+    MenuWindow* window = nullptr; // the instance's
+};
+
+// Compiles `source`, whose last component has a "menu-matte" property (Surface.hpp), and makes it. Nothing, and
+// the reason in the log under `what`, when that fails.
+[[nodiscard]] Menu makeMenu(const std::string& source, std::string_view what);
+
+// While a menu is being made, the window Slint asks the platform for is its (BarApp::createAdapter).
+[[nodiscard]] bool menuWantsWindow() noexcept;
+[[nodiscard]] std::unique_ptr<slint::platform::WindowAdapter> makeMenuWindow();
 
 } // namespace rmw::barapp

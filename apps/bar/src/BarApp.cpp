@@ -1,5 +1,7 @@
 #include "BarApp.hpp"
 
+#include "EmbeddedUi.hpp"
+#include "Tooltip.hpp"
 #include "TrayHost.hpp"
 #include "WindowList.hpp"
 #include "WorkspacesWidget.hpp"
@@ -23,6 +25,7 @@
 #include <array>
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <format>
 
 namespace rmw::barapp
@@ -144,8 +147,40 @@ slint::Color foregroundOf(const domain::BarConfig& bar, bool light)
                  : slint::Color::from_rgb_uint8(0xf3, 0xf3, 0xf3);
 }
 
-// Windows' accent color (the rice sets it), lighter on a dark bar, as Windows draws it there.
-slint::Color accentOf(bool light)
+// How bright a color reads, 0..1 (WCAG's relative luminance).
+double luminance(const domain::Color& color)
+{
+    const auto linear = [](std::uint8_t channel) {
+        const double c = channel / 255.0;
+        return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+    };
+    return (0.2126 * linear(color.r)) + (0.7152 * linear(color.g)) + (0.0722 * linear(color.b));
+}
+
+double contrast(const domain::Color& a, const domain::Color& b)
+{
+    const double one = luminance(a) + 0.05;
+    const double other = luminance(b) + 0.05;
+    return std::max(one, other) / std::min(one, other);
+}
+
+domain::Color mixed(const domain::Color& from, const domain::Color& to, double share)
+{
+    const auto channel = [share](std::uint8_t a, std::uint8_t b) {
+        return static_cast<std::uint8_t>(std::lround(a + ((b - a) * share)));
+    };
+    return {channel(from.r, to.r), channel(from.g, to.g), channel(from.b, to.b), 255};
+}
+
+struct Accent
+{
+    domain::Color color;
+    domain::Color on; // what is read over it
+};
+
+// Windows' accent color (the rice sets it) as it is; away from the bar's own color only when it would get
+// lost on it.
+Accent accentOf(const domain::BarConfig& bar, bool light)
 {
     DWORD value = 0;
     DWORD size = sizeof(value);
@@ -154,11 +189,39 @@ slint::Color accentOf(bool light)
     {
         value = 0xFFD47800; // Windows' default blue (ABGR)
     }
-    const auto channel = [&](unsigned shift) {
-        const auto c = static_cast<double>((value >> shift) & 0xFFU);
-        return static_cast<std::uint8_t>(light ? c : c + ((255.0 - c) * 0.35));
-    };
-    return slint::Color::from_rgb_uint8(channel(0), channel(8), channel(16));
+    const auto channel = [value](unsigned shift) { return static_cast<std::uint8_t>((value >> shift) & 0xFFU); };
+    domain::Color color{channel(0), channel(8), channel(16), 255};
+    const auto* tint = bar.background.tint ? std::get_if<domain::Color>(&bar.background.tint->value) : nullptr;
+    const domain::Color ground = tint != nullptr ? *tint
+                                 : light         ? domain::Color{0xf3, 0xf3, 0xf3, 255}
+                                                 : domain::Color{0x20, 0x20, 0x20, 255};
+    constexpr double kApart = 2.2;
+    const domain::Color away = luminance(ground) > 0.4 ? domain::Color{0, 0, 0, 255} : domain::Color{255, 255, 255, 255};
+    for (int step = 0; step < 6 && contrast(color, ground) < kApart; ++step)
+    {
+        color = mixed(color, away, 0.15);
+    }
+    // A very dark shade of itself, or white.
+    constexpr double kDarkTextFrom = 0.22;
+    const domain::Color on = luminance(color) > kDarkTextFrom ? mixed(color, {0, 0, 0, 255}, 0.84)
+                                                              : domain::Color{255, 255, 255, 255};
+    return {color, on};
+}
+
+// Onest, for every bar and menu: the first window Slint gives us takes it for all.
+void useBarFont(slint::Window& window)
+{
+    static bool done = false;
+    if (done)
+    {
+        return;
+    }
+    done = true;
+    const auto font = barFont();
+    if (const auto problem = window.window_handle().register_font_from_data(font.data(), font.size()))
+    {
+        log::warn("bar: the font does not load ({}); Windows' is used", std::string_view(*problem));
+    }
 }
 
 } // namespace
@@ -282,6 +345,7 @@ BarApp::~BarApp()
     }
     clear(); // every app bar removed, every strip given back
     forgetSpace();
+    Tooltip::instance().shutdown();
     TrayHost::instance().shutdown(); // apps keep their icons in Explorer's tray
     m_native.show();
     if (m_events != nullptr)
@@ -482,9 +546,9 @@ bool BarApp::leaveOutBrokenWidgets(const domain::BarConfig& config)
 
 std::unique_ptr<slint::platform::WindowAdapter> BarApp::createAdapter()
 {
-    if (startMenuWantsWindow())
+    if (menuWantsWindow())
     {
-        return makeStartMenuWindow();
+        return makeMenuWindow();
     }
     if (!m_pending)
     {
@@ -707,6 +771,11 @@ bool BarApp::rebuild()
             Instance instance = definition->create();
             m_pending.reset();
             BarWindow* const created = m_created;
+            if (created != nullptr)
+            {
+                useBarFont(created->window());
+                created->learnScale();
+            }
             if (m_created != nullptr)
             {
                 const slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> weak(instance);
@@ -734,7 +803,9 @@ bool BarApp::rebuild()
             instance->set_property("bar-background", Value(backgroundOf(config, light)));
             instance->set_property("bar-radius", Value(static_cast<double>(config.radius)));
             instance->set_property("bar-foreground", Value(slint::Brush(foregroundOf(config, light))));
-            instance->set_property("bar-accent", Value(slint::Brush(accentOf(light))));
+            const Accent accent = accentOf(config, light);
+            instance->set_property("bar-accent", Value(slint::Brush(colorOf(accent.color, 1.0))));
+            instance->set_property("bar-on", Value(slint::Brush(colorOf(accent.on, 1.0))));
             auto shown = std::make_unique<Shown>(Shown{instance, {}, created, config});
             for (const auto& slot : generated.slots)
             {
@@ -793,7 +864,7 @@ bool BarApp::rebuild()
             const domain::Color base = tint != nullptr ? *tint
                                        : light ? domain::Color{0xf3, 0xf3, 0xf3, 255}
                                                : domain::Color{0x20, 0x20, 0x20, 255};
-            m_start->setLook(colorOf(base, 0.96), foregroundOf(first, light), accentOf(light),
+            m_start->setLook(colorOf(base, 0.96), foregroundOf(first, light), colorOf(accentOf(first, light).color, 1.0),
                              first.radius > 0 ? std::min(first.radius, 16U) : 8.0);
         }
     }

@@ -1,24 +1,24 @@
 #include "TrayWidget.hpp"
 
+#include "AppLook.hpp"
+#include "Tooltip.hpp"
 #include "TrayHost.hpp"
+#include "TrayPanel.hpp"
+#include "WorkspacesWidget.hpp"
 
 #include "rmw/base/Log.hpp"
-#include "rmw/base/Utf.hpp"
 
 #include <windows.h>
 
-#include <commctrl.h>
-
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
+#include <format>
 #include <map>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
-
-// The tooltips look like the rest of Windows (comctl32 6).
-#pragma comment(                                                                                             \
-    linker, "/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' "                   \
-            "version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 namespace rmw::barapp
 {
@@ -26,15 +26,10 @@ namespace
 {
 
 using slint::interpreter::Value;
-using namespace std::chrono_literals;
 namespace tray = bar::tray;
 
-constexpr auto kTipDelay = 450ms;
-constexpr int kTipGap = 12;
-constexpr int kTipMaxWidth = 400;
-
-// The callback's second argument (RmwTrayButton in the widget sources).
-enum ActKind : int
+// RmwTray's act(id, kind).
+enum ActKind : std::uint8_t
 {
     kLeft = 0,
     kRight = 1,
@@ -44,89 +39,26 @@ enum ActKind : int
     kMiddle = 5,
 };
 
-// One standard tooltip for the whole bar, placed by hand: above the cursor on a bar at the bottom
-// of the screen, below it otherwise.
-class Tooltip
+enum class Show : std::uint8_t
 {
-public:
-    static Tooltip& instance()
-    {
-        static Tooltip tip;
-        return tip;
-    }
-
-    bool show(const std::string& text, POINT at)
-    {
-        if (!ensure())
-        {
-            return false;
-        }
-        m_text = utf8To16Lossy(text);
-        m_tool.lpszText = m_text.data();
-        SendMessageW(m_window, TTM_UPDATETIPTEXTW, 0, reinterpret_cast<LPARAM>(&m_tool));
-        MONITORINFO monitor{};
-        monitor.cbSize = sizeof(monitor);
-        GetMonitorInfoW(MonitorFromPoint(at, MONITOR_DEFAULTTONEAREST), &monitor);
-        // Shown far from the cursor first: its size is only known once it is up. Over the cursor
-        // it would take the mouse from the bar (which would close it, and open it again...).
-        SendMessageW(m_window, TTM_TRACKPOSITION, 0,
-                     MAKELPARAM(monitor.rcMonitor.left, monitor.rcMonitor.top));
-        SendMessageW(m_window, TTM_TRACKACTIVATE, TRUE, reinterpret_cast<LPARAM>(&m_tool));
-        RECT shown{};
-        GetWindowRect(m_window, &shown);
-        const int width = shown.right - shown.left;
-        const int height = shown.bottom - shown.top;
-        const bool lowerHalf = at.y > (monitor.rcMonitor.top + monitor.rcMonitor.bottom) / 2;
-        const int x =
-            std::clamp(static_cast<int>(at.x) - (width / 2), static_cast<int>(monitor.rcMonitor.left),
-                       std::max(static_cast<int>(monitor.rcMonitor.left),
-                                static_cast<int>(monitor.rcMonitor.right) - width));
-        const int y =
-            lowerHalf ? static_cast<int>(at.y) - height - kTipGap : static_cast<int>(at.y) + kTipGap + 8;
-        SendMessageW(m_window, TTM_TRACKPOSITION, 0, MAKELPARAM(x, y));
-        return true;
-    }
-
-    void hide()
-    {
-        if (m_window != nullptr)
-        {
-            SendMessageW(m_window, TTM_TRACKACTIVATE, FALSE, reinterpret_cast<LPARAM>(&m_tool));
-        }
-    }
-
-private:
-    bool ensure()
-    {
-        if (m_window != nullptr)
-        {
-            return true;
-        }
-        INITCOMMONCONTROLSEX controls{};
-        controls.dwSize = sizeof(controls);
-        controls.dwICC = ICC_WIN95_CLASSES;
-        InitCommonControlsEx(&controls);
-        m_window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, TOOLTIPS_CLASSW,
-                                   nullptr, WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP, CW_USEDEFAULT,
-                                   CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr,
-                                   GetModuleHandleW(nullptr), nullptr);
-        if (m_window == nullptr)
-        {
-            log::warn("tray: cannot create the tooltip window ({})", GetLastError());
-            return false;
-        }
-        m_tool.cbSize = sizeof(m_tool);
-        m_tool.uFlags = TTF_TRACK | TTF_ABSOLUTE;
-        m_tool.lpszText = m_text.data();
-        SendMessageW(m_window, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&m_tool));
-        SendMessageW(m_window, TTM_SETMAXTIPWIDTH, 0, kTipMaxWidth); // tips may have several lines
-        return true;
-    }
-
-    HWND m_window = nullptr;
-    TTTOOLINFOW m_tool{};
-    std::wstring m_text = L" ";
+    Panel,
+    Promoted,
+    All,
 };
+
+Show showOf(const domain::BarItem& item)
+{
+    const std::string show = settingString(item, "show", "panel");
+    return show == "all" ? Show::All : show == "promoted" ? Show::Promoted : Show::Panel;
+}
+
+// What the panel calls an icon: the first line of its tip ("OneDrive"), or its program ("Discord").
+std::string nameOf(const TrayHost::IconView& view)
+{
+    const std::string_view tip(view.tip);
+    const std::string_view first = tip.substr(0, tip.find_first_of("\r\n"));
+    return first.empty() ? tidyAppName(view.app) : std::string(first);
+}
 
 class TrayProvider final : public Provider
 {
@@ -134,8 +66,16 @@ public:
     TrayProvider(const bar::Slot& slot, const Instance& instance)
         : m_prefix(slot.prefix)
         , m_instance(instance)
-        , m_all(settingString(*slot.item, "show", "promoted") == "all")
+        , m_show(showOf(*slot.item))
     {
+        const auto edge = instance->get_property("bar-edge");
+        const std::string where = edge && edge->to_string() ? std::string(*edge->to_string()) : std::string();
+        // Where the panel opens: away from the bar's edge.
+        instance->set_property(m_prefix + "-arrow",
+                               Value(slint::SharedString(where == "top"     ? "down"
+                                                         : where == "left"  ? "right"
+                                                         : where == "right" ? "left"
+                                                                            : "up")));
         instance->set_callback(m_prefix + "-act", [this](std::span<const Value> arguments) {
             if (arguments.size() == 2)
             {
@@ -143,16 +83,16 @@ public:
                 const auto kind = arguments[1].to_number();
                 if (index && kind)
                 {
-                    act(static_cast<int>(*index), static_cast<int>(*kind));
+                    act(m_inBar, static_cast<int>(*index), static_cast<int>(*kind));
                 }
             }
             return Value();
         });
         instance->set_callback(m_prefix + "-toggle", [this](std::span<const Value>) {
-            m_expanded = !m_expanded;
-            update();
+            togglePanel();
             return Value();
         });
+        instance->set_property(m_prefix + "-icons", Value(std::shared_ptr<slint::Model<Value>>(m_inBar.model)));
         m_subscription = TrayHost::instance().subscribe([this] { update(); });
         update();
     }
@@ -173,16 +113,20 @@ private:
         std::uint64_t revision = 0;
         slint::Image image;
     };
+    // The icons of one place, in order. The rows are changed in place (syncRows): the buttons stay (and so
+    // does the mouse's hover on one of them) when an app only changes its icon or tip.
+    struct Place
+    {
+        std::shared_ptr<slint::VectorModel<Value>> model = std::make_shared<slint::VectorModel<Value>>();
+        std::vector<std::uint64_t> numbers; // index in the model -> icon number
+    };
 
-    // The rows are changed in place (syncRows): the buttons stay (and so does the mouse's hover on one of
-    // them) when an app only changes its icon or tip. The icons in the overflow are rows too, `shown`
-    // only while the tray is open: the chevron slides them in and out instead of making them again (v1.8).
     void update()
     {
-        std::vector<std::uint64_t> all;
-        std::vector<std::uint64_t> visible;
-        std::vector<Value> rows;
-        int overflow = 0;
+        std::vector<std::uint64_t> inBar;
+        std::vector<std::uint64_t> inPanel;
+        std::vector<Value> barRows;
+        std::vector<Value> panelRows;
         std::map<std::uint64_t, Cached> images;
         for (const auto& view : TrayHost::instance().icons())
         {
@@ -190,12 +134,7 @@ private:
             {
                 continue;
             }
-            bool shown = true;
-            if (!m_all && !view.promoted)
-            {
-                ++overflow;
-                shown = m_expanded;
-            }
+            const bool onBar = m_show == Show::All || (m_show == Show::Promoted && view.promoted);
             Cached& cached = images[view.icon.number];
             if (const auto known = m_images.find(view.icon.number);
                 known != m_images.end() && known->second.revision == view.revision)
@@ -206,53 +145,108 @@ private:
             {
                 cached = {view.revision, imageFromPixels(view.pixels)};
             }
-            const auto index = static_cast<double>(all.size());
-            all.push_back(view.icon.number);
-            if (shown)
-            {
-                visible.push_back(view.icon.number);
-            }
-            rows.emplace_back(slint::interpreter::Struct{
-                {"id", Value(index)}, {"icon", Value(cached.image)}, {"shown", Value(shown)}});
+            auto& numbers = onBar ? inBar : inPanel;
+            (onBar ? barRows : panelRows)
+                .emplace_back(slint::interpreter::Struct{{"id", Value(static_cast<double>(numbers.size()))},
+                                                         {"icon", Value(cached.image)},
+                                                         {"name", Value(slint::SharedString(nameOf(view)))}});
+            numbers.push_back(view.icon.number);
         }
         m_images = std::move(images);
-        if (visible != m_logged)
+        if (inBar != m_inBar.numbers || inPanel.size() != m_inPanel.numbers.size() || !m_told)
         {
             // Which icon is where (the system tests click by it); numbers only, no tips.
-            std::string order;
-            for (const std::uint64_t number : visible)
-            {
-                order += order.empty() ? std::to_string(number) : ", " + std::to_string(number);
-            }
-            log::info("tray: {} shows icons [{}], {} in the overflow", m_prefix, order, overflow);
-            m_logged = visible;
+            log::info("tray: {} shows icons [{}], {} in the overflow", m_prefix, listOf(inBar), inPanel.size());
+            m_told = true;
         }
-        auto instance = m_instance.lock();
+        const double overflow = static_cast<double>(inPanel.size());
+        syncRows(*m_inBar.model, m_inBar.numbers, std::move(inBar), barRows);
+        syncRows(*m_inPanel.model, m_inPanel.numbers, std::move(inPanel), panelRows);
+        if (auto instance = m_instance.lock())
+        {
+            (*instance)->set_property(m_prefix + "-hidden-count", Value(overflow));
+        }
+        if (m_panel && m_panel->shown())
+        {
+            if (m_inPanel.numbers.empty())
+            {
+                m_panel->hide();
+            }
+            else
+            {
+                m_panel->refit();
+                logPanel();
+            }
+        }
+    }
+
+    static std::string listOf(const std::vector<std::uint64_t>& numbers)
+    {
+        std::string list;
+        for (const std::uint64_t number : numbers)
+        {
+            list += (list.empty() ? "" : ", ") + std::to_string(number);
+        }
+        return list;
+    }
+
+    void togglePanel()
+    {
+        Tooltip::instance().hide();
+        const auto instance = m_instance.lock();
         if (!instance)
         {
             return;
         }
-        const bool fresh = m_model == nullptr;
-        if (fresh)
+        if (!m_panel)
         {
-            m_model = std::make_shared<slint::VectorModel<Value>>();
+            // Made at the first click: most of the time nobody looks.
+            m_panel = TrayPanel::create(
+                {[this](int index, int kind) { act(m_inPanel, index, kind); },
+                 [this](bool open) {
+                     Tooltip::instance().hide();
+                     if (auto shown = m_instance.lock())
+                     {
+                         (*shown)->set_property(m_prefix + "-expanded", Value(open));
+                     }
+                     if (!open)
+                     {
+                         m_panelLine.clear();
+                         log::info("tray: {} panel closed", m_prefix);
+                     }
+                 }});
+            if (!m_panel)
+            {
+                return;
+            }
+            m_panel->setIcons(Value(std::shared_ptr<slint::Model<Value>>(m_inPanel.model)));
         }
-        syncRows(*m_model, m_shown, std::move(all), rows);
-        if (fresh)
+        m_panel->toggle(**instance, barWindowOf(*instance));
+        if (m_panel->shown())
         {
-            (*instance)->set_property(m_prefix + "-icons", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+            logPanel();
         }
-        (*instance)->set_property(m_prefix + "-hidden-count", Value(static_cast<double>(overflow)));
-        (*instance)->set_property(m_prefix + "-expanded", Value(m_expanded));
     }
 
-    void act(int index, int kind)
+    void logPanel()
     {
-        if (index < 0 || static_cast<std::size_t>(index) >= m_shown.size())
+        const bar::Rect rect = m_panel->rect();
+        std::string line = std::format("tray: {} panel shows icons [{}] at {},{} {}x{}", m_prefix, listOf(m_inPanel.numbers),
+                                       rect.left, rect.top, rect.width(), rect.height());
+        if (line != m_panelLine)
+        {
+            log::info("{}", line);
+        }
+        m_panelLine = std::move(line);
+    }
+
+    void act(const Place& place, int index, int kind)
+    {
+        if (index < 0 || static_cast<std::size_t>(index) >= place.numbers.size())
         {
             return;
         }
-        const std::uint64_t number = m_shown[static_cast<std::size_t>(index)];
+        const std::uint64_t number = place.numbers[static_cast<std::size_t>(index)];
         POINT cursor{};
         GetCursorPos(&cursor);
         auto& host = TrayHost::instance();
@@ -290,13 +284,13 @@ private:
             }
             m_hovered = number;
             host.gesture(number, tray::Gesture::HoverStart, cursor.x, cursor.y);
-            m_tipTimer.start(slint::TimerMode::SingleShot, kTipDelay, [this] { showTip(); });
+            Tooltip::instance().rest([number, inPanel = &place == &m_inPanel] { return tipOf(number, inPanel); },
+                                     [number] { log::info("tray: tip shown for icon {}", number); });
             break;
         case kHoverEnd:
             if (m_hovered == number)
             {
                 m_hovered = 0;
-                m_tipTimer.stop();
                 Tooltip::instance().hide();
             }
             host.gesture(number, tray::Gesture::HoverEnd, cursor.x, cursor.y);
@@ -306,34 +300,30 @@ private:
         }
     }
 
-    void showTip()
+    // The app's own words. The panel already shows their first line.
+    static std::string tipOf(std::uint64_t number, bool inPanel)
     {
-        const auto* view = TrayHost::instance().find(m_hovered);
+        const auto* view = TrayHost::instance().find(number);
         if (view == nullptr || !tray::barShowsTip(view->icon))
         {
-            return; // a version-4 icon without NIF_SHOWTIP shows its own popup
+            return {}; // a version-4 icon without NIF_SHOWTIP shows its own popup
         }
-        POINT cursor{};
-        GetCursorPos(&cursor);
-        if (Tooltip::instance().show(view->tip, cursor))
-        {
-            log::info("tray: tip shown for icon {}", m_hovered);
-        }
+        return inPanel && view->tip.find('\n') == std::string::npos ? std::string() : view->tip;
     }
 
     std::string m_prefix;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
-    bool m_all = false;
-    bool m_expanded = false;
+    Show m_show = Show::Panel;
     std::size_t m_subscription = 0;
-    std::shared_ptr<slint::VectorModel<Value>> m_model;
-    std::vector<std::uint64_t> m_shown; // index in the model -> icon number
-    std::vector<std::uint64_t> m_logged;
+    Place m_inBar;
+    Place m_inPanel;
+    bool m_told = false;
+    std::string m_panelLine;
     std::map<std::uint64_t, Cached> m_images;
     std::uint64_t m_hovered = 0;
     std::uint64_t m_lastClick = 0;
     std::chrono::steady_clock::time_point m_lastClickAt;
-    slint::Timer m_tipTimer; // last: stops before what it uses goes away
+    std::unique_ptr<TrayPanel> m_panel; // last: it goes before what it calls
 };
 
 } // namespace

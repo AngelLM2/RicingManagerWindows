@@ -1,0 +1,74 @@
+
+// The tray's panel: the apps in the background, a tile each, and the name of the one under the mouse.
+// Compiled after widgets.slint (TrayPanel.cpp).
+
+export component RmwTrayPanel inherits Window {
+    in property <brush> menu-matte: #000000;
+    background: root.menu-matte;
+    no-frame: true;
+    default-font-family: "Onest";
+    in property <color> tint: #202020f7;
+    in property <color> foreground: #ffffff;
+    in property <length> radius: 14px;
+    in property <string> heading;
+    in property <[RmwTrayItem]> icons;
+    callback act(int, int);
+    callback dismiss();
+    property <int> columns: clamp(root.icons.length, 4, 6);
+    property <int> rows: max(1, ceil(root.icons.length / root.columns));
+    property <string> pointed;
+    out property <length> want-width: 20px + 46px * root.columns - 4px;
+    out property <length> want-height: 42px + 46px * root.rows - 4px + 10px;
+    forward-focus: keys;
+
+    Rectangle {
+        border-radius: root.radius;
+        background: root.tint;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(12%);
+        Text {
+            x: 14px;
+            y: 0px;
+            width: parent.width - 28px;
+            height: 42px;
+            text: root.pointed != "" ? root.pointed : root.heading;
+            color: root.foreground.with-alpha(root.pointed != "" ? 100% : 72%);
+            font-size: 12.5px;
+            font-weight: 600;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        for item[i] in root.icons: RmwTrayButton {
+            x: 10px + mod(i, root.columns) * 46px;
+            y: 42px + floor(i / root.columns) * 46px;
+            width: 42px;
+            height: 42px;
+            side: 42px;
+            picture: 20px;
+            grounded: true;
+            item: item;
+            foreground: root.foreground;
+            item-radius: 11px;
+            act(id, kind) => { root.act(id, kind); }
+            changed pointed => {
+                if (self.pointed) {
+                    root.pointed = item.name;
+                } else if (root.pointed == item.name) {
+                    root.pointed = "";
+                }
+            }
+        }
+    }
+    keys := FocusScope {
+        x: 0px;
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+}

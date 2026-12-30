@@ -13,7 +13,6 @@
 #include <wil/resource.h>
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <format>
@@ -49,13 +48,6 @@ std::string fill(std::string_view format, std::string_view value)
     return std::string(utf8Prefix(text, kMax));
 }
 
-// A Segoe Fluent Icons glyph (Private Use Area, so three bytes of UTF-8).
-std::string glyph(char32_t code)
-{
-    return {static_cast<char>(0xE0U | ((code >> 12U) & 0x0FU)),
-            static_cast<char>(0x80U | ((code >> 6U) & 0x3FU)), static_cast<char>(0x80U | (code & 0x3FU))};
-}
-
 std::string rate(double bytesPerSecond)
 {
     if (bytesPerSecond >= 1024.0 * 1024.0)
@@ -77,6 +69,8 @@ public:
     {
         instance->set_property(m_prefix + "-show-text",
                                Value(settingBool(*slot.item, "label", textByDefault)));
+        instance->set_property(m_prefix + "-shown", Value(true));
+        instance->set_property(m_prefix + "-level", Value(-1.0)); // only a battery has one
         m_timer.start(slint::TimerMode::Repeated, period, [this] { refresh(); });
     }
 
@@ -96,16 +90,29 @@ protected:
         }
     }
 
-    void showGlyph(const std::string& icon)
+    // One of the bar's line icons (apps/bar/ui/icons).
+    void showLine(std::string_view icon)
     {
-        if (icon == m_glyph)
+        if (icon == m_line)
         {
             return;
         }
-        m_glyph = icon;
+        m_line = icon;
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_property(m_prefix + "-glyph", Value(slint::SharedString(icon)));
+            (*instance)->set_property(m_prefix + "-line", Value(slint::SharedString(icon)));
+        }
+    }
+
+    // A click opens a page of Windows' (one of ours, never the rice's).
+    void opensOnClick(const wchar_t* uri)
+    {
+        if (auto instance = m_instance.lock())
+        {
+            (*instance)->set_callback(m_prefix + "-clicked", [uri](std::span<const Value>) {
+                ShellExecuteW(nullptr, L"open", uri, nullptr, nullptr, SW_SHOWNORMAL);
+                return Value();
+            });
         }
     }
 
@@ -123,7 +130,7 @@ private:
     std::string m_prefix;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
     std::string m_text;
-    std::string m_glyph;
+    std::string_view m_line; // a literal
     bool m_shown = true;
     slint::Timer m_timer; // last: stops before the rest goes away
 };
@@ -135,7 +142,7 @@ public:
         : LabelProvider(slot, instance, 2s, true)
         , m_format(settingString(*slot.item, "format", "{}%"))
     {
-        showGlyph(glyph(0xE9D9)); // Diagnostic
+        showLine("cpu");
         refresh();
     }
 
@@ -159,7 +166,7 @@ public:
         : LabelProvider(slot, instance, 5s, true)
         , m_format(settingString(*slot.item, "format", "{}%"))
     {
-        showGlyph(glyph(0xE9F5)); // Processing
+        showLine("memory");
         refresh();
     }
 
@@ -175,21 +182,28 @@ private:
     std::string m_format;
 };
 
+// Wi-Fi, a cable, or nothing: the icon says it. How much goes by shows only when the rice asks for it
+// (label = true, or a format of its own).
 class NetworkProvider final : public LabelProvider
 {
 public:
     NetworkProvider(const bar::Slot& slot, const Instance& instance)
-        : LabelProvider(slot, instance, 2s, true)
+        : LabelProvider(slot, instance, 3s, slot.item->config.find("format") != nullptr)
         , m_format(settingString(*slot.item, "format", "↓ {} ↑ {}"))
+        , m_rates(settingBool(*slot.item, "label", slot.item->config.find("format") != nullptr))
     {
-        showGlyph(glyph(0xE774)); // Globe
+        opensOnClick(L"ms-availablenetworks:");
         refresh();
     }
 
 private:
     void refresh() override
     {
-        const auto rates = m_sampler.sample();
+        const auto link = providers::networkLink();
+        showLine(link == providers::NetworkLink::Wireless ? "wifi"
+                 : link == providers::NetworkLink::Wired  ? "wired"
+                                                          : "offline");
+        const auto rates = m_rates ? m_sampler.sample() : std::nullopt;
         if (!rates)
         {
             return;
@@ -204,6 +218,7 @@ private:
     }
 
     std::string m_format;
+    bool m_rates = false;
     providers::NetworkSampler m_sampler;
 };
 
@@ -212,8 +227,10 @@ class BatteryProvider final : public LabelProvider
 public:
     BatteryProvider(const bar::Slot& slot, const Instance& instance)
         : LabelProvider(slot, instance, 30s, true)
-        , m_format(settingString(*slot.item, "format", "{}%"))
+        , m_format(settingString(*slot.item, "format", "{}"))
     {
+        showLine("battery");
+        opensOnClick(L"ms-settings:powersleep");
         refresh();
     }
 
@@ -226,14 +243,11 @@ private:
             show({}, false); // a desktop: nothing to show
             return;
         }
-        // Battery0..10 and BatteryCharging0..10: tenths of a charge.
-        constexpr std::array<char32_t, 11> kLevels = {0xE850, 0xE851, 0xE852, 0xE853, 0xE854, 0xE855,
-                                                      0xE856, 0xE857, 0xE858, 0xE859, 0xE83F};
-        constexpr std::array<char32_t, 11> kCharging = {0xE85A, 0xE85B, 0xE85C, 0xE85D, 0xE85E, 0xE85F,
-                                                        0xE860, 0xE861, 0xE862, 0xE83E, 0xEA93};
-        const auto tenth =
-            static_cast<std::size_t>(std::clamp((static_cast<int>(battery.percent) + 5) / 10, 0, 10));
-        showGlyph(glyph(battery.pluggedIn ? kCharging[tenth] : kLevels[tenth]));
+        if (auto shown = instance().lock())
+        {
+            (*shown)->set_property(prefix() + "-level", Value(std::min(battery.percent, 100U) / 100.0));
+            (*shown)->set_property(prefix() + "-charging", Value(battery.pluggedIn));
+        }
         show(fill(m_format, std::to_string(battery.percent)));
     }
 
@@ -252,7 +266,8 @@ public:
         , m_watcher([owner = m_owner](const providers::VolumeState& state) { publish(owner, state); })
     {
         m_owner->provider = this;
-        instance->set_property(m_prefix + "-show-text", Value(settingBool(*slot.item, "label", false)));
+        instance->set_property(m_prefix + "-show-text", Value(settingBool(*slot.item, "label", true)));
+        instance->set_property(m_prefix + "-level", Value(-1.0));
         instance->set_callback(m_prefix + "-clicked", [this](std::span<const Value>) {
             m_watcher.toggleMute();
             return Value();
@@ -302,22 +317,18 @@ private:
 
     void show(const std::optional<providers::VolumeState>& state)
     {
-        // No device yet: the speaker alone. Muted, then Volume0..3 by level.
-        char32_t icon = 0xE767;
+        // No device yet: the speaker alone.
+        std::string_view line = "volume";
         std::string text;
         if (state && state->device)
         {
             const int percent = static_cast<int>(std::lround(state->level * 100.0F));
-            icon = state->muted   ? 0xE74F
-                   : percent == 0 ? 0xE992
-                   : percent < 34 ? 0xE993
-                   : percent < 67 ? 0xE994
-                                  : 0xE995;
-            text = state->muted ? std::string() : std::format("{}%", percent);
+            line = state->muted || percent == 0 ? "volume-off" : percent < 50 ? "volume-low" : "volume";
+            text = state->muted ? std::string() : std::to_string(percent);
         }
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_property(m_prefix + "-glyph", Value(slint::SharedString(glyph(icon))));
+            (*instance)->set_property(m_prefix + "-line", Value(slint::SharedString(line)));
             (*instance)->set_property(m_prefix + "-text", Value(slint::SharedString(text)));
             (*instance)->set_property(m_prefix + "-shown", Value(true));
         }

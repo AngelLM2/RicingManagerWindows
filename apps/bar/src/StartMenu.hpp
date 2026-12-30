@@ -45,7 +45,6 @@ struct StartAnchor
 class StartMenu
 {
 public:
-    // Compiles the menu; `create` makes its window (the bar's platform asks BarApp for one).
     static std::unique_ptr<StartMenu> create(const bar::StartPlan& plan);
     ~StartMenu();
     StartMenu(const StartMenu&) = delete;
@@ -96,9 +95,5 @@ private:
 
 // The menu's Slint (the tests compile and draw it without a window).
 [[nodiscard]] std::string_view startMenuSource() noexcept;
-
-// The window the platform hands the menu (BarApp asks for it while the menu is being made).
-[[nodiscard]] bool startMenuWantsWindow() noexcept;
-[[nodiscard]] std::unique_ptr<slint::platform::WindowAdapter> makeStartMenuWindow();
 
 } // namespace rmw::barapp

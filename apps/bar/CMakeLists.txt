@@ -2,6 +2,7 @@
 # plugin code (docs/12 §3). Needs the pinned Slint SDK (.\scripts\fetch-deps.ps1 -Name slint).
 
 include(RmwSlint)
+include(RmwEmbed)
 if(NOT RMW_HAVE_SLINT)
     message(STATUS "rmw-bar is not built: no Slint SDK (run .\\scripts\\fetch-deps.ps1 -Name slint)")
     return()
@@ -9,6 +10,8 @@ endif()
 
 # Everything but main, so the bar's own tests link it too.
 add_library(rmw_bar_ui STATIC
+    src/AppFaces.cpp
+    src/AppLook.cpp
     src/BarApp.cpp
     src/BarWindow.cpp
     src/DockWidget.cpp
@@ -20,9 +23,12 @@ add_library(rmw_bar_ui STATIC
     src/StartMenu.cpp
     src/Surface.cpp
     src/SystemWidgets.cpp
+    src/Tooltip.cpp
     src/TrayForwarder.cpp
     src/TrayHost.cpp
+    src/TrayPanel.cpp
     src/TrayWidget.cpp
+    src/WidgetKinds.cpp
     src/Widgets.cpp
     src/WindowList.cpp
     src/WinKeyHook.cpp
@@ -51,6 +57,7 @@ target_link_libraries(rmw_bar_ui PUBLIC
     advapi32
     user32
 )
+rmw_embed_bar_ui(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui" "${PROJECT_SOURCE_DIR}/apps/settings/ui/fonts/Onest.ttf")
 rmw_configure_target(rmw_bar_ui)
 
 add_executable(rmw_bar_app src/main.cpp)

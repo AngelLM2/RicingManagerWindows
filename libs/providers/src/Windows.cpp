@@ -4,6 +4,7 @@
 
 #include <windows.h>
 
+#include <appmodel.h>
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -44,6 +45,72 @@ AppIconFiles& appIconFiles()
 {
     static AppIconFiles files;
     return files;
+}
+
+// The path of the executable a window belongs to.
+std::wstring executableOf(HWND hwnd)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    const wil::unique_handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
+    if (!process)
+    {
+        return {};
+    }
+    std::wstring path(MAX_PATH, L'\0');
+    auto length = static_cast<DWORD>(path.size());
+    if (QueryFullProcessImageNameW(process.get(), 0, path.data(), &length) == FALSE)
+    {
+        return {};
+    }
+    path.resize(length);
+    return path;
+}
+
+// The rice's icon file for an app, or "": an identity's last part names the program
+// ("C:\...\firefox.exe", "{GUID}\Mozilla Firefox\firefox.exe").
+std::wstring iconFileOf(const std::wstring& identity)
+{
+    auto& files = appIconFiles();
+    const std::scoped_lock lock(files.mutex);
+    if (files.byProgram.empty())
+    {
+        return {};
+    }
+    const auto slash = identity.find_last_of(L"\\/");
+    std::wstring program = identity.substr(slash == std::wstring::npos ? 0 : slash + 1);
+    std::ranges::transform(program, program.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    const auto found = files.byProgram.find(program);
+    return found != files.byProgram.end() ? found->second : std::wstring();
+}
+
+bool isPath(const std::wstring& identity) noexcept
+{
+    return identity.size() > 2 && identity[1] == L':';
+}
+
+// A path is a file; anything else is an AppUserModelID, listed in shell:AppsFolder. Null when there is none.
+wil::com_ptr_nothrow<IShellItem> shellItemOf(const std::wstring& identity)
+{
+    wil::com_ptr_nothrow<IShellItem> item;
+    const HRESULT found =
+        isPath(identity) ? SHCreateItemFromParsingName(identity.c_str(), nullptr, IID_PPV_ARGS(item.put()))
+                         : SHCreateItemInKnownFolder(FOLDERID_AppsFolder, KF_FLAG_DEFAULT, identity.c_str(),
+                                                     IID_PPV_ARGS(item.put()));
+    if (FAILED(found))
+    {
+        item.reset();
+    }
+    return item;
+}
+
+// As shell:AppsFolder (Start) names it, in the user's language.
+std::string listedName(const std::wstring& appId)
+{
+    wil::unique_cotaskmem_string name;
+    const auto item = shellItemOf(appId);
+    return item && SUCCEEDED(item->GetDisplayName(SIGDN_NORMALDISPLAY, &name)) && name ? utf16To8Lossy(name.get())
+                                                                                      : std::string();
 }
 
 void CALLBACK onEvent(HWINEVENTHOOK, DWORD event, HWND window, LONG object, LONG child, DWORD, DWORD)
@@ -98,20 +165,7 @@ std::string windowTitle(void* window)
 
 std::string windowApp(void* window)
 {
-    DWORD processId = 0;
-    GetWindowThreadProcessId(static_cast<HWND>(window), &processId);
-    const wil::unique_handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId));
-    if (!process)
-    {
-        return {};
-    }
-    std::array<wchar_t, MAX_PATH> path{};
-    auto length = static_cast<DWORD>(path.size());
-    if (QueryFullProcessImageNameW(process.get(), 0, path.data(), &length) == FALSE)
-    {
-        return {};
-    }
-    return utf16To8Lossy(std::filesystem::path(std::wstring_view(path.data(), length)).filename().native());
+    return utf16To8Lossy(std::filesystem::path(executableOf(static_cast<HWND>(window))).filename().native());
 }
 
 std::vector<void*> taskbarWindows()
@@ -346,21 +400,59 @@ std::wstring appIdentity(void* window)
             return value.pwszVal;
         }
     }
+    // A Store app's program whose window does not say (Terminal, run as administrator).
     DWORD pid = 0;
     GetWindowThreadProcessId(hwnd, &pid);
-    const wil::unique_handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
-    if (!process)
+    if (const wil::unique_handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)); process)
+    {
+        std::array<wchar_t, APPLICATION_USER_MODEL_ID_MAX_LENGTH + 1> id{};
+        auto length = static_cast<UINT32>(id.size());
+        if (GetApplicationUserModelId(process.get(), &length, id.data()) == ERROR_SUCCESS && id[0] != L'\0')
+        {
+            return id.data();
+        }
+    }
+    return executableOf(hwnd);
+}
+
+std::string appName(const std::wstring& identity, void* window)
+{
+    if (!identity.empty() && !isPath(identity))
+    {
+        if (std::string name = listedName(identity); !name.empty())
+        {
+            return name;
+        }
+    }
+    const std::wstring file = isPath(identity) ? identity
+                              : window != nullptr ? executableOf(static_cast<HWND>(window))
+                                                  : std::wstring();
+    if (file.empty())
     {
         return {};
     }
-    std::wstring path(MAX_PATH, L'\0');
-    auto length = static_cast<DWORD>(path.size());
-    if (QueryFullProcessImageNameW(process.get(), 0, path.data(), &length) == FALSE)
+    const std::filesystem::path path(file);
+    if (lstrcmpiW(path.filename().c_str(), L"explorer.exe") == 0)
     {
-        return {};
+        if (std::string name = listedName(L"Microsoft.Windows.Explorer"); !name.empty())
+        {
+            return name; // it calls itself "Windows Explorer"
+        }
     }
-    path.resize(length);
-    return path;
+    const auto item = shellItemOf(file);
+    wil::com_ptr_nothrow<IShellItem2> details;
+    wil::unique_cotaskmem_string description;
+    if (item && SUCCEEDED(item->QueryInterface(IID_PPV_ARGS(details.put()))) &&
+        SUCCEEDED(details->GetString(PKEY_FileDescription, &description)) && description && description.get()[0] != L'\0')
+    {
+        return utf16To8Lossy(description.get());
+    }
+    return utf16To8Lossy(path.filename().native());
+}
+
+bool hasAppIconFile(const std::wstring& identity)
+{
+    return !iconFileOf(identity).empty();
 }
 
 void setAppIconFiles(std::map<std::wstring, std::wstring> byProgram)
@@ -376,33 +468,15 @@ IconPixels appIconPixels(const std::wstring& given, int size)
     {
         return {};
     }
-    // The rice's icon for the program, if it has one: an identity's last part names the program
-    // ("C:\...\firefox.exe", "{GUID}\Mozilla Firefox\firefox.exe").
-    std::wstring identity = given;
+    // The rice's icon for the program, if it has one.
+    std::wstring identity = iconFileOf(given);
+    if (identity.empty())
     {
-        auto& files = appIconFiles();
-        const std::scoped_lock lock(files.mutex);
-        if (!files.byProgram.empty())
-        {
-            const auto slash = identity.find_last_of(L"\\/");
-            std::wstring program = identity.substr(slash == std::wstring::npos ? 0 : slash + 1);
-            std::ranges::transform(program, program.begin(),
-                                   [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
-            if (const auto found = files.byProgram.find(program); found != files.byProgram.end())
-            {
-                identity = found->second;
-            }
-        }
+        identity = given;
     }
-    wil::com_ptr_nothrow<IShellItem> item;
-    // A path is a file; anything else is an AppUserModelID, listed in shell:AppsFolder.
-    const bool path = identity.size() > 2 && identity[1] == L':';
-    const HRESULT found =
-        path ? SHCreateItemFromParsingName(identity.c_str(), nullptr, IID_PPV_ARGS(item.put()))
-             : SHCreateItemInKnownFolder(FOLDERID_AppsFolder, KF_FLAG_DEFAULT, identity.c_str(),
-                                         IID_PPV_ARGS(item.put()));
+    const auto item = shellItemOf(identity);
     wil::com_ptr_nothrow<IShellItemImageFactory> factory;
-    if (FAILED(found) || !item || FAILED(item->QueryInterface(IID_PPV_ARGS(factory.put()))))
+    if (!item || FAILED(item->QueryInterface(IID_PPV_ARGS(factory.put()))))
     {
         return {};
     }

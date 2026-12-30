@@ -200,6 +200,12 @@ msgstr "Fechar"
 msgid "Rain in Shibuya"
 msgstr "Chuva em Shibuya"
 
+msgid "Sun, Dec 27"
+msgstr "dom, 27 dez"
+
+msgid "Dec 27"
+msgstr "27 dez"
+
 msgid "Less"
 msgstr "Menos"
 

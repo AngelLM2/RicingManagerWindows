@@ -298,8 +298,7 @@ void BarWindow::place()
     {
         return; // the monitor is gone: the app rebuilds its bars
     }
-    m_scale = scaleOf(monitor);
-    m_factor = m_scale < 1.75 ? 2 : 1; // from 175% on, the pixels are small enough as they are
+    learnScale();
 
     // Every bar is an app bar, so it hears about fullscreen apps; only Reserve bars take space.
     registerAppBar();
@@ -367,10 +366,16 @@ void BarWindow::place()
     {
         SetTimer(hwnd, kTuckTimer, kTuckDelayMs * 2, nullptr); // seen once, then out of the way
     }
-    window().dispatch_scale_factor_change_event(static_cast<float>(m_scale * m_factor));
     window().dispatch_resize_event(slint::LogicalSize(
         {static_cast<float>(rect.width() / m_scale), static_cast<float>(rect.height() / m_scale)}));
     request_redraw();
+}
+
+void BarWindow::learnScale()
+{
+    m_scale = scaleOf(static_cast<HMONITOR>(m_monitor));
+    m_factor = m_scale < 1.75 ? 2 : 1; // from 175% on, the pixels are small enough as they are
+    window().dispatch_scale_factor_change_event(static_cast<float>(m_scale * m_factor));
 }
 
 void BarWindow::checkStrip()

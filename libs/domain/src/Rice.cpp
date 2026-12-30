@@ -152,7 +152,7 @@ BarConfig barStyle(BarStyle style)
         bar.length = {true, 100.0, false};
         bar.margin = {0, 0, 0, 0};
         bar.radius = 0;
-        bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.85};
+        bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.88};
         bar.left = {};
         bar.center = items({"start", "windows"});
         bar.right = items({"tray", "network", "volume", "battery", "clock"});
@@ -165,7 +165,7 @@ BarConfig barStyle(BarStyle style)
         bar.length = {true, 100.0, true};
         bar.margin = {0, 0, 10, 0};
         bar.radius = 20;
-        bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.7};
+        bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.82};
         bar.left = {};
         bar.center = items({"start", "dock", "separator", "tray", "clock"});
         bar.right = {};
@@ -173,11 +173,11 @@ BarConfig barStyle(BarStyle style)
     case BarStyle::Island:
         bar.position = BarPosition::Top;
         bar.mode = BarMode::Reserve;
-        bar.thickness = 36;
+        bar.thickness = 38;
         bar.length = {true, 100.0, true};
         bar.margin = {8, 0, 0, 0};
-        bar.radius = 18;
-        bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.8};
+        bar.radius = 19;
+        bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.86};
         bar.left = {};
         bar.center = items({"start", "windows", "separator", "media", "volume", "network", "battery", "clock"});
         bar.right = {};
@@ -185,11 +185,11 @@ BarConfig barStyle(BarStyle style)
     case BarStyle::Status:
         bar.position = BarPosition::Top;
         bar.mode = BarMode::Reserve;
-        bar.thickness = 28;
+        bar.thickness = 30;
         bar.length = {true, 100.0, false};
         bar.margin = {0, 0, 0, 0};
         bar.radius = 0;
-        bar.background = {BarBackground::Kind::Solid, std::nullopt, 0.95};
+        bar.background = {BarBackground::Kind::Solid, std::nullopt, 0.96};
         bar.left = items({"start", "desktops", "windows"});
         bar.center = items({"clock"});
         bar.right = items({"cpu", "memory", "network", "volume", "battery", "tray"});
@@ -201,7 +201,7 @@ BarConfig barStyle(BarStyle style)
         bar.length = {true, 100.0, false};
         bar.margin = {0, 0, 0, 0};
         bar.radius = 0;
-        bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.85};
+        bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.88};
         bar.left = items({"start", "desktops", "windows"});
         bar.center = {};
         bar.right = items({"tray", "volume", "network", "battery", "clock"});

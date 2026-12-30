@@ -21,8 +21,13 @@ export component Bar inherits Window {
     in property <length> bar-radius: 0px;
     in property <color> bar-foreground: #ffffff;
     in property <color> bar-accent: #60cdff;
-    // Highlights inside the bar follow its corners: a rounder bar, rounder highlights.
-    out property <length> bar-item-radius: max(4px, min(root.bar-radius - 4px, 12px));
+    in property <color> bar-on: #000000; // what is read over the accent
+    default-font-family: "Onest";
+    // An icon's tile, and its corners.
+    out property <length> bar-size: clamp(min(root.width, root.height) - 10px, 20px, 40px);
+    out property <length> bar-item-radius: root.bar-size * 0.3;
+    // From the bar's end to its first widget: past the round corner.
+    out property <length> bar-inset: max(8px, root.bar-radius * 0.55);
 )";
 
 } // namespace
@@ -98,6 +103,10 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
             {
                 common += " accent: root.bar-accent;";
             }
+            if (kind->takesTile)
+            {
+                common += " on: root.bar-on; size: root.bar-size;";
+            }
             zones[zone] += std::format("            {} {{{}{} }}\n", component, common, bindings);
             generated.slots.push_back({prefix, &item, &*kind});
         }
@@ -123,28 +132,35 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
         hasCenter ? std::format("parent.{0} - center-zone.{1} - center-zone.{0} - 8px", along, axis)
                   : std::format("parent.{}", along);
     const std::array<std::string, 3> placement = {
-        std::format("{0}: min(self.preferred-{0}, {1}); {2}: 0px; {3}: 6px;", along, startLimit, axis,
+        std::format("{0}: min(self.preferred-{0}, {1}); {2}: 0px; {3}: root.bar-inset;", along, startLimit, axis,
                     startPadding),
         std::format("{0}: min(self.preferred-{0}, parent.{0}); {1}: (parent.{0} - self.{0}) / 2;", along,
                     axis),
-        std::format("{0}: min(self.preferred-{0}, {1}); {2}: parent.{0} - self.{0}; {3}: 6px;", along,
+        std::format("{0}: min(self.preferred-{0}, {1}); {2}: parent.{0} - self.{0}; {3}: root.bar-inset;", along,
                     endLimit, axis, endPadding),
     };
     constexpr std::array<std::string_view, 3> kZoneIds = {"start-zone", "center-zone", "end-zone"};
 
     std::string root(kRootHeader);
+    // What a widget's data depends on (the clock's day, the way the tray's panel opens).
+    constexpr std::array<std::string_view, 4> kEdges = {"top", "bottom", "left", "right"};
+    static_assert(static_cast<int>(domain::BarPosition::Top) == 0 && static_cast<int>(domain::BarPosition::Bottom) == 1 &&
+                  static_cast<int>(domain::BarPosition::Left) == 2 && static_cast<int>(domain::BarPosition::Right) == 3);
+    root += std::format("    out property <length> bar-thickness: {}px;\n    out property <string> bar-edge: \"{}\";\n",
+                        bar.thickness, kEdges[static_cast<std::size_t>(bar.position)]);
     root += declarations;
     // Where the zones ended up (for tests and diagnostics).
     root += std::format("    out property <length> layout-start-end: start-zone.{0} + start-zone.{1};\n"
                         "    out property <length> layout-center-start: center-zone.{0};\n",
                         axis, along);
     // As long as the bar must be to show everything (length = "auto"): the center stays centered,
-    // so it needs as much room on each side as the longer of the other two, plus the corners.
+    // so it needs as much room on each side as the longer of the other two (their insets are theirs).
     root += std::format(
-        "    out property <length> content-length: root.bar-radius + (center-zone.preferred-{0} > 0px\n"
-        "        ? center-zone.preferred-{0} + 2 * max(start-zone.preferred-{0}, end-zone.preferred-{0}) + 28px\n"
-        "        : start-zone.preferred-{0} + end-zone.preferred-{0} + 20px);\n",
-        along);
+        "    out property <length> content-length: center-zone.preferred-{0} > 0px\n"
+        "        ? center-zone.preferred-{0} + 2 * max(start-zone.preferred-{0} + ({1} ? 8px : 0px),\n"
+        "                                             end-zone.preferred-{0} + ({2} ? 8px : 0px), root.bar-inset)\n"
+        "        : start-zone.preferred-{0} + end-zone.preferred-{0} + 8px;\n",
+        along, zones[0].empty() ? "false" : "true", hasEnd ? "true" : "false");
     // Nothing a widget draws spills past the bar's corners.
     root += "    Rectangle {\n"
             "        background: root.bar-background;\n"
@@ -154,7 +170,7 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     {
         root += std::format("        {} := {} {{\n"
                             "            {} {}: parent.{};\n"
-                            "            spacing: 4px;\n"
+                            "            spacing: 5px;\n"
                             "{}"
                             "        }}\n",
                             kZoneIds[zone], layout, placement[zone], across, across, zones[zone]);

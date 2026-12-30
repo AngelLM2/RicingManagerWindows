@@ -107,6 +107,12 @@ target_link_libraries(rmw_video_test_tool PRIVATE WIL::WIL mf mfplat mfreadwrite
 rmw_configure_target(rmw_video_test_tool)
 add_dependencies(rmw_unit_tests rmw_video_test_tool)
 
+# A player without sound, for the bar's media widget (bar-tests.ps1).
+add_executable(rmw_media_test_app WIN32 support/MediaTestApp.cpp)
+target_link_libraries(rmw_media_test_app PRIVATE ole32 runtimeobject shell32 user32)
+rmw_configure_target(rmw_media_test_app)
+add_dependencies(rmw_unit_tests rmw_media_test_app)
+
 # Plain app windows the M13 Sandbox tests tile (tiler-tests.ps1).
 add_executable(rmw_tiler_test_app WIN32 support/TilerTestApp.cpp)
 target_link_libraries(rmw_tiler_test_app PRIVATE advapi32 gdi32 shell32 user32)
