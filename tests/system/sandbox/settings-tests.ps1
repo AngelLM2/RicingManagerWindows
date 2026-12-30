@@ -149,7 +149,7 @@ function Take($element) {
 function Go($Window, [string] $Page) {
     if ($Page -eq 'Rices') {
         if (-not (Press-Tab $Window 'Home')) { return $false }
-        if ($null -eq (Find-Named $Window 'Manage rices')) { Scroll-Page $Window }
+        for ($i = 0; $i -lt 4 -and $null -eq (Find-Named $Window 'Manage rices'); $i++) { Scroll-Page $Window }
         return (Press $Window 'Manage rices')
     }
     if ('Colors', 'Wallpaper', 'Cursors', 'Sounds', 'Icons', 'Lock screen' -contains $Page) {
@@ -319,14 +319,29 @@ Check 'settings:one-instance' ($secondGone -and (Settings-Processes).Count -eq 1
 # ---- every page, by what Narrator reads ----------------------------------------------------------------
 $pages = 'Home', 'Rices', 'Colors', 'Wallpaper', 'Cursors', 'Sounds', 'Icons', 'Lock screen', 'Bar', 'Windows', 'Plugins', 'General', 'Hotkeys and rules', 'Diagnostics', 'About'
 $reached = 0
+# The window's own background, where no page draws: the same on every page of a rice without colors of its own
+# (a rice without a bar left the Visual and Bar pages transparent, with what is behind showing through).
+function Ground-Now {
+    $shot = Window-Bitmap $app
+    if ($null -eq $shot) { return $null }
+    $color = $shot.GetPixel(14, 70)
+    $shot.Dispose()
+    return $color
+}
+$ground = $null
+$seeThrough = @()
 foreach ($page in $pages) {
     if (Go $window $page) {
         $reached++
         Start-Sleep -Milliseconds 800
+        $now = Ground-Now
+        if ($null -eq $ground) { $ground = $now }
+        elseif ([math]::Abs($now.R - $ground.R) + [math]::Abs($now.G - $ground.G) + [math]::Abs($now.B - $ground.B) -gt 60) { $seeThrough += "$page $now" }
         Shot $app ($page -replace ' ', '-').ToLower()
     }
 }
 Check 'settings:every-page-by-name' ($reached -eq $pages.Count) "$reached of $($pages.Count)"
+Check 'settings:every-page-is-solid' ($seeThrough.Count -eq 0) "home $ground; $($seeThrough -join '; ')"
 
 # ---- every page at the smallest size: nothing runs past the window (v1.6: rows of fixed widths did, and
 # the widgets editor drew its widgets over its buttons) ---------------------------------------------------
@@ -379,11 +394,11 @@ $pageBox = if ($organize) { $organize.Current.BoundingRectangle } else { $null }
 if ($pageBox) {
     [void][Rmw.Win]::SetCursorPos([int]($pageBox.X + 40), [int]($pageBox.Y + $pageBox.Height + 60))
     Start-Sleep -Milliseconds 150
-    foreach ($notch in 1..6) { [Rmw.Win]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
+    foreach ($notch in 1..14) { [Rmw.Win]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
 }
 $tilingPage = Wait-Until { $null -ne (Find-Named $window 'Focus the window on the left') } 5
 if ($pageBox) {
-    foreach ($notch in 1..10) { [Rmw.Win]::mouse_event(0x0800, 0, 0, 120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }
+    foreach ($notch in 1..24) { [Rmw.Win]::mouse_event(0x0800, 0, 0, 120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }
     Start-Sleep -Milliseconds 300
 }
 $tilingPage = $tilingPage -and $null -ne (Find-Named $window 'Organize the windows')

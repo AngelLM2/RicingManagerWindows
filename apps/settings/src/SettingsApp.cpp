@@ -1747,6 +1747,7 @@ void SettingsApp::showEdited()
         return;
     }
     const domain::Rice& rice = m_edit->loaded.rice;
+    showEditedLook(); // before the pages wear it: a look never set is all transparent
     api.set_editing(true);
     api.set_edit_name(shared(rice.meta.name));
     api.set_edit_folder(shared(utf8(m_edit->folder)));
@@ -2191,6 +2192,8 @@ void SettingsApp::showBars()
     api.set_selected_bar(selected);
     if (selected < 0)
     {
+        showEditedLook(); // a rice without a bar has its colors too
+        api.set_refreshed(api.get_refreshed() + 1);
         return;
     }
     // What it looks like: its style fills what it leaves out (M10).
