@@ -71,11 +71,10 @@ public:
         const auto edge = instance->get_property("bar-edge");
         const std::string where = edge && edge->to_string() ? std::string(*edge->to_string()) : std::string();
         // Where the panel opens: away from the bar's edge.
-        instance->set_property(m_prefix + "-arrow",
-                               Value(slint::SharedString(where == "top"     ? "down"
-                                                         : where == "left"  ? "right"
-                                                         : where == "right" ? "left"
-                                                                            : "up")));
+        instance->set_property(m_prefix + "-arrow", Value(slint::SharedString(where == "top"     ? "down"
+                                                                              : where == "left"  ? "right"
+                                                                              : where == "right" ? "left"
+                                                                                                 : "up")));
         instance->set_callback(m_prefix + "-act", [this](std::span<const Value> arguments) {
             if (arguments.size() == 2)
             {
@@ -92,7 +91,8 @@ public:
             togglePanel();
             return Value();
         });
-        instance->set_property(m_prefix + "-icons", Value(std::shared_ptr<slint::Model<Value>>(m_inBar.model)));
+        instance->set_property(m_prefix + "-icons",
+                               Value(std::shared_ptr<slint::Model<Value>>(m_inBar.model)));
         m_subscription = TrayHost::instance().subscribe([this] { update(); });
         update();
     }
@@ -156,7 +156,8 @@ private:
         if (inBar != m_inBar.numbers || inPanel.size() != m_inPanel.numbers.size() || !m_told)
         {
             // Which icon is where (the system tests click by it); numbers only, no tips.
-            log::info("tray: {} shows icons [{}], {} in the overflow", m_prefix, listOf(inBar), inPanel.size());
+            log::info("tray: {} shows icons [{}], {} in the overflow", m_prefix, listOf(inBar),
+                      inPanel.size());
             m_told = true;
         }
         const double overflow = static_cast<double>(inPanel.size());
@@ -201,20 +202,19 @@ private:
         if (!m_panel)
         {
             // Made at the first click: most of the time nobody looks.
-            m_panel = TrayPanel::create(
-                {[this](int index, int kind) { act(m_inPanel, index, kind); },
-                 [this](bool open) {
-                     Tooltip::instance().hide();
-                     if (auto shown = m_instance.lock())
-                     {
-                         (*shown)->set_property(m_prefix + "-expanded", Value(open));
-                     }
-                     if (!open)
-                     {
-                         m_panelLine.clear();
-                         log::info("tray: {} panel closed", m_prefix);
-                     }
-                 }});
+            m_panel = TrayPanel::create({[this](int index, int kind) { act(m_inPanel, index, kind); },
+                                         [this](bool open) {
+                                             Tooltip::instance().hide();
+                                             if (auto shown = m_instance.lock())
+                                             {
+                                                 (*shown)->set_property(m_prefix + "-expanded", Value(open));
+                                             }
+                                             if (!open)
+                                             {
+                                                 m_panelLine.clear();
+                                                 log::info("tray: {} panel closed", m_prefix);
+                                             }
+                                         }});
             if (!m_panel)
             {
                 return;
@@ -231,8 +231,9 @@ private:
     void logPanel()
     {
         const bar::Rect rect = m_panel->rect();
-        std::string line = std::format("tray: {} panel shows icons [{}] at {},{} {}x{}", m_prefix, listOf(m_inPanel.numbers),
-                                       rect.left, rect.top, rect.width(), rect.height());
+        std::string line =
+            std::format("tray: {} panel shows icons [{}] at {},{} {}x{}", m_prefix, listOf(m_inPanel.numbers),
+                        rect.left, rect.top, rect.width(), rect.height());
         if (line != m_panelLine)
         {
             log::info("{}", line);
@@ -284,8 +285,9 @@ private:
             }
             m_hovered = number;
             host.gesture(number, tray::Gesture::HoverStart, cursor.x, cursor.y);
-            Tooltip::instance().rest([number, inPanel = &place == &m_inPanel] { return tipOf(number, inPanel); },
-                                     [number] { log::info("tray: tip shown for icon {}", number); });
+            Tooltip::instance().rest(
+                [number, inPanel = &place == &m_inPanel] { return tipOf(number, inPanel); },
+                [number] { log::info("tray: tip shown for icon {}", number); });
             break;
         case kHoverEnd:
             if (m_hovered == number)

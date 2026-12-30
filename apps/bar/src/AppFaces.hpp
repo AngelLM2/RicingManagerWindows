@@ -39,10 +39,10 @@ private:
 // An app as the bar shows it.
 struct AppFace
 {
-    std::string name;       // "Terminal": what the user calls it, never its path or its window's title
-    std::string_view line;  // a line icon of ours (AppLook.hpp); "": its own
+    std::string name;      // "Terminal": what the user calls it, never its path or its window's title
+    std::string_view line; // a line icon of ours (AppLook.hpp); "": its own
     std::shared_ptr<AppPicture> picture; // may be empty, or null
-    bool given = false;     // the rice's own picture for it: shown as the rice drew it
+    bool given = false;                  // the rice's own picture for it: shown as the rice drew it
 };
 
 // The apps' faces, asked of the Shell once each. UI thread.

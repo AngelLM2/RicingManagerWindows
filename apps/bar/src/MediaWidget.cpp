@@ -96,8 +96,9 @@ private:
         if (!state.title.empty() && (state.title != m_state.title || newCover))
         {
             // For the tests; never what plays.
-            log::info("media: {} shows a track (cover {}x{}, {:.0f} s long)", m_prefix, state.cover ? state.cover->width : 0,
-                      state.cover ? state.cover->height : 0, state.lengthSeconds);
+            log::info("media: {} shows a track (cover {}x{}, {:.0f} s long)", m_prefix,
+                      state.cover ? state.cover->width : 0, state.cover ? state.cover->height : 0,
+                      state.lengthSeconds);
         }
         m_state = state;
         m_told = true;

@@ -18,6 +18,14 @@ $OUT/preview apps/settings/ui/app.slint $OUT/home 1280 812 1 $OUT/home.json 900 
 clang++ -std=c++20 -O2 -fobjc-arc tools/preview/ArtPreview.mm rices/art/Pictures.cpp \
     -framework Foundation -framework CoreGraphics -framework CoreImage -framework ImageIO -o $OUT/art
 $OUT/art blink 0.4 1920 $OUT/blink.png
+
+# The bars and the tray's panel (C++23; what the build embeds, drawn with sample data)
+cmake -DFOLDER=$PWD/apps/bar/ui -DFONT=$PWD/apps/settings/ui/fonts/Onest.ttf -DOUT=$OUT/EmbeddedUi.cpp -P cmake/RmwEmbed.cmake
+clang++ -std=c++23 -O1 -I$SLINT/include/slint -Iapps/bar/src -Ilibs/bar/include -Ilibs/domain/include \
+    -Ilibs/base/include -Ilibs/providers/include tools/preview/BarPreview.cpp $OUT/EmbeddedUi.cpp \
+    libs/bar/src/Source.cpp libs/bar/src/Geometry.cpp apps/bar/src/WidgetKinds.cpp \
+    -L$SLINT/lib -lslint_cpp -Wl,-rpath,$SLINT/lib -o $OUT/barpreview
+$OUT/barpreview $OUT/bar 2   # bar-windows.ppm, bar-dock.ppm, bar-island.ppm, bar-status.ppm, bar-side.ppm, bar-tray.ppm
 ```
 
 - `Preview.cpp` says what the steps are (time, clicks, wheel, keys). An enum (`page`, the notice's `kind`)

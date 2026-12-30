@@ -1,10 +1,9 @@
 #pragma once
 
-#include <slint.h>
-
 #include <windows.h>
 
 #include <commctrl.h>
+#include <slint.h>
 
 #include <functional>
 #include <memory>

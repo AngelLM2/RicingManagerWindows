@@ -176,6 +176,7 @@ component RmwStartRow inherits Rectangle {
 }
 
 export component RmwStartMenu inherits Window {
+    default-font-family: "Onest";
     in property <brush> menu-matte: #000000;
     background: root.menu-matte;
     in property <color> tint: #202020f0;

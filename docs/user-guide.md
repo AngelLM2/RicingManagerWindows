@@ -136,7 +136,9 @@ the clock, media, volume, network, battery and more (plugins add widgets). In **
 that grow under the mouse), **Island** (a pill at the top), **Status line** or **Side**. Whatever
 you change below the style stays yours. A dock shows the apps you pin (**Pin an app…**) and every
 app with a window open; a bar can be **auto** long, as long as what it shows, and it grows and shrinks
-smoothly as apps come and go or the tray's hidden icons slide in. The apps you open from the bar (its
+smoothly as apps come and go. Each window shows its app's icon, and the one in front the app's
+name; point at one to read the window's title. The arrow opens a panel with the apps running in the
+background, with their names; click and right-click work as in Windows' own. The apps you open from the bar (its
 Start, the dock) live on their own: if the bar stops, they stay open. Every bar keeps
 maximized windows clear of it (**Reserve**, the default since v1.7, the dock included); choose
 **Float** and windows go under it, like a bar drawn over the desktop. **If anything goes

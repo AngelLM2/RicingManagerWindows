@@ -7,6 +7,7 @@
 
 #include <windows.h>
 
+#include <shellapi.h>
 #include <systemmediatransportcontrolsinterop.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Media.h>
@@ -34,11 +35,12 @@ int play(HINSTANCE instance, std::span<wchar_t*> args)
     windowClass.hInstance = instance;
     windowClass.lpszClassName = L"RmwMediaTestApp";
     RegisterClassW(&windowClass);
-    const HWND window = CreateWindowExW(WS_EX_TOOLWINDOW, windowClass.lpszClassName, L"player", WS_POPUP, 0, 0, 1, 1,
-                                        nullptr, nullptr, instance, nullptr);
+    const HWND window = CreateWindowExW(WS_EX_TOOLWINDOW, windowClass.lpszClassName, L"player", WS_POPUP, 0,
+                                        0, 1, 1, nullptr, nullptr, instance, nullptr);
     SystemMediaTransportControls controls{nullptr};
-    winrt::check_hresult(winrt::get_activation_factory<SystemMediaTransportControls, ISystemMediaTransportControlsInterop>()
-                             ->GetForWindow(window, winrt::guid_of<SystemMediaTransportControls>(), winrt::put_abi(controls)));
+    winrt::check_hresult(
+        winrt::get_activation_factory<SystemMediaTransportControls, ISystemMediaTransportControlsInterop>()
+            ->GetForWindow(window, winrt::guid_of<SystemMediaTransportControls>(), winrt::put_abi(controls)));
     controls.IsEnabled(true);
     controls.IsPlayEnabled(true);
     controls.IsPauseEnabled(true);
@@ -56,9 +58,11 @@ int play(HINSTANCE instance, std::span<wchar_t*> args)
     timeline.Position(seconds(args[5]));
     controls.UpdateTimelineProperties(timeline);
     controls.PlaybackStatus(MediaPlaybackStatus::Playing);
-    controls.ButtonPressed([](const SystemMediaTransportControls& pressed, const SystemMediaTransportControlsButtonPressedEventArgs& event) {
-        pressed.PlaybackStatus(event.Button() == SystemMediaTransportControlsButton::Pause ? MediaPlaybackStatus::Paused
-                                                                                            : MediaPlaybackStatus::Playing);
+    controls.ButtonPressed([](const SystemMediaTransportControls& pressed,
+                              const SystemMediaTransportControlsButtonPressedEventArgs& event) {
+        pressed.PlaybackStatus(event.Button() == SystemMediaTransportControlsButton::Pause
+                                   ? MediaPlaybackStatus::Paused
+                                   : MediaPlaybackStatus::Playing);
     });
     MSG message{};
     while (GetMessageW(&message, nullptr, 0, 0) > 0)

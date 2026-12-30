@@ -17,11 +17,12 @@ namespace rmw::barapp
 
 // Where the panel goes: on the bar's inner side, centered on `at` (the click) along the bar, inside the
 // monitor's work area. Physical pixels.
-[[nodiscard]] bar::Rect trayPanelRect(domain::BarPosition edge, const bar::Rect& barRect, const bar::Rect& work,
-                                      std::int32_t atX, std::int32_t atY, std::int32_t width, std::int32_t height,
-                                      std::int32_t gap) noexcept;
+[[nodiscard]] bar::Rect trayPanelRect(domain::BarPosition edge, const bar::Rect& barRect,
+                                      const bar::Rect& work, std::int32_t atX, std::int32_t atY,
+                                      std::int32_t width, std::int32_t height, std::int32_t gap) noexcept;
 
-// The apps in the background, in a panel the tray's chevron opens over the bar (apps/bar/ui/tray-panel.slint).
+// The apps in the background, in a panel the tray's chevron opens over the bar
+// (apps/bar/ui/tray-panel.slint).
 class TrayPanel
 {
 public:

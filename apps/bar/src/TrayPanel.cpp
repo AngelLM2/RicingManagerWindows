@@ -20,7 +20,7 @@ namespace
 
 using slint::interpreter::Value;
 
-constexpr double kGap = 8.0;                               // from the bar, logical px
+constexpr double kGap = 8.0;                                  // from the bar, logical px
 constexpr auto kReopenGuard = std::chrono::milliseconds(300); // the click on the chevron that closed it
 constexpr float kTint = 0.97F;
 
@@ -34,8 +34,9 @@ domain::BarPosition edgeOf(std::string_view name) noexcept
 
 } // namespace
 
-bar::Rect trayPanelRect(domain::BarPosition edge, const bar::Rect& barRect, const bar::Rect& work, std::int32_t atX,
-                        std::int32_t atY, std::int32_t width, std::int32_t height, std::int32_t gap) noexcept
+bar::Rect trayPanelRect(domain::BarPosition edge, const bar::Rect& barRect, const bar::Rect& work,
+                        std::int32_t atX, std::int32_t atY, std::int32_t width, std::int32_t height,
+                        std::int32_t gap) noexcept
 {
     // A panel larger than the screen starts at its first corner.
     const auto along = [](std::int32_t wanted, std::int32_t from, std::int32_t to, std::int32_t side) {
@@ -76,7 +77,8 @@ std::unique_ptr<TrayPanel> TrayPanel::create(Events events)
     TrayPanel* self = panel.get();
     auto& instance = *panel->m_instance;
     const bool portuguese = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE;
-    instance->set_property("heading", Value(slint::SharedString(portuguese ? "Em segundo plano" : "In the background")));
+    instance->set_property("heading",
+                           Value(slint::SharedString(portuguese ? "Em segundo plano" : "In the background")));
     instance->set_callback("act", [self](std::span<const Value> arguments) {
         const auto index = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
         const auto kind = arguments.size() == 2 ? arguments[1].to_number() : std::nullopt;
@@ -183,13 +185,13 @@ void TrayPanel::place()
     const double scale = GetDpiForWindow(window) / 96.0;
     const auto pixels = [&](const char* property) {
         const auto length = (*m_instance)->get_property(property);
-        return static_cast<std::int32_t>(std::lround((length ? length->to_number().value_or(0.0) : 0.0) * scale));
+        return static_cast<std::int32_t>(
+            std::lround((length ? length->to_number().value_or(0.0) : 0.0) * scale));
     };
-    const bar::Rect rect =
-        trayPanelRect(m_edge, {bounds.left, bounds.top, bounds.right, bounds.bottom},
-                           {monitor.rcWork.left, monitor.rcWork.top, monitor.rcWork.right, monitor.rcWork.bottom},
-                           m_atX, m_atY, pixels("want-width"), pixels("want-height"),
-                           static_cast<std::int32_t>(std::lround(kGap * scale)));
+    const bar::Rect rect = trayPanelRect(
+        m_edge, {bounds.left, bounds.top, bounds.right, bounds.bottom},
+        {monitor.rcWork.left, monitor.rcWork.top, monitor.rcWork.right, monitor.rcWork.bottom}, m_atX, m_atY,
+        pixels("want-width"), pixels("want-height"), static_cast<std::int32_t>(std::lround(kGap * scale)));
     if (shown() && rect == m_rect)
     {
         return; // the same size: only its pictures changed

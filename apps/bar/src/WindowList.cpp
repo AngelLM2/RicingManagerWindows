@@ -22,9 +22,9 @@ namespace
 using slint::interpreter::Value;
 using namespace std::chrono_literals;
 
-constexpr int kIconSize = 32; // a window's own icon, for an app the Shell has none for
+constexpr int kIconSize = 32;       // a window's own icon, for an app the Shell has none for
 constexpr int kPluginIconSize = 48; // sharp up to 200%
-constexpr auto kSettle = 60ms; // events come in bursts: look once they stop
+constexpr auto kSettle = 60ms;      // events come in bursts: look once they stop
 constexpr UINT kIconTimeoutMs = 50;
 // Asking windows for their icons costs up to 3 x 50 ms each: at most this much per pass (the UI
 // thread's heartbeat is watched), the rest on the next pass.
@@ -151,7 +151,7 @@ private:
     void* m_hovered = nullptr;
     std::size_t m_subscription = 0;
     std::shared_ptr<slint::VectorModel<Value>> m_model; // one for good: its rows change in place
-    std::vector<void*> m_shown; // index in the model -> HWND
+    std::vector<void*> m_shown;                         // index in the model -> HWND
 };
 
 } // namespace

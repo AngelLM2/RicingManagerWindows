@@ -25,7 +25,8 @@ constexpr std::size_t kFacesKept = 256;
 bool isConsole(void* window)
 {
     std::array<wchar_t, 32> name{};
-    return window != nullptr && GetClassNameW(static_cast<HWND>(window), name.data(), static_cast<int>(name.size())) != 0 &&
+    return window != nullptr &&
+           GetClassNameW(static_cast<HWND>(window), name.data(), static_cast<int>(name.size())) != 0 &&
            std::wstring_view(name.data()) == L"ConsoleWindowClass";
 }
 
@@ -90,8 +91,9 @@ AppFace AppFaces::of(const std::wstring& identity, void* window)
     face.given = providers::hasAppIconFile(identity);
     face.picture = std::make_shared<AppPicture>(identity);
     const auto slash = identity.find_last_of(L"\\/");
-    const std::string program = window != nullptr ? providers::windowApp(window)
-                                                  : utf16To8Lossy(identity.substr(slash == std::wstring::npos ? 0 : slash + 1));
+    const std::string program =
+        window != nullptr ? providers::windowApp(window)
+                          : utf16To8Lossy(identity.substr(slash == std::wstring::npos ? 0 : slash + 1));
     if (face.given)
     {
         // the rice's word is the last one
@@ -125,7 +127,8 @@ int AppFaces::sideIn(const Instance& bar)
 {
     const auto thickness = bar->get_property("bar-thickness");
     // As in widgets.slint and the bar's root (bar-size).
-    const double tile = std::clamp((thickness ? thickness->to_number().value_or(0.0) : 0.0) - 10.0, 20.0, 40.0);
+    const double tile =
+        std::clamp((thickness ? thickness->to_number().value_or(0.0) : 0.0) - 10.0, 20.0, 40.0);
     const double drawn = tile * (tile < 26.0 ? 0.78 : 0.62);
     return static_cast<int>(std::lround(drawn * bar->window().scale_factor()));
 }
@@ -134,7 +137,9 @@ void AppFaces::show(slint::interpreter::Struct& row, const AppFace& face, bool c
 {
     const bool asItIs = (color || face.given) && face.picture && !face.picture->empty();
     const bool masked = !asItIs && face.line.empty() && face.picture && !face.picture->empty();
-    const std::string_view line = asItIs || masked ? std::string_view() : face.line.empty() ? "window" : face.line;
+    const std::string_view line = asItIs || masked    ? std::string_view()
+                                  : face.line.empty() ? "window"
+                                                      : face.line;
     row.set_field("name", Value(slint::SharedString(face.name)));
     row.set_field("line", Value(slint::SharedString(line)));
     row.set_field("icon", Value(asItIs || masked ? face.picture->at(side, masked) : slint::Image()));
