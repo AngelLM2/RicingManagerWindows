@@ -1,12 +1,12 @@
 # 18 — Plano do visual novo
 
 O app veste o rice: decisões no [ADR-0027](adr/0027-o-app-veste-o-rice.md), regras de trabalho em
-`.claude/skills/visual-novo/SKILL.md`. Feito fora do Windows, em 2026-12-27; por isso cada item diz **como** foi
-conferido.
+`.claude/skills/visual-novo/SKILL.md`. Feito num Mac em 2026-12-27 e conferido no **Windows 11 25H2 de verdade** em
+2026-12-30, em máquinas descartáveis do GitHub (o app instalado, os rices aplicados, a janela usada pelo Narrador).
 
-- **Visto:** a janela de verdade (`rmw-settings.exe`) aberta no Wine, ou a tela desenhada pelo renderizador do app.
-- **Testado:** teste de unidade que passa.
-- **Compilado:** compila para Windows; ninguém viu funcionar ainda.
+- **Visto:** funcionando no Windows 11, com foto.
+- **Testado:** um teste automático cobre.
+- **Compilado:** compila e o app funciona com a mudança; o caso em si ainda não foi provocado.
 
 ## O visual
 
@@ -15,11 +15,11 @@ conferido.
 | Início, Rices, Visual (6 páginas), Barra, Janelas, Plugins, Atalhos, Configurações, Diagnóstico, Sobre | visto |
 | Cores da janela tiradas de qualquer paleta, com contraste garantido | visto e testado |
 | Personagem de frente, com expressões por estado do app | visto |
-| Barra de título própria (arrastar, bordas, maximizar) | visto no Wine; layouts do Windows 11, só compilado |
-| Botão Iniciar da barra com o rosto do app | visto desenhado sozinho |
-| Português: 679 textos, nenhum faltando | visto |
-| Nove rices oficiais: imagens e ícone | imagens vistas (desenhadas no Mac com o mesmo código) |
-| Nove rices oficiais: vídeos em laço e cursores pelo Direct2D | só compilado |
+| Barra de título própria | vista; os layouts ao apontar para maximizar, só compilado |
+| Botão Iniciar da barra com o rosto do app | visto |
+| Português: 696 textos, nenhum faltando | visto |
+| Nove rices oficiais: imagens, cursores, cores e barra | visto, os nove |
+| Vídeos em laço dos rices | gerados; tocar, só num PC com placa de vídeo |
 
 Nenhuma função da janela antiga se perdeu: `python3 tools/preview/coverage.py a0a1c2e`.
 
@@ -51,6 +51,20 @@ Nenhuma função da janela antiga se perdeu: `python3 tools/preview/coverage.py 
 | Wallpaper vivo | Uma falha da placa de vídeo podia deixá-lo desligado | compilado |
 | Instalador | "Sobre" citava uma pasta de licenças que não existia | compilado |
 
+## Bugs que só o Windows mostrou (2026-12-30)
+
+| Onde | O que acontecia | Prova |
+|---|---|---|
+| Barra | Refazia a si mesma a cada 1,6 s, para sempre: seguia o `space.json` que ela mesma grava. CPU, memória e cliques perdidos. Desde 2026-10-13 | testado |
+| Barra | Depois de reiniciar o Explorer, as janelas paravam 48 px antes dela | testado |
+| Barra redonda com desfoque | Cantos quadrados, ou pretos. Acima de 8 px de raio ela fica sem o desfoque do Windows | visto |
+| Páginas Visual e Barra | Transparentes num rice sem barra (todo rice novo) | testado |
+| Voltar ao original | A cor de destaque na barra de tarefas se perdia no Windows 11 25H2 | testado |
+| Miniaturas | Com "sempre mostrar ícones" no Windows, aparecia o ícone do arquivo no lugar da imagem | visto |
+| Página Cursores | Folhas em branco e nomes em inglês | visto |
+| Início sem rice | Botões cortados | corrigido; a foto final saiu coberta por um aviso da máquina |
+| Compilação | `Desktop.cpp` não compilava no MSVC | testado |
+
 ## Achado e deixado como está
 
 Dependem de uma decisão do dono ou de ver no Windows:
@@ -61,17 +75,33 @@ Dependem de uma decisão do dono ou de ver no Windows:
 3. **Barra sobre jogo em tela cheia** se ela for refeita durante o jogo. Corrigir às cegas arrisca a barra sumir.
 4. **`desktop.ini` em ANSI**: nome de usuário fora da página de código pode quebrar o ícone de pastas.
 
-## Falta conferir no Windows
+5. **`rmw restore --original --keep-changes`** mantém a imagem que a pessoa escolheu, mas o Windows passa a chamá-la
+   pelo nome da cópia dele (`TranscodedWallpaper`). A imagem é a mesma. Só pela linha de comando.
+6. **`rmw` fora do `PATH`:** depois de instalar, `rmw plugin new` só funciona de dentro da pasta do programa.
 
-- [ ] `cmake --build --preset release` e todos os testes. No Wine, 5 testes de unidade e 10 dos 11 do supervisor
-      falham (links, pipes, vigiar pastas, wallpaper e iniciar processos); nenhum desses módulos mudou, mas só o
-      Windows confirma. `PluginTypesTests` não foi compilado.
-- [ ] O alvo `rices`: imagens, vídeos e cursores.
-- [ ] Aplicar, testar, desfazer e restaurar cada rice; a barra de cada um (`installer-tests.ps1`, `break-tests.ps1`).
-- [ ] Miniaturas e a prévia grande no Início; escalas de 125%, 150% e 200%; dois monitores com escalas diferentes.
-- [ ] Barra de título: layouts ao apontar para maximizar, menu do botão direito, barra do Windows que se esconde.
+## Placar no Windows
+
+Versão final (release), Windows x64: barra 62 de 63, janelas lado a lado 92 de 92, a janela do app 54 de 55.
+Windows 11 25H2 ARM (emulando x64, versão de depuração): unidade 495 de 495, instalador 51 de 53, bandeja 46 de 46,
+quebra 77 de 77, pacotes 35 de 35, plugins 41 de 43. O que falhou é da máquina: sem placa de vídeo, com internet (a
+bateria esperava sem), emulação mais lenta e com mais memória, e avisos do Windows por cima da tela.
+
+| Medida (release, x64) | Valor |
+|---|---|
+| Janela do app: abrir / memória depois de todas as páginas | 0,1 s / 19,5 MB |
+| Barra: memória / CPU parada | 17,6 MB / 0,2% |
+
+AddressSanitizer: 494 de 495, nenhum erro de memória; o que falha é tempo (a trava de 50 ms do plugin chega antes da de
+16 MB).
+
+## Falta conferir num PC de verdade
+
+- [ ] Wallpaper em vídeo e partículas: as máquinas de teste não têm placa de vídeo.
+- [ ] Dois monitores, com escalas diferentes; monitor que dorme e volta.
 - [ ] Fone ligado e desligado com a barra aberta.
-- [ ] Narrador e só teclado, página por página.
+- [ ] Jogo em tela cheia.
+- [ ] Layouts do Windows 11 ao apontar para maximizar.
+- [ ] Bandeja com os apps de todo dia (Discord, Steam...).
 
 Quem já tem os rices oficiais fica com os antigos (o instalador nunca troca um rice da biblioteca): apague a pasta do
 antigo e instale de novo.
