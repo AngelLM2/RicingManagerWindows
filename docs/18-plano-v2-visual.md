@@ -81,10 +81,12 @@ Dependem de uma decisão do dono ou de ver no Windows:
 
 ## Placar no Windows
 
-Versão final (release), Windows x64: barra 62 de 63, janelas lado a lado 92 de 92, a janela do app 54 de 55.
-Windows 11 25H2 ARM (emulando x64, versão de depuração): unidade 495 de 495, instalador 51 de 53, bandeja 46 de 46,
-quebra 77 de 77, pacotes 35 de 35, plugins 41 de 43. O que falhou é da máquina: sem placa de vídeo, com internet (a
-bateria esperava sem), emulação mais lenta e com mais memória, e avisos do Windows por cima da tela.
+Windows Server 2025 x64 (o mesmo sistema do 24H2): unidade 495 de 495, barra 63 de 63, janelas lado a lado 92 de 92, a
+janela do app 54 de 55. Windows 11 25H2 ARM (emulando x64): sistema 129 de 131, instalador 51 de 53, bandeja 46 de 46,
+quebra 77 de 77, pacotes 35 de 35, plugins 41 de 43. Restauração fiel: 40 de 41 nos dois.
+
+Fora o item 5 acima, o que falhou é da máquina: sem placa de vídeo, com internet (uma bateria esperava sem), emulação
+mais lenta e com mais memória, e avisos do Windows por cima da tela.
 
 | Medida (release, x64) | Valor |
 |---|---|
