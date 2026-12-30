@@ -346,10 +346,28 @@ bool BarApp::start()
         m_planWatch = watch;
         m_loop->watch(watch, [this, watch] {
             FindNextChangeNotification(watch);
-            scheduleRebuild();
+            // Only the plan counts. The bar's own space.json is in the same folder, taken away and written
+            // again by every rebuild: following it, the bar rebuilt itself every 1.6 s for ever, and a click
+            // that fell in between was lost.
+            if (planVersion() != m_planVersion)
+            {
+                scheduleRebuild();
+            }
         });
     }
     return rebuild();
+}
+
+std::optional<BarApp::PlanVersion> BarApp::planVersion() const
+{
+    WIN32_FILE_ATTRIBUTE_DATA data{};
+    if (GetFileAttributesExW(m_planFile.c_str(), GetFileExInfoStandard, &data) == FALSE)
+    {
+        return std::nullopt; // gone: the bar leaves
+    }
+    const auto join = [](DWORD high, DWORD low) { return (std::uint64_t{high} << 32) | low; };
+    return PlanVersion{join(data.ftLastWriteTime.dwHighDateTime, data.ftLastWriteTime.dwLowDateTime),
+                       join(data.nFileSizeHigh, data.nFileSizeLow)};
 }
 
 void BarApp::scheduleRebuild()
@@ -584,6 +602,7 @@ bool BarApp::rebuild()
 {
     clear();
     writeSpace(); // the old bars gave theirs back
+    m_planVersion = planVersion(); // before the read: one written in between is seen as another
     auto bytes = platform::readFileLimited(m_planFile, limits::kManifestMaxBytes);
     if (!bytes)
     {

@@ -11,6 +11,7 @@
 #include "rmw/bar/Plan.hpp"
 #include "rmw/platform/NativeTaskbar.hpp"
 
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -66,6 +67,14 @@ private:
         domain::Value config;
     };
 
+    // When the plan was last written, and its size: what tells it apart from the other files there.
+    struct PlanVersion
+    {
+        std::uint64_t written = 0;
+        std::uint64_t size = 0;
+        bool operator==(const PlanVersion&) const = default;
+    };
+    [[nodiscard]] std::optional<PlanVersion> planVersion() const;
     [[nodiscard]] bool rebuild();
     // <data>\bar\space.json: what the bars hold of the screen now, for the core to give back if this
     // process ends badly (rmw/bar/Space.hpp); gone when they give it back themselves.
@@ -96,6 +105,7 @@ private:
     platform::NativeTaskbarHider m_native;
     void* m_events = nullptr;    // HWND: display changes, Explorer restarts, the rebuild timer
     void* m_planWatch = nullptr; // change notification on the plan's folder
+    std::optional<PlanVersion> m_planVersion; // the one the bars show
     std::string m_spaceText;     // what space.json holds (empty: no file of ours)
     unsigned m_taskbarCreated = 0;
     std::size_t m_traySubscription = 0; // plugins watch "tray"

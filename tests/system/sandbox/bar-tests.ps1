@@ -202,8 +202,12 @@ Shot 'bar-1-solid'
 
 $bar = Bar-Process
 if ($bar) {
+    # Nothing changes: the bar stays the one it is (it followed its own space.json and rebuilt itself every 1.6 s).
+    function Bars-Made { @(Get-Content (Join-Path $data 'logs\bar.log') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'bar window\(s\) shown' }).Count }
+    $made = Bars-Made
     $cpuBefore = $bar.TotalProcessorTime
     Start-Sleep -Seconds 10
+    Check 'bar:idle-is-not-rebuilt' ((Bars-Made) -eq $made) "made $made times before, $(Bars-Made) after 10 s"
     $bar.Refresh()
     $cpu = ($bar.TotalProcessorTime - $cpuBefore).TotalMilliseconds / 10000.0 * 100.0
     $privateMb = $bar.PrivateMemorySize64 / 1MB
