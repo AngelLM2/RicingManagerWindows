@@ -2041,3 +2041,54 @@ msgstr "Quadros por segundo, no máximo"
 
 msgid "Fewer frames, less GPU. 30 is smooth for most videos."
 msgstr "Menos quadros, menos GPU. 30 é suave para a maioria dos vídeos."
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Help"
+msgstr "Ajuda"
+
+msgid "Working"
+msgstr "Trabalhando"
+
+msgid "Busy"
+msgstr "Ocupado"
+
+msgid "Precision"
+msgstr "Precisão"
+
+msgid "Text"
+msgstr "Texto"
+
+msgid "Handwriting"
+msgstr "Escrita à mão"
+
+msgid "Unavailable"
+msgstr "Indisponível"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Diagonal 1"
+msgstr "Diagonal 1"
+
+msgid "Diagonal 2"
+msgstr "Diagonal 2"
+
+msgid "Move"
+msgstr "Mover"
+
+msgid "Alternate"
+msgstr "Alternativo"
+
+msgid "Link"
+msgstr "Link"
+
+msgid "Location"
+msgstr "Local"
+
+msgid "Person"
+msgstr "Pessoa"

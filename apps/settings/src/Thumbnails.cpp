@@ -3,13 +3,19 @@
 #include <windows.h>
 
 #include <shobjidl.h>
+#include <wincodec.h>
 #include <wil/com.h>
 #include <wil/resource.h>
 
 #include <objbase.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <cmath>
+#include <cwctype>
+#include <span>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -62,6 +68,102 @@ std::optional<slint::SharedPixelBuffer<slint::Rgba8Pixel>> pixelsOf(HBITMAP bitm
         *out = {unpremultiply(bgra[i + 2]), unpremultiply(bgra[i + 1]), unpremultiply(bgra[i]), a};
     }
     return buffer;
+}
+
+// A picture, read by itself: for a Windows set to show icons and never thumbnails (the shell would give the
+// icon of the file's type, blown up).
+wil::unique_hbitmap pictureOf(const std::filesystem::path& file, std::uint32_t width, std::uint32_t height)
+{
+    std::wstring type = file.extension().native();
+    std::ranges::transform(type, type.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    constexpr std::array<std::wstring_view, 7> kPictures = {L".png", L".jpg", L".jpeg", L".bmp", L".gif", L".webp", L".tif"};
+    if (std::ranges::find(kPictures, type) == kPictures.end())
+    {
+        return {};
+    }
+    wil::com_ptr_nothrow<IWICImagingFactory> wic;
+    wil::com_ptr_nothrow<IWICBitmapDecoder> decoder;
+    wil::com_ptr_nothrow<IWICBitmapFrameDecode> frame;
+    wil::com_ptr_nothrow<IWICBitmapScaler> scaler;
+    wil::com_ptr_nothrow<IWICFormatConverter> converter;
+    UINT fullWidth = 0;
+    UINT fullHeight = 0;
+    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(wic.put()))) ||
+        FAILED(wic->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand,
+                                              decoder.put())) ||
+        FAILED(decoder->GetFrame(0, frame.put())) || FAILED(frame->GetSize(&fullWidth, &fullHeight)) || fullWidth == 0 ||
+        fullHeight == 0)
+    {
+        return {};
+    }
+    // As the shell does: it fits the box, its proportions kept, and never grows.
+    const double scale = std::min({1.0, static_cast<double>(width) / fullWidth, static_cast<double>(height) / fullHeight});
+    const auto shownWidth = std::max(1U, static_cast<UINT>(std::lround(fullWidth * scale)));
+    const auto shownHeight = std::max(1U, static_cast<UINT>(std::lround(fullHeight * scale)));
+    if (FAILED(wic->CreateBitmapScaler(scaler.put())) ||
+        FAILED(scaler->Initialize(frame.get(), shownWidth, shownHeight, WICBitmapInterpolationModeFant)) ||
+        FAILED(wic->CreateFormatConverter(converter.put())) ||
+        FAILED(converter->Initialize(scaler.get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0.0,
+                                     WICBitmapPaletteTypeMedianCut)))
+    {
+        return {};
+    }
+    BITMAPINFO header{};
+    header.bmiHeader.biSize = sizeof(header.bmiHeader);
+    header.bmiHeader.biWidth = static_cast<LONG>(shownWidth);
+    header.bmiHeader.biHeight = -static_cast<LONG>(shownHeight); // top-down
+    header.bmiHeader.biPlanes = 1;
+    header.bmiHeader.biBitCount = 32;
+    header.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    wil::unique_hbitmap bitmap(CreateDIBSection(nullptr, &header, DIB_RGB_COLORS, &bits, nullptr, 0));
+    if (!bitmap || bits == nullptr ||
+        FAILED(converter->CopyPixels(nullptr, shownWidth * 4, shownWidth * 4 * shownHeight, static_cast<BYTE*>(bits))))
+    {
+        return {};
+    }
+    return bitmap;
+}
+
+// A pointer or an icon, drawn as Windows draws it (the shell gives a .cur file a blank page).
+wil::unique_hbitmap pointerOf(const std::filesystem::path& file, std::uint32_t width, std::uint32_t height)
+{
+    std::wstring type = file.extension().native();
+    std::ranges::transform(type, type.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    if (type != L".cur" && type != L".ani")
+    {
+        return {};
+    }
+    const wil::unique_hcursor cursor(static_cast<HCURSOR>(LoadImageW(
+        nullptr, file.c_str(), IMAGE_CURSOR, static_cast<int>(width), static_cast<int>(height), LR_LOADFROMFILE)));
+    const wil::unique_hdc dc(CreateCompatibleDC(nullptr));
+    BITMAPINFO header{};
+    header.bmiHeader.biSize = sizeof(header.bmiHeader);
+    header.bmiHeader.biWidth = static_cast<LONG>(width);
+    header.bmiHeader.biHeight = -static_cast<LONG>(height); // top-down
+    header.bmiHeader.biPlanes = 1;
+    header.bmiHeader.biBitCount = 32;
+    header.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    wil::unique_hbitmap bitmap(CreateDIBSection(nullptr, &header, DIB_RGB_COLORS, &bits, nullptr, 0));
+    if (!cursor || !dc || !bitmap || bits == nullptr)
+    {
+        return {};
+    }
+    BOOL drawn = FALSE;
+    {
+        const auto selected = wil::SelectObject(dc.get(), bitmap.get());
+        drawn = DrawIconEx(dc.get(), 0, 0, cursor.get(), static_cast<int>(width), static_cast<int>(height), 0, nullptr,
+                           DI_NORMAL);
+        GdiFlush();
+    }
+    // One without alpha (black and white, from Windows 95) would come out on a black square: the shell's then.
+    const std::span pixels(static_cast<const std::uint32_t*>(bits), static_cast<std::size_t>(width) * height);
+    if (drawn == FALSE || std::ranges::none_of(pixels, [](std::uint32_t pixel) { return (pixel >> 24) != 0; }))
+    {
+        return {};
+    }
+    return bitmap;
 }
 
 } // namespace
@@ -155,7 +257,13 @@ void Thumbnails::work(const std::stop_token& stop)
         }
         wil::unique_hbitmap bitmap;
         const SIZE size{static_cast<LONG>(job.width), static_cast<LONG>(job.height)};
-        if (FAILED(factory->GetImage(size, job.width > kCachedWidth ? SIIGBF_RESIZETOFIT : SIIGBF_BIGGERSIZEOK, bitmap.put())))
+        const SIIGBF fit = job.width > kCachedWidth ? SIIGBF_RESIZETOFIT : SIIGBF_BIGGERSIZEOK;
+        bitmap = pointerOf(job.file, job.width, job.height);
+        if (!bitmap && FAILED(factory->GetImage(size, static_cast<SIIGBF>(fit | SIIGBF_THUMBNAILONLY), bitmap.put())))
+        {
+            bitmap = pictureOf(job.file, job.width, job.height);
+        }
+        if (!bitmap && FAILED(factory->GetImage(size, fit, bitmap.put())))
         {
             continue;
         }

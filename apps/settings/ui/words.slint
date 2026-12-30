@@ -47,6 +47,28 @@ export global Words {
             : name;
     }
 
+    // A pointer by its name in [cursors.map], or its file's.
+    public pure function cursor-role(name: string) -> string {
+        return name == "normal" ? @tr("Normal")
+            : name == "help" ? @tr("Help")
+            : name == "working" ? @tr("Working")
+            : name == "busy" ? @tr("Busy")
+            : name == "precision" ? @tr("Precision")
+            : name == "text" ? @tr("Text")
+            : name == "handwriting" ? @tr("Handwriting")
+            : name == "unavailable" ? @tr("Unavailable")
+            : name == "vertical" ? @tr("Vertical")
+            : name == "horizontal" ? @tr("Horizontal")
+            : name == "diagonal1" ? @tr("Diagonal 1")
+            : name == "diagonal2" ? @tr("Diagonal 2")
+            : name == "move" ? @tr("Move")
+            : name == "alternate" ? @tr("Alternate")
+            : name == "link" ? @tr("Link")
+            : name == "location" ? @tr("Location")
+            : name == "person" ? @tr("Person")
+            : name;
+    }
+
     // A desktop icon by its name in [icons] (M14).
     public pure function desktop-icon(name: string) -> string {
         return name == "this-pc" ? @tr("This PC")

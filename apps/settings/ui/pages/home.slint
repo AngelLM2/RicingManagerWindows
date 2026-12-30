@@ -331,7 +331,22 @@ component Hero inherits VerticalLayout {
             }
         }
 
-        if Api.can-undo: Button {
+        if root.applied && Api.can-undo: Button {
+            large: true;
+            text: @tr("Undo");
+            accessible-label: @tr("Undo the last change");
+            enabled: root.free;
+            clicked => {
+                Api.confirm-what = "undo";
+                Api.confirm-arg = "";
+            }
+        }
+    }
+
+    // Under the other one: side by side they do not fit this column.
+    if !Api.trying && !root.any && Api.can-undo: HorizontalLayout {
+        alignment: start;
+        Button {
             large: true;
             text: @tr("Undo");
             accessible-label: @tr("Undo the last change");

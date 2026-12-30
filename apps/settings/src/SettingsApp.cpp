@@ -1829,12 +1829,13 @@ void SettingsApp::showEdited()
             }
             ++shown;
             const std::weak_ptr<slint::VectorModel<CursorPreview>> weak = previews;
-            const std::string role = utf8(it->path().stem());
+            const slint::SharedString role =
+                m_ui->global<Words>().invoke_cursor_role(shared(utf8(it->path().stem())));
             // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
             m_thumbnails.request(it->path(), 48, 48, [weak, role](const slint::Image& image) {
                 if (auto rows = weak.lock())
                 {
-                    rows->push_back({shared(role), image});
+                    rows->push_back({role, image});
                 }
             });
         }
