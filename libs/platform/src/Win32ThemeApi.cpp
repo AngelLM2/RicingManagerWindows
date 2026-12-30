@@ -347,8 +347,8 @@ private:
 // sounds and, with a theme of Windows' as the base, the person's picture into Windows'. Kept: every value
 // of Control Panel\Cursors (the pointers, their scheme, their size) and the pointer style of Accessibility
 // (size, type, color); the wallpaper and the screen saver; the sound scheme and every event's sound; the
-// desktop icons shown and their pictures; Settings' recent colors (every apply adds its accent to them) and
-// the theme to come back to after high contrast; the desktop's color behind the picture (the wallpaper's).
+// desktop icons shown and their pictures; the accent on the taskbar; Settings' recent colors (every apply
+// adds its accent to them) and the theme to come back to after high contrast; the desktop's color behind the picture (the wallpaper's).
 class Kept
 {
 public:
@@ -512,7 +512,7 @@ private:
         std::size_t count = 0;
         Refresh refresh = Refresh::None;
     };
-    static constexpr std::array<Spec, 16> kKeys = {{
+    static constexpr std::array<Spec, 17> kKeys = {{
         {LR"(Control Panel\Cursors)", {}, 0, Refresh::Cursors},
         {LR"(Software\Microsoft\Accessibility)", {L"CursorSize", L"CursorType", L"CursorColor"}, 3, Refresh::Cursors},
         {LR"(Control Panel\Desktop)", {L"WallPaper", L"WallpaperStyle", L"TileWallpaper"}, 3, Refresh::None},
@@ -537,6 +537,9 @@ private:
          {}, 0, Refresh::DesktopIcons},
         {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}\DefaultIcon)",
          {}, 0, Refresh::DesktopIcons},
+        // The accent on Start and the taskbar: Windows 11 25H2 turns it off by itself with a light theme, and a
+        // dark one does not bring it back.
+        {LR"(Software\Microsoft\Windows\CurrentVersion\Themes\Personalize)", {L"ColorPrevalence"}, 1, Refresh::None},
         {LR"(Software\Microsoft\Windows\CurrentVersion\Themes\History\Colors)", {}, 0, Refresh::None},
         {LR"(Software\Microsoft\Windows\CurrentVersion\Themes\History)", {L"AutoColor"}, 1, Refresh::None},
         // The theme Windows goes back to after high contrast: the user's, never a theme of ours.
