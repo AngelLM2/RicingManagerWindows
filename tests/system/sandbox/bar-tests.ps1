@@ -393,7 +393,7 @@ Start-Sleep -Seconds 2
 # "as barras precisam ser mais fluidas quando vão expandir").
 $before = (Bar-Rect).Width
 $widths = New-Object System.Collections.Generic.List[int]
-$console = Start-Process cmd.exe -PassThru
+$console = Start-Process charmap.exe -PassThru # an app of its own: a console may join a Terminal already in the dock
 $sampleUntil = (Get-Date).AddSeconds(3)
 while ((Get-Date) -lt $sampleUntil) {
     $w = (Bar-Rect).Width

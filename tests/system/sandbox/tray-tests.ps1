@@ -227,6 +227,8 @@ Check 'tray:apply' ($r.code -eq 0) $r.output
 Check 'tray:bar-running' (Wait-Until { $null -ne (Bar-Process) -and -not (Native-Visible) } 20) ''
 Check 'tray:tray-window-up' (Wait-Until { Log-Has $barLog 'tray: the tray window is up' } 10) ''
 Check 'tray:our-window-comes-first' (Wait-Until { First-Tray-Is-Ours } 5) ''
+$screenBottom = $screen.Bottom
+[void](Wait-Until { (Work-Area).Bottom -le $screenBottom - 40 } 5) # Explorer works it out a moment later
 $area = Work-Area # not $work: PowerShell names ignore case, and $Work is the folder
 Check 'tray:app-bar-still-reserves' ($area.Bottom -gt 0 -and $area.Bottom -le $screen.Bottom - 40) "work area bottom $($area.Bottom), screen $($screen.Bottom)"
 

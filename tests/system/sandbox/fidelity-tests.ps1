@@ -370,8 +370,9 @@ Step 'person-changes' {
     [void][Rmw.Spi]::SystemParametersInfoW(0x14, 0, $other, 3)
     Start-Sleep -Seconds 75 # past the drift check
     Check 'fidelity:person-wallpaper-left-alone' ((Wallpaper-Now) -like '*Outra foto*') "wallpaper now: $(Wallpaper-Now)"
-    # Their own later choice is theirs: a restore keeps it, and brings back all the rest.
-    $r = Restore-Original
+    # Asked to keep what they changed themselves, a restore does, and brings back all the rest. (Without
+    # --keep-changes the original Windows comes back whole.)
+    $r = Run @('restore', '--original', '--keep-changes', '--wait')
     Start-Sleep -Seconds 2
     $after = Look-Now
     $rest = Differences $person $after ($person.Keys | Where-Object { $_ -ne 'Wallpaper' })
