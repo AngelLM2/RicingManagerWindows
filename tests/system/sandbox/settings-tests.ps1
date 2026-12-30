@@ -120,6 +120,61 @@ function Press($Window, [string] $Name) {
     }
     catch { return $false }
 }
+# A tab of the navigation: only the tab, never a heading or a card with the same words.
+function Press-Tab($Window, [string] $Name) {
+    if ($null -eq $Window) { return $false }
+    $tab = New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)
+    $named = New-Object System.Windows.Automation.PropertyCondition($UIA::NameProperty, $Name)
+    $isThatTab = New-Object System.Windows.Automation.AndCondition($tab, $named)
+    if (-not (Wait-Until { $null -ne $Window.FindFirst($Scope::Descendants, $isThatTab) } 5)) { return $false }
+    return (Take ($Window.FindFirst($Scope::Descendants, $isThatTab)))
+}
+# Presses or picks an element as Narrator would; with the mouse when it offers neither.
+function Take($element) {
+    if ($null -eq $element) { return $false }
+    foreach ($pattern in [System.Windows.Automation.InvokePattern]::Pattern, [System.Windows.Automation.SelectionItemPattern]::Pattern) {
+        $found = $null
+        if ($element.TryGetCurrentPattern($pattern, [ref]$found)) {
+            try {
+                if ($found -is [System.Windows.Automation.InvokePattern]) { $found.Invoke() } else { $found.Select() }
+                Start-Sleep -Milliseconds 400
+                return $true
+            }
+            catch { }
+        }
+    }
+    return (Click-Element $element)
+}
+# The way a person takes to a page (ADR-0027): the bar at the top, then the side menu of Visual and Settings.
+function Go($Window, [string] $Page) {
+    if ($Page -eq 'Rices') {
+        if (-not (Press-Tab $Window 'Home')) { return $false }
+        if ($null -eq (Find-Named $Window 'Manage rices')) { Scroll-Page $Window }
+        return (Press $Window 'Manage rices')
+    }
+    if ('Colors', 'Wallpaper', 'Cursors', 'Sounds', 'Icons', 'Lock screen' -contains $Page) {
+        if (-not (Press-Tab $Window 'Visual')) { return $false }
+    }
+    elseif ('General', 'Hotkeys and rules', 'Diagnostics', 'About' -contains $Page) {
+        if (-not (Press $Window 'Settings')) { return $false }
+    }
+    return (Press-Tab $Window $Page)
+}
+# The wheel, over the middle of the window.
+function Scroll-Page($Window) {
+    $box = $Window.Current.BoundingRectangle
+    [void][Rmw.Win]::SetCursorPos([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height * 0.7))
+    Start-Sleep -Milliseconds 150
+    foreach ($notch in 1..4) { [Rmw.Win]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
+    Start-Sleep -Milliseconds 300
+}
+# One of a row of options (a radio button).
+function Choose($Window, [string] $Option) {
+    if ($null -eq $Window) { return $false }
+    $radio = New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)
+    $named = New-Object System.Windows.Automation.PropertyCondition($UIA::NameProperty, $Option)
+    return (Take ($Window.FindFirst($Scope::Descendants, (New-Object System.Windows.Automation.AndCondition($radio, $named)))))
+}
 function Click-Element($Element) {
     if ($null -eq $Element) { return $false }
     $box = $Element.Current.BoundingRectangle
@@ -262,10 +317,10 @@ $front = [Rmw.Win]::GetForegroundWindow() -eq $app.MainWindowHandle
 Check 'settings:one-instance' ($secondGone -and (Settings-Processes).Count -eq 1) "second exited=$secondGone, processes=$((Settings-Processes).Count), first in front=$front"
 
 # ---- every page, by what Narrator reads ----------------------------------------------------------------
-$pages = 'Home', 'Rices', 'Appearance', 'Wallpapers', 'Cursors', 'Sounds', 'Icons', 'Taskbar', 'Plugins', 'Tiling', 'Hotkeys and rules', 'Diagnostics', 'Settings'
+$pages = 'Home', 'Rices', 'Colors', 'Wallpaper', 'Cursors', 'Sounds', 'Icons', 'Lock screen', 'Bar', 'Windows', 'Plugins', 'General', 'Hotkeys and rules', 'Diagnostics', 'About'
 $reached = 0
 foreach ($page in $pages) {
-    if (Press $window $page) {
+    if (Go $window $page) {
         $reached++
         Start-Sleep -Milliseconds 800
         Shot $app ($page -replace ' ', '-').ToLower()
@@ -285,7 +340,7 @@ $small = New-Object Rmw.Win+RECT
 $outside = @()
 $all = [System.Windows.Automation.Condition]::TrueCondition
 foreach ($page in $pages) {
-    if (-not (Press $window $page)) { continue }
+    if (-not (Go $window $page)) { $outside += "$page cannot be reached"; continue }
     Start-Sleep -Milliseconds 700
     foreach ($element in $window.FindAll($Scope::Descendants, $all)) {
         $box = $element.Current.BoundingRectangle
@@ -300,22 +355,22 @@ Check 'settings:small-window-nothing-outside' ($outside.Count -eq 0) ("window ri
 [void][Rmw.Win]::SetWindowPos($handle0, [IntPtr]::Zero, $rect0.Left, $rect0.Top, $rect0.Right - $rect0.Left, $rect0.Bottom - $rect0.Top, 0x14)
 Start-Sleep -Seconds 1
 
-[void](Press $window 'Rices')
+[void](Go $window 'Rices')
 Start-Sleep -Seconds 1
 $named = Named-Count $window
 Check 'settings:rices-readable' ((Find-Named $window 'Apply Night') -ne $null -and $named -ge 20) "$named named elements"
 # M8: packages in and out (the packages suite works them through the core and the CLI).
 Check 'settings:import-and-share' ((Find-Named $window 'Import a .rice…') -ne $null -and (Find-Named $window 'Share Night as a .rice file') -ne $null) ''
-[void](Press $window 'Plugins')
+[void](Go $window 'Plugins')
 Start-Sleep -Milliseconds 500
 Check 'settings:install-from-file' ((Find-Named $window 'Install from a file…') -ne $null) ''
 # M11: Start in the editor's Taskbar page (with a rice to edit), the Win key in Settings.
-[void](Press $window 'Settings')
+[void](Go $window 'General')
 Start-Sleep -Milliseconds 500
 Check 'settings:win-key-switch' ((Find-Named $window "The Win key opens Ricing Manager's Start") -ne $null) ''
 # M13: tiling on from its page (rmw-tiler starts; this window gets tiled too), then off (it leaves and
 # every window, this one included, goes back).
-[void](Press $window 'Tiling')
+[void](Go $window 'Windows')
 Start-Sleep -Milliseconds 500
 # The rows of keys are further down: Slint shows Narrator only what is in sight, so the page is scrolled
 # to them first (the wheel over the page, not over a box), then back up for what follows.
@@ -348,7 +403,7 @@ Shot $app 'tiling-on'
 [void](Flip $window 'Organize the windows')
 $tilingOff = Wait-Until { $null -eq (Get-Process rmw-tiler -ErrorAction SilentlyContinue) } 15
 Check 'settings:tiling-off' $tilingOff ((Get-Content $settingsToml -Raw -ErrorAction SilentlyContinue) -replace "`n", ' ')
-[void](Press $window 'Rices')
+[void](Go $window 'Rices')
 Start-Sleep -Milliseconds 500
 
 # ---- edit a rice, apply it: dark mode -------------------------------------------------------------------
@@ -357,7 +412,7 @@ Check 'settings:edit-opens' (Press $window 'Edit Night') ''
 Start-Sleep -Seconds 1
 Shot $app 'edit-appearance'
 [void][Rmw.Win]::SetForegroundWindow($app.MainWindowHandle)
-$picked = Pick $window 'Light or dark' 'Dark'
+$picked = Choose $window 'Dark'
 $changed = Wait-Until { (Get-Content (Join-Path $night 'rice.toml') -Raw) -match 'mode = "dark"' } 5
 Note 'picked' "$picked"
 Check 'settings:edit-saves-the-rice' $changed ((Get-Content (Join-Path $night 'rice.toml') -Raw) -replace "`r?`n", ' | ')
@@ -368,13 +423,13 @@ Start-Sleep -Seconds 1
 Shot $app 'applied'
 
 # ---- my current look as a rice -----------------------------------------------------------------------
-[void](Press $window 'Rices')
+[void](Go $window 'Rices')
 Check 'settings:export' (Press $window 'Save my current look as a rice') ''
 $exported = Wait-Until { Test-Path (Join-Path $data 'rices\My look\rice.toml') } 20
 Check 'settings:exported' $exported ((Get-ChildItem (Join-Path $data 'rices') -Name) -join ', ')
 
 # ---- a hotkey -------------------------------------------------------------------------------------------
-[void](Press $window 'Hotkeys and rules')
+[void](Go $window 'Hotkeys and rules')
 Check 'settings:hotkey-add' (Press $window 'Add a hotkey') ''
 $hotkey = Wait-Until { (Test-Path (Join-Path $data 'config\settings.toml')) -and ((Get-Content (Join-Path $data 'config\settings.toml') -Raw) -match '\[\[hotkey\]\]') } 10
 Check 'settings:hotkey-saved' $hotkey ''
@@ -424,9 +479,9 @@ Set-ItemProperty 'HKCU:\Software\Valve\Steam' -Name SteamPath -Value ($steam -re
 $nightToml = Join-Path $night 'rice.toml'
 function Night-Text { Get-Content $nightToml -Raw -ErrorAction SilentlyContinue }
 
-[void](Press $window 'Rices')
+[void](Go $window 'Rices')
 [void](Press $window 'Edit Night')
-[void](Press $window 'Wallpapers')
+[void](Go $window 'Wallpaper')
 Start-Sleep -Seconds 1
 # Tall enough for the whole page: what a person scrolls to, UI Automation sees.
 $tall = New-Object Rmw.Win+RECT
@@ -475,16 +530,16 @@ $used = Wait-Until { (Night-Text) -match 'source = "assets/wallpapers/Witch Acad
 Check 'settings:engine-used' $used ((Night-Text) -replace "`r?`n", ' | ')
 Check 'settings:engine-picture-converted' (Test-Path (Join-Path $night 'assets\wallpapers\Witch Academy.png')) ''
 Check 'settings:engine-scene-gets-a-zoom' ((Night-Text) -match 'zoom = 0\.3') ''
-[void](Press $window 'Rices')
+[void](Go $window 'Rices')
 Start-Sleep -Milliseconds 800
 Check 'settings:engine-rice-not-shareable' ($null -ne (Find-Named $window 'Apply Night') -and $null -eq (Find-Named $window 'Share Night as a .rice file')) ''
 $r = Invoke-Rmw @('pack', $night)
 Check 'settings:engine-rice-not-packed' ($r.code -ne 0 -and $r.output -match 'Wallpaper Engine') $r.output
 [void](Press $window 'Edit Night')
 # M11: Start, in the Taskbar page (the window is still tall: everything is in view).
-[void](Press $window 'Taskbar')
+[void](Go $window 'Bar')
 Start-Sleep -Milliseconds 800
-$startPicked = Pick $window 'Start menu' "Ricing Manager's"
+$startPicked = Choose $window "Ricing Manager's"
 Check 'settings:start-ours-saved' ($startPicked -and (Wait-Until { (Night-Text) -match '\[start\]\s+menu = "ours"' } 5)) ((Night-Text) -replace "`r?`n", ' | ')
 Check 'settings:start-pin-button' ($null -ne (Find-Named $window 'Pin an app to Start…')) ''
 Shot $app 'taskbar-start'
@@ -516,9 +571,10 @@ Add-Content (Join-Path $data 'config\settings.toml') "`n[ui]`nlanguage = `"pt-BR
 $pt = Start-Settings
 Start-Sleep -Seconds 2
 $ptWindow = Window-Of $pt.process
-Check 'settings:portuguese' ($null -ne (Find-Named $ptWindow 'Início') -and $null -ne (Find-Named $ptWindow 'Atalhos e regras')) ''
+$ptHome = $null -ne (Find-Named $ptWindow 'Início')
 Shot $pt.process 'pt-br-home'
-[void](Press $ptWindow 'Barra de tarefas')
+Check 'settings:portuguese' ($ptHome -and (Press $ptWindow 'Configurações') -and $null -ne (Find-Named $ptWindow 'Atalhos e regras')) ''
+[void](Press-Tab $ptWindow 'Barra')
 Start-Sleep -Seconds 1
 Shot $pt.process 'pt-br-taskbar'
 if (-not $pt.process.HasExited) { [void]$pt.process.CloseMainWindow() }
