@@ -5,6 +5,7 @@
 #include "Resident.hpp"
 #include "WorkQueue.hpp"
 
+#include "rmw/bar/Echo.hpp"
 #include "rmw/bar/Plan.hpp"
 #include "rmw/bar/Space.hpp"
 #include "rmw/base/Limits.hpp"

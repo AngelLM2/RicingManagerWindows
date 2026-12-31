@@ -17,6 +17,7 @@
 #include "rmw/domain/Parts.hpp"
 #include "rmw/domain/PathRules.hpp"
 #include "rmw/domain/PluginApi.hpp"
+#include "rmw/domain/RiceMerge.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
 #include "rmw/domain/SoundArt.hpp"
