@@ -18,6 +18,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <ranges>
+#include <utility>
 
 namespace rmw::settings
 {
@@ -168,6 +169,78 @@ bool equivalentFolders(const fs::path& a, const fs::path& b)
 
 } // namespace
 
+namespace
+{
+
+struct MaterialNames
+{
+    domain::DeskStyle widget;
+    domain::BarBackground::Kind bar;
+};
+constexpr std::array<MaterialNames, 6> kMaterials = {
+    {{domain::DeskStyle::Glass, domain::BarBackground::Kind::Acrylic},
+     {domain::DeskStyle::Crystal, domain::BarBackground::Kind::Crystal},
+     {domain::DeskStyle::Smoke, domain::BarBackground::Kind::Smoke},
+     {domain::DeskStyle::Metal, domain::BarBackground::Kind::Metal},
+     {domain::DeskStyle::Pearl, domain::BarBackground::Kind::Pearl},
+     {domain::DeskStyle::Solid, domain::BarBackground::Kind::Solid}}};
+
+} // namespace
+
+int materialOf(const domain::Rice& rice)
+{
+    int found = -1;
+    for (std::size_t i = 0; i < kMaterials.size(); ++i)
+    {
+        const auto& names = kMaterials[i];
+        const bool widgets = std::ranges::all_of(rice.widgets, [&](const domain::DeskWidget& widget) {
+            return widget.style == names.widget || widget.style == domain::DeskStyle::Clear;
+        });
+        const bool bars = std::ranges::all_of(rice.bars, [&](const domain::BarConfig& bar) {
+            return domain::withStyle(bar).background.kind == names.bar;
+        });
+        const bool any =
+            !rice.bars.empty() || std::ranges::any_of(rice.widgets, [](const domain::DeskWidget& widget) {
+                return widget.style != domain::DeskStyle::Clear;
+            });
+        if (any && widgets && bars)
+        {
+            found = static_cast<int>(i);
+            break;
+        }
+    }
+    return found;
+}
+
+void setMaterial(domain::Rice& rice, int material)
+{
+    if (material < 0 || std::cmp_greater_equal(material, kMaterials.size()))
+    {
+        return;
+    }
+    const auto& names = kMaterials[static_cast<std::size_t>(material)];
+    for (domain::DeskWidget& widget : rice.widgets)
+    {
+        if (widget.style != domain::DeskStyle::Clear) // it has no ground to be made of anything
+        {
+            widget.style = names.widget;
+        }
+    }
+    for (domain::BarConfig& bar : rice.bars)
+    {
+        // Its color stays; how much of it there is is the material's, but for glass and the color alone.
+        domain::BarBackground ground = domain::withStyle(bar).background;
+        ground.kind = names.bar;
+        ground.opacity =
+            names.bar == domain::BarBackground::Kind::Acrylic ? std::optional(0.6) : std::nullopt;
+        bar.background = ground;
+        if (std::ranges::find(bar.keys, "background") == bar.keys.end())
+        {
+            bar.keys.emplace_back("background");
+        }
+    }
+}
+
 // ---- the library --------------------------------------------------------------------------------
 
 fs::path ricesFolder(const fs::path& dataDirectory)
@@ -231,6 +304,19 @@ RiceEntry readEntry(const fs::path& folder, bool darkNow)
         }
     }
     entry.preview = previewOf(folder, rice);
+    // A picture of the whole of it, for who made one.
+    for (const wchar_t* name : {L"preview.jpg", L"preview.png"})
+    {
+        std::error_code ec;
+        if (fs::is_regular_file(folder / name, ec))
+        {
+            entry.preview = folder / name;
+            entry.whole = true;
+            break;
+        }
+    }
+    entry.pet = rice.pet;
+    entry.material = materialOf(rice);
     return entry;
 }
 

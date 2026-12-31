@@ -60,6 +60,7 @@ using ipc::Json;
 constexpr std::uint32_t kPreviewWidth = 320;
 constexpr std::uint32_t kPreviewHeight = 180;
 constexpr std::uint32_t kPictureWidth = 1280; // the large one of a page
+constexpr float kCatSide = 112.0F;            // a look's pet, over its picture
 constexpr std::uint32_t kPictureHeight = 720;
 constexpr std::size_t kProblemsShown = 40;
 constexpr int kPickRice = 10; // m_appFor: a rice is picked, for a hotkey (10) or a rule (11)
@@ -103,7 +104,8 @@ Look lookOf(const settings::Theme& theme)
     Look look{};
     look.dark = theme.dark;
     look.bg = colorOf(theme.background);
-    look.panel = colorOf(theme.panel);
+    look.panel = colorOf(theme.panel).with_alpha(0.62F); // the window's glass shows through it
+    look.sheet = colorOf(theme.panel);
     look.line = colorOf(theme.line);
     look.ink = colorOf(theme.ink);
     look.dim = colorOf(theme.dim);
@@ -1225,6 +1227,12 @@ void SettingsApp::showRices(const std::vector<fs::path>& remembered)
             !sameFolder(entry.folder.parent_path(), library) &&
             std::ranges::any_of(remembered, [&](const fs::path& f) { return sameFolder(f, entry.folder); });
         row.look = lookOf(entry.theme);
+        row.whole = entry.whole;
+        if (entry.pet)
+        {
+            row.cat = petPicture(entry.pet->kind, entry.pet->coat, kCatSide);
+            row.has_cat = true;
+        }
         std::vector<slint::Color> colors;
         colors.reserve(entry.colors.size());
         std::ranges::transform(entry.colors, std::back_inserter(colors), colorOf);
@@ -1236,6 +1244,7 @@ void SettingsApp::showRices(const std::vector<fs::path>& remembered)
         if (row.active)
         {
             api.set_active_name(row.name);
+            api.set_material(entry.material);
         }
         rows.push_back(std::move(row));
     }
@@ -1248,13 +1257,14 @@ void SettingsApp::showRices(const std::vector<fs::path>& remembered)
     {
         const std::weak_ptr<slint::VectorModel<RiceRow>> weak = model;
         m_thumbnails.request(entries[i].preview, kPreviewWidth, kPreviewHeight,
-                             [weak, i](const slint::Image& image) {
+                             [this, weak, i](const slint::Image& image) {
                                  if (auto rows = weak.lock(); rows && i < rows->row_count())
                                  {
                                      auto row = *rows->row_data(i);
                                      row.preview = image;
                                      row.has_preview = true;
                                      rows->set_row_data(i, row);
+                                     showGlass();
                                  }
                              });
     }
@@ -1293,6 +1303,8 @@ void SettingsApp::showParts()
             applied != m_riceEntries.end() && std::ranges::find(applied->parts, id) != applied->parts.end();
         rows.push_back(std::move(row));
     }
+    api.set_character(std::ranges::none_of(
+        rows, [](const PartRow& row) { return std::string_view(row.id) == "character" && !row.on; }));
     api.set_bar_part(std::ranges::none_of(
         rows, [](const PartRow& row) { return std::string_view(row.id) == "bar" && !row.on; }));
     // The same rows as before, changed in place: a new model would take the keyboard off the switch under it.
@@ -1379,8 +1391,43 @@ void SettingsApp::showSeen()
                              {
                                  m_ui->global<Api>().set_seen_picture(image);
                                  m_ui->global<Api>().set_has_seen_picture(true);
+                                 showGlass();
                              }
                          });
+}
+
+void SettingsApp::showGlass()
+{
+    const auto& api = m_ui->global<Api>();
+    const bool editing = isEditorPage(api.get_page()) && api.get_editing();
+    const auto rices = api.get_rices();
+    const auto seen = static_cast<std::size_t>(std::max(api.get_seen_index(), 0));
+    slint::Image picture;
+    std::string of;
+    if (editing && api.get_has_edit_picture())
+    {
+        picture = api.get_edit_picture();
+        of = "edit " + utf8(m_edit ? m_edit->folder : fs::path());
+    }
+    else if (api.get_seen_index() >= 0 && seen < rices->row_count())
+    {
+        // The small one of the list is as good: behind glass nothing else of it shows.
+        const RiceRow row = *rices->row_data(seen);
+        picture = row.has_preview ? row.preview : slint::Image();
+        of = "seen " + text(row.folder);
+    }
+    const Look look = editing ? api.get_edit_look() : m_ui->global<Theme>().get_look();
+    const domain::Color ground{look.bg.red(), look.bg.green(), look.bg.blue(), 255};
+    of += std::format(" {} {}", ground.toHex(), picture.size().width);
+    if (of == m_glassOf)
+    {
+        return;
+    }
+    m_glassOf = std::move(of);
+    api.set_glass_turn(m_painted.wear(picture, ground, look.dark));
+    const domain::Color tint{look.sheet.red(), look.sheet.green(), look.sheet.blue(), 255};
+    api.set_material_samples(
+        modelOf(Painted::samples(picture, tint, static_cast<double>(m_ui->window().scale_factor()))));
 }
 
 void SettingsApp::showEditedLook()
@@ -1420,6 +1467,7 @@ void SettingsApp::showEditedLook()
                                  {
                                      m_ui->global<Api>().set_edit_picture(image);
                                      m_ui->global<Api>().set_has_edit_picture(true);
+                                     showGlass();
                                  }
                              });
     }
@@ -2440,6 +2488,20 @@ void SettingsApp::showEdited()
     showBars();
 }
 
+slint::Image SettingsApp::petPicture(std::string_view kind, std::string_view coat, float length)
+{
+    // Drawn once: it is asked for with every edit of any page.
+    const int side = static_cast<int>(std::lround(length * m_ui->window().scale_factor()));
+    const std::string key = std::format("{}:{}:{}", kind, coat, side);
+    auto known = m_petPictures.find(key);
+    if (known == m_petPictures.end())
+    {
+        const auto picture = barapp::petPortrait(kind, coat, side);
+        known = m_petPictures.emplace(key, imageOf(picture.rgba, picture.width, picture.height)).first;
+    }
+    return known->second;
+}
+
 void SettingsApp::showScreenParts()
 {
     const auto& api = m_ui->global<Api>();
@@ -2453,17 +2515,8 @@ void SettingsApp::showScreenParts()
     api.set_desk_kinds(modelOf(std::move(kinds)));
     api.set_desk_count(static_cast<int>(rice.widgets.size()));
 
-    const int side = static_cast<int>(std::lround(72.0F * m_ui->window().scale_factor()));
     const auto portrait = [&](std::string_view kind, std::string_view coat) {
-        // Drawn once: this runs with every edit of any page.
-        const std::string key = std::format("{}:{}:{}", kind, coat, side);
-        auto known = m_petPictures.find(key);
-        if (known == m_petPictures.end())
-        {
-            const auto picture = barapp::petPortrait(kind, coat, side);
-            known = m_petPictures.emplace(key, imageOf(picture.rgba, picture.width, picture.height)).first;
-        }
-        return known->second;
+        return petPicture(kind, coat, 72.0F);
     };
     if (rice.pet && rice.pet->kind != "eyes")
     {
@@ -2487,6 +2540,7 @@ void SettingsApp::showScreenParts()
     api.set_pet_color(rice.pet ? shared(textOf(rice.pet->color)) : slint::SharedString());
 
     api.set_island(rice.island.has_value());
+    api.set_island_shape(rice.island && rice.island->shape == domain::IslandShape::Pill ? 1 : 0);
     std::vector<slint::SharedString> parts;
     if (rice.island)
     {
@@ -3443,6 +3497,7 @@ void SettingsApp::bind()
     const auto& api = m_ui->global<Api>();
 
     api.on_page_shown([this](Page page) {
+        showGlass();
         switch (page)
         {
         case Page::Home:
@@ -3508,6 +3563,29 @@ void SettingsApp::bind()
             return RGB(color.red(), color.green(), color.blue());
         };
         colorFrame(static_cast<HWND>(window()), look.dark, rgb(look.bg), rgb(look.line));
+        showGlass();
+    });
+    api.on_glass([this](int width, int height, int turn) { return m_painted.glass(width, height, turn); });
+    api.on_fitted([this](const slint::Image& picture, int width, int height, int corner) {
+        return m_painted.fitted(picture, width, height, corner);
+    });
+    api.on_material_chosen([this](int material) {
+        // Of the look that is on: it is what the person sees change.
+        const fs::path active = pathOf(m_ui->global<Api>().get_active_folder());
+        if (active.empty())
+        {
+            return;
+        }
+        if (!m_edit || !sameFolder(m_edit->folder, active))
+        {
+            startEditing(active, std::nullopt);
+        }
+        if (domain::Rice* rice = edited(); rice != nullptr && sameFolder(m_edit->folder, active))
+        {
+            settings::setMaterial(*rice, material);
+            m_ui->global<Api>().set_material(material);
+            saveEdited();
+        }
     });
     api.on_window_minimize([this] { ShowWindow(static_cast<HWND>(window()), SW_MINIMIZE); });
     api.on_window_maximize([this] {
@@ -4667,6 +4745,13 @@ void SettingsApp::bind()
             {
                 rice->island.reset();
             }
+            saveEdited();
+        }
+    });
+    api.on_island_shaped([this](int shape) {
+        if (domain::Rice* rice = edited(); rice != nullptr && rice->island)
+        {
+            rice->island->shape = shape == 1 ? domain::IslandShape::Pill : domain::IslandShape::Notch;
             saveEdited();
         }
     });

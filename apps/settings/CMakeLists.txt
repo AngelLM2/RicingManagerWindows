@@ -19,6 +19,7 @@ find_package(wil CONFIG REQUIRED)
 add_executable(rmw_settings WIN32
     src/main.cpp
     src/Frame.cpp
+    src/Painted.cpp
     src/SettingsApp.cpp
     src/Shell.cpp
     src/Thumbnails.cpp
@@ -66,14 +67,19 @@ file(GLOB_RECURSE RMW_SETTINGS_PO CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${RMW_SETTINGS_PO})
 rmw_use_slint_runtime(rmw_settings)
 rmw_configure_target(rmw_settings)
-# The pet as rmw-bar draws it, for its pictures here.
+# The pet and the materials as rmw-bar draws them, for their pictures here.
 rmw_add_pixels(rmw_settings
     SOURCES
+        "${PROJECT_SOURCE_DIR}/apps/bar/src/Glass.cpp"
+        "${PROJECT_SOURCE_DIR}/apps/bar/src/Material.cpp"
+        "${PROJECT_SOURCE_DIR}/apps/bar/src/Panel.cpp"
         "${PROJECT_SOURCE_DIR}/apps/bar/src/Pet.cpp"
         "${PROJECT_SOURCE_DIR}/apps/bar/src/PetCat.cpp"
+        "${PROJECT_SOURCE_DIR}/apps/bar/src/Pictures.cpp"
     DEPS
         rmw::base
         rmw::domain
         rmw::providers
+        Slint::Slint
 )
 rmw_relax_generated_sources(rmw_settings "slint_generated_")

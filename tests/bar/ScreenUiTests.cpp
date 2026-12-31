@@ -221,12 +221,13 @@ void compiles(const char* name, const std::vector<const char*>& properties,
 
 TEST(ScreenUi, TheIslandAndThePanelAreWhole)
 {
-    compiles("island",
-             {"tint",        "foreground",  "accent",     "on",    "open",       "rest",       "rest-text",
-              "levels",      "look-x",      "look-y",     "shut",  "tabs",       "tab",        "now",
-              "words",       "music",       "level",      "muted", "has-volume", "apps",       "remaining",
-              "part",        "timer-state", "minutes",    "tasks", "files",      "files-over", "want-width",
-              "want-height", "rest-width",  "rest-height"},
+    compiles("island", {"tint",        "foreground",  "accent",     "on",         "open",        "rest",
+                        "rest-text",   "levels",      "look-x",     "look-y",     "shut",        "tabs",
+                        "tab",         "now",         "words",      "music",      "level",       "muted",
+                        "has-volume",  "apps",        "remaining",  "part",       "timer-state", "minutes",
+                        "tasks",       "files",       "files-over", "want-width", "want-height", "rest-width",
+                        "rest-height", "page-height", "notch",      "glow",       "tone",        "tone-on",
+                        "face"},
              {"chosen", "act", "set-level", "mute", "toggle-task", "remove-task", "add-task", "open-file",
               "drag-file", "remove-file"});
     compiles("customize",

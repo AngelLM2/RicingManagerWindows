@@ -1,6 +1,6 @@
 import { Api, SwatchColor } from "../api.slint";
 import {
-    Choice, Corners, Heading, Hint, Icon, Icons, LineEdit, Metrics, Picture, Problem, ScrollView, Section, SettingRow, Swatch,
+    Choice, Heading, Hint, Icon, Icons, LineEdit, Metrics, Picture, Problem, ScrollView, Section, SettingRow, Swatch,
     Theme, WrapRow,
 } from "../common.slint";
 import { EditingBanner } from "editing.slint";
@@ -43,6 +43,7 @@ component Part inherits Rectangle {
     property <color> pen: root.day ? #3a3550 : #c0caf5;
     property <bool> named: root.text != "" && root.width > 130px;
     background: root.day ? #f3efe6 : #0e0f18;
+    border-radius: 14px;
     clip: true;
 
     Icon {
@@ -76,8 +77,6 @@ component Day inherits Rectangle {
     property <float> second: max(Api.light-part, Api.dark-part);
     property <bool> outside: Api.light-part > Api.dark-part;    // light at midnight
     height: 84px;
-    border-radius: 14px;
-    clip: true;
     vertical-stretch: 0;
 
     if root.always: Part {
@@ -89,6 +88,7 @@ component Day inherits Rectangle {
     }
 
     if !root.always: HorizontalLayout {
+        spacing: 4px;
         Part {
             width: root.width * root.first;
             day: root.outside;
@@ -106,9 +106,6 @@ component Day inherits Rectangle {
         }
     }
 
-    Corners {
-        radius: 14px;
-    }
 }
 
 // Another app's window, as the settings beside it leave it.

@@ -1,411 +1,285 @@
 import { Api, Page, PartRow, RiceRow } from "../api.slint";
 import {
-    Button, Card, Chip, Corners, Grid, Heading, Hint, Icon, IconButton, Icons, Mascot, Metrics, Mood, Picture, Pressable,
-    Problem, ScrollView, Section, SettingRow, Theme,
+    Button, Grid, Heading, Hint, Icon, IconButton, Icons, Metrics, Picture, Pressable, Problem, ScrollView, Section,
+    SettingRow, Theme,
 } from "../common.slint";
 import { BarView } from "../barview.slint";
 import { Words } from "../words.slint";
 
-// What is on the picture: a dot and a name that opens where it is changed.
-component Tag inherits Pressable {
-    in property <string> text;
-    label: root.text;
-    width: words.preferred-width + 40px;
-    height: 32px;
-    ring-radius: 16px;
-    border-radius: 16px;
-    background: root.has-hover ? Theme.panel : Theme.bg;
-
-    Rectangle {
-        x: 13px;
-        width: 7px;
-        height: 7px;
-        border-radius: 4px;
-        background: Theme.accent;
-    }
-
-    words := Text {
-        x: 27px;
-        text: root.text;
-        color: Theme.ink;
-        font-size: 13px;
-        font-weight: 600;
-        accessible-role: AccessibleRole.none;
-    }
-}
-
-component Fact inherits HorizontalLayout {
-    in property <string> name;
-    in property <string> value;
-    spacing: 8px;
-    alignment: start;
-    Text {
-        text: root.name;
-        color: Theme.accent;
-        font-family: Theme.mono-font;
-        font-size: 13px;
-    }
-
-    Text {
-        text: root.value;
-        color: Theme.ink;
-        font-family: Theme.mono-font;
-        font-size: 13px;
-        overflow: elide;
-    }
-}
-
-// The desktop with the rice on: its wallpaper, its bar, a window in its colors.
-component Desktop inherits Picture {
+// The look on show: its desktop as large as the page allows, its name, and what to do with it.
+component Hero inherits Rectangle {
     in property <RiceRow> rice;
     in property <bool> any;     // there is a rice to show
-    source: Api.has-seen-picture ? Api.seen-picture : root.rice.preview;
-    has-picture: root.any && (Api.has-seen-picture || root.rice.has-preview);
-    stand-in: Icons.palette;
-    accessible-role: AccessibleRole.image;
-    accessible-label: @tr("The desktop with {}", root.rice.name);
-
-    if root.any && Api.bar-part: BarView {
-        width: 100%;
-        height: 100%;
-        bar: root.rice.bar;
-        cover: root.rice.preview;
-        accent: Theme.accent;
-        on: Theme.on;
-        scale: clamp(root.width / 860px, 0.62, 1); // the clock at its end was cut in a narrow window
-    }
-
-    if root.any && root.width > 460px && root.height > 280px: Rectangle {
-        x: (root.width - self.width) / 2 - 20px;
-        y: (root.height - self.height) / 2;
-        width: 330px;
-        height: 166px;
-        border-radius: 12px;
-        border-width: 1px;
-        border-color: Theme.line;
-        background: Theme.bg;
-
-        Rectangle {
-            x: 1px;
-            y: 1px;
-            width: parent.width - 2px;
-            height: 33px;
-            border-top-left-radius: 11px;
-            border-top-right-radius: 11px;
-            background: Theme.panel;
-            Text {
-                x: 14px;
-                text: "Terminal";
-                color: Theme.ink;
-                font-size: 13px;
-                font-weight: 600;
-                accessible-role: AccessibleRole.none;
-            }
-
-            Rectangle {
-                x: parent.width - 24px;
-                width: 10px;
-                height: 10px;
-                border-radius: 5px;
-                background: Theme.accent3;
-            }
-        }
-
-        Mascot {
-            x: 18px;
-            y: 66px;
-            width: 82px;
-            mood: Api.trying ? Mood.curious : Mood.idle;
-        }
-
-        VerticalLayout {
-            x: 118px;
-            y: 50px;
-            width: parent.width - 130px;
-            height: self.preferred-height;
-            spacing: 5px;
-            Fact {
-                name: "rice";
-                value: root.rice.name;
-            }
-
-            Fact {
-                name: @tr("bar");
-                value: !root.rice.bar.shown || !Api.bar-part ? "Windows" : root.rice.bar.thickness + " px";
-            }
-
-            Fact {
-                name: @tr("mode");
-                value: root.rice.look.dark ? @tr("dark") : @tr("light");
-            }
-
-            HorizontalLayout {
-                padding-top: 5px;
-                spacing: 6px;
-                alignment: start;
-                for tone[i] in root.rice.colors: Rectangle {
-                    visible: i < 7;
-                    width: i < 7 ? 18px : 0px;
-                    height: 18px;
-                    border-radius: 5px;
-                    border-width: 1px;
-                    border-color: Theme.line;
-                    background: tone;
-                }
-            }
-        }
-    }
-
-    if root.any && Api.editing && root.rice.folder == Api.edit-folder: Tag {
-        x: 20px;
-        y: root.rice.bar.shown && root.rice.bar.position == 0 ? root.rice.bar.thickness * 1px + 36px : 20px;
-        text: @tr("Wallpaper");
-        clicked => {
-            Api.page = Page.wallpapers;
-            Api.page-shown(Page.wallpapers);
-        }
-    }
-
-    if root.any && Api.editing && Api.bar-part && root.rice.folder == Api.edit-folder: Tag {
-        x: root.width - self.width - 20px;
-        y: root.rice.bar.shown && root.rice.bar.position == 1 ? root.height - root.rice.bar.thickness * 1px - 68px : root.rice.bar.thickness * 1px + 36px;
-        text: @tr("Bar");
-        clicked => {
-            Api.page = Page.bar;
-            Api.page-shown(Page.bar);
-        }
-    }
-}
-
-// The rice on show: its name, what it is, its colors, and what to do with it.
-component Hero inherits VerticalLayout {
-    in property <RiceRow> rice;
-    in property <bool> any;
     property <bool> applied: root.any && root.rice.active;
     property <bool> free: !Api.busy && !Api.trying;
     // The countdown ended (or "Go back now"): Windows takes a few seconds to switch the theme back.
     property <bool> going-back: Api.trying && Api.trying-left == 0;
-    spacing: 14px;
+    min-height: words.preferred-height + 72px;
 
-    Text {
-        text: root.going-back ? @tr("Going back to how it was…") : Api.trying ? @tr("Trying {}", Api.trying-name)
-            : Api.busy ? @tr("One moment…") : root.applied ? @tr("Applied now") : root.any && Api.active-name != "" ? @tr("Preview · applied now: {}", Api.active-name)
-            : root.any ? @tr("Preview") : @tr("Windows as it came");
-        color: Theme.accent;
-        font-size: 15px;
-        font-weight: 600;
-        wrap: word-wrap;
-    }
-
-    Text {
-        text: root.any ? root.rice.name : @tr("No rice applied");
-        font-family: Theme.title-font;
-        font-size: Api.narrow ? 40px : self.text.character-count > 16 ? 44px : 56px;
-        font-weight: 700;
-        letter-spacing: -1.5px;
-        color: Theme.ink;
-        wrap: word-wrap;
-        overflow: elide;
-        max-height: 190px;
-    }
-
-    if root.any && root.rice.problem != "": Problem {
-        text: root.rice.problem;
-    }
-
-    if root.any && root.rice.description != "" && root.rice.problem == "": Text {
-        text: Words.about-rice(root.rice.description);
-        color: Theme.dim;
-        font-size: 15.5px;
-        wrap: word-wrap;
-        overflow: elide;
-        max-height: 96px;
-    }
-
-    if root.applied && Api.managed-names != "": Hint {
-        text: Api.managed-names;
-    }
-
-    if root.any && root.rice.colors.length > 0: Rectangle {
-        height: 28px;
+    Picture {
+        width: 100%;
+        height: 100%;
+        border-radius: 28px;
+        source: Api.has-seen-picture ? Api.seen-picture : root.rice.preview;
+        has-picture: root.any && (Api.has-seen-picture || root.rice.has-preview);
+        stand-in: Icons.palette;
         accessible-role: AccessibleRole.image;
-        accessible-label: @tr("The rice's colors");
-        HorizontalLayout {
-            for tone in root.rice.colors: Rectangle {
-                horizontal-stretch: 1;
-                background: tone;
-            }
-        }
+        accessible-label: @tr("The desktop with {}", root.rice.name);
 
-        Corners {
-            radius: 8px;
+        if root.any && Api.bar-part && !root.rice.whole: BarView {
+            width: 100%;
+            height: 100%;
+            bar: root.rice.bar;
+            cover: root.rice.preview;
+            accent: Theme.accent;
+            on: Theme.on;
+            scale: clamp(root.width / 860px, 0.62, 1); // the clock at its end was cut in a narrow window
         }
+    }
 
-        Rectangle {
-            border-radius: 8px;
-            border-width: 1px;
-            border-color: Theme.line;
-        }
+    // What is written over it is read: the look's own ground comes in from the side.
+    Rectangle {
+        border-radius: 28px;
+        background: !root.any ? transparent : Api.narrow
+            ? @linear-gradient(180deg, Theme.bg.with-alpha(0.35) 0%, Theme.bg.with-alpha(0.86) 62%, Theme.bg.with-alpha(0.92) 100%)
+            : @linear-gradient(90deg, Theme.bg.with-alpha(0.94) 0%, Theme.bg.with-alpha(0.80) 26%, Theme.bg.with-alpha(0.34) 47%, Theme.bg.with-alpha(0) 64%);
     }
 
     Rectangle {
-        vertical-stretch: 1;
+        border-radius: 28px;
+        border-width: 1px;
+        border-color: Theme.ink.with-alpha(12%);
     }
 
-    if Api.trying: Text {
-        text: root.going-back ? @tr("Windows takes a few seconds to switch the theme back.")
-            : @tr("It goes back by itself in {} s. Keep it if you like it.", Api.trying-left);
+    if root.any && root.rice.has-cat && !Api.narrow: Image {
+        x: parent.width - self.width - 34px;
+        y: parent.height - self.height;
+        width: 96px;
+        height: 96px;
+        source: Api.fitted(root.rice.cat, round(96px / 1phx), round(96px / 1phx), 0);
+        accessible-role: AccessibleRole.none;
+    }
+
+    words := VerticalLayout {
+        x: 36px;
+        y: Api.narrow ? parent.height - self.height - 28px : (parent.height - self.height) / 2;
+        width: Api.narrow ? parent.width - 72px : min(430px, parent.width * 0.5);
+        height: self.preferred-height;
+        spacing: 13px;
+
+        Text {
+            text: root.going-back ? @tr("Going back to how it was…") : Api.trying ? @tr("Trying {}", Api.trying-name)
+                : Api.busy ? @tr("One moment…") : root.applied ? @tr("Applied now") : root.any && Api.active-name != "" ? @tr("Preview · applied now: {}", Api.active-name)
+                : root.any ? @tr("Preview") : @tr("Windows as it came");
+            color: Theme.accent;
+            font-size: 14.5px;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+
+        Text {
+            text: root.any ? root.rice.name : @tr("No rice applied");
+            font-family: Theme.title-font;
+            font-size: Api.narrow ? 40px : self.text.character-count > 16 ? 44px : 58px;
+            font-weight: 700;
+            letter-spacing: -1.5px;
+            color: Theme.ink;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: 180px;
+        }
+
+        if root.any && root.rice.problem != "": Problem {
+            text: root.rice.problem;
+        }
+
+        if root.any && root.rice.description != "" && root.rice.problem == "": Text {
+            text: Words.about-rice(root.rice.description);
+            color: Theme.ink.with-alpha(78%);
+            font-size: 15px;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: 72px;
+        }
+
+        if Api.trying: Text {
+            text: root.going-back ? @tr("Windows takes a few seconds to switch the theme back.")
+                : @tr("It goes back by itself in {} s. Keep it if you like it.", Api.trying-left);
+            color: Theme.ink;
+            font-size: 15px;
+            wrap: word-wrap;
+            accessible-role: AccessibleRole.text;
+        }
+
+        Rectangle {
+            height: 4px;
+        }
+
+        if Api.trying && !root.going-back: HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Button {
+                large: true;
+                primary: true;
+                text: @tr("Keep it");
+                clicked => {
+                    Api.keep-tried();
+                }
+            }
+
+            Button {
+                large: true;
+                text: @tr("Go back now");
+                clicked => {
+                    Api.end-try();
+                }
+            }
+        }
+
+        if !Api.trying && root.any && !root.applied: HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Button {
+                large: true;
+                primary: true;
+                text: @tr("Apply");
+                enabled: root.free && root.rice.problem == "";
+                accessible-label: @tr("Apply {}", root.rice.name);
+                clicked => {
+                    Api.apply-rice(root.rice.folder);
+                }
+            }
+
+            Button {
+                large: true;
+                text: @tr("Try for {} s", Api.try-seconds);
+                enabled: root.free && root.rice.problem == "";
+                accessible-label: @tr("Try {} for a moment", root.rice.name);
+                clicked => {
+                    Api.try-rice(root.rice.folder);
+                }
+            }
+        }
+
+        if !Api.trying && (root.applied || !root.any): HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            if root.applied: Button {
+                large: true;
+                primary: true;
+                text: @tr("Edit this rice");
+                enabled: root.free;
+                clicked => {
+                    Api.edit-active-rice();
+                }
+            }
+
+            if !root.any: Button {
+                large: true;
+                primary: true;
+                text: @tr("Customize my Windows");
+                enabled: root.free;
+                clicked => {
+                    Api.page = Page.appearance;
+                    Api.page-shown(Page.appearance);
+                }
+            }
+
+            if Api.can-undo: Button {
+                large: true;
+                text: @tr("Undo");
+                accessible-label: @tr("Undo the last change");
+                enabled: root.free;
+                clicked => {
+                    Api.confirm-what = "undo";
+                    Api.confirm-arg = "";
+                }
+            }
+        }
+
+        // The rest of what can be done with it, small.
+        if root.any && !Api.trying: HorizontalLayout {
+            spacing: 2px;
+            alignment: start;
+
+            if root.applied: IconButton {
+                icon: Icons.refresh;
+                label: @tr("Apply {} again", root.rice.name);
+                enabled: root.free && root.rice.problem == "";
+                clicked => {
+                    Api.apply-rice(root.rice.folder);
+                }
+            }
+
+            if !root.applied: IconButton {
+                icon: Icons.edit;
+                label: @tr("Edit {}", root.rice.name);
+                enabled: root.rice.problem == "";
+                clicked => {
+                    Api.edit-rice(root.rice.folder);
+                }
+            }
+
+            IconButton {
+                icon: Icons.copy;
+                label: @tr("Duplicate {}", root.rice.name);
+                enabled: root.rice.problem == "";
+                clicked => {
+                    Api.duplicate-rice(root.rice.folder);
+                }
+            }
+
+            if root.rice.shareable: IconButton {
+                icon: Icons.share;
+                label: @tr("Share {} as a .rice file", root.rice.name);
+                enabled: root.rice.problem == "" && !Api.busy;
+                clicked => {
+                    Api.share-rice(root.rice.folder);
+                }
+            }
+
+            IconButton {
+                icon: Icons.files;
+                label: @tr("Open the folder of {}", root.rice.name);
+                clicked => {
+                    Api.open-folder(root.rice.folder);
+                }
+            }
+        }
+    }
+}
+
+// What the widgets and the bar are made of: a drop of it, and its name.
+component MaterialChip inherits Pressable {
+    in property <int> index;
+    in property <bool> selected;
+    label: root.index == 0 ? @tr("Glass") : root.index == 1 ? @tr("Crystal") : root.index == 2 ? @tr("Smoke")
+        : root.index == 3 ? @tr("Metal") : root.index == 4 ? @tr("Pearl") : @tr("Plain color");
+    width: name.preferred-width + 74px;
+    height: 48px;
+    border-radius: 24px;
+    ring-radius: 24px;
+    background: Theme.ink.with-alpha(root.selected ? 16% : root.has-hover ? 11% : 6%);
+    border-width: root.selected ? 2px : 0px;
+    border-color: Theme.accent;
+    animate background { duration: Theme.quick; }
+    accessible-item-selected: root.selected;
+
+    if root.index < Api.material-samples.length: Image {
+        x: 8px;
+        width: 40px;
+        height: 32px;
+        source: Api.material-samples[root.index];
+        accessible-role: AccessibleRole.none;
+    }
+
+    name := Text {
+        x: 58px;
+        text: root.label;
         color: Theme.ink;
-        font-size: 15px;
-        wrap: word-wrap;
-        accessible-role: AccessibleRole.text;
-    }
-
-    if Api.trying && !root.going-back: HorizontalLayout {
-        spacing: 10px;
-        alignment: start;
-        Button {
-            large: true;
-            primary: true;
-            text: @tr("Keep it");
-            clicked => {
-                Api.keep-tried();
-            }
-        }
-
-        Button {
-            large: true;
-            text: @tr("Go back now");
-            clicked => {
-                Api.end-try();
-            }
-        }
-    }
-
-    if !Api.trying && root.any && !root.applied: HorizontalLayout {
-        spacing: 10px;
-        alignment: start;
-        Button {
-            large: true;
-            primary: true;
-            text: @tr("Apply");
-            enabled: root.free && root.rice.problem == "";
-            accessible-label: @tr("Apply {}", root.rice.name);
-            clicked => {
-                Api.apply-rice(root.rice.folder);
-            }
-        }
-
-        Button {
-            large: true;
-            text: @tr("Try for {} s", Api.try-seconds);
-            enabled: root.free && root.rice.problem == "";
-            accessible-label: @tr("Try {} for a moment", root.rice.name);
-            clicked => {
-                Api.try-rice(root.rice.folder);
-            }
-        }
-    }
-
-    if !Api.trying && (root.applied || !root.any): HorizontalLayout {
-        spacing: 10px;
-        alignment: start;
-        if root.applied: Button {
-            large: true;
-            primary: true;
-            text: @tr("Edit this rice");
-            enabled: root.free;
-            clicked => {
-                Api.edit-active-rice();
-            }
-        }
-
-        if !root.any: Button {
-            large: true;
-            primary: true;
-            text: @tr("Customize my Windows");
-            enabled: root.free;
-            clicked => {
-                Api.page = Page.appearance;
-                Api.page-shown(Page.appearance);
-            }
-        }
-
-        if root.applied && Api.can-undo: Button {
-            large: true;
-            text: @tr("Undo");
-            accessible-label: @tr("Undo the last change");
-            enabled: root.free;
-            clicked => {
-                Api.confirm-what = "undo";
-                Api.confirm-arg = "";
-            }
-        }
-    }
-
-    // Under the other one: side by side they do not fit this column.
-    if !Api.trying && !root.any && Api.can-undo: HorizontalLayout {
-        alignment: start;
-        Button {
-            large: true;
-            text: @tr("Undo");
-            accessible-label: @tr("Undo the last change");
-            enabled: root.free;
-            clicked => {
-                Api.confirm-what = "undo";
-                Api.confirm-arg = "";
-            }
-        }
-    }
-
-    // The rest of what can be done with it, small.
-    if root.any && !Api.trying: HorizontalLayout {
-        spacing: 2px;
-        alignment: start;
-
-        if root.applied: IconButton {
-            icon: Icons.refresh;
-            label: @tr("Apply {} again", root.rice.name);
-            enabled: root.free && root.rice.problem == "";
-            clicked => {
-                Api.apply-rice(root.rice.folder);
-            }
-        }
-
-        if !root.applied: IconButton {
-            icon: Icons.edit;
-            label: @tr("Edit {}", root.rice.name);
-            enabled: root.rice.problem == "";
-            clicked => {
-                Api.edit-rice(root.rice.folder);
-            }
-        }
-
-        IconButton {
-            icon: Icons.copy;
-            label: @tr("Duplicate {}", root.rice.name);
-            enabled: root.rice.problem == "";
-            clicked => {
-                Api.duplicate-rice(root.rice.folder);
-            }
-        }
-
-        if root.rice.shareable: IconButton {
-            icon: Icons.share;
-            label: @tr("Share {} as a .rice file", root.rice.name);
-            enabled: root.rice.problem == "" && !Api.busy;
-            clicked => {
-                Api.share-rice(root.rice.folder);
-            }
-        }
-
-        IconButton {
-            icon: Icons.files;
-            label: @tr("Open the folder of {}", root.rice.name);
-            clicked => {
-                Api.open-folder(root.rice.folder);
-            }
-        }
+        font-size: 14px;
+        font-weight: 600;
+        accessible-role: AccessibleRole.none;
     }
 }
 
@@ -418,9 +292,9 @@ component PartTile inherits Pressable {
     accessible-checkable: true;
     accessible-checked: root.part.on;
     accessible-description: root.part.has ? "" : @tr("This rice has none");
-    border-radius: 14px;
-    ring-radius: 14px;
-    background: root.has-hover ? Theme.line : Theme.panel;
+    border-radius: 18px;
+    ring-radius: 18px;
+    background: Theme.ink.with-alpha(root.has-hover ? 11% : 6%);
     animate background { duration: Theme.quick; }
     clicked => {
         Api.set-part(root.part.id, !root.part.on);
@@ -438,7 +312,8 @@ component PartTile inherits Pressable {
                 source: root.part.id == "bar" ? Icons.panel
                     : root.part.id == "widgets" ? Icons.layers
                     : root.part.id == "pet" ? Icons.paw
-                    : root.part.id == "island" ? Icons.sparkles
+                    : root.part.id == "island" ? Icons.music
+                    : root.part.id == "character" ? Icons.eye
                     : root.part.id == "wallpaper" ? Icons.photo
                     : root.part.id == "cursors" ? Icons.cursor
                     : root.part.id == "appearance" ? Icons.palette
@@ -491,91 +366,101 @@ component RiceTile inherits Pressable {
     in property <RiceRow> rice;
     in property <bool> selected;
     label: root.rice.name;
-    ring-radius: 16px;
+    ring-radius: 24px;
     accessible-item-selected: root.selected;
     accessible-description: root.rice.active ? @tr("applied") : root.rice.problem;
 
-    frame := Picture {
-        y: 0;
-        height: root.height - 30px;
-        border-radius: 12px;
+    Picture {
+        width: 100%;
+        height: 100%;
+        border-radius: 20px;
         source: root.rice.preview;
         has-picture: root.rice.has-preview;
         stand-in: root.rice.problem != "" ? Icons.info : Icons.photo;
-
-        Rectangle {
-            background: root.has-hover && !root.selected ? #ffffff14 : transparent;
-        }
     }
 
-    // The ring of the one on show: a gap, then the accent.
+    // Its name is read over any picture.
     Rectangle {
-        x: -5px;
-        y: -5px;
-        width: parent.width + 10px;
-        height: frame.height + 10px;
-        border-radius: 17px;
-        border-width: root.selected ? 3px : 0px;
-        border-color: Theme.accent;
+        border-radius: 20px;
+        background: @linear-gradient(180deg, #00000000 0%, #00000000 48%, #000000a8 100%);
     }
 
-    HorizontalLayout {
-        y: root.height - 22px;
-        height: 22px;
-        spacing: 8px;
-        Text {
-            horizontal-stretch: 1;
-            text: root.rice.name;
-            color: Theme.ink;
-            font-size: 14px;
-            font-weight: 600;
-            overflow: elide;
-            vertical-alignment: center;
-            accessible-role: AccessibleRole.none;
-        }
+    if root.rice.has-cat: Image {
+        x: parent.width - self.width - 12px;
+        y: parent.height - self.height - (root.has-hover ? 4px : 0px);
+        animate y { duration: Theme.calm; easing: ease-out-back; }
+        width: 56px;
+        height: 56px;
+        source: Api.fitted(root.rice.cat, round(56px / 1phx), round(56px / 1phx), 0);
+        accessible-role: AccessibleRole.none;
+    }
 
-        if root.rice.active || root.rice.problem != "": Text {
+    Text {
+        x: 16px;
+        y: parent.height - self.height - 13px;
+        width: parent.width - 32px - (root.rice.has-cat ? 56px : 0px);
+        text: root.rice.name;
+        color: white;
+        font-size: 16px;
+        font-weight: 700;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+
+    if root.rice.active || root.rice.problem != "": Rectangle {
+        x: 12px;
+        y: 12px;
+        width: mark.preferred-width + 22px;
+        height: 26px;
+        border-radius: 13px;
+        background: root.rice.active ? Theme.accent : #000000b0;
+        mark := Text {
             text: root.rice.active ? @tr("applied") : @tr("cannot be read");
-            color: root.rice.active ? Theme.dim : Theme.alert;
-            font-size: 13.5px;
-            vertical-alignment: center;
+            color: root.rice.active ? Theme.on : white;
+            font-size: 12.5px;
+            font-weight: 700;
             accessible-role: AccessibleRole.none;
         }
+    }
+
+    Rectangle {
+        border-radius: 20px;
+        border-width: root.selected ? 3px : 1px;
+        border-color: root.selected ? Theme.accent : Theme.ink.with-alpha(root.has-hover ? 44% : 12%);
+        animate border-color { duration: Theme.quick; }
     }
 }
 
 component AddTile inherits Pressable {
     label: @tr("Import a .rice…");
-    ring-radius: 12px;
+    ring-radius: 24px;
     enabled: !Api.busy;
+    border-radius: 20px;
+    background: Theme.ink.with-alpha(root.has-hover ? 10% : 5%);
+    border-width: 1px;
+    border-color: Theme.ink.with-alpha(14%);
+    animate background { duration: Theme.quick; }
 
-    Rectangle {
-        y: 0;
-        height: root.height - 30px;
-        border-radius: 12px;
-        border-width: 1.5px;
-        border-color: root.has-hover ? Theme.ink : Theme.dim;
-        VerticalLayout {
+    VerticalLayout {
+        alignment: center;
+        spacing: 9px;
+        HorizontalLayout {
             alignment: center;
-            spacing: 8px;
-            HorizontalLayout {
-                alignment: center;
-                Icon {
-                    size: 22px;
-                    source: Icons.plus;
-                    color: Theme.ink;
-                }
-            }
-
-            Text {
-                text: root.label;
+            Icon {
+                size: 24px;
+                source: Icons.plus;
                 color: Theme.ink;
-                font-size: 14px;
-                font-weight: 600;
-                horizontal-alignment: center;
-                overflow: elide;
-                accessible-role: AccessibleRole.none;
             }
+        }
+
+        Text {
+            text: root.label;
+            color: Theme.ink;
+            font-size: 14.5px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            overflow: elide;
+            accessible-role: AccessibleRole.none;
         }
     }
 }
@@ -597,35 +482,123 @@ export component HomePage inherits VerticalLayout {
                 text: @tr("Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works.");
             }
 
-            if !Api.narrow: HorizontalLayout {
-                // Never less than its words take: what is under it went over them.
-                height: max(clamp(page.visible-height - 260px, 380px, 620px), beside.preferred-height);
-                spacing: 36px;
-                beside := Hero {
-                    width: 348px;
-                    padding-top: 20px;
-                    rice: root.rice;
-                    any: root.any;
+            Hero {
+                // Never less than its words take.
+                height: max(clamp(page.visible-height * 0.60, 360px, 640px), self.min-height);
+                rice: root.rice;
+                any: root.any;
+            }
+
+            VerticalLayout {
+                spacing: 14px;
+
+                HorizontalLayout {
+                    spacing: 16px;
+                    Heading {
+                        text: @tr("Your rices");
+                        vertical-alignment: center;
+                    }
+
+                    Hint {
+                        horizontal-stretch: 1;
+                        text: Api.narrow ? "" : @tr("Click to see one. Nothing changes in Windows until you apply it.");
+                        font-size: 14px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        wrap: no-wrap;
+                    }
+
+                    Button {
+                        text: @tr("Manage rices");
+                        clicked => {
+                            Api.page = Page.rices;
+                            Api.page-shown(Page.rices);
+                        }
+                    }
                 }
 
-                Desktop {
-                    horizontal-stretch: 1;
-                    rice: root.rice;
-                    any: root.any;
+                gallery := Grid {
+                    item-min: 262px;
+                    count: Api.rices.length + 1;
+                    item-height: self.item-width * 9 / 16;
+                    gap: 18px;
+
+                    for rice[i] in Api.rices: RiceTile {
+                        x: gallery.at-x(i);
+                        y: gallery.at-y(i);
+                        width: gallery.item-width;
+                        height: gallery.item-height;
+                        rice: rice;
+                        selected: i == root.index;
+                        clicked => {
+                            if (!Api.trying) {
+                                Api.see-rice(rice.folder);
+                            }
+                        }
+                        double-clicked => {
+                            if (rice.problem == "" && !Api.busy && !Api.trying) {
+                                Api.apply-rice(rice.folder);
+                            }
+                        }
+                    }
+
+                    AddTile {
+                        x: gallery.at-x(Api.rices.length);
+                        y: gallery.at-y(Api.rices.length);
+                        width: gallery.item-width;
+                        height: gallery.item-height;
+                        clicked => {
+                            Api.import-rice();
+                        }
+                    }
                 }
             }
 
-            if Api.narrow: VerticalLayout {
-                spacing: 18px;
-                Desktop {
-                    height: max(200px, min(page.visible-height * 0.55, self.width * 0.5));
-                    rice: root.rice;
-                    any: root.any;
+            // What all of it is made of, at once.
+            if Api.material-samples.length > 0 && Api.active-name != "" && !Api.trying: VerticalLayout {
+                spacing: 14px;
+
+                VerticalLayout {
+                    spacing: 4px;
+                    Heading {
+                        text: @tr("Made of");
+                    }
+
+                    Hint {
+                        text: @tr("The bar and the widgets, all at once.");
+                    }
                 }
 
-                Hero {
-                    rice: root.rice;
-                    any: root.any;
+                chips := Rectangle {
+                    height: Api.narrow ? 106px : 48px;
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 10px;
+                        height: 48px;
+                        y: 0;
+                        for index in Api.narrow ? 3 : 6: MaterialChip {
+                            index: index;
+                            selected: Api.material == index;
+                            clicked => {
+                                Api.material-chosen(index);
+                            }
+                        }
+                    }
+
+                    if Api.narrow: HorizontalLayout {
+                        alignment: start;
+                        spacing: 10px;
+                        height: 48px;
+                        y: 58px;
+                        for i in 3: MaterialChip {
+                            index: i + 3;
+                            selected: Api.material == self.index;
+                            clicked => {
+                                Api.material-chosen(self.index);
+                            }
+                        }
+                    }
                 }
             }
 
@@ -660,87 +633,6 @@ export component HomePage inherits VerticalLayout {
                 }
             }
 
-            VerticalLayout {
-                spacing: 14px;
-
-                HorizontalLayout {
-                    spacing: 16px;
-                    Heading {
-                        text: @tr("Your rices");
-                        vertical-alignment: center;
-                    }
-
-                    Hint {
-                        horizontal-stretch: 1;
-                        text: Api.narrow ? "" : @tr("Click to see one. Nothing changes in Windows until you apply it.");
-                        font-size: 14px;
-                        horizontal-alignment: right;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        wrap: no-wrap;
-                    }
-
-                    Button {
-                        text: @tr("Manage rices");
-                        clicked => {
-                            Api.page = Page.rices;
-                            Api.page-shown(Page.rices);
-                        }
-                    }
-                }
-
-                gallery := Grid {
-                    item-min: 184px;
-                    count: Api.rices.length + 1;
-                    item-height: self.item-width * 0.5 + 30px;
-                    gap: 16px;
-
-                    for rice[i] in Api.rices: RiceTile {
-                        x: gallery.at-x(i);
-                        y: gallery.at-y(i);
-                        width: gallery.item-width;
-                        height: gallery.item-height;
-                        rice: rice;
-                        selected: i == root.index;
-                        clicked => {
-                            if (!Api.trying) {
-                                Api.see-rice(rice.folder);
-                            }
-                        }
-                        double-clicked => {
-                            if (rice.problem == "" && !Api.busy && !Api.trying) {
-                                Api.apply-rice(rice.folder);
-                            }
-                        }
-                    }
-
-                    AddTile {
-                        x: gallery.at-x(Api.rices.length);
-                        y: gallery.at-y(Api.rices.length);
-                        width: gallery.item-width;
-                        height: gallery.item-height;
-                        clicked => {
-                            Api.import-rice();
-                        }
-                    }
-                }
-            }
-
-            if Api.status-lines.length > 0: Section {
-                title: @tr("Running now");
-                for line in Api.status-lines: SettingRow {
-                    label: Words.worker(line.key);
-                    description: line.detail;
-                    VerticalLayout {
-                        alignment: center;
-                        Chip {
-                            text: Words.state(line.state);
-                            warn: line.state == "disabled" || line.state == "stopped" || line.state == "failed";
-                        }
-                    }
-                }
-            }
-
             if Api.history.length > 0: Section {
                 title: @tr("History");
                 subtitle: @tr("Go back to how things were before any of these.");
@@ -760,68 +652,6 @@ export component HomePage inherits VerticalLayout {
                     }
                 }
             }
-        }
-    }
-
-    // The way back, always in sight: the original Windows is kept, and one click brings it back.
-    HorizontalLayout {
-        height: 54px;
-        padding-left: Api.narrow ? 20px : Metrics.page-padding;
-        padding-right: self.padding-left;
-        spacing: 12px;
-
-        VerticalLayout {
-            alignment: center;
-            Icon {
-                size: 20px;
-                source: Icons.shield;
-                color: Api.original-captured ? Theme.accent : Theme.dim;
-            }
-        }
-
-        Text {
-            text: Api.original-captured && Api.original-when != "" && !Api.narrow
-                    ? @tr("Your original Windows is saved, taken {}.", Api.original-when)
-                : Api.original-captured ? @tr("Your original Windows is saved")
-                : Api.connected ? @tr("Your Windows is saved before the first change")
-                : @tr("Waiting for Ricing Manager's core.");
-            color: Theme.dim;
-            font-size: 14px;
-            vertical-alignment: center;
-            overflow: elide;
-        }
-
-        if Api.original-captured: VerticalLayout {
-            alignment: center;
-            restore := Pressable {
-                label: @tr("Back to my Windows");
-                enabled: !Api.busy && !Api.trying;
-                width: restore-text.preferred-width + 12px;
-                height: 34px;
-                opacity: self.enabled ? 1 : 0.42;
-                clicked => {
-                    Api.confirm-what = "restore-original";
-                    Api.confirm-arg = "";
-                }
-                restore-text := Text {
-                    text: @tr("Back to my Windows");
-                    color: Theme.ink;
-                    font-size: 14px;
-                    font-weight: 600;
-                    accessible-role: AccessibleRole.none;
-                }
-
-                Rectangle {
-                    y: 27px;
-                    width: restore-text.width;
-                    height: 1.5px;
-                    background: restore.has-hover ? Theme.accent : Theme.dim;
-                }
-            }
-        }
-
-        Rectangle {
-            horizontal-stretch: 1;
         }
     }
 }

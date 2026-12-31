@@ -114,7 +114,7 @@ export component FriendsPage inherits ScrollView {
 
         if Api.editing: Section {
             title: @tr("An island at the top of the screen");
-            subtitle: @tr("A small pill with two eyes, or with what plays. It opens under the mouse, and hides while a window is where it would be.");
+            subtitle: @tr("What plays, the volume, a timer, tasks and files, under the mouse. It hides while a window is where it would be.");
 
             SettingRow {
                 label: @tr("Show the island");
@@ -127,11 +127,44 @@ export component FriendsPage inherits ScrollView {
                 }
             }
 
+            if Api.island: SettingRow {
+                label: @tr("Its shape");
+                description: @tr("Cut out of the screen's edge, or a pill under it.");
+                VerticalLayout {
+                    alignment: center;
+                    Choice {
+                        model: [@tr("Cut-out"), @tr("Pill")];
+                        shown: Api.island-shape;
+                        label: @tr("Its shape");
+                        selected(i) => {
+                            Api.island-shaped(i);
+                        }
+                    }
+                }
+            }
+
             if Api.island: IslandPart { id: "music"; }
             if Api.island: IslandPart { id: "volume"; }
             if Api.island: IslandPart { id: "timer"; }
             if Api.island: IslandPart { id: "tasks"; }
             if Api.island: IslandPart { id: "files"; }
+        }
+
+        // Not of one look: the person's, for all of them.
+        Section {
+            title: @tr("Our character");
+            subtitle: @tr("The two eyes on the Start button and at the top of the screen. Without them, a plain button and a clean cut-out.");
+
+            SettingRow {
+                label: @tr("Show the character");
+                ValueSwitch {
+                    shown: Api.character;
+                    accessible-label: @tr("Show the character");
+                    toggled => {
+                        Api.set-part("character", self.checked);
+                    }
+                }
+            }
         }
 
         if Api.editing && !Api.edit-active: Hint {

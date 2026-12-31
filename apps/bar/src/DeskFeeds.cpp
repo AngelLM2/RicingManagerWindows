@@ -1,6 +1,7 @@
 #include "DeskFeeds.hpp"
 
 #include "Almanac.hpp"
+#include "Glass.hpp"
 #include "Lyrics.hpp"
 #include "Personal.hpp"
 #include "Pictures.hpp"

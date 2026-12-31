@@ -738,20 +738,20 @@ export component Corners inherits Rectangle {
 }
 
 
-// Pictures of the theme behind a page's words: a rice's wallpaper with round corners.
+// A picture with round corners, cut and made for the very place it is in (Slint's renderer takes the nearest pixel).
 export component Picture inherits Rectangle {
     in property <image> source;
     in property <bool> has-picture: true;
     in property <image> stand-in: Icons.photo;
-    in property <color> around: Theme.bg;    // what is behind it, for the corners
     border-radius: 16px;
-    background: Theme.panel;
+    background: root.has-picture ? transparent : Theme.panel;
 
-    if root.has-picture: Image {
-        width: 100%;
-        height: 100%;
-        source: root.source;
-        image-fit: cover;
+    if root.has-picture && root.width > 2px && root.height > 2px: Image {
+        width: self.source.width * 1phx;
+        height: self.source.height * 1phx;
+        x: 0px;
+        y: 0px;
+        source: Api.fitted(root.source, round(root.width / 1phx), round(root.height / 1phx), root.border-radius / 1phx);
         accessible-role: AccessibleRole.none;
     }
 
@@ -765,10 +765,5 @@ export component Picture inherits Rectangle {
         border-radius: root.border-radius;
         clip: true;
         @children
-    }
-
-    if root.has-picture && root.border-radius > 0px: Corners {
-        radius: root.border-radius;
-        around: root.around;
     }
 }

@@ -97,6 +97,9 @@ export struct RiceRow {
     shareable: bool, // false: it holds Wallpaper Engine files; it stays on this computer
     remembered: bool, // a folder the user added (not the library's): it can be forgotten
     look: Look,         // the window's colors while it shows this rice
+    whole: bool,        // its picture shows all of it, the bar and the widgets too
+    cat: image,         // its pet, or none
+    has-cat: bool,
     colors: [color],    // its palette
     bar: BarLook,
 }
@@ -477,6 +480,21 @@ export global Api {
     in-out property <int> fps-limit: 30;
     callback policy-edited();
 
+    // ---- what the window is made of ---------------------------------------------------------
+    // The wallpaper of the look on show through dark (or light) glass, `width` x `height` pixels; another one with
+    // each `turn`.
+    pure callback glass(int /* width */, int /* height */, int /* turn */) -> image;
+    in property <int> glass-turn;
+    // A picture cut to the place it is in, with round corners; lengths in pixels.
+    pure callback fitted(image, int /* width */, int /* height */, int /* corner */) -> image;
+    // The app's own face, where it has a place (the person's choice).
+    in property <bool> character: true;
+    // What the widgets and the bar of the look are made of: 0 glass, 1 crystal, 2 smoke, 3 metal, 4 pearl, 5 solid; -1:
+    // not all of the same.
+    in property <int> material: -1;
+    in property <[image]> material-samples;
+    callback material-chosen(int);
+
     // ---- cursors ---------------------------------------------------------------------------
     // How the rice's pointers are: -1 left alone, 100 files of its own, any other one of those we draw.
     in property <int> cursor-style: -1;
@@ -597,6 +615,8 @@ export global Api {
     callback pet-color-chosen(string /* value */);
     in property <bool> island;
     in property <[string]> island-shows;        // which of its parts, all five: "music", "volume"...
+    in property <int> island-shape;             // 0 cut out of the edge, 1 a pill
+    callback island-shaped(int);
     callback island-toggled(bool);
     callback island-part(string, bool);
 

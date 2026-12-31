@@ -33,14 +33,23 @@ struct RiceEntry
     std::string name; // from [meta] (the folder's name when unreadable)
     std::string author;
     std::string description;
-    std::string problem;               // why it does not read (empty: it does)
-    std::filesystem::path preview;     // an image of it (its first wallpaper), absolute; may be empty
+    std::string problem;           // why it does not read (empty: it does)
+    std::filesystem::path preview; // an image of it, absolute; may be empty
+    bool whole = false;            // that image shows all of it, not its wallpaper alone
+    std::optional<domain::PetConfig> pet;
+    int material = -1;                 // see materialOf()
     bool shareable = true;             // false: it holds others' files (Wallpaper Engine), kept here
     Theme theme;                       // what the window wears while it shows it
     std::vector<domain::Color> colors; // its palette, a few of them
     std::optional<BarSummary> bar;     // its first bar
     std::vector<std::string> parts;    // of domain::lookParts(): the ones it has
 };
+
+// What a look's bar and widgets are made of, when it is the same for all of them: 0 glass, 1 crystal, 2
+// smoke, 3 metal, 4 pearl, 5 the color alone; -1 otherwise. A widget without a ground is of any.
+[[nodiscard]] int materialOf(const domain::Rice& rice);
+// All of them made of that from now on.
+void setMaterial(domain::Rice& rice, int material);
 
 // The picture that stands for a rice (its first wallpaper's), absolute; empty: it has none.
 [[nodiscard]] std::filesystem::path previewOf(const std::filesystem::path& folder, const domain::Rice& rice);

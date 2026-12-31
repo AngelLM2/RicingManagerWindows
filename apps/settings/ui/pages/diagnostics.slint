@@ -1,7 +1,8 @@
 import { Api } from "../api.slint";
 import {
-    Button, Card, Corners, Heading, Hint, IconButton, Icons, Mascot, Metrics, Mood, ScrollView, Section, Theme,
+    Button, Card, Chip, Heading, Hint, IconButton, Icons, Mascot, Metrics, Mood, ScrollView, Section, SettingRow, Theme,
 } from "../common.slint";
+import { Words } from "../words.slint";
 
 global Tones {
     public pure function of(i: int) -> color {
@@ -65,20 +66,14 @@ export component DiagnosticsPage inherits ScrollView {
 
             strip := Rectangle {
                 height: 56px;
-                border-radius: 14px;
-                clip: true;
-                background: Theme.panel;
                 HorizontalLayout {
                     spacing: 3px;
                     alignment: start;
                     for process[i] in Api.processes: Rectangle {
                         width: max(3px, (strip.width - 3px * Api.processes.length) * process.part);
+                        border-radius: min(12px, self.width / 2);
                         background: Tones.of(i);
                     }
-                }
-
-                Corners {
-                    radius: 14px;
                 }
             }
 
@@ -197,6 +192,22 @@ export component DiagnosticsPage inherits ScrollView {
 
         Hint {
             text: @tr("The bundle is a folder with the logs and the current state, your user folder hidden. Nothing is sent anywhere: you choose whom to give it to.");
+        }
+
+        // What is on now, each on its own.
+        if Api.status-lines.length > 0: Section {
+            title: @tr("Running now");
+            for line in Api.status-lines: SettingRow {
+                label: Words.worker(line.key);
+                description: line.detail;
+                VerticalLayout {
+                    alignment: center;
+                    Chip {
+                        text: Words.state(line.state);
+                        warn: line.state == "disabled" || line.state == "stopped" || line.state == "failed";
+                    }
+                }
+            }
         }
     }
 }

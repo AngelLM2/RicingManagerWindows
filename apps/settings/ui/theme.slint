@@ -8,7 +8,8 @@ import "fonts/JetBrainsMono.ttf";
 export struct Look {
     dark: bool,
     bg: color,
-    panel: color,   // a surface over bg
+    panel: color,   // a surface over the window's glass: a little of it shows through
+    sheet: color,   // the same with nothing behind it, for what opens over the page
     line: color,    // a quiet border
     ink: color,     // text
     dim: color,     // second text, still readable (4.5:1)
@@ -21,12 +22,13 @@ export struct Look {
 
 export global Theme {
     in-out property <Look> look: {
-        dark: true, bg: #1a1b26, panel: #24283b, line: #3a4060, ink: #dde3fb, dim: #a3add3,
+        dark: true, bg: #1a1b26, panel: #24283b, sheet: #24283b, line: #3a4060, ink: #dde3fb, dim: #a3add3,
         accent: #7aa2f7, on: #10131f, accent2: #bb9af7, accent3: #f7768e, alert: #f7768e,
     };
     // These follow `look` through Dye (a global cannot animate): read them, never write them.
     in-out property <color> bg: root.look.bg;
     in-out property <color> panel: root.look.panel;
+    in-out property <color> sheet: root.look.sheet;
     in-out property <color> line: root.look.line;
     in-out property <color> ink: root.look.ink;
     in-out property <color> dim: root.look.dim;
@@ -52,6 +54,7 @@ export component Dye inherits Rectangle {
     height: 0px;
     property <color> bg <=> Theme.bg;
     property <color> panel <=> Theme.panel;
+    property <color> sheet <=> Theme.sheet;
     property <color> line <=> Theme.line;
     property <color> ink <=> Theme.ink;
     property <color> dim <=> Theme.dim;
@@ -60,11 +63,12 @@ export component Dye inherits Rectangle {
     property <color> accent2 <=> Theme.accent2;
     property <color> accent3 <=> Theme.accent3;
     property <color> alert <=> Theme.alert;
-    animate bg, panel, line, ink, dim, accent, on, accent2, accent3, alert { duration: Theme.calm; easing: ease-out; }
+    animate bg, panel, sheet, line, ink, dim, accent, on, accent2, accent3, alert { duration: Theme.calm; easing: ease-out; }
 
     public function wear(look: Look) {
         root.bg = look.bg;
         root.panel = look.panel;
+        root.sheet = look.sheet;
         root.line = look.line;
         root.ink = look.ink;
         root.dim = look.dim;
@@ -77,7 +81,8 @@ export component Dye inherits Rectangle {
 }
 
 export global Metrics {
-    out property <length> page-padding: 32px;
+    out property <length> page-padding: 36px;
+    out property <length> nav-room: 92px;   // under every page, for the places of the app
     out property <length> spacing: 12px;
     out property <length> control: 42px;    // buttons, boxes, segments
     out property <length> radius: 11px;     // controls

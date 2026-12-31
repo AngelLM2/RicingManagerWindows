@@ -132,7 +132,6 @@ component RuleRow inherits Rectangle {
             width: 88px;
             border-radius: 9px;
             background: Theme.line;
-            around: root.chosen ? Theme.panel : Theme.bg;
             source: root.rule.preview;
             has-picture: root.rule.has-preview;
             stand-in: root.rule.kind == 2 ? Icons.video : root.rule.kind == 3 ? Icons.palette : Icons.photo;
@@ -641,7 +640,6 @@ component EngineTile inherits Rectangle {
             width: 104px;
             border-radius: 9px;
             background: Theme.line;
-            around: Theme.panel;
             source: root.item.preview;
             has-picture: root.item.has-preview;
         }

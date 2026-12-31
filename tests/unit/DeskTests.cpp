@@ -42,6 +42,7 @@ monitor = "left"
 kind = "cat"
 coat = "siamese"
 [island]
+shape = "pill"
 shows = ["music", "timer"]
 tint  = "palette.night"
 )toml";
@@ -80,6 +81,8 @@ TEST(DeskRice, WidgetsPetAndIslandGoThroughTheFileAndThePlan)
     EXPECT_EQ(read->widgets[0].x, 40);
     EXPECT_EQ(read->pet->kind, "cat");
     EXPECT_EQ(read->island->shows.size(), 2u);
+    EXPECT_EQ(rice->island->shape, rmw::domain::IslandShape::Pill);
+    EXPECT_EQ(read->island->shape, rmw::domain::IslandShape::Pill);
     ASSERT_EQ(read->palette.size(), 3u) << "Windows' accent first, then the rice's own";
     EXPECT_EQ(read->palette[0].name, "accent");
     EXPECT_FALSE(rmw::bar::isEmpty(*read)) << "widgets alone are something to show";
@@ -97,7 +100,33 @@ TEST(DeskRice, SaysWhatIsWrong)
     EXPECT_TRUE(refused("[pet]\nkind = \"dragon\"\n"));
     EXPECT_TRUE(refused("[pet]\ncoat = \"plaid\"\n"));
     EXPECT_TRUE(refused("[island]\nshows = [\"stocks\"]\n"));
+    EXPECT_TRUE(refused("[island]\nshape = \"cube\"\n"));
+    EXPECT_TRUE(refused("[[widget]]\nkind = \"clock\"\nstyle = \"wood\"\n"));
     EXPECT_FALSE(refused("[pet]\n[island]\n"));
+}
+
+TEST(DeskRice, EveryMaterialGoesThroughTheFileAndThePlan)
+{
+    for (const std::string material : {"crystal", "smoke", "metal", "pearl"})
+    {
+        rmw::domain::Diagnostics diagnostics;
+        const auto rice =
+            rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[[bar]]\nbackground = \"" + material +
+                                       "\"\n[[widget]]\nkind = \"clock\"\nstyle = \"" + material + "\"\n",
+                                   diagnostics);
+        ASSERT_TRUE(rice.has_value()) << material;
+        EXPECT_EQ(rmw::domain::toString(rice->widgets[0].style), material);
+        EXPECT_EQ(rmw::domain::toString(rice->bars[0].background.kind), material);
+        const auto plan = rmw::bar::planFromRice(*rice);
+        ASSERT_TRUE(plan.has_value());
+        const auto read = rmw::bar::planFromJson(rmw::bar::toJson(*plan));
+        ASSERT_TRUE(read.has_value()) << material;
+        EXPECT_EQ(read->widgets[0].style, rice->widgets[0].style);
+        EXPECT_EQ(read->bars[0].background.kind, rice->bars[0].background.kind);
+        const auto again = rmw::domain::parseRice(rmw::domain::writeRice(*rice), diagnostics);
+        ASSERT_TRUE(again.has_value());
+        EXPECT_EQ(again->bars[0].background.kind, rice->bars[0].background.kind);
+    }
 }
 
 TEST(DeskPlan, ARiceChangesWhatItMentionsAndTheRestStays)

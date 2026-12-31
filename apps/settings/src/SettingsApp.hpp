@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Frame.hpp"
+#include "Painted.hpp"
 #include "Shell.hpp"
 #include "Thumbnails.hpp"
 
@@ -99,8 +100,9 @@ private:
     void refreshStatus();
     void refreshRices(); // reads every rice.toml: on the worker thread
     void showRices(const std::vector<std::filesystem::path>& remembered);
-    void showSeen(); // the rice Home is about: the one clicked, else the applied one
-    void showLook(); // the colors of the window, away from the rices' own pages
+    void showGlass(); // what the window is made of: the look on show, or the one being edited
+    void showSeen();  // the rice Home is about: the one clicked, else the applied one
+    void showLook();  // the colors of the window, away from the rices' own pages
     // The edited rice's colors and its selected bar, as they are now (unsaved changes too).
     void showEditedLook();
     void refreshPlugins();
@@ -136,6 +138,7 @@ private:
     void showEdited();
     void showWallpapers();
     void showBars();
+    [[nodiscard]] slint::Image petPicture(std::string_view kind, std::string_view coat, float length);
     void showScreenParts(); // the widgets of the desktop, the pet, the island
     // Whether the applied rice has changes Windows does not show yet.
     void showDirty();
@@ -195,6 +198,8 @@ private:
     std::filesystem::path m_dataDirectory;
     slint::ComponentHandle<AppWindow> m_ui;
     Thumbnails m_thumbnails;
+    Painted m_painted;
+    std::string m_glassOf; // what the window's glass shows now
     ProcessWatch m_processes;
     Frame m_frame;
     bool m_darkNow = true;               // Windows' mode, for the rices that follow it

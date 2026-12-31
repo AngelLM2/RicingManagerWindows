@@ -82,16 +82,15 @@ export component Button inherits Pressable {
     preferred-width: content.preferred-width;
     height: root.large ? 48px : Metrics.control;
     vertical-stretch: 0;
-    border-radius: Metrics.radius;
-    border-width: root.primary ? 0px : 1px;
-    border-color: root.has-hover ? Theme.dim : Theme.line;
+    border-radius: root.height / 2;
+    ring-radius: root.height / 2;
     background: root.primary ? (root.pressed ? Theme.accent.mix(Theme.bg, 80%) : root.has-hover ? Theme.accent.mix(Theme.ink, 86%) : Theme.accent)
-        : root.pressed ? Theme.line : root.has-hover ? Theme.panel : transparent;
+        : Theme.ink.with-alpha(root.pressed ? 20% : root.has-hover ? 15% : 9%);
     opacity: root.enabled ? 1 : 0.42;
-    animate background, border-color { duration: Theme.quick; }
+    animate background { duration: Theme.quick; }
 
     content := HorizontalLayout {
-        padding-left: root.large ? 22px : 16px;
+        padding-left: root.large ? 26px : 18px;
         padding-right: self.padding-left;
         spacing: 8px;
         alignment: center;
@@ -639,7 +638,7 @@ export component ComboBox inherits Rectangle {
             border-radius: Metrics.radius;
             border-width: 1px;
             border-color: Theme.dim;
-            background: Theme.panel;
+            background: Theme.sheet;
 
             Flickable {
                 x: 6px;
@@ -768,8 +767,10 @@ export component Segmented inherits Rectangle {
     }
 }
 
-// A page that scrolls, with a thin bar at the side while there is more to see.
+// A page that scrolls, with a thin bar at the side while there is more to see. It goes on under the places of the app
+// at the foot of the window: `room` is left there.
 export component ScrollView inherits Rectangle {
+    in property <length> room: Metrics.nav-room;
     in-out property <length> content-y <=> area.content-y;
     out property <length> visible-width: area.width;
     out property <length> visible-height: area.height;
@@ -782,7 +783,13 @@ export component ScrollView inherits Rectangle {
         height: root.height;
         content-width: self.width;
         interactive: false;     // the wheel and the bar scroll; a drag stays the controls'
-        @children
+        VerticalLayout {
+            alignment: start;
+            @children
+            Rectangle {
+                height: root.room;
+            }
+        }
     }
 
     Rectangle {
@@ -792,12 +799,12 @@ export component ScrollView inherits Rectangle {
         visible: self.needed;
 
         thumb := Rectangle {
-            property <length> run: parent.height - 8px - self.height;
+            property <length> run: parent.height - 8px - root.room * 0.9 - self.height;
             property <length> hidden: max(1px, area.content-height - area.height);
             x: (parent.width - self.width) / 2;
             y: 4px + self.run * clamp(-area.content-y / self.hidden, 0, 1);
             width: grab.has-hover || grab.pressed ? 6px : 4px;
-            height: max(36px, (parent.height - 8px) * min(1, area.height / max(1px, area.content-height)));
+            height: max(36px, (parent.height - 8px - root.room * 0.9) * min(1, area.height / max(1px, area.content-height)));
             border-radius: self.width / 2;
             background: grab.has-hover || grab.pressed ? Theme.dim : Theme.line;
         }
