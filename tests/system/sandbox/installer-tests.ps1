@@ -137,7 +137,7 @@ if ($Older) {
     [void](Wait-Until { $oldWindow.Refresh(); $oldWindow.MainWindowHandle -ne [IntPtr]::Zero } 20)
     Start-Sleep -Seconds 3
     $r = Install 'setup-over-older.log'
-    Check 'installer:updates-over-older' ($r.code -eq 0) "exit $($r.code) in $($r.seconds) s"
+    Check 'installer:updates-over-older' ($r.code -eq 0 -and $r.seconds -lt 20) "exit $($r.code) in $($r.seconds) s"
     $wrong = @(Wrong-Versions)
     Check 'installer:every-program-new-over-older' ($wrong.Count -eq 0) "expected $version; $($wrong -join ', ')"
     Settings-Stays 'settings-stays-over-older'
@@ -209,8 +209,8 @@ Check 'installer:update-restarts-the-core' $restarted "before: $($coreBefore -jo
 Check 'installer:update-keeps-the-rice' ((Wait-Until { Get-Process rmw-bar -ErrorAction SilentlyContinue } 20)) ''
 Settings-Stays 'settings-stays-after-update'
 
-# Everything stops with the settings window open: its process too, at once (until v3.2 it stayed, unseen, and each
-# update waited half a minute for it).
+# Everything stops with the settings window open: its process too, at once (until v3.2 each update waited half a
+# minute for it).
 $openWindow = Start-Process (Join-Path $app 'rmw-settings.exe') -PassThru
 [void](Wait-Until { $openWindow.Refresh(); $openWindow.MainWindowHandle -ne [IntPtr]::Zero } 20)
 Start-Sleep -Seconds 3

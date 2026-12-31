@@ -251,12 +251,34 @@ begin
   end;
 end;
 
+function WindowOf(ClassName, Title: String): HWND;
+external 'FindWindowW@user32.dll stdcall';
+
+// Its settings window, as by its X, before the `rmw shutdown` of the version there is asked: until 3.2 that one took
+// half a minute with this window open.
+procedure CloseItsWindow;
+var
+  Tries: Integer;
+begin
+  Tries := 0;
+  while (Tries < 30) and (WindowOf('Window Class', 'Ricing Manager') <> 0) do
+  begin
+    if Tries = 0 then
+      PostMessage(WindowOf('Window Class', 'Ricing Manager'), 16 { WM_CLOSE }, 0, 0);
+    Tries := Tries + 1;
+    Sleep(100);
+  end;
+  if Tries > 0 then
+    Sleep(500); // its process, a moment after it
+end;
+
 // Installing over an older version: stop the core (and so its workers) before files are replaced.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   StartAgain := RegValueExists(HKCU, RunKey, RunValue) or (ExpandConstant('{param:RELAUNCH|0}') = '1');
   CoreToStart := ExpandConstant('{app}\rmw-core.exe');
+  CloseItsWindow;
   RunQuiet(ExpandConstant('{app}\rmw.exe'), 'shutdown --wait', ewWaitUntilTerminated);
 end;
 

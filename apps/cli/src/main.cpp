@@ -963,7 +963,9 @@ int waitUntilStopped(const Options& options)
     constexpr std::array<std::wstring_view, 6> kPrograms = {L"rmw-core.exe",      L"rmw-bar.exe",
                                                             L"rmw-wallpaper.exe", L"rmw-plugin-host.exe",
                                                             L"rmw-settings.exe",  L"rmw-tiler.exe"};
-    // The settings window closes like when its X is clicked.
+    // The settings window closes like when its X is clicked. Only that one: the hidden window its event loop
+    // listens on counts as visible too, and closing it left the loop deaf, waiting for good (until v3.2 every
+    // update with this window open took half a minute, and ended the process by force).
     constexpr std::array<std::wstring_view, 1> kWindows = {L"rmw-settings.exe"};
     auto windows = platform::processesFromFolder(self->parent_path(), kWindows);
     EnumWindows(
@@ -972,7 +974,8 @@ int waitUntilStopped(const Options& options)
             GetWindowThreadProcessId(window, &pid);
             // NOLINTNEXTLINE(performance-no-int-to-ptr): EnumWindows hands its context back as an LPARAM
             if (std::ranges::contains(*reinterpret_cast<std::vector<std::uint32_t>*>(pids), pid) &&
-                IsWindowVisible(window) != FALSE)
+                IsWindowVisible(window) != FALSE &&
+                (GetWindowLongPtrW(window, GWL_EXSTYLE) & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) == 0)
             {
                 PostMessageW(window, WM_CLOSE, 0, 0);
             }
