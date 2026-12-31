@@ -173,6 +173,7 @@ foreach ($rice in 'Sakura Dawn', 'Mocha Kawaii', 'Tokyo Midnight', 'Diva Stage',
     $ms = [int]((Get-Date) - $started).TotalMilliseconds
     $times += "$rice $ms ms"
     Check "installer:applies-$($rice.ToLower().Replace(' ', '-'))" ($r.code -eq 0) "$ms ms; $($r.output)"
+    if ($rice -eq 'Ember Pulse') { Check 'installer:video-wallpaper-starts' (Wait-Until { Get-Process rmw-wallpaper -ErrorAction SilentlyContinue } 15) '' } # its wallpaper moves
     Start-Sleep -Seconds 3
     Shot ($rice.ToLower().Replace(' ', '-'))
 }
@@ -182,7 +183,6 @@ Note 'apply-times' ($times -join '; ')
 $slow = @($times | Where-Object { [int](($_ -split ' ')[-2]) -ge 4000 })
 Check 'installer:apply-under-4s' ($slow.Count -eq 0) ($times -join '; ')
 Check 'installer:bar-replaces-taskbar' ((Wait-Until { (Get-Process rmw-bar -ErrorAction SilentlyContinue) -and -not (Taskbar-Visible) } 15)) ''
-Check 'installer:video-plays' ((Wait-Until { Get-Process rmw-wallpaper -ErrorAction SilentlyContinue } 15)) ''
 
 # The window opens from where it was installed, and stays.
 Settings-Stays 'settings-opens-and-stays'

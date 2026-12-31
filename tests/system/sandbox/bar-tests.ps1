@@ -64,6 +64,24 @@ public static extern bool ShowWindow(System.IntPtr window, int command);
 public static extern int DwmGetWindowAttribute(System.IntPtr window, int attribute, ref RECT value, int size);
 [System.Runtime.InteropServices.DllImport("gdi32.dll")]
 public static extern bool BitBlt(System.IntPtr target, int x, int y, int width, int height, System.IntPtr source, int sourceX, int sourceY, uint operation);
+// Where the windows of a class have been for `ms`, looked at every millisecond or two: from PowerShell a slide of 180 ms
+// is over before the third look on a slow machine.
+static System.Collections.Generic.Dictionary<long, bool> places = new System.Collections.Generic.Dictionary<long, bool>();
+public static void Forget() { places.Clear(); }
+public static int Watch(string cls, int ms)
+{
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    while (watch.ElapsedMilliseconds < ms)
+    {
+        for (System.IntPtr window = System.IntPtr.Zero; (window = FindWindowExW(System.IntPtr.Zero, window, cls, null)) != System.IntPtr.Zero;)
+        {
+            RECT rect = new RECT();
+            if (IsWindowVisible(window) && GetWindowRect(window, ref rect) && rect.Right > rect.Left) { places[((long)rect.Left << 32) ^ (uint)rect.Top] = true; }
+        }
+        System.Threading.Thread.Sleep(1);
+    }
+    return places.Count;
+}
 '@
 
 function Invoke-Rmw([string[]] $Arguments) {
@@ -392,12 +410,11 @@ foreach ($style in $styleChecks.Keys) {
     Write-Rice $styled "[[bar]]`nstyle = `"$style`"`n"
     # Applied in the background while the bar's place is watched: it slides in from its edge.
     $applying = Start-Process $rmw -ArgumentList @('apply', "`"$styled`"", '--wait', '--data-dir', "`"$data`"") -WindowStyle Hidden -PassThru
-    $positions = New-Object System.Collections.Generic.HashSet[string]
+    [Rmw.Win]::Forget()
+    $positions = 0
     $sampleUntil = (Get-Date).AddSeconds(8)
-    while ((Get-Date) -lt $sampleUntil -and -not ($applying.HasExited -and $positions.Count -gt 3)) {
-        $now = Bar-Rect
-        if ($now.Width -gt 0) { [void]$positions.Add("$($now.Left),$($now.Top)") }
-        Start-Sleep -Milliseconds 10
+    while ((Get-Date) -lt $sampleUntil -and -not ($applying.HasExited -and $positions -gt 4)) {
+        $positions = [Rmw.Win]::Watch('RicingManagerWindows.Bar', 150)
     }
     $applying.WaitForExit(30000) | Out-Null
     $r = [pscustomobject]@{ code = $applying.ExitCode; output = '' }
@@ -406,7 +423,7 @@ foreach ($style in $styleChecks.Keys) {
     $max = Maximized-Clear
     Check "bar:style-$style-maximized-clear" $max.clear $max.detail
     if ($style -eq 'island') {
-        Check 'bar:slides-in' ((-not $animations) -or $positions.Count -ge 3) "$($positions.Count) positions while it came (animations: $animations)"
+        Check 'bar:slides-in' ((-not $animations) -or $positions -ge 4) "$positions positions while it came (animations: $animations)"
     }
     Start-Sleep -Seconds 2
     Shot "bar-4b-style-$style"
