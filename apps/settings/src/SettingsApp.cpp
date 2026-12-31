@@ -5736,6 +5736,36 @@ void SettingsApp::bind()
         auto problem = domain::tilingProblem(next);
         return problem != domain::tilingProblem(*m_settings) ? problem : std::nullopt;
     };
+    // Read from the keyboard, not from the text the key types: with Ctrl+Alt a key writes another letter in
+    // many layouts (AltGr), or none.
+    api.on_keys_held([](bool digits) -> slint::SharedString {
+        const auto held = [](int key) { return (GetKeyState(key) & 0x8000) != 0; };
+        domain::KeyChord chord;
+        chord.modifiers = (held(VK_MENU) ? MOD_ALT : 0U) | (held(VK_CONTROL) ? MOD_CONTROL : 0U) |
+                          (held(VK_SHIFT) ? MOD_SHIFT : 0U) | (held(VK_LWIN) || held(VK_RWIN) ? MOD_WIN : 0U);
+        for (int key = VK_BACK; key <= 0xFE; ++key)
+        {
+            const bool modifier = (key >= VK_SHIFT && key <= VK_MENU) || key == VK_LWIN || key == VK_RWIN ||
+                                  (key >= VK_LSHIFT && key <= VK_RMENU);
+            if (modifier || !held(key))
+            {
+                continue;
+            }
+            chord.virtualKey = static_cast<std::uint32_t>(key);
+            std::string name = chord.toString();
+            // Only what the settings would read back as the same keys.
+            if (const auto read = domain::KeyChord::parse(name); !read || *read != chord)
+            {
+                continue;
+            }
+            if (digits && key >= '1' && key <= '9')
+            {
+                name.back() = '#';
+            }
+            return shared(name);
+        }
+        return {};
+    });
     api.on_hotkey_add([this, hotkeyProblem] {
         if (!m_settings)
         {

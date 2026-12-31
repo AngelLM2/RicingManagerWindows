@@ -322,6 +322,23 @@ left   = ["start", "workspaces", "windows"]
 center = ["clock"]
 right  = ["io.github.fulano.now-playing", "tray", "volume", "battery"]
 
+[[widget]]                          # v3: na área de trabalho, desenhado pelo rmw-bar (até 32)
+kind     = "clock"                  # clock | calendar | music | photos | weather | countdown | habits | tasks |
+                                    # water | moon | system | note | eyes
+anchor   = "top-right"              # top-left | top | top-right | left | center | right | bottom-left | bottom | bottom-right
+x        = 40                       # px lógicos a partir da âncora
+y        = 40
+size     = "large"                  # small | medium | large
+style    = "glass"                  # glass | solid | clear
+settings = { face = "digital" }     # do próprio widget; o que a pessoa escreve nele fica no widgets.json dela
+
+[pet]                               # v3: anda na beira da barra
+kind = "cat"                        # cat (detalhado) | mini (em pixels grandes) | eyes
+coat = "tuxedo"
+
+[island]                            # v3: a pílula no topo da tela
+shows = ["music", "volume", "timer", "tasks", "files"]
+
 [plugins]                           # plugins que o rice usa (instalados à parte)
 requires = ["io.github.fulano.now-playing@^1.2"]
 

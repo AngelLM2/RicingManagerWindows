@@ -621,6 +621,8 @@ export global Api {
     pure callback match-index(string) -> int;   // of a monitor selector in match-choices
     in property <[HotkeyRow]> hotkeys;
     in property <[RuleRow]> rules-list;
+    // The combination held on the keyboard now, as it is written ("Ctrl+Alt+N"); empty when it is not one.
+    callback keys-held(bool /* a digit is "#" */) -> string;
     callback hotkey-add();
     callback hotkey-edited(int, HotkeyRow);
     callback hotkey-remove(int);

@@ -255,7 +255,6 @@ Choose the rice…	Escolher o rice…
 Choose the rice to apply	Escolher o rice para aplicar
 settings.toml has a problem, so it is not changed from here until it is fixed: {}	O settings.toml tem um problema, então ele não é mudado daqui até ser corrigido: {}
 Hotkeys	Atalhos
-Like Win+Alt+D or Ctrl+Alt+N. Press Enter in the box to save it.	Como Win+Alt+D ou Ctrl+Alt+N. Aperte Enter na caixa para salvar.
 Keys	Teclas
 Remove the hotkey {}	Remover o atalho {}
 Add a hotkey	Adicionar um atalho
@@ -809,3 +808,4 @@ This Windows does not have it.	Este Windows não tem isso.
 There is one with that name already.	Já existe um com esse nome.
 Windows refused the change.	O Windows recusou a mudança.
 Lockscreen	Bloqueio
+Click a box and press the keys, like Ctrl+Alt+N.	Clique numa caixa e aperte as teclas, como Ctrl+Alt+N.

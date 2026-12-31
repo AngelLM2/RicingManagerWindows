@@ -776,9 +776,6 @@ msgstr "O settings.toml tem um problema, então ele não é mudado daqui até se
 msgid "Hotkeys"
 msgstr "Atalhos"
 
-msgid "Like Win+Alt+D or Ctrl+Alt+N. Press Enter in the box to save it."
-msgstr "Como Win+Alt+D ou Ctrl+Alt+N. Aperte Enter na caixa para salvar."
-
 msgid "Keys"
 msgstr "Teclas"
 
@@ -2437,3 +2434,6 @@ msgstr "O Windows recusou a mudança."
 
 msgid "Lockscreen"
 msgstr "Bloqueio"
+
+msgid "Click a box and press the keys, like Ctrl+Alt+N."
+msgstr "Clique numa caixa e aperte as teclas, como Ctrl+Alt+N."

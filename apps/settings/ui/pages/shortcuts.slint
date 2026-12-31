@@ -1,6 +1,7 @@
 import { Api, HotkeyRow, RuleRow } from "../api.slint";
 import {
-    Button, Heading, Hint, Icon, IconButton, Icons, Metrics, Problem, ScrollView, Theme, ValueComboBox, ValueLineEdit,
+    Button, Heading, Hint, Icon, IconButton, Icons, KeysBox, Metrics, Problem, ScrollView, Theme, ValueComboBox,
+    ValueLineEdit,
 } from "../common.slint";
 import { Words } from "../words.slint";
 
@@ -102,7 +103,7 @@ export component ShortcutsPage inherits ScrollView {
             spacing: 4px;
             Title {
                 text: @tr("Hotkeys");
-                note: @tr("Like Win+Alt+D or Ctrl+Alt+N. Press Enter in the box to save it.");
+                note: @tr("Click a box and press the keys, like Ctrl+Alt+N.");
                 add: @tr("Add a hotkey");
                 clicked => {
                     Api.hotkey-add();
@@ -113,11 +114,9 @@ export component ShortcutsPage inherits ScrollView {
                 HorizontalLayout {
                     spacing: 10px;
 
-                    ValueLineEdit {
-                        horizontal-stretch: 0;
+                    KeysBox {
                         preferred-width: 180px;
                         max-width: 180px;
-                        mono: true;
                         shown: hotkey.keys;
                         placeholder-text: "Win+Alt+D";
                         accessible-label: @tr("Keys");

@@ -1,7 +1,7 @@
 import { Api, TilingKeyRow, TilingRuleRow } from "../api.slint";
 import {
-    Button, Card, Choice, ComboBox, Heading, Hint, Icon, IconButton, Icons, LabeledSlider, LineEdit, Metrics,
-    NumberBox, PageHeader, Picture, Pressable, Problem, ScrollView, Section, SettingRow, Switch, Theme,
+    Button, Card, Choice, ComboBox, Heading, Hint, Icon, IconButton, Icons, KeysBox, LabeledSlider, LineEdit,
+    Metrics, NumberBox, PageHeader, Picture, Pressable, Problem, ScrollView, Section, SettingRow, Switch, Theme,
     ValueComboBox, ValueLineEdit,
 } from "../common.slint";
 import { Words } from "../words.slint";
@@ -352,11 +352,10 @@ component KeyLine inherits VerticalLayout {
             overflow: elide;
         }
 
-        ValueLineEdit {
-            horizontal-stretch: 0;
+        KeysBox {
             preferred-width: 210px;
             max-width: 210px;
-            mono: true;
+            digits: root.key.command == "workspace" || root.key.command == "send_to_workspace";
             shown: root.key.keys;
             accessible-label: Words.tiling-command(root.key.command);
             accepted(text) => {

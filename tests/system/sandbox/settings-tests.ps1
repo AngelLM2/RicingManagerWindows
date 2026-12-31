@@ -171,6 +171,12 @@ function Scroll-Page($Window) {
     foreach ($notch in 1..4) { [Rmw.Win]::mouse_event(0x0800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
     Start-Sleep -Milliseconds 300
 }
+# Keys pressed together, and let go.
+function Chord([byte[]] $Keys) {
+    foreach ($key in $Keys) { [Rmw.Win]::keybd_event($key, 0, 0, [UIntPtr]::Zero) }
+    [array]::Reverse($Keys)
+    foreach ($key in $Keys) { [Rmw.Win]::keybd_event($key, 0, 2, [UIntPtr]::Zero) }
+}
 # One of a row of options (a radio button).
 function Choose($Window, [string] $Option) {
     if ($null -eq $Window) { return $false }
@@ -454,6 +460,15 @@ Check 'settings:hotkey-saved' $hotkey ''
 $status = Wait-Until { (Invoke-Rmw @('status')).output -match '1 hotkey' } 10
 Check 'settings:hotkey-in-the-core' $status ''
 Shot $app 'hotkeys-after'
+# Pressed in its box, a combination writes itself (it had to be typed: "Ctrl+Alt+K").
+$isEdit = New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+$isKeys = New-Object System.Windows.Automation.PropertyCondition($UIA::NameProperty, 'Keys')
+$keysBox = $window.FindFirst($Scope::Descendants, (New-Object System.Windows.Automation.AndCondition($isEdit, $isKeys)))
+[void][Rmw.Win]::SetForegroundWindow($app.MainWindowHandle)
+$clicked = Click-Element $keysBox
+Chord @(0x11, 0x12, 0x4B) # Ctrl+Alt+K
+$pressed = Wait-Until { (Get-Content (Join-Path $data 'config\settings.toml') -Raw) -match 'keys = "Ctrl\+Alt\+K"' } 8
+Check 'settings:hotkey-pressed' $pressed ("box found=$($null -ne $keysBox), clicked=$clicked; " + ((Get-Content (Join-Path $data 'config\settings.toml') -Raw) -replace "`r?`n", ' | '))
 
 # ---- launch.app: an installed app, by its id ------------------------------------------------------
 $apps = @((Invoke-Rmw @('apps')).output -split "`r?`n" | Where-Object { $_ -match '\s->\s' })
@@ -658,11 +673,6 @@ Check 'settings:whole-after-minimize' ($restored -lt 6) ('{0:N1} average differe
 
 # Another virtual desktop and back (v1.6 on the owner's PC: all white until a page changed). Ctrl+Win+D
 # makes a desktop and goes there; Ctrl+Win+F4 closes it and comes back.
-function Chord([byte[]] $Keys) {
-    foreach ($key in $Keys) { [Rmw.Win]::keybd_event($key, 0, 0, [UIntPtr]::Zero) }
-    [array]::Reverse($Keys)
-    foreach ($key in $Keys) { [Rmw.Win]::keybd_event($key, 0, 2, [UIntPtr]::Zero) }
-}
 Start-Sleep -Milliseconds 800
 $beforeDesktop = Window-Bitmap $app2
 Chord @(0x11, 0x5B, 0x44) # Ctrl+Win+D

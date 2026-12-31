@@ -41,9 +41,9 @@ it as you set it, and a restore keeps it.
 | Page | What it does |
 |---|---|
 | **Home** | The applied rice, a switch for each part of it (*What is on*), Undo, Restore, the history |
-| **Rices** | Apply, edit, duplicate, share (**Share…** makes a `.rice` file), import (**Import a .rice…**), save your current look as a rice |
-| **Appearance** | Light/dark (or on a schedule), accent color, transparency |
-| **Wallpapers** | Per monitor: a picture, a slideshow folder, a video or a color; how it fits; when videos pause |
+| **Rices** (Home → *Manage rices*) | Apply, edit, duplicate, share (**Share…** makes a `.rice` file), import (**Import a .rice…**), save your current look as a rice |
+| **Colors** | Light/dark (or on a schedule), accent color, transparency |
+| **Wallpaper** | Per monitor: a picture, a slideshow folder, a video or a color; how it fits; when videos pause |
 | **Cursors** | Twelve sets of pointers in any colors (soft, neon, two colors, glass, a cat's paw, a sword, a magic wand, a rocket, hearts, pixels, a round spot, classic), ready colors to click, or a folder of your own (`install.inf`, or one file per cursor), and their size. On the applied rice they change as you click |
 | **Bar** | **Edit on the screen**, ready bars to start from, colors to click; the numbers are under *More options* |
 | **Widgets** | What stands on the desktop: clock, calendar, music, photos, weather, countdown, habits, tasks, water, moon, system, note, eyes |
@@ -109,7 +109,7 @@ picture shows instead. After two minutes paused, its memory is given back.
 
 ## Live wallpapers: effects and particles
 
-In **Wallpapers**, a picture, a video or a color can have **effects** (brightness, contrast,
+In **Visual → Wallpaper**, a picture, a video or a color can have **effects** (brightness, contrast,
 saturation, hue, blur, a parallax that follows the mouse, a slow zoom, a vignette; a video also has
 a speed) and **particles** over it: sparkles, stars, snow, rain, petals, fireflies, magic dust,
 music notes, hearts or bubbles, each with its own color, amount, size, speed and an optional glow.
@@ -141,12 +141,12 @@ it cannot be shared or packed.
   drive, for every user of the PC. Turn on **Folder and drive icons for the whole PC** in
   **Settings** first; Windows then asks for administrator each time a rice changes them or you
   restore. Ricing Manager is not signed: the prompt says "unknown publisher".
-- **Other apps' windows:** at the end of **Appearance**, a rice can give every app's window
+- **Other apps' windows:** at the end of **Visual → Colors**, a rice can give every app's window
   (Windows 11) its corners, border color, title bar and title colors, a Mica or Acrylic title bar and
   dark title bars, and leave some programs out. Ricing Manager sets them from the outside while it
   runs; when it closes or you restore, Windows' own come back. Apps running as administrator keep
   theirs.
-- **Lock screen:** at the end of **Wallpapers**, a rice can give the lock screen its own picture
+- **Lock screen:** in **Visual → Lock screen**, a rice can give the lock screen its own picture
   (`.jpg` or `.png`) or turn **Windows Spotlight** on, and show or hide the fun facts and tips.
 - Restoring brings back the sounds, icons and lock screen picture you had (with Spotlight, your
   "Picture" comes back first, then Spotlight is turned on again and moves on to its next picture
@@ -181,7 +181,7 @@ for that rice, and **Settings** gives Windows the key alone. With **Windows'** S
 
 ## Tiling: windows side by side
 
-In **Tiling**, turn on **Organize the windows**. Every app window then takes a place beside the
+In **Windows**, turn on **Organize the windows**. Every app window then takes a place beside the
 others, with a small gap; turning it off puts every window back where it was. Dialogs, windows of a
 fixed size and the apps you list under **Apps** float; apps running as administrator are left alone.
 An app that will not get smaller than a size of its own (Discord, Spotify...) gets that room and the

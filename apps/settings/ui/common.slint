@@ -280,6 +280,24 @@ export component ValueLineEdit inherits LineEdit {
     }
 }
 
+// A key combination: pressed in the box, it is written by itself (and it can be typed, as before). Ctrl with one
+// letter stays the box's own: copy, paste.
+export component KeysBox inherits ValueLineEdit {
+    in property <bool> digits;      // any of the keys 1 to 9: "#"
+    property <string> held;
+    mono: true;
+    horizontal-stretch: 0;
+    key-pressed(event) => {
+        root.held = event.modifiers.alt || event.modifiers.meta || (event.modifiers.control && event.modifiers.shift) ? Api.keys-held(root.digits) : "";
+        if (root.held == "") {
+            return EventResult.reject;
+        }
+        root.text = root.held;
+        root.accepted(root.held);
+        return EventResult.accept;
+    }
+}
+
 // A few choices: side by side where there is room, a list in a narrow window.
 export component Choice inherits HorizontalLayout {
     in property <[string]> model;
