@@ -125,18 +125,18 @@ GlassPicture::GlassPicture(const SmallPicture& picture, double spread)
 
 slint::Image GlassPicture::behind(const GlassRect& part, int width, int height) const
 {
+    return smoothPicture(through(part, width, height), width, height);
+}
+
+std::vector<float> GlassPicture::through(const GlassRect& part, int width, int height) const
+{
+    std::vector<float> out;
     if (empty() || width <= 0 || height <= 0)
     {
-        return {};
+        return out;
     }
-    slint::SharedPixelBuffer<slint::Rgb8Pixel> out(static_cast<std::uint32_t>(width),
-                                                   static_cast<std::uint32_t>(height));
-    auto* pixel = out.begin();
-    // A pattern of small steps: 8 bits a channel are too few for so slow a change of color.
-    constexpr std::array<std::array<float, 4>, 4> kBayer = {{{0.0F, 8.0F, 2.0F, 10.0F},
-                                                             {12.0F, 4.0F, 14.0F, 6.0F},
-                                                             {3.0F, 11.0F, 1.0F, 9.0F},
-                                                             {15.0F, 7.0F, 13.0F, 5.0F}}};
+    out.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3);
+    float* pixel = out.data();
     for (int y = 0; y < height; ++y)
     {
         const double v = part.top + ((part.bottom - part.top) * (y + 0.5) / height);
@@ -144,7 +144,7 @@ slint::Image GlassPicture::behind(const GlassRect& part, int width, int height) 
         const int y0 = static_cast<int>(sy);
         const int y1 = std::min(y0 + 1, m_height - 1);
         const auto fy = static_cast<float>(sy - y0);
-        for (int x = 0; x < width; ++x, ++pixel)
+        for (int x = 0; x < width; ++x)
         {
             const double u = part.left + ((part.right - part.left) * (x + 0.5) / width);
             const double sx = std::clamp((u * m_width) - 0.5, 0.0, m_width - 1.0);
@@ -157,17 +157,43 @@ slint::Image GlassPicture::behind(const GlassRect& part, int width, int height) 
                               3) +
                              static_cast<std::size_t>(c)];
             };
-            const float dither =
-                (kBayer[static_cast<std::size_t>(y % 4)][static_cast<std::size_t>(x % 4)] + 0.5F) / 16.0F;
-            std::array<std::uint8_t, 3> rgb{};
-            for (int c = 0; c < 3; ++c)
+            for (int c = 0; c < 3; ++c, ++pixel)
             {
                 const float top = at(x0, y0, c) + ((at(x1, y0, c) - at(x0, y0, c)) * fx);
                 const float low = at(x0, y1, c) + ((at(x1, y1, c) - at(x0, y1, c)) * fx);
-                rgb[static_cast<std::size_t>(c)] =
-                    static_cast<std::uint8_t>(std::clamp(top + ((low - top) * fy) + dither, 0.0F, 255.0F));
+                *pixel = top + ((low - top) * fy);
             }
-            *pixel = {rgb[0], rgb[1], rgb[2]};
+        }
+    }
+    return out;
+}
+
+slint::Image smoothPicture(std::span<const float> rgb, int width, int height)
+{
+    if (width <= 0 || height <= 0 ||
+        rgb.size() < static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3)
+    {
+        return {};
+    }
+    slint::SharedPixelBuffer<slint::Rgb8Pixel> out(static_cast<std::uint32_t>(width),
+                                                   static_cast<std::uint32_t>(height));
+    auto* pixel = out.begin();
+    const float* from = rgb.data();
+    // A pattern of small steps: 8 bits a channel are too few for so slow a change of color.
+    constexpr std::array<std::array<float, 4>, 4> kBayer = {{{0.0F, 8.0F, 2.0F, 10.0F},
+                                                             {12.0F, 4.0F, 14.0F, 6.0F},
+                                                             {3.0F, 11.0F, 1.0F, 9.0F},
+                                                             {15.0F, 7.0F, 13.0F, 5.0F}}};
+    for (int y = 0; y < height; ++y)
+    {
+        for (int x = 0; x < width; ++x, ++pixel, from += 3)
+        {
+            const float dither =
+                (kBayer[static_cast<std::size_t>(y % 4)][static_cast<std::size_t>(x % 4)] + 0.5F) / 16.0F;
+            const auto channel = [&](float value) {
+                return static_cast<std::uint8_t>(std::clamp(value + dither, 0.0F, 255.0F));
+            };
+            *pixel = {channel(from[0]), channel(from[1]), channel(from[2])};
         }
     }
     return slint::Image(out);

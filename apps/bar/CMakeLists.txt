@@ -90,10 +90,13 @@ rmw_configure_target(rmw_bar_ui)
 rmw_add_pixels(rmw_bar_ui
     SOURCES
         src/Glass.cpp
+        src/Material.cpp
         src/Panel.cpp
         src/Pet.cpp
         src/PetCat.cpp
+        src/Prints.cpp
         src/Surface.cpp
+        src/Water.cpp
     DEPS
         rmw::base
         rmw::domain

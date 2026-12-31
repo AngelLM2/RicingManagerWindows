@@ -364,17 +364,16 @@ void Desk::place(Card& card, const bar::Rect& rect)
 
 void Desk::glaze(Card& card)
 {
-    if (card.widget.style != domain::DeskStyle::Glass)
+    if (!card.finish)
     {
         return;
     }
     const bar::Rect& rect = card.window->rect();
     const double drawn = card.window->drawnScale() / card.window->scale();
-    const slint::Image glass =
-        Backdrop::instance().behind(rect, static_cast<int>(std::lround(rect.width() * drawn)),
-                                    static_cast<int>(std::lround(rect.height() * drawn)));
-    (*card.instance)->set_property("glass", Value(glass));
-    (*card.instance)->set_property("has-glass", Value(glass.size().width > 0));
+    const slint::Image ground =
+        Backdrop::instance().ground(rect, static_cast<int>(std::lround(rect.width() * drawn)),
+                                    static_cast<int>(std::lround(rect.height() * drawn)), *card.finish);
+    (*card.instance)->set_property("ground", Value(ground));
 }
 
 void Desk::dress(Card& card)
@@ -385,10 +384,13 @@ void Desk::dress(Card& card)
     const domain::Color tint = colorIn(card.widget.tint)
                                    .value_or(light ? blend(behind, {255, 255, 255, 255}, 0.72)
                                                    : blend(behind, {8, 8, 16, 255}, 0.66));
-    const domain::Color ground = card.widget.style == domain::DeskStyle::Clear ? behind
-                                 : card.widget.style == domain::DeskStyle::Solid
-                                     ? tint
-                                     : blend(behind, tint, kGlassTint);
+    card.finish.reset();
+    if (const auto material = materialOf(card.widget.style))
+    {
+        card.finish = Finish{*material, tint, kGlassTint, kRadius * card.window->drawnScale(),
+                             card.window->drawnScale()};
+    }
+    const domain::Color ground = card.finish ? groundOf(*card.finish, behind) : behind;
     domain::Color ink = colorIn(card.widget.foreground).value_or(inkOver(ground));
     if (contrastOf(ink, ground) < 3.0)
     {
@@ -404,17 +406,21 @@ void Desk::dress(Card& card)
     }
     const domain::Color on = inkOver(accent);
     auto& instance = *card.instance;
-    instance->set_property("tint", Value(slint::Brush(colorOf(tint))));
-    instance->set_property("tint-share", Value(kGlassTint));
+    instance->set_property("tint", Value(slint::Brush(colorOf(ground))));
     instance->set_property("ink", Value(slint::Brush(colorOf(ink))));
     instance->set_property("accent", Value(slint::Brush(colorOf(accent))));
     instance->set_property("on", Value(slint::Brush(colorOf(on))));
     // Its menu and its form: the same colors, on a ground that nothing shows through.
-    card.look.tint = colorOf(blend(ground, tint, 0.6));
+    card.look.tint =
+        colorOf(card.finish && showsThrough(card.finish->material) ? blend(ground, tint, 0.6) : ground);
     card.look.foreground = colorOf(ink);
     card.look.accent = colorOf(accent);
     card.look.radius = 14.0;
     glaze(card);
+    if (card.feed)
+    {
+        card.feed->dressed(ink, accent);
+    }
 }
 
 std::size_t Desk::screenAt(const bar::Rect& rect) const
@@ -639,8 +645,17 @@ void Desk::menu(Card& card)
         rows.push_back({.id = id, .label = label, .icon = "drophalf", .checked = card.widget.style == which});
     };
     style("style:glass", pt ? "Vidro" : "Glass", DeskStyle::Glass);
+    style("style:crystal", pt ? "Cristal" : "Crystal", DeskStyle::Crystal);
+    style("style:smoke", pt ? "Fum\u00EA" : "Smoke", DeskStyle::Smoke);
+    style("style:metal", "Metal", DeskStyle::Metal);
+    style("style:pearl", pt ? "P\u00E9rola" : "Pearl", DeskStyle::Pearl);
     style("style:solid", pt ? "Cor cheia" : "Solid", DeskStyle::Solid);
-    style("style:clear", pt ? "Sem fundo" : "No ground", DeskStyle::Clear);
+    // Photos without a card are prints on the desktop.
+    style("style:clear",
+          card.widget.kind == "photos" ? "Polaroid"
+          : pt                         ? "Sem fundo"
+                                       : "No ground",
+          DeskStyle::Clear);
     rows.emplace_back();
     rows.push_back(
         {.id = "more", .label = pt ? "Adicionar outro widget" : "Add another widget", .icon = "plus"});

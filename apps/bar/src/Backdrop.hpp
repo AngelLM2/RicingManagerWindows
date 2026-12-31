@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Glass.hpp"
+#include "Material.hpp"
 
 #include "rmw/bar/Geometry.hpp"
 
@@ -36,8 +37,12 @@ public:
     [[nodiscard]] bool ready() const noexcept { return !m_views.empty(); }
     // What is behind that part of the screen, `width` x `height` pixels; an empty picture when nobody knows.
     [[nodiscard]] slint::Image behind(const bar::Rect& part, int width, int height) const;
+    // What a card (or a bar) made like that looks like there, `width` x `height` pixels: there always is one,
+    // over its own color while nobody knows the wallpaper.
+    [[nodiscard]] slint::Image ground(const bar::Rect& part, int width, int height,
+                                      const Finish& finish) const;
     // The same, a pixel for each of the screen's, 0xFFRRGGBB: for a window drawn by hand (the bar).
-    [[nodiscard]] std::vector<std::uint32_t> pixelsBehind(const bar::Rect& part) const;
+    [[nodiscard]] std::vector<std::uint32_t> groundPixels(const bar::Rect& part, const Finish& finish) const;
     [[nodiscard]] std::optional<domain::Color> colorBehind(const bar::Rect& part) const;
     // The colors of the main monitor's wallpaper, to choose from.
     [[nodiscard]] const std::vector<domain::Color>& colors() const noexcept { return m_colors; }

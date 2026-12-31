@@ -48,6 +48,8 @@ public:
     [[nodiscard]] bool empty() const noexcept { return m_width == 0; }
     // What is behind `part`, `width` x `height` pixels: smooth, with no steps between its shades.
     [[nodiscard]] slint::Image behind(const GlassRect& part, int width, int height) const;
+    // The same in numbers, three (0..255) for each pixel: for what is laid over it (Material.hpp).
+    [[nodiscard]] std::vector<float> through(const GlassRect& part, int width, int height) const;
     // Its color on the whole.
     [[nodiscard]] domain::Color mean(const GlassRect& part) const;
 
@@ -56,6 +58,9 @@ private:
     int m_height = 0;
     std::vector<float> m_rgb;
 };
+
+// A picture out of such numbers.
+[[nodiscard]] slint::Image smoothPicture(std::span<const float> rgb, int width, int height);
 
 // What a bar of `width` x `height` pixels with corners of `radius` leaves clear shows the glass behind it.
 // All of them premultiplied, 0xAARRGGBB; `behind` is opaque.

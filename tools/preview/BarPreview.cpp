@@ -8,9 +8,12 @@
 #define SLINT_FEATURE_INTERPRETER
 #include "EmbeddedUi.hpp"
 #include "Glass.hpp"
+#include "Material.hpp"
 #include "Panel.hpp"
 #include "Pet.hpp"
+#include "Prints.hpp"
 #include "Surface.hpp"
+#include "Water.hpp"
 #include "WidgetKinds.hpp"
 
 #include <slint-interpreter.h>
@@ -882,6 +885,54 @@ slint::Image roundPicture(int width, int height, double radius, std::uint32_t fr
     return slint::Image(out);
 }
 
+// A photo to print: the sea in the evening, or hills by day.
+rmw::providers::IconPixels landscape(int side, bool hills)
+{
+    rmw::providers::IconPixels out{side, side, {}};
+    out.rgba.reserve(static_cast<std::size_t>(side) * static_cast<std::size_t>(side) * 4);
+    for (int y = 0; y < side; ++y)
+    {
+        for (int x = 0; x < side; ++x)
+        {
+            const double u = static_cast<double>(x) / side;
+            const double v = static_cast<double>(y) / side;
+            std::array<double, 3> tone{};
+            const auto mix = [](const std::array<double, 3>& a, const std::array<double, 3>& b, double t) {
+                return std::array{a[0] + ((b[0] - a[0]) * t), a[1] + ((b[1] - a[1]) * t),
+                                  a[2] + ((b[2] - a[2]) * t)};
+            };
+            if (hills)
+            {
+                tone = mix({120, 186, 232}, {226, 240, 246}, std::min(1.0, v * 1.7));
+                const double far = 0.52 + (0.06 * std::sin((u * 7) + 1)) + (0.03 * std::sin(u * 17));
+                const double near = 0.70 + (0.07 * std::sin((u * 5) + 3));
+                tone = v > near  ? mix({92, 148, 88}, {54, 104, 66}, (v - near) * 3)
+                       : v > far ? std::array{132.0, 176.0, 150.0}
+                                 : tone;
+            }
+            else
+            {
+                tone = mix({88, 74, 150}, {252, 168, 120}, std::min(1.0, v * 1.75));
+                const double sun = std::hypot(u - 0.62, v - 0.44);
+                tone = mix(tone, {255, 232, 180}, std::clamp((0.10 - sun) * 60, 0.0, 1.0));
+                if (v > 0.56)
+                {
+                    tone = mix({232, 140, 120}, {52, 48, 104}, (v - 0.56) * 2.3);
+                    const double glint =
+                        std::exp(-std::pow((u - 0.62) * 7, 2)) * (0.5 + (0.5 * std::sin(v * 160)));
+                    tone = mix(tone, {255, 220, 170}, glint * 0.7);
+                }
+            }
+            for (const double c : tone)
+            {
+                out.rgba.push_back(static_cast<std::uint8_t>(std::clamp(c, 0.0, 255.0)));
+            }
+            out.rgba.push_back(255);
+        }
+    }
+    return out;
+}
+
 void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::barapp::GlassPicture& glass)
 {
     static const auto definition = [] {
@@ -903,6 +954,10 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
     const double width = desk.size == 0 ? 156 : 328;
     const double height = desk.size == 2 ? 328 : 156;
     const bool clear = desk.style == "clear";
+    const auto plainColor = [](std::uint32_t c) {
+        return rmw::domain::Color{static_cast<std::uint8_t>(c >> 16U), static_cast<std::uint8_t>(c >> 8U),
+                                  static_cast<std::uint8_t>(c), 255};
+    };
     const auto drawn = static_cast<float>(g_scale * static_cast<float>(factor()));
     const rmw::barapp::GlassRect part{desk.x * g_scale / canvas.width(), desk.y * g_scale / canvas.height(),
                                       (desk.x + width) * g_scale / canvas.width(),
@@ -910,12 +965,30 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
     set(card, "kind", text(desk.kind));
     set(card, "size", Value(double(desk.size)));
     set(card, "clear", Value(clear));
-    set(card, "glass",
-        Value(glass.behind(part, static_cast<int>(width * drawn), static_cast<int>(height * drawn))));
-    set(card, "has-glass", Value(desk.style == "glass"));
     set(card, "tint", brush(look.tint));
-    set(card, "tint-share", Value(0.5));
-    set(card, "ink", brush(look.ink));
+    std::uint32_t inkIs = look.ink;
+    if (!clear)
+    {
+        const std::map<std::string, rmw::barapp::Material> made = {
+            {"glass", rmw::barapp::Material::Glass}, {"crystal", rmw::barapp::Material::Crystal},
+            {"smoke", rmw::barapp::Material::Smoke}, {"metal", rmw::barapp::Material::Metal},
+            {"pearl", rmw::barapp::Material::Pearl}, {"solid", rmw::barapp::Material::Solid}};
+        const rmw::barapp::Finish finish{made.at(desk.style), plainColor(look.tint), 0.5, 26.0 * drawn,
+                                         drawn};
+        const int w = static_cast<int>(width * drawn);
+        const int h = static_cast<int>(height * drawn);
+        auto rgb = glass.through(part, w, h);
+        const auto behind = glass.mean(part);
+        rmw::barapp::lay(rgb, w, h, finish, behind);
+        set(card, "ground", Value(rmw::barapp::smoothPicture(rgb, w, h)));
+        const auto ground = rmw::barapp::groundOf(finish, behind);
+        if (rmw::barapp::contrastOf(plainColor(look.ink), ground) < 3.0)
+        {
+            const auto ink = rmw::barapp::inkOver(ground);
+            inkIs = (std::uint32_t{ink.r} << 16U) | (std::uint32_t{ink.g} << 8U) | ink.b;
+        }
+    }
+    set(card, "ink", brush(inkIs));
     set(card, "accent", brush(look.accent));
     set(card, "on", brush(look.on));
     const std::string kind = desk.kind;
@@ -959,21 +1032,49 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
     }
     if (kind == "music")
     {
-        const double side = desk.size == 0 ? 70 : desk.size == 1 ? 124 : 178;
+        const bool sung = desk.face == "letra";
+        const double side = sung             ? (desk.size == 2 ? 74 : 46)
+                            : desk.size == 0 ? 70
+                            : desk.size == 1 ? 124
+                                             : 178;
         set(card, "music",
-            Value(Struct{
-                {"title", text("Chuva em Shibuya")},
-                {"artist", text("Noites de Neon")},
-                {"has-cover", Value(true)},
-                {"cover", Value(roundPicture(drawnPx(side), drawnPx(side), 18 * drawn, 0xFF7AB8, 0x5B3FD6))},
-                {"playing", Value(true)},
-                {"progress", Value(0.42)},
-                {"empty", text("")}}));
+            Value(Struct{{"title", text("Chuva em Shibuya")},
+                         {"artist", text("Noites de Neon")},
+                         {"has-cover", Value(true)},
+                         {"cover", Value(roundPicture(drawnPx(side), drawnPx(side),
+                                                      (sung ? (desk.size == 2 ? 16 : 12) : 18) * drawn,
+                                                      0xFF7AB8, 0x5B3FD6))},
+                         {"playing", Value(true)},
+                         {"progress", Value(0.42)},
+                         {"empty", text("")},
+                         {"lyrics", text(sung ? "on" : "")},
+                         {"line", text("a frase que toca agora")},
+                         {"next", text("e a que vem depois dela")},
+                         {"turn", Value(2.0)}}));
     }
     if (kind == "photos")
     {
-        set(card, "photo", Value(roundPicture(drawnPx(width), drawnPx(height), 0, 0x3FA7D6, 0xF6C177)));
-        set(card, "caption", text("Praia do Rosa, julho"));
+        if (clear)
+        {
+            const auto size = static_cast<rmw::domain::DeskSize>(desk.size);
+            std::vector<rmw::providers::IconPixels> photos;
+            for (const auto& place : rmw::barapp::printPlaces(size))
+            {
+                photos.push_back(landscape(drawnPx(place.photoSide()), photos.size() % 2 == 1));
+            }
+            const auto sheet =
+                rmw::barapp::layPrints(drawnPx(width), drawnPx(height), drawn, rmw::barapp::printPlaces(size),
+                                       photos, {200, 190, 210, 255});
+            slint::SharedPixelBuffer<slint::Rgba8Pixel> out(static_cast<std::uint32_t>(sheet.width),
+                                                            static_cast<std::uint32_t>(sheet.height));
+            std::memcpy(out.begin(), sheet.rgba.data(), sheet.rgba.size());
+            set(card, "photo", Value(slint::Image(out)));
+        }
+        else
+        {
+            set(card, "photo", Value(roundPicture(drawnPx(width), drawnPx(height), 0, 0x3FA7D6, 0xF6C177)));
+            set(card, "caption", text("Praia do Rosa, julho"));
+        }
     }
     if (kind == "weather")
     {
@@ -1002,7 +1103,9 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
                          {"days", text("42")},
                          {"unit", text("dias")},
                          {"date", text("11 de fevereiro")},
-                         {"part", Value(0.62)}}));
+                         {"part", Value(0.62)},
+                         {"face", text(desk.face == "ring" ? "ring" : "dots")}}));
+        set(card, "digits", modelOf({text("4"), text("2")}));
     }
     if (kind == "habits")
     {
@@ -1013,15 +1116,17 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
             std::vector<Value> week;
             for (int d = 0; d < 7; ++d)
             {
-                week.push_back(Value((d + i) % 3 != 0));
+                week.push_back(Value(d < 5 && (d + i) % 4 != 2));
             }
             habits.emplace_back(Struct{{"name", text(names[i])},
-                                       {"done", Value((6 + i) % 3 != 0)},
-                                       {"streak", text("")},
+                                       {"done", Value((4 + i) % 4 != 2)},
                                        {"week", modelOf(std::move(week))}});
         }
         set(card, "habits", modelOf(std::move(habits)));
         set(card, "heading", text("Hábitos"));
+        set(card, "names",
+            modelOf({text("S"), text("T"), text("Q"), text("Q"), text("S"), text("S"), text("D")}));
+        set(card, "now", Value(4.0));
     }
     if (kind == "tasks")
     {
@@ -1038,9 +1143,21 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
     }
     if (kind == "water")
     {
-        set(card, "glasses", Value(5.0));
-        set(card, "goal", Value(8.0));
-        set(card, "words", text("copos hoje"));
+        const double whole = desk.size == 0 ? 130 : desk.size == 1 ? 156 : 296;
+        const rmw::barapp::WaterVessel vessel(desk.face == "drop" ? rmw::barapp::WaterVessel::Kind::Drop
+                                                                  : rmw::barapp::WaterVessel::Kind::Heart,
+                                              drawnPx(whole));
+        const auto plain = [](std::uint32_t c) {
+            return rmw::domain::Color{static_cast<std::uint8_t>(c >> 16U), static_cast<std::uint8_t>(c >> 8U),
+                                      static_cast<std::uint8_t>(c), 255};
+        };
+        const auto water = vessel.with(5.0 / 8.0, 0.6, 1.0, plain(look.accent), plain(look.ink));
+        slint::SharedPixelBuffer<slint::Rgba8Pixel> out(static_cast<std::uint32_t>(water.width),
+                                                        static_cast<std::uint32_t>(water.height));
+        std::memcpy(out.begin(), water.rgba.data(), water.rgba.size());
+        set(card, "water", Value(slint::Image(out)));
+        set(card, "words", text("5 de 8"));
+        set(card, "heading", text("copos"));
     }
     if (kind == "system")
     {
@@ -1434,6 +1551,39 @@ int main(int argc, char** argv)
                {"eyes", 0, 718, 546},
                {"countdown", 0, 890, 546},
                {"photos", 1, 1062, 546}});
+    deskScene("perto", kDiva,
+              {{"music", 1, 30, 30, "glass", "letra"},
+               {"music", 0, 374, 30, "glass", "letra"},
+               {"music", 2, 546, 30, "glass", "letra"},
+               {"habits", 1, 30, 202},
+               {"habits", 0, 374, 202},
+               {"photos", 2, 890, 30, "clear"},
+               {"countdown", 0, 30, 374},
+               {"countdown", 1, 202, 374},
+               {"water", 0, 546, 374},
+               {"water", 1, 718, 374},
+               {"photos", 1, 1062, 374, "clear"},
+               {"photos", 0, 30, 546, "clear"},
+               {"habits", 2, 202, 546},
+               {"countdown", 2, 546, 546},
+               {"water", 2, 890, 546}});
+    for (const auto& [name, look] : {std::pair{"materiais", kDiva}, std::pair{"materiais2", kSakura}})
+    {
+        deskScene(name, look,
+                  {{"clock", 1, 30, 30, "glass", "dots"},
+                   {"clock", 1, 374, 30, "crystal", "dots"},
+                   {"clock", 1, 718, 30, "smoke", "dots"},
+                   {"clock", 1, 1062, 30, "metal", "dots"},
+                   {"habits", 1, 30, 202, "pearl"},
+                   {"habits", 1, 374, 202, "crystal"},
+                   {"habits", 1, 718, 202, "metal"},
+                   {"water", 0, 1062, 202, "pearl"},
+                   {"water", 0, 1234, 202, "crystal"},
+                   {"weather", 2, 30, 374, "crystal"},
+                   {"music", 2, 374, 374, "pearl", "letra"},
+                   {"calendar", 2, 718, 374, "smoke"},
+                   {"music", 2, 1062, 374, "metal", "letra"}});
+    }
     deskScene("desk2", kSakura,
               {{"clock", 2, 30, 30, "glass", "digital"},
                {"calendar", 2, 374, 30},

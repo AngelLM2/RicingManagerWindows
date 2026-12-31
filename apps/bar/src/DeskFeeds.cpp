@@ -1,9 +1,12 @@
 #include "DeskFeeds.hpp"
 
 #include "Almanac.hpp"
+#include "Lyrics.hpp"
 #include "Personal.hpp"
 #include "Pictures.hpp"
+#include "Prints.hpp"
 #include "Prompt.hpp"
+#include "Water.hpp"
 #include "Weather.hpp"
 
 #include "rmw/bar/Desk.hpp"
@@ -242,9 +245,22 @@ public:
 
     [[nodiscard]] std::vector<PopupRow> rows() const override
     {
-        return {{.id = "day", .label = portuguese() ? "Mudar o dia" : "Change the day", .icon = "edit"}};
+        const bool pt = portuguese();
+        const bool ring = setting("face", "dots") == "ring";
+        return {{.id = "day", .label = pt ? "Mudar o dia" : "Change the day", .icon = "edit"},
+                {.id = "face:dots", .label = pt ? "Pontinhos" : "Dots", .icon = "grip", .checked = !ring},
+                {.id = "face:ring", .label = pt ? "Anel" : "Ring", .icon = "countdown", .checked = ring}};
     }
-    void chosen(std::string_view /*id*/) override { m_context.ask(0); }
+    void chosen(std::string_view id) override
+    {
+        if (id.starts_with("face:"))
+        {
+            changeSetting("face", domain::Value{std::string(id.substr(5))});
+            show();
+            return;
+        }
+        m_context.ask(0);
+    }
 
     [[nodiscard]] DeskForm form(int /*what*/) override
     {
@@ -314,9 +330,16 @@ private:
                                      ? (pt ? (shown == 1 ? "dia atr\u00E1s" : "dias atr\u00E1s")
                                            : (shown == 1 ? "day ago" : "days ago"))
                                      : (pt ? (shown == 1 ? "dia" : "dias") : (shown == 1 ? "day" : "days"));
+        std::vector<Value> digits;
+        for (const char digit : std::to_string(std::min<std::int64_t>(shown, 9'999)))
+        {
+            digits.push_back(text(std::string_view(&digit, 1)));
+        }
+        set("digits", modelOf(std::move(digits)));
         set("count",
             Value(
                 Struct{{"title", text(title)},
+                       {"face", text(setting("face", "dots"))},
                        {"days", text(std::to_string(shown))},
                        {"unit", text(unit)},
                        {"date", text(longDay(day, pt))},
@@ -366,6 +389,14 @@ public:
     explicit MusicFeed(Context context)
         : DeskFeed(std::move(context))
         , m_owner(std::make_shared<Owner>())
+        , m_singer([this] {
+            if (sung() != m_sung)
+            {
+                show(m_state); // laid out in another way: the cover has another size
+                return;
+            }
+            tell();
+        })
         , m_watcher([owner = m_owner](const providers::MediaState& state) { publish(owner, state); },
                     providers::MediaDetails::Large)
     {
@@ -398,6 +429,23 @@ public:
         }
     }
 
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        // Where they come from is said before they are asked for.
+        const bool on = Personal::instance().data().lyrics;
+        const bool pt = portuguese();
+        return {{.id = "lyrics",
+                 .label = on   ? (pt ? "Letra da m\u00FAsica" : "The song's words")
+                          : pt ? "Mostrar a letra (busca no lrclib.net)"
+                               : "Show the words (from lrclib.net)",
+                 .icon = "text",
+                 .checked = on}};
+    }
+    void chosen(std::string_view /*id*/) override
+    {
+        Personal::instance().change([](PersonalData& data) { data.lyrics = !data.lyrics; });
+    }
+
 private:
     struct Owner
     {
@@ -420,23 +468,33 @@ private:
         });
     }
 
+    // With the words the cover is small, and they have the room.
+    [[nodiscard]] bool sung() const { return Personal::instance().data().lyrics && !m_state.title.empty(); }
+
     void show(const providers::MediaState& state)
     {
-        if (state.cover != m_state.cover || m_state.title != state.title)
+        const bool other = state.cover != m_state.cover || m_state.title != state.title;
+        m_state = state;
+        if (const bool sings = sung(); other || sings != m_sung)
         {
+            m_sung = sings;
             m_cover = {};
             if (state.cover)
             {
-                const double side = m_context.widget.size == domain::DeskSize::Small    ? 70.0
-                                    : m_context.widget.size == domain::DeskSize::Medium ? 124.0
-                                                                                        : 178.0;
+                using domain::DeskSize;
+                const DeskSize size = m_context.widget.size;
+                const double side = m_sung                     ? (size == DeskSize::Large ? 74.0 : 46.0)
+                                    : size == DeskSize::Small  ? 70.0
+                                    : size == DeskSize::Medium ? 124.0
+                                                               : 178.0;
+                const double corner = !m_sung ? 18.0 : size == DeskSize::Large ? 16.0 : 12.0;
                 const int pixels = static_cast<int>(std::lround(side * m_context.scale));
                 auto cover = cropped(*state.cover, pixels, pixels);
-                roundCorners(cover, 18.0 * m_context.scale);
+                roundCorners(cover, corner * m_context.scale);
                 m_cover = imageFromPixels(cover);
             }
         }
-        m_state = state;
+        m_singer.follow(m_state, true);
         tell();
         if (m_state.playing && m_state.lengthSeconds > 0.0)
         {
@@ -450,18 +508,17 @@ private:
 
     void tell()
     {
-        double done = 0.0;
-        if (m_state.lengthSeconds > 0.0)
-        {
-            double position = m_state.positionSeconds;
-            if (m_state.playing)
-            {
-                const std::chrono::duration<double> since = std::chrono::system_clock::now() - m_state.at;
-                position += std::clamp(since.count(), 0.0, m_state.lengthSeconds);
-            }
-            done = std::clamp(position / m_state.lengthSeconds, 0.0, 1.0);
-        }
+        const double done = m_state.lengthSeconds > 0.0
+                                ? std::clamp(positionNow(m_state) / m_state.lengthSeconds, 0.0, 1.0)
+                                : 0.0;
         const bool pt = portuguese();
+        const std::string_view state = m_singer.state();
+        const std::string line = state == "on" ? m_singer.line()
+                                 : state == "looking"
+                                     ? (pt ? "Procurando a letra..." : "Looking for the words...")
+                                 : state == "away" ? (pt ? "Sem internet agora" : "No internet now")
+                                                   : (pt ? "Esta m\u00FAsica n\u00E3o tem letra por l\u00E1"
+                                                         : "Nobody wrote this one's words down");
         set("music",
             Value(Struct{{"title", text(m_state.title.empty() ? m_state.artist : m_state.title)},
                          {"artist", text(m_state.title.empty()
@@ -472,13 +529,21 @@ private:
                          {"has-cover", Value(m_cover.size().width > 0)},
                          {"playing", Value(m_state.playing)},
                          {"progress", Value(done)},
-                         {"empty", text(pt ? "Nada tocando" : "Nothing playing")}}));
+                         {"empty", text(pt ? "Nada tocando" : "Nothing playing")},
+                         {"lyrics", text(!m_sung         ? ""
+                                         : state == "on" ? "on"
+                                                         : "say")},
+                         {"line", text(line)},
+                         {"next", text(m_singer.next())},
+                         {"turn", Value(static_cast<double>(m_singer.turn()))}}));
     }
 
     std::shared_ptr<Owner> m_owner;
     providers::MediaState m_state;
+    bool m_sung = false;
     slint::Image m_cover;
     slint::Timer m_timer;
+    Singer m_singer;
     providers::MediaWatcher m_watcher; // last: stops before the rest goes away
 };
 
@@ -593,6 +658,13 @@ public:
             pickFolder();
         }
     }
+    void dressed(const domain::Color& /*ink*/, const domain::Color& accent) override
+    {
+        if (std::exchange(m_accent, accent) != accent && prints() && m_laid.empty())
+        {
+            layThem(); // empty prints, until there are photos
+        }
+    }
 
 private:
     void find()
@@ -623,32 +695,83 @@ private:
         }
         m_last = m_files[which];
         m_loading = true;
-        const bar::DeskExtent extent = bar::deskExtent(m_context.widget.size);
+        const auto done = [alive = std::weak_ptr<int>(m_alive), this,
+                           file = m_last](providers::IconPixels picture) {
+            if (alive.expired())
+            {
+                return;
+            }
+            m_loading = false;
+            if (picture.empty())
+            {
+                // Not a picture after all, or one Windows has no codec for (a phone's .heic): the next,
+                // now. A folder of nothing but those is not read whole at once.
+                std::erase(m_files, file);
+                if (++m_unreadable < kUnreadableInARow)
+                {
+                    next();
+                }
+                return;
+            }
+            m_unreadable = 0;
+            if (prints())
+            {
+                came(std::move(picture));
+                return;
+            }
+            put(imageFromPixels(picture));
+        };
         const auto pixels = [&](double length) {
             return static_cast<int>(std::lround(length * m_context.scale)) + 2;
         };
-        loadPicture(
-            m_last, pixels(extent.width), pixels(extent.height),
-            [alive = std::weak_ptr<int>(m_alive), this, file = m_last](providers::IconPixels picture) {
-                if (alive.expired())
-                {
-                    return;
-                }
-                m_loading = false;
-                if (picture.empty())
-                {
-                    // Not a picture after all, or one Windows has no codec for (a phone's .heic): the next,
-                    // now. A folder of nothing but those is not read whole at once.
-                    std::erase(m_files, file);
-                    if (++m_unreadable < kUnreadableInARow)
-                    {
-                        next();
-                    }
-                    return;
-                }
-                m_unreadable = 0;
-                set("photo", Value(imageFromPixels(picture)));
-            });
+        if (prints())
+        {
+            const int side = pixels(printPlaces(m_context.widget.size).back().photoSide());
+            loadPicture(m_last, side, side, done);
+            return;
+        }
+        const bar::DeskExtent extent = bar::deskExtent(m_context.widget.size);
+        loadPicture(m_last, pixels(extent.width), pixels(extent.height), done);
+    }
+
+    // Without a card they are prints, left on the desktop (Prints.hpp).
+    [[nodiscard]] bool prints() const { return m_context.widget.style == domain::DeskStyle::Clear; }
+
+    // A new print goes on top, and the oldest one goes.
+    void came(providers::IconPixels photo)
+    {
+        const std::size_t many = printPlaces(m_context.widget.size).size();
+        m_laid.push_back(std::move(photo));
+        if (m_laid.size() > many)
+        {
+            m_laid.erase(m_laid.begin());
+        }
+        if (m_laid.size() < many && m_files.size() > m_laid.size())
+        {
+            next(); // all of them at once, the first time
+            return;
+        }
+        layThem();
+    }
+
+    void layThem()
+    {
+        const bar::DeskExtent extent = bar::deskExtent(m_context.widget.size);
+        const auto places = printPlaces(m_context.widget.size);
+        std::vector<providers::IconPixels> photos(places.size() - std::min(places.size(), m_laid.size()));
+        photos.insert(photos.end(), m_laid.begin(), m_laid.end());
+        put(imageFromPixels(layPrints(static_cast<int>(std::lround(extent.width * m_context.scale)),
+                                      static_cast<int>(std::lround(extent.height * m_context.scale)),
+                                      m_context.scale, places, photos,
+                                      blend(m_accent, {255, 255, 255, 255}, 0.4))));
+    }
+
+    void put(const slint::Image& picture)
+    {
+        set("before", Value(m_shown));
+        set("photo", Value(picture));
+        set("turn", Value(static_cast<double>(++m_turn)));
+        m_shown = picture;
     }
 
     void pickFolder()
@@ -712,6 +835,10 @@ private:
     std::vector<std::string> m_photos;
     std::vector<std::wstring> m_files;
     std::wstring m_last;
+    std::vector<providers::IconPixels> m_laid; // the prints' photos, the oldest first
+    domain::Color m_accent{0x9A, 0xA2, 0xB4, 255};
+    slint::Image m_shown;
+    int m_turn = 0;
     static constexpr int kUnreadableInARow = 12;
     int m_unreadable = 0;
     bool m_loading = false;
@@ -977,13 +1104,17 @@ public:
     void toggle(int index) override
     {
         Personal::instance().change([&](PersonalData& data) {
-            if (index >= 0 && static_cast<std::size_t>(index) < data.habits.size())
+            // Ten times the habit, and the day of this week.
+            const auto habit = static_cast<std::size_t>(std::max(index, 0) / 10);
+            const int day = std::max(index, 0) % 10;
+            if (habit < data.habits.size() && day <= m_now)
             {
-                auto& days = data.habits[static_cast<std::size_t>(index)].days;
-                const std::string today = todayText();
-                if (std::erase(days, today) == 0)
+                auto& days = data.habits[habit].days;
+                const std::string which = dayText(std::chrono::year_month_day{
+                    std::chrono::sys_days(localTime().day) - std::chrono::days(m_now - day)});
+                if (std::erase(days, which) == 0)
                 {
-                    days.push_back(today);
+                    days.push_back(which);
                 }
             }
         });
@@ -1045,25 +1176,35 @@ private:
     {
         m_today = todayText();
         const auto today = parseDay(m_today).value_or(localTime().day);
+        const unsigned first = mondayFirst() ? 1 : 0;
+        m_now = static_cast<int>((weekdayOf(today) + 7 - first) % 7);
+        std::vector<Value> names;
+        for (unsigned i = 0; i < 7; ++i)
+        {
+            names.push_back(text(weekdayLetter(first + i, portuguese())));
+        }
+        set("names", modelOf(std::move(names)));
+        set("now", Value(static_cast<double>(m_now)));
         std::vector<Value> rows;
         for (const Habit& habit : Personal::instance().data().habits)
         {
             std::vector<Value> week;
-            for (int back = 6; back >= 0; --back)
+            for (int at = 0; at < 7; ++at)
             {
-                const std::chrono::year_month_day day{std::chrono::sys_days(today) - std::chrono::days(back)};
+                const std::chrono::year_month_day day{std::chrono::sys_days(today) +
+                                                      std::chrono::days(at - m_now)};
                 week.push_back(Value(std::ranges::find(habit.days, dayText(day)) != habit.days.end()));
             }
             rows.emplace_back(
                 Struct{{"name", text(habit.name)},
                        {"done", Value(std::ranges::find(habit.days, m_today) != habit.days.end())},
-                       {"streak", text("")},
                        {"week", modelOf(std::move(week))}});
         }
         set("habits", modelOf(std::move(rows)));
     }
 
     std::string m_today;
+    int m_now = 0; // which day of the week it is
     std::size_t m_subscription = 0;
     slint::Timer m_timer;
 };
@@ -1159,7 +1300,8 @@ public:
     explicit WaterFeed(Context context)
         : DeskFeed(std::move(context))
     {
-        setText("words", portuguese() ? "copos hoje" : "glasses today");
+        setText("heading", portuguese() ? "copos" : "glasses");
+        vessel();
         show();
         m_subscription = Personal::instance().subscribe([this] { show(); });
         m_timer.start(slint::TimerMode::Repeated, 30s, [this] { show(); });
@@ -1171,18 +1313,36 @@ public:
     WaterFeed& operator=(WaterFeed&&) = delete;
 
     void act(std::string_view /*what*/) override { drink(1); }
+    void dressed(const domain::Color& ink, const domain::Color& accent) override
+    {
+        m_ink = ink;
+        m_water = accent;
+        paint();
+    }
     [[nodiscard]] std::vector<PopupRow> rows() const override
     {
         const bool pt = portuguese();
+        const bool drop = setting("face", "heart") == "drop";
         return {{.id = "less", .label = pt ? "Tirar um copo" : "One glass less", .icon = "minus"},
                 {.id = "goal+", .label = pt ? "Aumentar a meta" : "A higher goal", .icon = "up"},
-                {.id = "goal-", .label = pt ? "Diminuir a meta" : "A lower goal", .icon = "down"}};
+                {.id = "goal-", .label = pt ? "Diminuir a meta" : "A lower goal", .icon = "down"},
+                {.id = "face:heart",
+                 .label = pt ? "Cora\u00E7\u00E3o" : "Heart",
+                 .icon = "heart",
+                 .checked = !drop},
+                {.id = "face:drop", .label = pt ? "Gota" : "Drop", .icon = "drop", .checked = drop}};
     }
     void chosen(std::string_view id) override
     {
         if (id == "less")
         {
             drink(-1);
+        }
+        else if (id.starts_with("face:"))
+        {
+            changeSetting("face", domain::Value{std::string(id.substr(5))});
+            vessel();
+            paint();
         }
         else
         {
@@ -1202,15 +1362,81 @@ private:
         });
     }
 
+    void vessel()
+    {
+        const double side = m_context.widget.size == domain::DeskSize::Small    ? 130.0
+                            : m_context.widget.size == domain::DeskSize::Medium ? 156.0
+                                                                                : 296.0;
+        m_vessel = WaterVessel(setting("face", "heart") == "drop" ? WaterVessel::Kind::Drop
+                                                                  : WaterVessel::Kind::Heart,
+                               static_cast<int>(std::lround(side * m_context.scale)));
+    }
+
     void show()
     {
         const PersonalData& data = Personal::instance().data();
-        set("glasses", Value(static_cast<double>(data.waterDay == todayText() ? data.water : 0)));
-        set("goal", Value(static_cast<double>(data.waterGoal)));
+        const int glasses = data.waterDay == todayText() ? data.water : 0;
+        const double part = std::clamp(static_cast<double>(glasses) / std::max(1, data.waterGoal), 0.0, 1.0);
+        if (glasses == m_glasses && part == m_part)
+        {
+            return;
+        }
+        const bool first = m_glasses < 0;
+        m_glasses = glasses;
+        m_part = part;
+        setText("words", std::format("{} {} {}", glasses, portuguese() ? "de" : "of", data.waterGoal));
+        if (first)
+        {
+            m_level = part;
+            paint();
+            return;
+        }
+        // It is poured: the water rises, swings and comes to rest.
+        m_from = m_level;
+        m_poured = std::chrono::steady_clock::now();
+        m_pour.start(slint::TimerMode::Repeated, 33ms, [this] { pour(); });
     }
 
+    void pour()
+    {
+        constexpr double kRise = 0.75; // seconds
+        constexpr double kRest = 2.4;
+        const double at = std::chrono::duration<double>(std::chrono::steady_clock::now() - m_poured).count();
+        const double rise = std::clamp(at / kRise, 0.0, 1.0);
+        m_level = m_from + ((m_part - m_from) * (1.0 - std::pow(1.0 - rise, 3.0)));
+        const double calm = std::clamp(1.0 - (at / kRest), 0.0, 1.0);
+        m_swing = kStill + (1.1 * calm * calm);
+        m_phase = kPhase + (at * 6.5 * calm);
+        if (at >= kRest)
+        {
+            m_level = m_part;
+            m_swing = kStill;
+            m_pour.stop();
+        }
+        paint();
+    }
+
+    void paint()
+    {
+        set("water", Value(imageFromPixels(m_vessel.with(m_level, m_phase, m_swing, m_water, m_ink))));
+    }
+
+    static constexpr double kStill = 0.7; // how much of a swell there is at rest
+    static constexpr double kPhase = 0.6;
+
+    WaterVessel m_vessel;
+    domain::Color m_ink{255, 255, 255, 255};
+    domain::Color m_water{0x60, 0xCD, 0xFF, 255};
+    int m_glasses = -1;
+    double m_part = 0.0;
+    double m_level = 0.0;
+    double m_from = 0.0;
+    double m_phase = kPhase;
+    double m_swing = kStill;
+    std::chrono::steady_clock::time_point m_poured;
     std::size_t m_subscription = 0;
     slint::Timer m_timer;
+    slint::Timer m_pour;
 };
 
 class NoteFeed final : public DeskFeed

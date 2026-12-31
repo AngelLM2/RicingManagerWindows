@@ -50,6 +50,8 @@ public:
 
     virtual void act(std::string_view /*what*/) {} // RmwDesk's act()
     virtual void toggle(int /*index*/) {}
+    // The colors it is written in, for what is drawn by hand.
+    virtual void dressed(const domain::Color& /*ink*/, const domain::Color& /*accent*/) {}
     // Its own rows in the card's menu, and one of them chosen.
     [[nodiscard]] virtual std::vector<PopupRow> rows() const { return {}; }
     virtual void chosen(std::string_view /*id*/) {}

@@ -2,6 +2,7 @@
 
 #include "Backdrop.hpp"
 #include "EmbeddedUi.hpp"
+#include "Material.hpp"
 #include "MenuWindow.hpp"
 #include "Offscreen.hpp"
 #include "Personal.hpp"
@@ -129,16 +130,22 @@ bool systemLight()
            light != 0;
 }
 
-// What the bar's own surface looks like. A solid bar is opaque unless told otherwise; transparent
-// and acrylic let what is behind show unless a tint is given; mica is acrylic under a thick tint
-// of the theme (DWM's own mica only shows on the focused window, and a bar never has the focus).
-slint::Brush backgroundOf(const domain::BarConfig& bar, bool light)
+domain::Color tintOf(const domain::BarConfig& bar, bool light)
+{
+    const auto& ref = bar.background.tint;
+    const auto* tint = ref ? std::get_if<domain::Color>(&ref->value) : nullptr;
+    return tint != nullptr ? *tint
+           : light         ? domain::Color{0xf3, 0xf3, 0xf3, 255}
+                           : domain::Color{0x20, 0x20, 0x20, 255};
+}
+
+// How much of its color covers what is behind. A solid bar is opaque unless told otherwise; transparent and
+// acrylic let what is behind show unless a tint is given; mica is acrylic under a thick tint of the theme
+// (DWM's own mica only shows on the focused window, and a bar never has the focus).
+double opacityOf(const domain::BarConfig& bar)
 {
     const auto& background = bar.background;
-    const auto* tint = background.tint ? std::get_if<domain::Color>(&background.tint->value) : nullptr;
-    const domain::Color theme =
-        light ? domain::Color{0xf3, 0xf3, 0xf3, 255} : domain::Color{0x20, 0x20, 0x20, 255};
-    const domain::Color base = tint != nullptr ? *tint : theme;
+    const bool tinted = background.tint && std::holds_alternative<domain::Color>(background.tint->value);
     double opacity = 0.0;
     switch (background.kind)
     {
@@ -150,28 +157,55 @@ slint::Brush backgroundOf(const domain::BarConfig& bar, bool light)
         break;
     case domain::BarBackground::Kind::Transparent:
     case domain::BarBackground::Kind::Acrylic:
-        opacity = tint != nullptr ? 0.5 : 0.0;
+        opacity = tinted ? 0.5 : 0.0;
         break;
+    case domain::BarBackground::Kind::Crystal:
+    case domain::BarBackground::Kind::Smoke:
+    case domain::BarBackground::Kind::Metal:
+    case domain::BarBackground::Kind::Pearl:
+        return 1.0; // the material says it
     }
-    opacity = background.opacity.value_or(opacity);
-    const bool wantsBlur = background.kind == domain::BarBackground::Kind::Acrylic ||
-                           background.kind == domain::BarBackground::Kind::Mica;
-    if (wantsBlur && !blursBehind(bar, platform::isWindows11()) && !Backdrop::instance().ready())
+    return background.opacity.value_or(opacity);
+}
+
+// What we make the bar's ground of ourselves (Material.hpp); none: Windows blurs what is behind it, or it has
+// its color alone.
+std::optional<Finish> finishOf(const domain::BarConfig& bar, bool light, double scale)
+{
+    const auto material = materialOf(bar.background.kind);
+    if (!material || blursBehind(bar, platform::isWindows11()))
     {
-        opacity = 1.0 - ((1.0 - opacity) * 0.5); // what is behind shows sharp: half as much of it
+        return std::nullopt;
     }
-    return {colorOf(base, opacity)};
+    return Finish{*material, tintOf(bar, light), opacityOf(bar), bar.radius * scale, scale};
+}
+
+// What the bar draws itself: its color, or, over a ground of ours, nothing (the color still says what the
+// menus look like).
+slint::Brush backgroundOf(const domain::BarConfig& bar, bool light)
+{
+    const auto finish = finishOf(bar, light, 1.0);
+    if (!finish)
+    {
+        return {colorOf(tintOf(bar, light), opacityOf(bar))};
+    }
+    const domain::Color ground = groundOf(*finish, finish->tint);
+    return {colorOf(ground, 0.0)};
 }
 
 slint::Color foregroundOf(const domain::BarConfig& bar, bool light)
 {
     const auto* color = bar.foreground ? std::get_if<domain::Color>(&bar.foreground->value) : nullptr;
-    if (color != nullptr)
+    const domain::Color ink = color != nullptr ? *color
+                              : light          ? domain::Color{0x1b, 0x1b, 0x1b, 255}
+                                               : domain::Color{0xf3, 0xf3, 0xf3, 255};
+    if (const auto finish = finishOf(bar, light, 1.0); finish && finish->material != Material::Glass)
     {
-        return colorOf(*color, 1.0);
+        // The material may be light where the look is dark: its words are read all the same.
+        const domain::Color ground = groundOf(*finish, finish->tint);
+        return colorOf(contrastOf(ink, ground) < 3.0 ? inkOver(ground) : ink, 1.0);
     }
-    return light ? slint::Color::from_rgb_uint8(0x1b, 0x1b, 0x1b)
-                 : slint::Color::from_rgb_uint8(0xf3, 0xf3, 0xf3);
+    return colorOf(ink, 1.0);
 }
 
 // How bright a color reads, 0..1 (WCAG's relative luminance).
@@ -220,11 +254,8 @@ Accent accentOf(const domain::BarConfig& bar, bool light)
         return static_cast<std::uint8_t>((value >> shift) & 0xFFU);
     };
     domain::Color color{channel(0), channel(8), channel(16), 255};
-    const auto* tint =
-        bar.background.tint ? std::get_if<domain::Color>(&bar.background.tint->value) : nullptr;
-    const domain::Color ground = tint != nullptr ? *tint
-                                 : light         ? domain::Color{0xf3, 0xf3, 0xf3, 255}
-                                                 : domain::Color{0x20, 0x20, 0x20, 255};
+    const auto finish = finishOf(bar, light, 1.0);
+    const domain::Color ground = finish ? groundOf(*finish, finish->tint) : tintOf(bar, light);
     constexpr double kApart = 2.2;
     const domain::Color away =
         luminance(ground) > 0.4 ? domain::Color{0, 0, 0, 255} : domain::Color{255, 255, 255, 255};
@@ -1061,22 +1092,19 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
         ++shown->number;
     }
     created->setOnContext([this, raw = shown.get()](std::int32_t, std::int32_t) { barMenu(*raw); });
-    const auto ground = config.background.kind;
-    if ((ground == domain::BarBackground::Kind::Acrylic || ground == domain::BarBackground::Kind::Mica) &&
-        !blursBehind(config, platform::isWindows11()))
+    if (m_glassSubscription == 0)
     {
-        if (m_glassSubscription == 0)
-        {
-            m_glassSubscription = Backdrop::instance().subscribe([this] {
-                for (const auto& one : m_bars)
-                {
-                    wearColors(*one, systemLight()); // how much of what is behind shows
-                    one->window->glassChanged();
-                }
-            });
-        }
-        created->setGlass([](const bar::Rect& part) { return Backdrop::instance().pixelsBehind(part); });
+        m_glassSubscription = Backdrop::instance().subscribe([this] {
+            for (const auto& one : m_bars)
+            {
+                one->window->glassChanged();
+            }
+        });
     }
+    created->setGlass([raw = shown.get()](const bar::Rect& part) {
+        const auto finish = finishOf(raw->config, systemLight(), raw->window->scale());
+        return finish ? Backdrop::instance().groundPixels(part, *finish) : std::vector<std::uint32_t>{};
+    });
     wearColors(*shown, systemLight());
     return shown;
 }

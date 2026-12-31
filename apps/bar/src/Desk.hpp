@@ -2,6 +2,7 @@
 
 #include "DeskFeeds.hpp"
 #include "DeskWindow.hpp"
+#include "Material.hpp"
 
 #include "rmw/bar/Desk.hpp"
 #include "rmw/bar/Plan.hpp"
@@ -74,6 +75,7 @@ private:
         std::size_t screen = 0;
         std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> instance;
         DeskWindow* window = nullptr;   // Slint owns it
+        std::optional<Finish> finish;   // what its ground is made of; none: it has none
         PanelLook look;                 // its menu's and form's
         std::unique_ptr<DeskFeed> feed; // last: it goes before what it feeds
     };

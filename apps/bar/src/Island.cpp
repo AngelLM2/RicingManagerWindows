@@ -135,16 +135,16 @@ struct CoverColors
 
 std::optional<CoverColors> colorsOfCover(const providers::IconPixels& cover)
 {
-    const providers::IconPixels small = providers::shrinkPixels(cover, 48);
-    SmallPicture picture{small.width, small.height, {}};
-    picture.rgb.reserve(small.rgba.size() / 4 * 3);
+    const providers::IconPixels few = providers::shrinkPixels(cover, 48);
+    SmallPicture picture{few.width, few.height, {}};
+    picture.rgb.reserve(few.rgba.size() / 4 * 3);
     std::array<double, 3> sum{};
-    for (std::size_t i = 0; i + 3 < small.rgba.size(); i += 4)
+    for (std::size_t i = 0; i + 3 < few.rgba.size(); i += 4)
     {
         for (std::size_t c = 0; c < 3; ++c)
         {
-            picture.rgb.push_back(small.rgba[i + c]);
-            sum[c] += small.rgba[i + c];
+            picture.rgb.push_back(few.rgba[i + c]);
+            sum[c] += few.rgba[i + c];
         }
     }
     const auto colors = colorsOf(picture, 1);

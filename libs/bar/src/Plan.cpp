@@ -112,7 +112,9 @@ public:
         const auto kind = enumFromName<domain::BarBackground::Kind>(
             json::stringOr(background, "kind", ""),
             {domain::BarBackground::Kind::Solid, domain::BarBackground::Kind::Transparent,
-             domain::BarBackground::Kind::Acrylic, domain::BarBackground::Kind::Mica});
+             domain::BarBackground::Kind::Acrylic, domain::BarBackground::Kind::Mica,
+             domain::BarBackground::Kind::Crystal, domain::BarBackground::Kind::Smoke,
+             domain::BarBackground::Kind::Metal, domain::BarBackground::Kind::Pearl});
         if (!kind)
         {
             return bad(path + ".background", "unknown kind");
@@ -732,7 +734,8 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
 
 std::span<const std::string_view> planParts() noexcept
 {
-    static constexpr auto kParts = std::to_array<std::string_view>({"bar", "widgets", "pet", "island", "character"});
+    static constexpr auto kParts =
+        std::to_array<std::string_view>({"bar", "widgets", "pet", "island", "character"});
     return kParts;
 }
 

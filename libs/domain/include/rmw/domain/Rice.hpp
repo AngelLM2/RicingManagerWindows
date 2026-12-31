@@ -518,6 +518,11 @@ struct BarBackground
         Transparent,
         Acrylic,
         Mica,
+        // Materials of our own, the same as a widget's (DeskStyle):
+        Crystal,
+        Smoke,
+        Metal,
+        Pearl,
     };
 
     Kind kind = Kind::Solid;
@@ -594,7 +599,11 @@ enum class DeskSize
 
 enum class DeskStyle
 {
-    Glass, // the wallpaper behind it, blurred, under a tint
+    Glass,   // the wallpaper behind it, blurred, under a tint
+    Crystal, // clear, with bright edges
+    Smoke,   // dark glass
+    Metal,   // brushed, of the tint
+    Pearl,   // light, with a shimmer
     Solid,
     Clear, // no ground at all
 };

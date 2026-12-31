@@ -441,10 +441,38 @@ slint::Image Backdrop::behind(const bar::Rect& part, int width, int height) cons
     return view != nullptr ? view->glass.behind(shareOf(part, view->screen), width, height) : slint::Image();
 }
 
-std::vector<std::uint32_t> Backdrop::pixelsBehind(const bar::Rect& part) const
+slint::Image Backdrop::ground(const bar::Rect& part, int width, int height, const Finish& finish) const
+{
+    if (width <= 0 || height <= 0)
+    {
+        return {};
+    }
+    std::vector<float> rgb;
+    domain::Color whole = finish.tint;
+    if (const View* view = viewOf(part); view != nullptr && showsThrough(finish.material))
+    {
+        const GlassRect share = shareOf(part, view->screen);
+        rgb = view->glass.through(share, width, height);
+        whole = view->glass.mean(share);
+    }
+    if (rgb.empty())
+    {
+        rgb.reserve(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3);
+        for (std::int64_t i = 0; i < std::int64_t{width} * height; ++i)
+        {
+            rgb.push_back(whole.r);
+            rgb.push_back(whole.g);
+            rgb.push_back(whole.b);
+        }
+    }
+    lay(rgb, width, height, finish, whole);
+    return smoothPicture(rgb, width, height);
+}
+
+std::vector<std::uint32_t> Backdrop::groundPixels(const bar::Rect& part, const Finish& finish) const
 {
     std::vector<std::uint32_t> out;
-    const auto picture = behind(part, part.width(), part.height()).to_rgb8();
+    const auto picture = ground(part, part.width(), part.height(), finish).to_rgb8();
     if (picture)
     {
         out.reserve(static_cast<std::size_t>(picture->width()) * picture->height());

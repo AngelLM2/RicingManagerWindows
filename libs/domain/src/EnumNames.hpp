@@ -165,6 +165,10 @@ inline constexpr auto kBarBackgroundNames = std::to_array<EnumName<BarBackground
     {BarBackground::Kind::Transparent, "transparent"},
     {BarBackground::Kind::Acrylic, "acrylic"},
     {BarBackground::Kind::Mica, "mica"},
+    {BarBackground::Kind::Crystal, "crystal"},
+    {BarBackground::Kind::Smoke, "smoke"},
+    {BarBackground::Kind::Metal, "metal"},
+    {BarBackground::Kind::Pearl, "pearl"},
 });
 
 inline constexpr auto kDeskAnchorNames = std::to_array<EnumName<DeskAnchor>>({
@@ -192,6 +196,10 @@ inline constexpr auto kIslandShapeNames = std::to_array<EnumName<IslandShape>>({
 
 inline constexpr auto kDeskStyleNames = std::to_array<EnumName<DeskStyle>>({
     {DeskStyle::Glass, "glass"},
+    {DeskStyle::Crystal, "crystal"},
+    {DeskStyle::Smoke, "smoke"},
+    {DeskStyle::Metal, "metal"},
+    {DeskStyle::Pearl, "pearl"},
     {DeskStyle::Solid, "solid"},
     {DeskStyle::Clear, "clear"},
 });
