@@ -5,10 +5,52 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
+#include <vector>
 
 // Pictures made larger and smaller. Nothing but arithmetic: compiled as such (rmw_add_pixels).
 namespace rmw::providers
 {
+
+namespace
+{
+
+// The pixels of the large picture that one of the small one covers, along one side, and how much of each.
+struct Cover
+{
+    std::size_t first = 0;
+    std::size_t count = 0;
+    std::size_t shares = 0; // where theirs begin
+};
+struct Covers
+{
+    std::vector<Cover> of;
+    std::vector<float> shares; // of one cover: 1 together
+};
+
+Covers coversOf(std::size_t large, std::size_t few)
+{
+    Covers covers;
+    covers.of.reserve(few);
+    const double step = static_cast<double>(large) / static_cast<double>(few);
+    for (std::size_t i = 0; i < few; ++i)
+    {
+        const double from = static_cast<double>(i) * step;
+        const double to = from + step;
+        const auto first = std::min(static_cast<std::size_t>(from), large - 1);
+        const auto last = std::max(std::min(static_cast<std::size_t>(std::ceil(to)), large), first + 1);
+        covers.of.push_back({first, last - first, covers.shares.size()});
+        for (std::size_t at = first; at < last; ++at)
+        {
+            const double share =
+                std::min(to, static_cast<double>(at) + 1.0) - std::max(from, static_cast<double>(at));
+            covers.shares.push_back(static_cast<float>(std::max(share, 0.0) / step));
+        }
+    }
+    return covers;
+}
+
+} // namespace
 
 IconPixels shrinkPixels(const IconPixels& pixels, int side)
 {
@@ -21,61 +63,67 @@ IconPixels shrinkPixels(const IconPixels& pixels, int side)
         return pixels;
     }
     const double scale = static_cast<double>(side) / std::max(pixels.width, pixels.height);
-    const int width = std::max(1, static_cast<int>(std::lround(pixels.width * scale)));
-    const int height = std::max(1, static_cast<int>(std::lround(pixels.height * scale)));
-    const double stepX = static_cast<double>(pixels.width) / width;
-    const double stepY = static_cast<double>(pixels.height) / height;
     IconPixels out;
-    out.width = width;
-    out.height = height;
-    out.rgba.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
-    for (int y = 0; y < height; ++y)
-    {
-        const double top = y * stepY;
-        const double bottom = top + stepY;
-        for (int x = 0; x < width; ++x)
+    out.width = std::max(1, static_cast<int>(std::lround(pixels.width * scale)));
+    out.height = std::max(1, static_cast<int>(std::lround(pixels.height * scale)));
+    const auto width = static_cast<std::size_t>(out.width);
+    const auto height = static_cast<std::size_t>(out.height);
+    out.rgba.resize(width * height * 4);
+    const Covers across = coversOf(sourceWidth, width);
+    const Covers down = coversOf(sourceHeight, height);
+    // A row of the large picture as wide as the small one, its colors weighed by their alpha (premultiplied):
+    // a transparent pixel's color counts for nothing. Two rows of the small one may share it.
+    std::vector<float> line(width * 4);
+    std::size_t lined = sourceHeight;
+    const auto narrow = [&](std::size_t row) {
+        if (std::exchange(lined, row) == row)
         {
-            const double left = x * stepX;
-            const double right = left + stepX;
-            // The colors weighed by their alpha (premultiplied): a transparent pixel's color counts for
-            // nothing.
-            std::array<double, 3> color{};
-            double alpha = 0.0;
-            double area = 0.0;
-            const auto lastY = std::min(static_cast<std::size_t>(std::ceil(bottom)), sourceHeight);
-            const auto lastX = std::min(static_cast<std::size_t>(std::ceil(right)), sourceWidth);
-            for (auto sy = static_cast<std::size_t>(top); sy < lastY; ++sy)
+            return;
+        }
+        const std::uint8_t* const from = pixels.rgba.data() + (row * sourceWidth * 4);
+        for (std::size_t x = 0; x < width; ++x)
+        {
+            const Cover& cover = across.of[x];
+            std::array<float, 4> sum{};
+            for (std::size_t i = 0; i < cover.count; ++i)
             {
-                const double rowWeight =
-                    std::min(bottom, static_cast<double>(sy) + 1.0) - std::max(top, static_cast<double>(sy));
-                for (auto sx = static_cast<std::size_t>(left); sx < lastX; ++sx)
-                {
-                    const double weight = rowWeight * (std::min(right, static_cast<double>(sx) + 1.0) -
-                                                       std::max(left, static_cast<double>(sx)));
-                    const std::size_t at = ((sy * sourceWidth) + sx) * 4;
-                    const double opaque = pixels.rgba[at + 3] / 255.0 * weight;
-                    for (std::size_t c = 0; c < color.size(); ++c)
-                    {
-                        color[c] += pixels.rgba[at + c] * opaque;
-                    }
-                    alpha += opaque;
-                    area += weight;
-                }
+                const std::uint8_t* const pixel = from + ((cover.first + i) * 4);
+                const float solid = static_cast<float>(pixel[3]) / 255.0F * across.shares[cover.shares + i];
+                sum[0] += static_cast<float>(pixel[0]) * solid;
+                sum[1] += static_cast<float>(pixel[1]) * solid;
+                sum[2] += static_cast<float>(pixel[2]) * solid;
+                sum[3] += solid;
             }
-            const std::size_t to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) +
-                                    static_cast<std::size_t>(x)) *
-                                   4;
-            for (std::size_t c = 0; c < color.size(); ++c)
+            std::ranges::copy(sum, line.begin() + static_cast<std::ptrdiff_t>(x * 4));
+        }
+    };
+    std::vector<float> total(width * 4);
+    for (std::size_t y = 0; y < height; ++y)
+    {
+        std::ranges::fill(total, 0.0F);
+        const Cover& cover = down.of[y];
+        for (std::size_t i = 0; i < cover.count; ++i)
+        {
+            narrow(cover.first + i);
+            const float share = down.shares[cover.shares + i];
+            for (std::size_t at = 0; at < total.size(); ++at)
             {
-                out.rgba[to + c] =
-                    alpha > 0.0
-                        ? static_cast<std::uint8_t>(std::clamp(std::lround(color[c] / alpha), 0L, 255L))
-                        : 0;
+                total[at] += line[at] * share;
             }
-            out.rgba[to + 3] =
-                area > 0.0
-                    ? static_cast<std::uint8_t>(std::clamp(std::lround(alpha / area * 255.0), 0L, 255L))
-                    : 0;
+        }
+        std::uint8_t* const to = out.rgba.data() + (y * width * 4);
+        for (std::size_t at = 0; at < total.size(); at += 4)
+        {
+            const float alpha = total[at + 3];
+            if (alpha <= 0.0F)
+            {
+                continue; // quite clear, as it was made
+            }
+            for (std::size_t c = 0; c < 3; ++c)
+            {
+                to[at + c] = static_cast<std::uint8_t>(std::min((total[at + c] / alpha) + 0.5F, 255.0F));
+            }
+            to[at + 3] = static_cast<std::uint8_t>(std::min((alpha * 255.0F) + 0.5F, 255.0F));
         }
     }
     return out;
@@ -108,8 +156,39 @@ IconPixels fitPixels(const IconPixels& pixels, int side)
                         4;
         return static_cast<double>(pixels.rgba[at + channel]);
     };
+    // Where each column falls: the same in every row.
+    struct Column
+    {
+        std::size_t left = 0;
+        std::size_t right = 0;
+        float share = 0.0F; // of the one at the right
+    };
+    std::vector<Column> columns;
+    if (!whole)
+    {
+        columns.reserve(static_cast<std::size_t>(out.width));
+        for (int x = 0; x < out.width; ++x)
+        {
+            const double sx = ((x + 0.5) / scale) - 0.5;
+            const int x0 = static_cast<int>(std::floor(sx));
+            const auto at = [&](int column) {
+                return static_cast<std::size_t>(std::clamp(column, 0, pixels.width - 1)) * 4;
+            };
+            columns.push_back({at(x0), at(x0 + 1), static_cast<float>(sx - x0)});
+        }
+    }
     for (int y = 0; y < out.height; ++y)
     {
+        // The two rows it falls between.
+        const double sy = ((y + 0.5) / scale) - 0.5;
+        const int y0 = static_cast<int>(std::floor(sy));
+        const auto down = static_cast<float>(sy - y0);
+        const auto rowAt = [&](int row) {
+            return pixels.rgba.data() + (static_cast<std::size_t>(std::clamp(row, 0, pixels.height - 1)) *
+                                         static_cast<std::size_t>(pixels.width) * 4);
+        };
+        const std::uint8_t* const above = rowAt(y0);
+        const std::uint8_t* const below = rowAt(y0 + 1);
         for (int x = 0; x < out.width; ++x)
         {
             const auto to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(out.width)) +
@@ -125,34 +204,35 @@ IconPixels fitPixels(const IconPixels& pixels, int side)
                 continue;
             }
             // Between the four nearest, their colors weighed by how solid they are.
-            const double sx = ((x + 0.5) / scale) - 0.5;
-            const double sy = ((y + 0.5) / scale) - 0.5;
-            const int x0 = static_cast<int>(std::floor(sx));
-            const int y0 = static_cast<int>(std::floor(sy));
-            std::array<double, 3> color{};
-            double alpha = 0.0;
-            for (int j = 0; j < 2; ++j)
+            const Column& column = columns[static_cast<std::size_t>(x)];
+            const std::array<const std::uint8_t*, 4> near4{above + column.left, above + column.right,
+                                                           below + column.left, below + column.right};
+            std::array<float, 4> weights{(1.0F - column.share) * (1.0F - down), column.share * (1.0F - down),
+                                         (1.0F - column.share) * down, column.share * down};
+            float alpha = 1.0F;
+            if ((near4[0][3] & near4[1][3] & near4[2][3] & near4[3][3]) != 255) // most pictures are all solid
             {
-                for (int i = 0; i < 2; ++i)
+                alpha = 0.0F;
+                for (std::size_t i = 0; i < weights.size(); ++i)
                 {
-                    const double weight =
-                        (i == 0 ? 1.0 - (sx - x0) : sx - x0) * (j == 0 ? 1.0 - (sy - y0) : sy - y0);
-                    const double solid = sample(x0 + i, y0 + j, 3) / 255.0 * weight;
-                    alpha += solid;
-                    for (std::size_t c = 0; c < color.size(); ++c)
-                    {
-                        color[c] += sample(x0 + i, y0 + j, c) * solid;
-                    }
+                    weights[i] *= static_cast<float>(near4[i][3]) / 255.0F;
+                    alpha += weights[i];
                 }
             }
-            for (std::size_t c = 0; c < color.size(); ++c)
+            if (alpha <= 0.0F)
             {
-                out.rgba[to + c] =
-                    alpha > 0.0
-                        ? static_cast<std::uint8_t>(std::clamp(std::lround(color[c] / alpha), 0L, 255L))
-                        : 0;
+                continue; // quite clear, as it was made
             }
-            out.rgba[to + 3] = static_cast<std::uint8_t>(std::clamp(std::lround(alpha * 255.0), 0L, 255L));
+            for (std::size_t c = 0; c < 3; ++c)
+            {
+                float color = 0.5F;
+                for (std::size_t i = 0; i < weights.size(); ++i)
+                {
+                    color += static_cast<float>(near4[i][c]) * weights[i] / alpha;
+                }
+                out.rgba[to + c] = static_cast<std::uint8_t>(std::min(color, 255.0F));
+            }
+            out.rgba[to + 3] = static_cast<std::uint8_t>(std::min((alpha * 255.0F) + 0.5F, 255.0F));
         }
     }
     return out;

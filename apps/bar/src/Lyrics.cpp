@@ -18,6 +18,7 @@ using json::Json;
 
 constexpr double kSameLength = 3.5; // seconds: another cut of the song has its words elsewhere
 constexpr std::size_t kMaxLines = 1'000;
+constexpr double kSameRecording = 0.75; // seconds
 constexpr std::size_t kMaxVersions = 20;
 constexpr std::size_t kMaxLine = 300; // bytes
 
@@ -166,10 +167,18 @@ std::vector<LyricVersion> versionsFromJson(std::string_view text)
         {
             continue;
         }
-        const Json length = json::memberOr(song, "duration", Json());
+        const Json duration = json::memberOr(song, "duration", Json());
+        const double length = duration.is_number() ? duration.get<double>() : 0.0;
+        // The same recording is there again and again, sent by many people: the first of each is enough.
+        if (std::ranges::any_of(versions, [length](const LyricVersion& known) {
+                return std::abs(known.length - length) < kSameRecording;
+            }))
+        {
+            continue;
+        }
         if (auto lines = linesOfLrc(words); !lines.empty())
         {
-            versions.push_back({length.is_number() ? length.get<double>() : 0.0, std::move(lines)});
+            versions.push_back({length, std::move(lines)});
         }
     }
     return versions;

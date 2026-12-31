@@ -1675,7 +1675,7 @@ PanelLook BarApp::anyLook() const
                       : slint::Color::from_rgb_uint8(0x1c, 0x1b, 0x24);
     look.foreground = light ? slint::Color::from_rgb_uint8(0x1b, 0x1b, 0x1f)
                             : slint::Color::from_rgb_uint8(0xf3, 0xf2, 0xf8);
-    look.accent = colorOf(accentOf({}, light).color, 1.0);
+    look.accent = colorOf(accentOf({}, light, std::nullopt).color, 1.0);
     return look;
 }
 

@@ -45,10 +45,20 @@ providers::IconPixels cropped(const providers::IconPixels& picture, int width, i
 
 void roundCorners(providers::IconPixels& picture, double radius)
 {
+    // Only the corners: all the rest is whole.
+    const int corner = static_cast<int>(std::ceil(std::max(radius, 0.0))) + 1;
     for (int y = 0; y < picture.height; ++y)
     {
+        if (y == corner)
+        {
+            y = std::max(y, picture.height - corner);
+        }
         for (int x = 0; x < picture.width; ++x)
         {
+            if (x == corner)
+            {
+                x = std::max(x, picture.width - corner);
+            }
             const double solid = roundedCover(x, y, picture.width, picture.height, radius);
             if (solid < 1.0)
             {

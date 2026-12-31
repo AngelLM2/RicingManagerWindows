@@ -281,8 +281,8 @@ component RmwIslandVolumeRow inherits Rectangle {
         speaker := TouchArea { clicked => { root.mute(); } }
     }
     RmwDeskText { x: 40px; width: 108px; ink: root.ink.with-alpha(root.muted ? 50% : 92%); text: root.name; font-size: 13px; font-weight: 600; }
-    RmwIslandSlider { x: 156px; width: root.width - 156px - 44px; value: root.level; off: root.muted; ink: root.ink; accent: root.accent; moved(v) => { root.moved(v); } }
-    RmwDeskText { x: root.width - 38px; width: 38px; ink: root.ink.with-alpha(64%); text: root.muted ? "-" : round(root.level * 100); font-size: 12px; font-weight: 600; horizontal-alignment: right; }
+    // No number beside it: it is heard.
+    RmwIslandSlider { x: 156px; width: root.width - 156px - 8px; value: root.level; off: root.muted; ink: root.ink; accent: root.accent; moved(v) => { root.moved(v); } }
 }
 
 component RmwIslandTimerTab inherits Rectangle {

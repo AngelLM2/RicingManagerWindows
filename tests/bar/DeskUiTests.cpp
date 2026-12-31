@@ -230,6 +230,7 @@ TEST(Lyrics, AreOfTheSongThatIsAsLong)
     const std::string answer = R"([
         {"duration": 180, "syncedLyrics": "[00:01.00] short"},
         {"duration": 241, "syncedLyrics": "[00:01.00] long"},
+        {"duration": 241.4, "syncedLyrics": "[00:01.00] long, sent again"},
         {"duration": 240, "syncedLyrics": null, "plainLyrics": "words"},
         {"duration": 236, "syncedLyrics": "[00:01.00] another cut"}, 7])";
     const auto versions = rmw::barapp::versionsFromJson(answer);
