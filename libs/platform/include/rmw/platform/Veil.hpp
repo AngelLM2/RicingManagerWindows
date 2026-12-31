@@ -47,4 +47,8 @@ private:
     bool m_told = false;
 };
 
+// SetWindowPos for a window that stays over the others: over all of them, but under a veil that is up (any
+// program's of ours). What is new shows when that lets go, with everything else.
+void placeOver(void* window, int x, int y, int width, int height, unsigned flags) noexcept;
+
 } // namespace rmw::platform

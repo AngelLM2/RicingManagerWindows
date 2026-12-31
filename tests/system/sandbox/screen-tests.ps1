@@ -368,9 +368,16 @@ $seen = Class-At $centerX $centerY
 Check 'screen:widgets-stay-with-win-d' (@(Ours 'Widget').Count -eq 4 -and $seen -eq 'RicingManagerWindows.Widget') "$(@(Ours 'Widget').Count) of 4, at its middle: $seen"
 Shot 'screen-2-win-d'
 (New-Object -ComObject Shell.Application).ToggleDesktop()
-Start-Sleep -Milliseconds 1800
-$seen = Class-At $centerX $centerY
-Check 'screen:widgets-under-again' ($seen -eq 'RmwTilerTestWindow') "at its middle: $seen"
+$under = Wait-Until { (Class-At $centerX $centerY) -eq 'RmwTilerTestWindow' } 4
+$again = -not $under
+if ($again) {
+    # Explorer leaves that mode by itself when a window of its own comes: the second call began it again, and the
+    # widgets are over the desktop as they should be. Ended once more, they are under the windows, or they never are.
+    Shot 'screen-2-win-d-again'
+    (New-Object -ComObject Shell.Application).ToggleDesktop()
+    $under = Wait-Until { (Class-At $centerX $centerY) -eq 'RmwTilerTestWindow' } 4
+}
+Check 'screen:widgets-under-again' $under "at its middle: $(Class-At $centerX $centerY); asked again: $again"
 Stop-Process -Id $test.Id -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 800
 $textBefore = Rice-Text

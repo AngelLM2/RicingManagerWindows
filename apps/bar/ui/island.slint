@@ -154,8 +154,13 @@ component RmwIslandLine inherits Rectangle {
     animate part { duration: root.here ? 380ms : 0ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     changed turn => { root.here = false; again.running = true; }
     again := Timer { interval: 1ms; running: false; triggered => { self.running = false; root.here = true; } }
-    RmwDeskText { y: 2px + (1 - root.part) * 18px; width: parent.width; height: 28px; ink: root.ink.with-alpha(root.part); text: root.line; font-size: 19px; font-weight: 700; horizontal-alignment: center; }
-    RmwDeskText { y: 32px + (1 - root.part) * 12px; width: parent.width; height: 22px; ink: root.ink.with-alpha(0.42 * root.part); text: root.next; font-size: 14px; font-weight: 600; horizontal-alignment: center; }
+    // Longer than the card is wide: it takes the place of the next one too.
+    whole := Text { visible: false; text: root.line; font-size: 19px; font-weight: 700; }
+    property <bool> long: whole.preferred-width > root.width;
+    if !root.long: RmwDeskText { y: 2px + (1 - root.part) * 18px; width: parent.width; height: 28px; ink: root.ink.with-alpha(root.part); text: root.line; font-size: 19px; font-weight: 700; horizontal-alignment: center; }
+    if !root.long: RmwDeskText { y: 32px + (1 - root.part) * 12px; width: parent.width; height: 22px; ink: root.ink.with-alpha(0.42 * root.part); text: root.next; font-size: 14px; font-weight: 600; horizontal-alignment: center; }
+    // (A little more than half of it on the first: no word is left alone on the second.)
+    if root.long: RmwDeskText { y: 2px + (1 - root.part) * 18px; width: min(parent.width, whole.preferred-width * 0.895 * 0.6); height: 54px; ink: root.ink.with-alpha(root.part); text: root.line; font-size: 17px; font-weight: 700; horizontal-alignment: center; wrap: word-wrap; }
 }
 
 component RmwIslandMusicTab inherits Rectangle {
@@ -550,8 +555,8 @@ export component RmwIsland inherits Window {
     title := Text { visible: false; text: root.rest-text; font-size: 13px; font-weight: 600; }
 
     // ---- open
-    if root.open >= 0.35: Rectangle {
-        opacity: clamp(root.open * 2.2 - 1.1, 0, 1);
+    if root.open >= 0.2: Rectangle {
+        opacity: clamp(root.open * 1.8 - 0.4, 0, 1);
         HorizontalLayout {
             x: 14px;
             y: 12px;

@@ -4,6 +4,7 @@
 #include "SlintPlatform.hpp"
 
 #include "rmw/base/Log.hpp"
+#include "rmw/platform/Veil.hpp"
 
 #include <windows.h>
 
@@ -235,8 +236,7 @@ void IslandWindow::raise()
 {
     if (m_window != nullptr && m_shown)
     {
-        SetWindowPos(static_cast<HWND>(m_window), HWND_TOPMOST, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        platform::placeOver(m_window, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 }
 
@@ -325,8 +325,7 @@ void IslandWindow::frame()
     const auto hwnd = static_cast<HWND>(m_window);
     if (IsWindowVisible(hwnd) == FALSE)
     {
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        platform::placeOver(m_window, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
     if (m_moving || m_drawPending || window().has_active_animations())
     {

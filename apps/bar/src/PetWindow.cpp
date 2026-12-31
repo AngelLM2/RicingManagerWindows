@@ -5,6 +5,7 @@
 #include "SlintPlatform.hpp"
 
 #include "rmw/base/Log.hpp"
+#include "rmw/platform/Veil.hpp"
 
 #include <windows.h>
 
@@ -175,8 +176,7 @@ bool PetWindow::climb()
     m_onMenu = m_mind.y() <= ledge.floor + 1.0;
     if (m_onMenu && !wasOn)
     {
-        SetWindowPos(static_cast<HWND>(m_window), HWND_TOPMOST, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        platform::placeOver(m_window, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
     return true;
 }
@@ -302,8 +302,7 @@ void PetWindow::draw()
     m_top = top;
     if (!std::exchange(m_shown, true))
     {
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        platform::placeOver(m_window, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
 }
 

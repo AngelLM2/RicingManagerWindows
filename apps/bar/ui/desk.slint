@@ -419,21 +419,30 @@ component RmwDeskLine inherits Rectangle {
     changed turn => { root.here = false; again.running = true; }
     again := Timer { interval: 1ms; running: false; triggered => { self.running = false; root.here = true; } }
     clip: true;
+    // Longer than the card is wide, where there is one line for it: smaller, on two, and nothing after it.
+    whole := Text { visible: false; text: root.music.line; font-size: root.letters; font-weight: 700; }
+    property <bool> long: !root.wraps && root.music.lyrics == "on" && whole.preferred-width > root.width;
+    property <bool> after-too: root.after > 0px && !root.long && root.music.lyrics == "on" && root.music.next != "";
+    // More than the lines there is room for: a little smaller, and then what does not fit is left out.
+    property <bool> tight: root.wraps && whole.preferred-width > 2.5 * root.width;
     VerticalLayout {
         y: (1 - root.part) * root.letters * 0.9;
-        width: 100%;
+        x: 0px;
+        // (A little more than half of it on the first: no word is left alone on the second.)
+        width: root.long ? min(parent.width, whole.preferred-width * 0.86 * 0.6) : parent.width;
         height: 100%;
         alignment: center;
         spacing: root.wraps ? 9px : 3px;
         Text {
             text: root.music.line;
             color: root.ink.with-alpha((root.music.lyrics == "on" ? 1 : 0.6) * root.part);
-            font-size: root.music.lyrics == "on" ? root.letters : min(root.letters, 14px);
+            max-height: root.height - (root.after-too ? root.after * 1.5 + 9px : 0px);
+            font-size: root.long || root.tight ? root.letters * 0.86 : root.music.lyrics == "on" ? root.letters : min(root.letters, 14px);
             font-weight: root.music.lyrics == "on" ? 700 : 600;
-            wrap: root.wraps ? word-wrap : no-wrap;
+            wrap: root.wraps || root.long ? word-wrap : no-wrap;
             overflow: elide;
         }
-        if root.after > 0px && root.music.lyrics == "on" && root.music.next != "": Text {
+        if root.after-too: Text {
             text: root.music.next;
             color: root.ink.with-alpha(0.44 * root.part);
             font-size: root.after;
@@ -453,7 +462,7 @@ component RmwDeskMusicSung inherits Rectangle {
     in property <int> size;
     callback act(string);
     property <length> side: root.size == 2 ? 74px : 46px;
-    property <length> buttons: root.size == 0 ? 36px : root.size == 1 ? 104px : 0px;
+    property <length> buttons: root.size == 0 ? 36px : root.size == 1 ? 97px : 0px;
     property <string> title: root.music.title != "" ? root.music.title : root.music.empty;
     Rectangle {
         x: 0px;
@@ -490,9 +499,8 @@ component RmwDeskMusicSung inherits Rectangle {
     if root.size == 1: HorizontalLayout {
         x: root.width - self.width;
         y: 5px;
-        width: 100px;
+        width: 96px;
         height: 36px;
-        spacing: 2px;
         VerticalLayout { alignment: center; RmwDeskButton { icon: "previous"; ink: root.ink; ground: transparent; side: 30px; clicked => { root.act("previous"); } } }
         RmwDeskButton { icon: root.music.playing ? "pause" : "play"; ink: root.on; ground: root.accent; side: 36px; clicked => { root.act("toggle"); } }
         VerticalLayout { alignment: center; RmwDeskButton { icon: "next"; ink: root.ink; ground: transparent; side: 30px; clicked => { root.act("next"); } } }

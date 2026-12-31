@@ -253,6 +253,7 @@ private:
 };
 
 float g_scale = 1.0F;
+std::string g_line = "a frase que toca agora"; // of the song
 
 std::uint32_t factor()
 {
@@ -1134,7 +1135,7 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
                          {"progress", Value(0.42)},
                          {"empty", text("")},
                          {"lyrics", text(sung ? "on" : "")},
-                         {"line", text("a frase que toca agora")},
+                         {"line", text(g_line)},
                          {"next", text("e a que vem depois dela")},
                          {"turn", Value(2.0)}}));
     }
@@ -1414,7 +1415,7 @@ void drawIsland(Canvas& canvas, const Look& look, double middle, double top, con
                      {"whole", text(state.empty ? "" : "3:57")},
                      {"empty", text("Nada tocando")},
                      {"lyrics", text(state.lyrics)},
-                     {"line", text("a frase que toca agora")},
+                     {"line", text(g_line)},
                      {"next", text("e a que vem depois dela")},
                      {"turn", Value(3.0)}}));
     set(island, "level", Value(0.62));
@@ -1513,6 +1514,23 @@ int main(int argc, char** argv)
             canvas.save(file);
         });
     }
+    // A line of the song that is longer than there is room for on one.
+    scenes.emplace_back("comprida", [&](const std::string& file) {
+        Canvas canvas = desktop(1366, 640);
+        g_line = "uma frase bem mais comprida, que n\u00E3o cabe numa linha s\u00F3";
+        IslandState state{1.0, "", "music", false, false};
+        state.notch = true;
+        state.lyrics = "on";
+        drawIsland(canvas, kDiva, 300, 0, state);
+        const rmw::barapp::GlassPicture glass(smallOf(canvas), 5.0);
+        double x = 60;
+        for (const int size : {0, 1, 2})
+        {
+            drawDesk(canvas, Desk{"music", size, x, 300, "glass", "letra"}, kDiva, glass);
+            x += size == 0 ? 180 : 350;
+        }
+        canvas.save(file);
+    });
     scenes.emplace_back("recorte", [&](const std::string& file) {
         Canvas canvas = desktop(1366, 640);
         const auto cut = [](double open, const char* rest, const char* tab, const char* lyrics,

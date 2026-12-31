@@ -384,4 +384,25 @@ Veil::~Veil()
     }
 }
 
+void placeOver(void* window, int x, int y, int width, int height, unsigned flags) noexcept
+{
+    const auto hwnd = static_cast<HWND>(window);
+    HWND veil = nullptr; // the lowest of its panes
+    for (HWND pane = FindWindowExW(nullptr, nullptr, kClassName, nullptr); pane != nullptr;
+         pane = FindWindowExW(nullptr, pane, kClassName, nullptr))
+    {
+        if (IsWindowVisible(pane) != FALSE)
+        {
+            veil = pane;
+        }
+    }
+    // (Gone in the meantime, it is nothing to be under.)
+    if (veil != nullptr && (GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0 &&
+        SetWindowPos(hwnd, veil, x, y, width, height, flags) != FALSE)
+    {
+        return;
+    }
+    SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, flags);
+}
+
 } // namespace rmw::platform

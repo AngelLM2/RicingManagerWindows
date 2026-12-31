@@ -9,6 +9,7 @@
 
 #include "rmw/base/Log.hpp"
 #include "rmw/platform/NativeTaskbar.hpp"
+#include "rmw/platform/Veil.hpp"
 #include "rmw/platform/WindowsVersion.hpp"
 
 #include <windows.h>
@@ -433,8 +434,7 @@ void BarWindow::lookAgain()
     {
         m_sawFullscreen = false;
         m_besideFullscreen = false;
-        SetWindowPos(static_cast<HWND>(m_window), HWND_TOPMOST, 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        platform::placeOver(m_window, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         raised();
     }
 }
@@ -504,8 +504,14 @@ void BarWindow::place()
     }
     m_rect = rect;
     const bar::Rect at = currentRect();
-    SetWindowPos(hwnd, m_besideFullscreen ? HWND_BOTTOM : HWND_TOPMOST, at.left, at.top, rect.width(),
-                 rect.height(), SWP_NOACTIVATE);
+    if (m_besideFullscreen)
+    {
+        SetWindowPos(hwnd, HWND_BOTTOM, at.left, at.top, rect.width(), rect.height(), SWP_NOACTIVATE);
+    }
+    else
+    {
+        platform::placeOver(hwnd, at.left, at.top, rect.width(), rect.height(), SWP_NOACTIVATE);
+    }
     raised();
     if (m_autohide && !m_tucked)
     {
@@ -1065,7 +1071,7 @@ void BarWindow::notified(unsigned what, std::intptr_t parameter)
         {
             m_besideFullscreen = false;
             m_sawFullscreen = false;
-            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            platform::placeOver(hwnd, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             raised();
         }
     }
