@@ -171,7 +171,7 @@ struct MenuWindow::Access
         const bool ours = isOurs(WindowFromPoint({x, y}));
         for (MenuWindow* menu : open)
         {
-            if (!contains(menu->m_place.rect, x, y) && !(ours && menu->m_staysOverOurs))
+            if (!contains(menu->m_place.rect, x, y) && !(ours && menu->staysOverOurs()))
             {
                 menu->m_closedBy = g_press;
                 menu->hide(onBar); // a bar never takes the focus; another window does, by itself
@@ -529,6 +529,17 @@ void MenuWindow::warmUp(const MenuPlace& place)
     draw();
 }
 
+void MenuWindow::letGo()
+{
+    if (m_shown || m_onScreen || m_panel.empty())
+    {
+        return;
+    }
+    m_panel = PanelFrame();
+    releaseTarget();
+    m_letGo = true;
+}
+
 void MenuWindow::hide(bool giveBack)
 {
     if (!m_shown)
@@ -684,7 +695,7 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
     case WM_ACTIVATE:
         if (LOWORD(wParam) == WA_INACTIVE && m_kind == Kind::Menu &&
             // Another menu of ours took it for a moment, and gives it back.
-            !(m_staysOverOurs &&
+            !(staysOverOurs() &&
               Access::isOurs(reinterpret_cast<HWND>(lParam)))) // NOLINT(performance-no-int-to-ptr)
         {
             hide(false); // Alt+Tab, another window: like Windows' own Start

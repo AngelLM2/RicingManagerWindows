@@ -356,6 +356,12 @@ export component AppWindow inherits Window {
 
     dye := Dye { }
 
+    // The window's own background is not among what is drawn again when it changes: parts of the page kept the
+    // color of before, on Windows 11. A rectangle is.
+    Rectangle {
+        background: Theme.bg;
+    }
+
     VerticalLayout {
         // ---- the title bar ----
         bar := Rectangle {

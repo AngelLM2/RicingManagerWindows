@@ -97,7 +97,7 @@ public:
         if (auto color = domain::Color::parse(settingString(*slot.item, "color", "")))
         {
             instance->set_property(slot.prefix + "-tint", Value(slint::Color::from_argb_uint8(
-                                                             color->a, color->r, color->g, color->b)));
+                                                              color->a, color->r, color->g, color->b)));
             instance->set_property(slot.prefix + "-tinted", Value(true));
         }
         instance->set_property(slot.prefix + "-clickable", Value(!m_opens.empty()));
@@ -114,11 +114,23 @@ private:
 
 constexpr std::size_t kMaxClockFormat = 64;
 
+// The names of the days and the months in the language the app speaks: Windows' own locale when it is of that
+// language (with its order of day and month), else the usual one of ours.
+const wchar_t* dateLocale() noexcept
+{
+    static const bool windowsIs = [] {
+        std::array<wchar_t, LOCALE_NAME_MAX_LENGTH> name{};
+        GetUserDefaultLocaleName(name.data(), static_cast<int>(name.size()));
+        return std::wstring_view(name.data()).starts_with(L"pt");
+    }();
+    return portuguese() == windowsIs ? LOCALE_NAME_USER_DEFAULT : portuguese() ? L"pt-BR" : L"en-US";
+}
+
 std::string localized(const SYSTEMTIME& time, const wchar_t* picture)
 {
     std::array<wchar_t, 64> text{};
-    if (GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &time, picture, text.data(),
-                        static_cast<int>(text.size()), nullptr) == 0)
+    if (GetDateFormatEx(dateLocale(), 0, &time, picture, text.data(), static_cast<int>(text.size()),
+                        nullptr) == 0)
     {
         return {};
     }
@@ -139,7 +151,7 @@ std::string shortName(const SYSTEMTIME& time, const wchar_t* picture)
 std::string longDate()
 {
     std::array<wchar_t, 128> text{};
-    if (GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, DATE_LONGDATE, nullptr, nullptr, text.data(),
+    if (GetDateFormatEx(dateLocale(), DATE_LONGDATE, nullptr, nullptr, text.data(),
                         static_cast<int>(text.size()), nullptr) == 0)
     {
         return {};
@@ -147,7 +159,7 @@ std::string longDate()
     return utf16To8Lossy(text.data());
 }
 
-bool g_portuguese = false; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
+bool g_portuguese = false;           // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 std::function<bool()> g_startOpener; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 std::function<void(const Instance&, std::size_t, std::size_t, ItemEdit)> g_itemEditor;
@@ -172,8 +184,9 @@ public:
     }
 };
 
-// The time, and the day after it: "23:47  dom, 27 dez" on a thick bar, "27 dez" on a thin one, unless the rice
-// says otherwise (date = "": none) or its format says the day already. A bar at a side of the screen shows the time a part a line.
+// The time, and the day after it: "23:47  dom, 27 dez" on a thick bar, "27 dez" on a thin one, unless the
+// rice says otherwise (date = "": none) or its format says the day already. A bar at a side of the screen
+// shows the time a part a line.
 class ClockProvider final : public Provider
 {
 public:
@@ -184,11 +197,14 @@ public:
     {
         const auto thickness = instance->get_property("bar-thickness");
         const bool thick = thickness && thickness->to_number().value_or(0.0) > kThickBar;
-        const bool saysTheDay = std::ranges::any_of(std::array{"%d", "%m", "%y", "%Y", "%a", "%A", "%b", "%B"}, [this](const char* part) {
-            return m_format.find(part) != std::string::npos;
-        });
-        m_dateFormat = std::string(utf8Prefix(
-            settingString(*slot.item, "date", saysTheDay ? "" : thick ? "%a, %d %b" : "%d %b"), kMaxClockFormat));
+        const bool saysTheDay = std::ranges::any_of(
+            std::array{"%d", "%m", "%y", "%Y", "%a", "%A", "%b", "%B"},
+            [this](const char* part) { return m_format.find(part) != std::string::npos; });
+        m_dateFormat = std::string(utf8Prefix(settingString(*slot.item, "date",
+                                                            saysTheDay ? ""
+                                                            : thick    ? "%a, %d %b"
+                                                                       : "%d %b"),
+                                              kMaxClockFormat));
         instance->set_callback(slot.prefix + "-clicked", [](std::span<const Value>) {
             Tooltip::instance().hide();
             // Calendar and notifications.
@@ -231,11 +247,13 @@ private:
                 const std::size_t to = std::min(text.find_first_of(": ", from), text.size());
                 if (to > from)
                 {
-                    parts->push_back(Value(slint::SharedString(std::string_view(text).substr(from, to - from))));
+                    parts->push_back(
+                        Value(slint::SharedString(std::string_view(text).substr(from, to - from))));
                 }
                 from = to + 1;
             }
-            (*instance)->set_property(m_prefix + "-parts", Value(std::shared_ptr<slint::Model<Value>>(parts)));
+            (*instance)->set_property(m_prefix + "-parts",
+                                      Value(std::shared_ptr<slint::Model<Value>>(parts)));
         }
         m_shown = std::move(text);
         m_shownDate = std::move(date);

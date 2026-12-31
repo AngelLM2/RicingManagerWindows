@@ -77,9 +77,10 @@ component RmwTile inherits Rectangle {
     callback context();
     callback hovered(bool);
 
-    // A new one grows in; the name unfolds.
+    // A new one grows in; the name unfolds. Born a moment after it is made: set at once (init), there was nothing
+    // to grow from, and the dock jumped to its new length.
     property <bool> born;
-    init => { self.born = true; }
+    Timer { interval: 1ms; running: !root.born; triggered => { root.born = true; } }
     property <float> appear: self.born || !RmwMotion.settled ? 1 : 0;
     animate appear { duration: 220ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     property <float> unfold: root.active && root.labels && !root.vertical ? 1 : 0;
@@ -801,7 +802,7 @@ export component RmwTrayButton inherits Rectangle {
     callback act(int, int);
     // A new one grows in.
     property <bool> born;
-    init => { self.born = true; }
+    Timer { interval: 1ms; running: !root.born; triggered => { root.born = true; } }
     property <float> grow: self.born || !RmwMotion.settled ? 1 : 0;
     animate grow { duration: 180ms; easing: ease-out; }
     opacity: root.grow;

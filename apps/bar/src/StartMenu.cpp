@@ -1,6 +1,7 @@
 #include "StartMenu.hpp"
 
 #include "EmbeddedUi.hpp"
+#include "PopupMenu.hpp"
 #include "Widgets.hpp"
 
 #include "rmw/base/Log.hpp"
@@ -23,6 +24,8 @@
 #include <chrono>
 #include <cwctype>
 #include <format>
+#include <iterator>
+#include <numeric>
 #include <thread>
 
 namespace rmw::barapp
@@ -32,45 +35,83 @@ namespace
 
 using slint::interpreter::Value;
 
-constexpr int kMenuWidth = 640;   // logical pixels
+constexpr int kMenuWidth = 640; // logical pixels
 constexpr int kMenuHeight = 700;
-constexpr int kMenuGap = 8;       // from the bar
+constexpr int kMenuGap = 8;        // from the bar
 constexpr double kIconSize = 32.0; // logical pixels
 constexpr std::size_t kResults = 24;
-constexpr std::size_t kIconsPerBatch = 24;                 // handed to the menu together
-constexpr auto kBatchEvery = std::chrono::milliseconds(100); // ... or what there is after this long
+constexpr std::size_t kIconsAtOnce = 16;                    // about what is in sight: the last asked go first
+constexpr auto kBatchEvery = std::chrono::milliseconds(40); // the ones found are handed over this often
+constexpr std::size_t kFirstIcons = 12;                     // ready before the menu is first opened
+constexpr auto kRestsAfter = std::chrono::seconds(30);
 
 struct Words
 {
-    std::string_view search, searchLabel, noMatch, allApps, pinned, back, allAppsButton, nothingPinned, folder,
-        documents, downloads, pictures, settings, power, lock, sleep, signOut, restart, shutDown;
+    std::string_view search, searchLabel, noMatch, allApps, pinned, back, allAppsButton, nothingPinned,
+        folder, documents, downloads, pictures, settings, power, lock, sleep, signOut, restart, shutDown;
 };
 
-constexpr Words kEnglish{"Type to search apps", "Search apps", "No app is called that.", "All apps", "Pinned",
-                         "\u2039 Back", "All apps \u203A",
-                         "Nothing pinned yet: the rice's [start] pinned, or Settings > Taskbar.", "Your folder",
-                         "Documents", "Downloads", "Pictures", "Settings", "Power", "Lock", "Sleep", "Sign out",
-                         "Restart", "Shut down"};
-constexpr Words kPortuguese{"Digite para procurar apps", "Procurar apps", "Nenhum app com esse nome.",
-                            "Todos os apps", "Fixados", "\u2039 Voltar", "Todos os apps \u203A",
-                            "Nada fixado ainda: o [start] pinned do rice, ou Configura\u00E7\u00F5es > Barra de tarefas.",
-                            "Sua pasta", "Documentos", "Downloads", "Imagens", "Configura\u00E7\u00F5es", "Energia",
-                            "Bloquear", "Suspender", "Sair", "Reiniciar", "Desligar"};
+constexpr Words kEnglish{"Type to search apps",
+                         "Search apps",
+                         "No app is called that.",
+                         "All apps",
+                         "Pinned",
+                         "\u2039 Back",
+                         "All apps \u203A",
+                         "Right click an app to pin it",
+                         "Your folder",
+                         "Documents",
+                         "Downloads",
+                         "Pictures",
+                         "Settings",
+                         "Power",
+                         "Lock",
+                         "Sleep",
+                         "Sign out",
+                         "Restart",
+                         "Shut down"};
+constexpr Words kPortuguese{"Digite para procurar apps",
+                            "Procurar apps",
+                            "Nenhum app com esse nome.",
+                            "Todos os apps",
+                            "Fixados",
+                            "\u2039 Voltar",
+                            "Todos os apps \u203A",
+                            "Bot\u00E3o direito num app para fixar",
+                            "Sua pasta",
+                            "Documentos",
+                            "Downloads",
+                            "Imagens",
+                            "Configura\u00E7\u00F5es",
+                            "Energia",
+                            "Bloquear",
+                            "Suspender",
+                            "Sair",
+                            "Reiniciar",
+                            "Desligar"};
 
 Value wordsValue(const Words& w)
 {
     const auto text = [](std::string_view value) { return Value(slint::SharedString(value)); };
-    return Value(slint::interpreter::Struct{
-        {"search", text(w.search)},           {"search-label", text(w.searchLabel)},
-        {"no-match", text(w.noMatch)},         {"all-apps", text(w.allApps)},
-        {"pinned", text(w.pinned)},            {"back", text(w.back)},
-        {"all-apps-button", text(w.allAppsButton)}, {"nothing-pinned", text(w.nothingPinned)},
-        {"folder", text(w.folder)},            {"documents", text(w.documents)},
-        {"downloads", text(w.downloads)},      {"pictures", text(w.pictures)},
-        {"settings", text(w.settings)},        {"power", text(w.power)},
-        {"lock", text(w.lock)},                {"sleep", text(w.sleep)},
-        {"sign-out", text(w.signOut)},         {"restart", text(w.restart)},
-        {"shut-down", text(w.shutDown)}});
+    return Value(slint::interpreter::Struct{{"search", text(w.search)},
+                                            {"search-label", text(w.searchLabel)},
+                                            {"no-match", text(w.noMatch)},
+                                            {"all-apps", text(w.allApps)},
+                                            {"pinned", text(w.pinned)},
+                                            {"back", text(w.back)},
+                                            {"all-apps-button", text(w.allAppsButton)},
+                                            {"nothing-pinned", text(w.nothingPinned)},
+                                            {"folder", text(w.folder)},
+                                            {"documents", text(w.documents)},
+                                            {"downloads", text(w.downloads)},
+                                            {"pictures", text(w.pictures)},
+                                            {"settings", text(w.settings)},
+                                            {"power", text(w.power)},
+                                            {"lock", text(w.lock)},
+                                            {"sleep", text(w.sleep)},
+                                            {"sign-out", text(w.signOut)},
+                                            {"restart", text(w.restart)},
+                                            {"shut-down", text(w.shutDown)}});
 }
 
 // Lower case, without accents: what search compares (á = a, Ç = c).
@@ -80,8 +121,8 @@ std::wstring folded(std::wstring_view text)
     if (!out.empty())
     {
         std::array<wchar_t, 512> buffer{};
-        const int written = FoldStringW(MAP_COMPOSITE, out.c_str(), static_cast<int>(out.size()), buffer.data(),
-                                        static_cast<int>(buffer.size()));
+        const int written = FoldStringW(MAP_COMPOSITE, out.c_str(), static_cast<int>(out.size()),
+                                        buffer.data(), static_cast<int>(buffer.size()));
         if (written > 0)
         {
             out.clear();
@@ -95,7 +136,8 @@ std::wstring folded(std::wstring_view text)
             }
         }
     }
-    std::ranges::transform(out, out.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    std::ranges::transform(out, out.begin(),
+                           [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
     return out;
 }
 
@@ -140,9 +182,10 @@ bool enableShutdownPrivilege()
     TOKEN_PRIVILEGES privileges{};
     privileges.PrivilegeCount = 1;
     privileges.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
-    const bool ok = LookupPrivilegeValueW(nullptr, SE_SHUTDOWN_NAME, &privileges.Privileges[0].Luid) != FALSE &&
-                    AdjustTokenPrivileges(token, FALSE, &privileges, 0, nullptr, nullptr) != FALSE &&
-                    GetLastError() == ERROR_SUCCESS;
+    const bool ok =
+        LookupPrivilegeValueW(nullptr, SE_SHUTDOWN_NAME, &privileges.Privileges[0].Luid) != FALSE &&
+        AdjustTokenPrivileges(token, FALSE, &privileges, 0, nullptr, nullptr) != FALSE &&
+        GetLastError() == ERROR_SUCCESS;
     CloseHandle(token);
     return ok;
 }
@@ -163,14 +206,18 @@ bar::Rect startMenuRect(const StartAnchor& anchor, std::int32_t width, std::int3
     width = std::min(width, work.width() - (2 * gap));
     height = std::min(height, work.height() - (2 * gap));
     bar::Rect menu;
-    const auto clampX = [&](std::int32_t left) { return std::clamp(left, work.left + gap, work.right - gap - width); };
-    const auto clampY = [&](std::int32_t top) { return std::clamp(top, work.top + gap, work.bottom - gap - height); };
+    const auto clampX = [&](std::int32_t left) {
+        return std::clamp(left, work.left + gap, work.right - gap - width);
+    };
+    const auto clampY = [&](std::int32_t top) {
+        return std::clamp(top, work.top + gap, work.bottom - gap - height);
+    };
     switch (anchor.edge)
     {
     case domain::BarPosition::Bottom:
     case domain::BarPosition::Top: {
-        const std::int32_t left = anchor.centered ? anchor.bar.left + ((anchor.bar.width() - width) / 2)
-                                                  : anchor.bar.left + gap;
+        const std::int32_t left =
+            anchor.centered ? anchor.bar.left + ((anchor.bar.width() - width) / 2) : anchor.bar.left + gap;
         const std::int32_t top = anchor.edge == domain::BarPosition::Bottom ? anchor.bar.top - gap - height
                                                                             : anchor.bar.bottom + gap;
         menu.left = clampX(left);
@@ -179,10 +226,10 @@ bar::Rect startMenuRect(const StartAnchor& anchor, std::int32_t width, std::int3
     }
     case domain::BarPosition::Left:
     case domain::BarPosition::Right: {
-        const std::int32_t left = anchor.edge == domain::BarPosition::Left ? anchor.bar.right + gap
-                                                                           : anchor.bar.left - gap - width;
-        const std::int32_t top = anchor.centered ? anchor.bar.top + ((anchor.bar.height() - height) / 2)
-                                                 : anchor.bar.top + gap;
+        const std::int32_t left =
+            anchor.edge == domain::BarPosition::Left ? anchor.bar.right + gap : anchor.bar.left - gap - width;
+        const std::int32_t top =
+            anchor.centered ? anchor.bar.top + ((anchor.bar.height() - height) / 2) : anchor.bar.top + gap;
         menu.left = clampX(left);
         menu.top = clampY(top);
         break;
@@ -193,8 +240,19 @@ bar::Rect startMenuRect(const StartAnchor& anchor, std::int32_t width, std::int3
     return menu;
 }
 
-std::vector<std::size_t> searchApps(std::span<const platform::InstalledApp> apps, std::string_view query,
-                                    std::size_t limit)
+std::vector<std::wstring> foldedNames(std::span<const platform::InstalledApp> apps)
+{
+    std::vector<std::wstring> names;
+    names.reserve(apps.size());
+    for (const auto& app : apps)
+    {
+        names.push_back(folded(utf8To16Lossy(app.name)));
+    }
+    return names;
+}
+
+std::vector<std::size_t> searchNames(std::span<const std::wstring> names, std::string_view query,
+                                     std::size_t limit)
 {
     const std::wstring wanted = folded(utf8To16Lossy(query));
     std::vector<std::pair<int, std::size_t>> ranked; // rank (lower is better), index
@@ -202,9 +260,9 @@ std::vector<std::size_t> searchApps(std::span<const platform::InstalledApp> apps
     {
         return {};
     }
-    for (std::size_t i = 0; i < apps.size(); ++i)
+    for (std::size_t i = 0; i < names.size(); ++i)
     {
-        const std::wstring name = folded(utf8To16Lossy(apps[i].name));
+        const std::wstring& name = names[i];
         const auto at = name.find(wanted);
         if (at == std::wstring::npos)
         {
@@ -226,7 +284,38 @@ std::vector<std::size_t> searchApps(std::span<const platform::InstalledApp> apps
     return out;
 }
 
-std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan)
+// Some of the apps, for a list that makes only the rows in sight: a row that is never seen costs nothing.
+class StartMenu::AppRows final : public slint::Model<slint::interpreter::Value>
+{
+public:
+    AppRows(StartMenu& menu, std::vector<std::size_t> which)
+        : m_menu(&menu)
+        , m_which(std::move(which))
+    {
+    }
+    [[nodiscard]] std::size_t row_count() const override { return m_which.size(); }
+    [[nodiscard]] std::optional<slint::interpreter::Value> row_data(std::size_t row) const override
+    {
+        return row < m_which.size() ? std::optional(m_menu->row(m_which[row])) : std::nullopt;
+    }
+    void changed(std::size_t app)
+    {
+        for (std::size_t row = 0; row < m_which.size(); ++row)
+        {
+            if (m_which[row] == app)
+            {
+                notify_row_changed(row);
+            }
+        }
+    }
+
+private:
+    StartMenu* m_menu;                // it owns the instance that shows them
+    std::vector<std::size_t> m_which; // indexes of its apps
+};
+
+std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan,
+                                             std::function<void(const std::vector<std::string>&)> pin)
 {
     Menu made = makeMenu(std::string(startMenuSource()), "start menu");
     if (made.window == nullptr)
@@ -235,6 +324,7 @@ std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan)
     }
     std::unique_ptr<StartMenu> menu(new StartMenu());
     menu->m_plan = plan;
+    menu->m_pin = std::move(pin);
     menu->m_instance = std::move(made.instance);
     menu->m_window = made.window;
     auto& instance = *menu->m_instance;
@@ -246,8 +336,9 @@ std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan)
             (*i)->set_property("all-apps", Value(false));
             (*i)->set_property("power-open", Value(false));
         }
-        self->m_results.clear();
+        self->rest();
     });
+    menu->m_window->setStaysWhile([self] { return self->m_asking || PopupMenu::instance().openFor(self); });
     instance->set_callback("search", [self](std::span<const Value> args) {
         if (!args.empty())
         {
@@ -264,6 +355,16 @@ std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan)
             if (auto id = args[0].to_string())
             {
                 self->launch(std::string_view(*id));
+            }
+        }
+        return Value();
+    });
+    instance->set_callback("more", [self](std::span<const Value> args) {
+        if (!args.empty())
+        {
+            if (auto id = args[0].to_string())
+            {
+                self->more(std::string_view(*id));
             }
         }
         return Value();
@@ -302,18 +403,34 @@ std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan)
     GetDpiForMonitor(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
     const double scale = dpiX / 96.0;
     menu->m_iconSide = iconSideAt(scale);
-    loadInBackground(menu->m_self, plan.pinned, menu->m_iconSide);
+    menu->load();
     MenuPlace place;
     place.rect = {0, 0, static_cast<std::int32_t>(std::lround(kMenuWidth * scale)),
                   static_cast<std::int32_t>(std::lround(kMenuHeight * scale))};
     place.scale = scale;
     menu->m_window->warmUp(place);
+    menu->rest();
     return menu;
+}
+
+void StartMenu::rest()
+{
+    m_rest.start(slint::TimerMode::SingleShot, kRestsAfter, [this] { m_window->letGo(); });
 }
 
 StartMenu::~StartMenu()
 {
     m_self->store(nullptr); // what the loader still sends back is dropped
+    if (PopupMenu::instance().openFor(this))
+    {
+        PopupMenu::instance().hide(); // the menu of an app that is here no more
+    }
+    if (m_loader)
+    {
+        const std::scoped_lock lock(m_loader->mutex);
+        m_loader->over = true;
+        m_loader->wake.notify_all();
+    }
     if (m_instance)
     {
         (*m_instance)->hide();
@@ -324,6 +441,7 @@ void StartMenu::setLook(const PanelLook& look)
 {
     if (m_instance)
     {
+        m_look = look;
         m_radius = std::clamp(look.radius, 10.0, 18.0);
         wear(**m_instance, look, m_radius);
     }
@@ -352,7 +470,7 @@ void StartMenu::toggle(const StartAnchor& anchor, void* bar, bool click)
     if (const int side = iconSideAt(anchor.scale); side != m_iconSide)
     {
         m_iconSide = side; // a monitor of another scale: the icons are made again for it
-        loadInBackground(m_self, m_plan.pinned, side);
+        load();
     }
     const auto width = static_cast<std::int32_t>(std::lround(kMenuWidth * anchor.scale));
     const auto height = static_cast<std::int32_t>(std::lround(kMenuHeight * anchor.scale));
@@ -361,7 +479,16 @@ void StartMenu::toggle(const StartAnchor& anchor, void* bar, bool click)
     place.scale = anchor.scale;
     place.from = anchor.edge;
     place.radius = m_radius;
+    m_rest.stop();
+    if (m_window->wasLetGo())
+    {
+        // Slint draws again what changed: its ground, which is all of it.
+        auto& instance = *m_instance;
+        instance->set_property("tint", Value(slint::Brush(m_look.tint.with_alpha(0.5F))));
+        instance->set_property("tint", Value(slint::Brush(m_look.tint)));
+    }
     m_window->showAt(place, bar);
+    (*m_instance)->invoke("ready", {});
 }
 
 void StartMenu::hide()
@@ -372,79 +499,22 @@ void StartMenu::hide()
     }
 }
 
-void StartMenu::loadInBackground(Self self, std::vector<std::string> pinned, int iconSide)
+void StartMenu::load()
 {
-    const auto send = [](const Self& to, auto work) {
-        slint::invoke_from_event_loop([to, work = std::move(work)]() mutable {
-            if (StartMenu* menu = to->load())
-            {
-                work(*menu);
-            }
-        });
-    };
+    if (m_loader)
+    {
+        const std::scoped_lock lock(m_loader->mutex);
+        m_loader->over = true; // the one before, of another size
+        m_loader->wake.notify_all();
+    }
+    m_loader = std::make_shared<Loader>();
     try
     {
-        std::thread([self = std::move(self), pinned = std::move(pinned), iconSide, send] {
+        std::thread([self = m_self, loader = m_loader, iconSide = m_iconSide] {
             const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
             try
             {
-                auto apps = platform::installedApps();
-                if (!apps)
-                {
-                    log::warn("start menu: the app list: {}", apps.error().toString());
-                }
-                else
-                {
-                    // Pinned first: they show the moment the menu opens.
-                    std::vector<std::size_t> order;
-                    order.reserve(apps->size());
-                    for (const auto& id : pinned)
-                    {
-                        if (const auto found = std::ranges::find(*apps, id, &platform::InstalledApp::id);
-                            found != apps->end())
-                        {
-                            order.push_back(static_cast<std::size_t>(found - apps->begin()));
-                        }
-                    }
-                    for (std::size_t i = 0; i < apps->size(); ++i)
-                    {
-                        if (std::ranges::find(order, i) == order.end())
-                        {
-                            order.push_back(i);
-                        }
-                    }
-                    std::vector<std::wstring> ids;
-                    ids.reserve(apps->size());
-                    for (const auto& app : *apps)
-                    {
-                        ids.push_back(utf8To16Lossy(app.id));
-                    }
-                    send(self, [list = std::move(*apps)](StartMenu& menu) mutable { menu.onApps(std::move(list)); });
-                    Batch batch;
-                    auto sent = std::chrono::steady_clock::now();
-                    for (const std::size_t index : order)
-                    {
-                        if (self->load() == nullptr)
-                        {
-                            break; // the menu is gone (a rebuild): nobody wants the rest
-                        }
-                        batch.emplace_back(
-                            index,
-                            providers::fitPixels(providers::appIconPixels(ids[index], iconSide), iconSide));
-                        if (batch.size() >= kIconsPerBatch || std::chrono::steady_clock::now() - sent > kBatchEvery)
-                        {
-                            send(self, [icons = std::move(batch)](StartMenu& menu) mutable {
-                                menu.onIcons(std::move(icons));
-                            });
-                            batch = {};
-                            sent = std::chrono::steady_clock::now();
-                        }
-                    }
-                    if (!batch.empty())
-                    {
-                        send(self, [icons = std::move(batch)](StartMenu& menu) mutable { menu.onIcons(std::move(icons)); });
-                    }
-                }
+                loading(self, loader, iconSide);
             }
             catch (const std::exception& e)
             {
@@ -462,61 +532,141 @@ void StartMenu::loadInBackground(Self self, std::vector<std::string> pinned, int
     }
 }
 
-void StartMenu::onApps(std::vector<platform::InstalledApp> apps)
+void StartMenu::loading(const Self& self, const std::shared_ptr<Loader>& loader, int iconSide)
+{
+    const auto send = [&](auto work) {
+        slint::invoke_from_event_loop([self, loader, work = std::move(work)]() mutable {
+            if (StartMenu* menu = self->load(); menu != nullptr && menu->m_loader == loader)
+            {
+                work(*menu);
+            }
+        });
+    };
+    auto apps = platform::installedApps();
+    if (!apps)
+    {
+        log::warn("start menu: the app list: {}", apps.error().toString());
+        return;
+    }
+    auto names = foldedNames(*apps); // here: Windows reads its tables of letters the first time
+    send([list = std::move(*apps), names = std::move(names)](StartMenu& menu) mutable {
+        menu.onApps(std::move(list), std::move(names));
+    });
+    while (true)
+    {
+        std::vector<std::pair<std::size_t, std::wstring>> wanted;
+        {
+            std::unique_lock lock(loader->mutex);
+            loader->wake.wait(lock, [&] { return loader->over || !loader->asked.empty(); });
+            if (loader->over)
+            {
+                return;
+            }
+            // The last ones asked for are the rows in sight now.
+            const auto from = loader->asked.end() -
+                              static_cast<std::ptrdiff_t>(std::min(loader->asked.size(), kIconsAtOnce));
+            wanted.assign(std::make_move_iterator(from), std::make_move_iterator(loader->asked.end()));
+            loader->asked.erase(from, loader->asked.end());
+        }
+        Batch batch;
+        auto sent = std::chrono::steady_clock::now();
+        const auto handOver = [&] {
+            if (!batch.empty())
+            {
+                send([icons = std::move(batch)](StartMenu& menu) mutable { menu.onIcons(std::move(icons)); });
+            }
+            batch = {};
+            sent = std::chrono::steady_clock::now();
+        };
+        for (const auto& [index, id] : wanted)
+        {
+            batch.emplace_back(index, providers::fitPixels(providers::appIconPixels(id, iconSide), iconSide));
+            if (std::chrono::steady_clock::now() - sent > kBatchEvery)
+            {
+                handOver();
+            }
+        }
+        handOver();
+    }
+}
+
+void StartMenu::onApps(std::vector<platform::InstalledApp> apps, std::vector<std::wstring> names)
 {
     m_apps = std::move(apps);
+    m_names = std::move(names);
     m_icons.assign(m_apps.size(), slint::Image());
-    m_pinnedApps.clear();
+    m_asked.assign(m_apps.size(), false);
+    std::vector<std::size_t> every(m_apps.size());
+    std::iota(every.begin(), every.end(), std::size_t{0});
+    m_all = std::make_shared<AppRows>(*this, std::move(every));
+    show("apps", m_all);
+    showPinned();
+    if (auto query = (*m_instance)->get_property("query"); query && query->to_string())
+    {
+        search(std::string_view(*query->to_string())); // typed before the list came
+    }
+    // What it opens on has its icons already.
+    const AppRows& first = m_pinned->row_count() > 0 ? *m_pinned : *m_all;
+    for (std::size_t i = 0; i < std::min(first.row_count(), kFirstIcons); ++i)
+    {
+        [[maybe_unused]] const auto asked = first.row_data(i);
+    }
+    log::info("start menu: {} apps, {} pinned", m_apps.size(), m_pinned->row_count());
+}
+
+void StartMenu::showPinned()
+{
+    std::vector<std::size_t> pinned;
     for (const auto& id : m_plan.pinned)
     {
         const auto found = std::ranges::find(m_apps, id, &platform::InstalledApp::id);
         if (found != m_apps.end())
         {
-            m_pinnedApps.push_back(static_cast<std::size_t>(found - m_apps.begin()));
+            pinned.push_back(static_cast<std::size_t>(found - m_apps.begin()));
         }
     }
-    m_pinnedModel = std::make_shared<slint::VectorModel<Value>>();
-    for (const std::size_t index : m_pinnedApps)
+    m_pinned = std::make_shared<AppRows>(*this, std::move(pinned));
+    show("pinned", m_pinned);
+}
+
+void StartMenu::show(const char* property, std::shared_ptr<AppRows> rows)
+{
+    // Slint reads every row once, to see that they are of the kind the list wants.
+    m_quiet = true;
+    (*m_instance)->set_property(property, Value(std::shared_ptr<slint::Model<Value>>(std::move(rows))));
+    m_quiet = false;
+}
+
+slint::interpreter::Value StartMenu::row(std::size_t app)
+{
+    if (app >= m_apps.size())
     {
-        m_pinnedModel->push_back(appValue(m_apps[index], m_icons[index]));
+        return {};
     }
-    m_allModel = std::make_shared<slint::VectorModel<Value>>();
-    for (std::size_t i = 0; i < m_apps.size(); ++i)
+    if (!m_quiet && !m_asked[app] && m_loader)
     {
-        m_allModel->push_back(appValue(m_apps[i], m_icons[i]));
+        m_asked[app] = true;
+        const std::scoped_lock lock(m_loader->mutex);
+        m_loader->asked.emplace_back(app, utf8To16Lossy(m_apps[app].id));
+        m_loader->wake.notify_one();
     }
-    (*m_instance)->set_property("pinned", Value(std::shared_ptr<slint::Model<Value>>(m_pinnedModel)));
-    (*m_instance)->set_property("apps", Value(std::shared_ptr<slint::Model<Value>>(m_allModel)));
-    if (auto query = (*m_instance)->get_property("query"); query && query->to_string())
-    {
-        search(std::string_view(*query->to_string())); // typed before the list came
-    }
-    log::info("start menu: {} apps, {} pinned", m_apps.size(), m_pinnedApps.size());
+    return appValue(m_apps[app], m_icons[app]);
 }
 
 void StartMenu::onIcons(Batch icons)
 {
-    for (auto& [index, pixels] : icons)
+    for (auto& [app, pixels] : icons)
     {
-        if (index >= m_apps.size())
+        if (app >= m_apps.size())
         {
             continue;
         }
-        m_icons[index] = imageFromPixels(pixels);
-        const Value row = appValue(m_apps[index], m_icons[index]);
-        m_allModel->set_row_data(index, row);
-        for (std::size_t i = 0; i < m_pinnedApps.size(); ++i)
+        m_icons[app] = imageFromPixels(pixels);
+        for (const auto& rows : {m_all, m_pinned, m_found})
         {
-            if (m_pinnedApps[i] == index)
+            if (rows)
             {
-                m_pinnedModel->set_row_data(i, row);
-            }
-        }
-        for (std::size_t i = 0; i < m_results.size() && m_resultsModel; ++i)
-        {
-            if (m_results[i] == index)
-            {
-                m_resultsModel->set_row_data(i, row);
+                rows->changed(app);
             }
         }
     }
@@ -524,14 +674,51 @@ void StartMenu::onIcons(Batch icons)
 
 void StartMenu::search(std::string_view query)
 {
-    // Whatever icons are there: the others come as the loader finds them (onIcons).
-    m_results = searchApps(m_apps, query, kResults);
-    m_resultsModel = std::make_shared<slint::VectorModel<Value>>();
-    for (const std::size_t index : m_results)
+    m_found = std::make_shared<AppRows>(*this, searchNames(m_names, query, kResults));
+    show("results", m_found);
+}
+
+void StartMenu::more(std::string_view id)
+{
+    const auto app = std::ranges::find(m_apps, id, &platform::InstalledApp::id);
+    if (app == m_apps.end())
     {
-        m_resultsModel->push_back(appValue(m_apps[index], m_icons[index]));
+        return;
     }
-    (*m_instance)->set_property("results", Value(std::shared_ptr<slint::Model<Value>>(m_resultsModel)));
+    const bool pinned = std::ranges::find(m_plan.pinned, id) != m_plan.pinned.end();
+    const bool pt = portuguese();
+    std::vector<PopupRow> rows = {
+        {.label = app->name, .heading = true},
+        {.id = "open", .label = pt ? "Abrir" : "Open", .icon = "play"},
+        {.id = "pin",
+         .label = pinned ? (pt ? "Tirar dos fixados" : "Unpin") : (pt ? "Fixar" : "Pin"),
+         .icon = "pin",
+         .checked = pinned},
+    };
+    PanelLook look = m_look;
+    const PanelAnchor anchor = anchorAtMouse(look.edge);
+    m_asking = true;
+    PopupMenu::instance().show(
+        look, anchor, nullptr, std::move(rows),
+        [this, id = std::string(id), pinned](std::string_view chosen) {
+            if (chosen == "open")
+            {
+                launch(id);
+                return;
+            }
+            if (pinned)
+            {
+                std::erase(m_plan.pinned, id);
+            }
+            else
+            {
+                m_plan.pinned.push_back(id);
+            }
+            showPinned();
+            m_pin(m_plan.pinned);
+        },
+        this);
+    m_asking = false;
 }
 
 void StartMenu::launch(std::string_view id)
@@ -582,7 +769,9 @@ void StartMenu::power(std::string_view action)
     }
     // EWX_LOGOFF is 0: what to do is told apart by name, not by flags.
     const bool signOut = action == "signout";
-    const UINT how = action == "restart" ? EWX_REBOOT : action == "shutdown" ? EWX_SHUTDOWN | EWX_POWEROFF : EWX_LOGOFF;
+    const UINT how = action == "restart"    ? EWX_REBOOT
+                     : action == "shutdown" ? EWX_SHUTDOWN | EWX_POWEROFF
+                                            : EWX_LOGOFF;
     if (!signOut && action != "restart" && action != "shutdown")
     {
         return;

@@ -15,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace rmw::barapp
 {
@@ -70,6 +71,11 @@ public:
     void hide(bool giveBack = true);
     // Draws a frame of that size unseen: the first open is then as quick as the others.
     void warmUp(const MenuPlace& place);
+    // Closed for a while: its drawing (7 MB for Start) is given back to Windows. The next open makes it
+    // again.
+    void letGo();
+    // That happened since it was last asked: Slint has to be told that nothing of what it painted is there.
+    [[nodiscard]] bool wasLetGo() noexcept { return std::exchange(m_letGo, false); }
     [[nodiscard]] bool shown() const noexcept { return m_shown; }
     [[nodiscard]] void* hwnd() const noexcept { return m_window; }
 
@@ -83,6 +89,8 @@ public:
     // What is pressed on the screen that is ours (a bar, a widget, another menu) leaves it open: it is about
     // them.
     void setStaysOverOurs(bool stays) noexcept { m_staysOverOurs = stays; }
+    // The same, for as long as this says so: a menu of one of its rows is open.
+    void setStaysWhile(std::function<bool()> stays) { m_staysWhile = std::move(stays); }
     // The bar it opened from was made again: that one stays out now.
     void attachTo(void* bar);
 
@@ -120,10 +128,13 @@ private:
     void* m_bar = nullptr;    // HWND: held while open
     void* m_before = nullptr; // HWND: who had the focus
     bool m_staysOverOurs = false;
+    std::function<bool()> m_staysWhile;
+    [[nodiscard]] bool staysOverOurs() const { return m_staysOverOurs || (m_staysWhile && m_staysWhile()); }
     bool m_shown = false;    // open, or opening
     bool m_onScreen = false; // ... or still fading out
     bool m_drawPending = false;
-    bool m_whole = true;         // the next frame is worked out whole, shadow and all
+    bool m_whole = true; // the next frame is worked out whole, shadow and all
+    bool m_letGo = false;
     bool m_leavePending = false; // Slint still has to hear that the mouse went
     bool m_trackingMouse = false;
     double m_seen = 0.0;                           // 0 gone .. 1 there

@@ -1348,7 +1348,8 @@ void BarApp::present(bar::Plan plan, bool everything)
         if (!m_start || plan.start != m_startPlan || iconsChanged)
         {
             m_start.reset();
-            m_start = StartMenu::create(plan.start);
+            m_start = StartMenu::create(
+                plan.start, [this](const std::vector<std::string>& pinned) { pinApps(pinned); });
         }
     }
     else
@@ -1646,6 +1647,23 @@ PetGround BarApp::petGround() const
     GetDpiForMonitor(static_cast<HMONITOR>(ground.monitor), MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
     ground.scale = dpiX / 96.0;
     return ground;
+}
+
+void BarApp::pinApps(const std::vector<std::string>& pinned)
+{
+    m_edited = std::chrono::steady_clock::now();
+    m_plan.start.pinned = pinned;
+    m_startPlan.pinned = pinned; // the menu shows them already: it is not made again for the plan that says so
+    // With the bar, which may be of the rice before this one.
+    const auto folder = utf8To16(m_plan.sources.bars);
+    editRice(folder && !folder->empty() ? std::filesystem::path(*folder) : m_plan.riceFolder,
+             [pinned](domain::Rice& rice) {
+                 if (!rice.start)
+                 {
+                     rice.start.emplace();
+                 }
+                 rice.start->pinned = pinned;
+             });
 }
 
 void BarApp::switchPart(std::string_view part, bool on)

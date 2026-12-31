@@ -14,9 +14,9 @@
 namespace
 {
 
+using rmw::bar::Rect;
 using rmw::barapp::StartAnchor;
 using rmw::barapp::WinKeyTracker;
-using rmw::bar::Rect;
 
 std::vector<rmw::platform::InstalledApp> apps()
 {
@@ -29,7 +29,7 @@ TEST(StartSearch, NamesThatStartWithItComeFirstThenWordsThenAnywhere)
     const auto list = apps();
     const auto names = [&](std::string_view query) {
         std::vector<std::string> out;
-        for (const auto index : rmw::barapp::searchApps(list, query, 10))
+        for (const auto index : rmw::barapp::searchNames(rmw::barapp::foldedNames(list), query, 10))
         {
             out.push_back(list[index].name);
         }
@@ -44,7 +44,7 @@ TEST(StartSearch, NamesThatStartWithItComeFirstThenWordsThenAnywhere)
     EXPECT_EQ(names("pa"), (std::vector<std::string>{"Paint", "Notepad++"}));
     EXPECT_TRUE(names("").empty());
     EXPECT_TRUE(names("zzz").empty());
-    EXPECT_EQ(rmw::barapp::searchApps(list, "i", 3).size(), 3u); // the limit
+    EXPECT_EQ(rmw::barapp::searchNames(rmw::barapp::foldedNames(list), "i", 3).size(), 3u); // the limit
 }
 
 TEST(StartSearch, ThreeHundredAppsInUnder30Ms)
@@ -55,8 +55,11 @@ TEST(StartSearch, ThreeHundredAppsInUnder30Ms)
     {
         many.push_back({std::to_string(i), "Some Application Name Número " + std::to_string(i)});
     }
+    // As the menu does: the names are folded when the list comes, on the loader's thread (the first letters
+    // ever compared have Windows read its tables, which takes a slow disk half a second).
+    const std::vector<std::wstring> names = rmw::barapp::foldedNames(many);
     const auto started = std::chrono::steady_clock::now();
-    const auto found = rmw::barapp::searchApps(many, "número 29", 24);
+    const auto found = rmw::barapp::searchNames(names, "número 29", 24);
     const auto took = std::chrono::steady_clock::now() - started;
     EXPECT_EQ(found.size(), 11u); // 29, 290..299
     EXPECT_LT(std::chrono::duration_cast<std::chrono::milliseconds>(took).count(), 30);

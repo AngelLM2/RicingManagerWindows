@@ -1,6 +1,49 @@
 // Ricing Manager's Start menu (M11), drawn by rmw-bar (StartMenu.cpp gives it the apps and the words).
 
-import { ListView, ScrollView } from "std-widgets.slint";
+// A list of which only the rows in sight exist. By this name and with these properties Slint's compiler does so
+// for the `for` inside it; the one of std-widgets is the same with 14 MB of a widget library behind it.
+component ListView inherits Rectangle {
+    in property <color> foreground;
+    in-out property <length> content-width <=> view.content-width;
+    in-out property <length> content-height <=> view.content-height;
+    in-out property <length> content-x <=> view.content-x;
+    in-out property <length> content-y <=> view.content-y;
+    out property <length> visible-width: view.width;
+    out property <length> visible-height: view.height;
+    property <bool> longer: root.content-height > root.height + 1px;
+    property <length> track: root.height - grip.height;
+    clip: true;
+
+    view := Flickable {
+        width: 100%;
+        height: 100%;
+        @children
+    }
+
+    // Where one is in it: a bar to look at, and to take hold of.
+    grip := Rectangle {
+        visible: root.longer;
+        x: parent.width - 6px;
+        y: root.longer ? clamp(-root.content-y / (root.content-height - root.height), 0, 1) * root.track : 0px;
+        width: 4px;
+        height: root.longer ? max(28px, root.height * (root.height / root.content-height)) : 0px;
+        border-radius: 2px;
+        background: root.foreground.with-alpha(hold.pressed ? 46% : hold.has-hover ? 36% : 20%);
+    }
+    hold := TouchArea {
+        property <length> from;
+        visible: root.longer;
+        x: parent.width - 12px;
+        y: grip.y;
+        width: 12px;
+        height: grip.height;
+        moved => {
+            if (self.pressed && root.track > 0px) {
+                root.content-y = -clamp((grip.y + self.mouse-y - self.pressed-y) / root.track, 0, 1) * (root.content-height - root.height);
+            }
+        }
+    }
+}
 
 export struct RmwStartWords {
     search: string,
@@ -111,6 +154,7 @@ component RmwStartTile inherits Rectangle {
     in property <RmwStartApp> app;
     in property <color> foreground;
     callback launch(string);
+    callback more(string);
     width: 96px;
     height: 88px;
     border-radius: 8px;
@@ -146,6 +190,9 @@ component RmwStartTile inherits Rectangle {
     }
     touch := TouchArea {
         clicked => { root.launch(root.app.id); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) { root.more(root.app.id); }
+        }
     }
 }
 
@@ -155,6 +202,7 @@ component RmwStartRow inherits Rectangle {
     in property <color> accent;
     in property <bool> first;
     callback launch(string);
+    callback more(string);
     height: 46px;
     border-radius: 9px;
     background: touch.pressed ? root.foreground.transparentize(84%)
@@ -189,6 +237,9 @@ component RmwStartRow inherits Rectangle {
     }
     touch := TouchArea {
         clicked => { root.launch(root.app.id); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) { root.more(root.app.id); }
+        }
     }
 }
 
@@ -209,15 +260,22 @@ export component RmwStartMenu inherits Window {
     in-out property <bool> power-open;
     callback search(string);
     callback launch(string);
+    callback more(string);          // a right click on an app
     callback power(string);
     callback place(string);
     callback dismiss();
     out property <bool> searching: root.query != "";
+    // With nothing pinned, the apps are what there is to see.
+    property <bool> listing: root.all-apps || root.pinned.length == 0;
 
     forward-focus: field;
+    // It opens: what is typed goes to the search, wherever the last click was.
+    public function ready() { field.focus(); }
 
-    // Esc closes; Enter opens the first match (the search's accepted).
+    // Esc closes; Enter opens the first match (the search's accepted). A click beside things leaves the keyboard
+    // to the search.
     FocusScope {
+        focus-on-click: false;
         key-pressed(event) => {
             if (event.text == Key.Escape) {
                 if (root.power-open) {
@@ -256,36 +314,42 @@ export component RmwStartMenu inherits Window {
                 }
 
                 // While typing: what matches.
-                if root.searching: ScrollView {
+                if root.searching && root.results.length > 0: ListView {
                     vertical-stretch: 1;
-                    VerticalLayout {
-                        spacing: 2px;
-                        for app[i] in root.results: RmwStartRow {
-                            app: app;
-                            first: i == 0;
-                            foreground: root.foreground;
-                            accent: root.accent;
-                            launch(id) => { root.launch(id); }
-                        }
-                        if root.results.length == 0: Text {
-                            text: root.words.no-match;
-                            color: root.foreground.transparentize(40%);
-                            font-size: 13px;
-                        }
+                    foreground: root.foreground;
+                    for app[i] in root.results: RmwStartRow {
+                        app: app;
+                        first: i == 0;
+                        foreground: root.foreground;
+                        accent: root.accent;
+                        launch(id) => { root.launch(id); }
+                        more(id) => { root.more(id); }
                     }
+                }
+                if root.searching && root.results.length == 0: Text {
+                    vertical-stretch: 1;
+                    text: root.words.no-match;
+                    color: root.foreground.transparentize(40%);
+                    font-size: 13px;
                 }
 
                 // Pinned, or every app.
                 if !root.searching: HorizontalLayout {
                     Text {
-                        text: root.all-apps ? root.words.all-apps : root.words.pinned;
+                        text: root.listing ? root.words.all-apps : root.words.pinned;
                         color: root.foreground;
                         font-size: 14px;
                         font-weight: 600;
                         vertical-alignment: center;
                     }
                     Rectangle { horizontal-stretch: 1; }
-                    Rectangle {
+                    if root.pinned.length == 0: Text {
+                        text: root.words.nothing-pinned;
+                        color: root.foreground.transparentize(40%);
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                    if root.pinned.length > 0: Rectangle {
                         width: switch-text.preferred-width + 24px;
                         height: 28px;
                         border-radius: 6px;
@@ -306,7 +370,7 @@ export component RmwStartMenu inherits Window {
                     }
                 }
 
-                if !root.searching && !root.all-apps: Rectangle {
+                if !root.searching && !root.listing: Rectangle {
                     vertical-stretch: 1;
                     for app[i] in root.pinned: RmwStartTile {
                         x: Math.mod(i, 6) * 98px;
@@ -314,24 +378,20 @@ export component RmwStartMenu inherits Window {
                         app: app;
                         foreground: root.foreground;
                         launch(id) => { root.launch(id); }
-                    }
-                    if root.pinned.length == 0: Text {
-                        y: 0px;
-                        text: root.words.nothing-pinned;
-                        color: root.foreground.transparentize(40%);
-                        font-size: 12px;
-                        wrap: word-wrap;
+                        more(id) => { root.more(id); }
                     }
                 }
 
                 // Only the rows in sight exist: a PC with hundreds of apps costs what a screenful does.
-                if !root.searching && root.all-apps: ListView {
+                if !root.searching && root.listing: ListView {
                     vertical-stretch: 1;
+                    foreground: root.foreground;
                     for app in root.apps: RmwStartRow {
                         app: app;
                         foreground: root.foreground;
                         accent: root.accent;
                         launch(id) => { root.launch(id); }
+                        more(id) => { root.more(id); }
                     }
                 }
 
