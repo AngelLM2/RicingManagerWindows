@@ -30,10 +30,11 @@ using slint::interpreter::Value;
 
 constexpr double kGap = 12.0; // from the bar, logical pixels
 constexpr double kRadius = 22.0;
-constexpr double kEdgeReach = 7.0; // of the bar's inner edge
-constexpr double kPullOut = 34.0;  // away from the bar, a widget is out of it
-constexpr double kCarry = 48.0;    // and the bar itself is on its way elsewhere
-constexpr double kNewPiece = 46.0; // how long one from the panel is taken to be
+constexpr double kEdgeReach = 7.0;  // of the bar's inner edge
+constexpr double kPullOut = 34.0;   // away from the bar, a widget is out of it
+constexpr double kCarry = 48.0;     // and the bar itself is on its way elsewhere
+constexpr double kNewPiece = 46.0;  // how long one from the panel is taken to be
+constexpr double kShortest = 160.0; // a bar that is as long as what it shows, with nothing on it
 constexpr double kThinnest = 28.0;
 constexpr double kThickest = 84.0;
 constexpr double kRoundest = 32.0;
@@ -427,7 +428,8 @@ void Customizer::barChanged()
     takeUp();
     if (m_target)
     {
-        placePanel(false); // the bar may be somewhere else now, or thicker
+        m_target->window->settleLength(); // as long as the one that was there
+        placePanel(false);                // the bar may be somewhere else now, or thicker
     }
     tell();
     // The new bar's widgets take their pictures once they have everything they show.
@@ -593,8 +595,17 @@ void Customizer::lay(bool withGap)
         zone.insert(zone.begin() + static_cast<std::ptrdiff_t>(std::min(m_gap->index, zone.size())),
                     m_held->length);
     }
-    // The bar stays as long as it is while something is in the hand.
-    const bar::StripLayout layout = bar::layoutStrip(room, lengthNow(), inset());
+    const bool follows = m_target->config.length.fit;
+    if (follows)
+    {
+        // As long as its pieces: one that shows nothing now (a battery on a desktop PC) has a tile here and
+        // no place on the bar itself, and they ran past its ends. It makes room for what is in the hand, and
+        // takes none back before that is let go of. Never too short to drop something on.
+        const double needed = std::max(bar::stripLength(room, inset()), kShortest);
+        m_long = m_held ? std::max(m_long, needed) : needed;
+        m_target->instance->set_property("edit-length", Value(m_long));
+    }
+    const bar::StripLayout layout = bar::layoutStrip(room, follows ? m_long : lengthNow(), inset());
     std::size_t row = 0;
     for (std::size_t zone = 0; zone < m_zones.size(); ++zone)
     {

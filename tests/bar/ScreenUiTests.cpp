@@ -115,6 +115,46 @@ TEST(Pet, KeepsToItsLedge)
     EXPECT_EQ(mind.look().doing, PetDoing::Loved);
 }
 
+TEST(Pet, ClimbsOnTopOfAMenuAndComesBackDown)
+{
+    PetMind mind(3);
+    const PetMind::Ledge bar{100.0, 900.0, 700.0};
+    mind.setLedge(bar, 1.0);
+    for (int i = 0; i < 400 && mind.moving(); ++i)
+    {
+        mind.step(0.016);
+    }
+    ASSERT_EQ(mind.look().doing, PetDoing::Sit);
+    ASSERT_FALSE(mind.moving());
+
+    // A menu opens over it: its top is the ledge now, 400 px up.
+    const double x = mind.x();
+    const PetMind::Ledge menu{std::max(100.0, x - 150.0), std::min(900.0, x + 150.0), 300.0};
+    mind.setLedge(menu, 1.0);
+    EXPECT_TRUE(mind.moving()) << "every frame counts on the way up";
+    double seconds = 0.0;
+    for (; seconds < 2.0 && mind.moving(); seconds += 0.016)
+    {
+        const double before = mind.y();
+        mind.step(0.016);
+        ASSERT_LT(mind.y(), before);
+        ASSERT_GE(mind.y(), 300.0);
+    }
+    EXPECT_DOUBLE_EQ(mind.y(), 300.0);
+    EXPECT_LT(seconds, 0.4) << "about as long as the menu takes to open";
+
+    // It closes.
+    const double up = mind.x();
+    mind.setLedge(bar, 1.0);
+    EXPECT_EQ(mind.look().doing, PetDoing::Fall);
+    for (int i = 0; i < 400 && mind.moving(); ++i)
+    {
+        mind.step(0.016);
+    }
+    EXPECT_DOUBLE_EQ(mind.y(), 700.0);
+    EXPECT_DOUBLE_EQ(mind.x(), up) << "straight down";
+}
+
 TEST(CropFrame, ShowsTheShapeItIsAskedFor)
 {
     CropFrame frame;

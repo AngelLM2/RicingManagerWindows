@@ -13,6 +13,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -39,6 +41,7 @@ MenuWindow::Kind g_wantedKind = MenuWindow::Kind::Menu;
 MenuWindow* g_created = nullptr;
 std::vector<MenuWindow*> g_open; // the menus on the screen, the last opened last
 std::uint64_t g_press = 0;       // how many times a button went down while we looked
+std::function<void()> g_changed; // one opened, closed or changed its size
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
 bool animationsWanted() noexcept
@@ -463,6 +466,10 @@ void MenuWindow::showAt(const MenuPlace& place, void* bar)
         g_open.push_back(this);
         listen(true);
     }
+    if (m_kind == Kind::Menu && g_changed)
+    {
+        g_changed();
+    }
     SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | (m_kind == Kind::Tip ? SWP_NOACTIVATE : 0U));
     if (m_kind == Kind::Menu)
@@ -470,6 +477,26 @@ void MenuWindow::showAt(const MenuPlace& place, void* bar)
         takeFocus();
     }
     wantFrame();
+}
+
+std::optional<bar::Rect> MenuWindow::panelOver(const bar::Rect& part) noexcept
+{
+    std::optional<bar::Rect> over;
+    for (const MenuWindow* menu : g_open)
+    {
+        const bar::Rect& panel = menu->m_place.rect;
+        if (panel.left < part.right && part.left < panel.right && panel.top < part.bottom &&
+            part.top < panel.bottom && (!over || panel.top < over->top))
+        {
+            over = panel;
+        }
+    }
+    return over;
+}
+
+void MenuWindow::setOnChange(std::function<void()> changed)
+{
+    g_changed = std::move(changed);
 }
 
 bool MenuWindow::openAwayFrom(const void* window) noexcept
@@ -500,6 +527,10 @@ void MenuWindow::moveTo(const bar::Rect& rect)
     draw();
     present();
     wantFrame();
+    if (m_kind == Kind::Menu && g_changed)
+    {
+        g_changed();
+    }
 }
 
 void MenuWindow::takeFocus()
@@ -562,6 +593,10 @@ void MenuWindow::hide(bool giveBack)
         if (g_open.empty())
         {
             listen(false);
+        }
+        if (g_changed)
+        {
+            g_changed();
         }
         BarWindow::hold(m_bar, false);
         m_bar = nullptr;

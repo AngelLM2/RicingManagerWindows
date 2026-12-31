@@ -377,6 +377,38 @@ TEST(BarSurface, APinnedAppIsCarriedToAnotherPlaceOfTheDock)
     EXPECT_EQ(opened, std::vector<int>{1}) << "a hand that trembles still clicks";
 }
 
+TEST(BarSurface, ADockBeingEditedIsAsLongAsItsPieces)
+{
+    // On a desktop PC the battery shows nothing on the bar, and has a tile while the bar is edited: the first
+    // and the last piece were cut at the bar's ends.
+    rmw::domain::BarConfig config;
+    config.length = {true, 100.0, true};
+    config.center = {{"clock", {}}, {"battery", {}}};
+    const auto generated =
+        rmw::bar::generateBarSource(config, rmw::barapp::builtinKinds(), rmw::barapp::builtinSources());
+    auto instance = compile(generated.source);
+    HeadlessPlatform::last->resize(400, 48);
+    Surface surface;
+    const auto length = [&] {
+        HeadlessPlatform::last->draw(surface, false, matteOf(instance));
+        return instance->get_property("content-length")->to_number().value();
+    };
+    const double itself = length();
+    ASSERT_TRUE(instance->set_property("edit-length", Value(321.0)));
+    EXPECT_DOUBLE_EQ(length(), itself) << "nobody edits it";
+    auto pieces = std::make_shared<slint::VectorModel<Value>>();
+    pieces->push_back(Value(slint::interpreter::Struct{{"at", Value(8.0)},
+                                                       {"long", Value(305.0)},
+                                                       {"picture", Value(slint::Image())},
+                                                       {"icon", Value(slint::SharedString("battery"))},
+                                                       {"gone", Value(false)}}));
+    ASSERT_TRUE(instance->set_property("edit-items", Value(std::shared_ptr<slint::Model<Value>>(pieces))));
+    ASSERT_TRUE(instance->set_property("editing", Value(true)));
+    EXPECT_DOUBLE_EQ(length(), 321.0);
+    ASSERT_TRUE(instance->set_property("editing", Value(false)));
+    EXPECT_DOUBLE_EQ(length(), itself);
+}
+
 TEST(BarSurface, TheAppInFrontHasItsNameAndTheOthersTheirIconAlone)
 {
     // The owner: a window's name was its path. The tile holds the app's name, and only the one in front.

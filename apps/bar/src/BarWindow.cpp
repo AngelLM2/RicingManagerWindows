@@ -789,6 +789,17 @@ void BarWindow::growTo(double content)
     wantFrame();
 }
 
+void BarWindow::settleLength()
+{
+    if (m_config.length.fit && m_contentLength)
+    {
+        m_placedContent = m_contentLength();
+        m_shownContent = m_placedContent;
+        m_growing = false;
+        reshape();
+    }
+}
+
 bool BarWindow::stepGrow()
 {
     if (!m_growing)

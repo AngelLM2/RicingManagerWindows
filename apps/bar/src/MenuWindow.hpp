@@ -84,6 +84,10 @@ public:
     static void pressed(std::int32_t x, std::int32_t y);
     // A menu is open, and that window (HWND) is not one: no tip for what is there.
     [[nodiscard]] static bool openAwayFrom(const void* window) noexcept;
+    // The panel of the menu that covers that part of the screen (the one that reaches highest, of several).
+    [[nodiscard]] static std::optional<bar::Rect> panelOver(const bar::Rect& part) noexcept;
+    // Called when a menu opens, changes its size or closes: what stands behind them moves out of the way.
+    static void setOnChange(std::function<void()> changed);
     // The button that is down now (or just went up) closed it: that click, on the button that opens it, means
     // "close".
     [[nodiscard]] bool closedByThisClick() const noexcept;

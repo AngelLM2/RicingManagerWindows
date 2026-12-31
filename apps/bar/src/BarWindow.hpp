@@ -80,6 +80,8 @@ public:
     void glassChanged(); // the wallpaper did
     // How long the bar wants to be, in logical pixels (length = "auto", M10).
     void setContentLength(std::function<double()> length) { m_contentLength = std::move(length); }
+    // As long as that is now, without growing on the way (a bar made again in the place of one that was).
+    void settleLength();
     // What it holds of the screen (an app bar, a strip): `window` 0 when nothing. Whoever is told of
     // changes keeps it where the core finds it if this process ends badly.
     [[nodiscard]] bar::SpaceEntry space() const noexcept;
@@ -192,10 +194,10 @@ private:
     Glass m_glass;
     std::vector<std::uint32_t> m_glassPixels; // behind m_glassRect
     bar::Rect m_glassRect;
-    bar::Rect m_rect;   // where the bar is when shown
-    bar::Rect m_screen; // the monitor's full rectangle (auto-hide hides past its edge)
+    bar::Rect m_rect;                     // where the bar is when shown
+    bar::Rect m_screen;                   // the monitor's full rectangle (auto-hide hides past its edge)
     std::unique_ptr<AppBarSpace> m_space; // null once another bar has it
-    int m_claims = 0;       // how often in the last minute: Explorer and the bar never take turns forever
+    int m_claims = 0; // how often in the last minute: Explorer and the bar never take turns forever
     std::chrono::steady_clock::time_point m_claimsSince;
     double m_scale = 1.0;
     std::uint32_t m_factor = 1; // supersampling (Surface): 2 below 175%, where it smooths what Slint draws
@@ -228,7 +230,7 @@ private:
     bar::Rect m_area; // what place() put the bar in (the work area, or the strip the shell granted)
     std::int32_t m_targetWidth = 0; // the DIB's size: a bar that grows and shrinks reuses it
     std::int32_t m_targetHeight = 0;
-    double m_reveal = 1.0;        // 0 tucked .. 1 shown
+    double m_reveal = 1.0; // 0 tucked .. 1 shown
     double m_revealTarget = 1.0;
     std::chrono::steady_clock::time_point m_slideLast;
     bool m_introduced = false; // the first show slides in

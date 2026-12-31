@@ -32,6 +32,7 @@ export component Bar inherits Window {
     // Being edited (BarEditor.cpp): pictures of the widgets stand where they were, to be dragged.
     in property <bool> editing;
     in property <[RmwEditItem]> edit-items;
+    in property <length> edit-length; // what those take, when the bar is as long as what it shows
     in property <int> edit-hot: -1;
 )";
 
@@ -169,7 +170,8 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     // As long as the bar must be to show everything (length = "auto"): the center stays centered,
     // so it needs as much room on each side as the longer of the other two (their insets are theirs).
     root += std::format(
-        "    out property <length> content-length: center-zone.preferred-{0} > 0px\n"
+        "    out property <length> content-length: root.editing && root.edit-length > 0px ? root.edit-length\n"
+        "        : center-zone.preferred-{0} > 0px\n"
         "        ? center-zone.preferred-{0} + 2 * max(start-zone.preferred-{0} + ({1} ? 8px : 0px),\n"
         "                                             end-zone.preferred-{0} + ({2} ? 8px : 0px), root.bar-inset)\n"
         "        : start-zone.preferred-{0} + end-zone.preferred-{0} + 8px;\n",
@@ -191,6 +193,7 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     }
     root += std::format("        if root.editing: RmwEditStrip {{\n"
                         "            items: root.edit-items;\n"
+                        "            total: root.edit-length;\n"
                         "            hot: root.edit-hot;\n"
                         "            vertical: {};\n"
                         "            foreground: root.bar-foreground;\n"

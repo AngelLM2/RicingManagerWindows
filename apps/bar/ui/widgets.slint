@@ -1169,34 +1169,41 @@ export component RmwEditStrip inherits Rectangle {
     in property <color> foreground;
     in property <color> accent;
     in property <length> item-radius;
-    for item[i] in root.items: Rectangle {
-        x: root.vertical ? 0px : item.at;
-        y: root.vertical ? item.at : 0px;
-        width: root.vertical ? parent.width : item.long;
-        height: root.vertical ? item.long : parent.height;
-        opacity: item.gone ? 0 : 1;
-        animate x, y { duration: 230ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
-        animate opacity { duration: 120ms; }
-        Rectangle {
-            x: root.vertical ? 3px : -1px;
-            y: root.vertical ? -1px : 3px;
-            width: parent.width - 2 * self.x;
-            height: parent.height - 2 * self.y;
-            border-radius: root.item-radius;
-            border-width: 1px;
-            border-color: root.hot == i ? root.accent : root.foreground.with-alpha(18%);
-            background: root.foreground.with-alpha(root.hot == i ? 14% : 5%);
-            animate background, border-color { duration: 120ms; }
-        }
-        if item.picture.width > 0: Image {
-            width: item.picture.width * 1phx;
-            height: item.picture.height * 1phx;
-            source: item.picture;
-        }
-        if item.picture.width == 0: RmwIcon {
-            name: item.icon;
-            size: 17px;
-            colorize: root.foreground.with-alpha(60%);
+    in property <length> total; // how long they were laid out for, if the bar follows them: it gets there a moment later
+    Rectangle {
+        width: root.vertical || root.total <= 0px ? root.width : root.total;
+        height: !root.vertical || root.total <= 0px ? root.height : root.total;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        for item[i] in root.items: Rectangle {
+            x: root.vertical ? 0px : item.at;
+            y: root.vertical ? item.at : 0px;
+            width: root.vertical ? parent.width : item.long;
+            height: root.vertical ? item.long : parent.height;
+            opacity: item.gone ? 0 : 1;
+            animate x, y { duration: 230ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+            animate opacity { duration: 120ms; }
+            Rectangle {
+                x: root.vertical ? 3px : -1px;
+                y: root.vertical ? -1px : 3px;
+                width: parent.width - 2 * self.x;
+                height: parent.height - 2 * self.y;
+                border-radius: root.item-radius;
+                border-width: 1px;
+                border-color: root.hot == i ? root.accent : root.foreground.with-alpha(18%);
+                background: root.foreground.with-alpha(root.hot == i ? 14% : 5%);
+                animate background, border-color { duration: 120ms; }
+            }
+            if item.picture.width > 0: Image {
+                width: item.picture.width * 1phx;
+                height: item.picture.height * 1phx;
+                source: item.picture;
+            }
+            if item.picture.width == 0: RmwIcon {
+                name: item.icon;
+                size: 17px;
+                colorize: root.foreground.with-alpha(60%);
+            }
         }
     }
 }

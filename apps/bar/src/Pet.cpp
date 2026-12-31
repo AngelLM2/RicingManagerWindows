@@ -667,7 +667,9 @@ void PetMind::step(double seconds)
     }
     if (m_y > m_ledge.floor)
     {
-        m_y = std::max(m_ledge.floor, m_y - (900.0 * m_scale * seconds)); // the ledge rose: up it hops
+        // The ledge rose: up it hops, the faster the higher it has to go.
+        const double speed = std::max(900.0 * m_scale, (m_y - m_ledge.floor) * 9.0);
+        m_y = std::max(m_ledge.floor, m_y - (speed * seconds));
     }
     if (m_look.doing == PetDoing::Walk)
     {

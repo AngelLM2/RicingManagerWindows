@@ -136,6 +136,7 @@ private:
 
     Zones m_zones;
     std::shared_ptr<slint::VectorModel<slint::interpreter::Value>> m_strip;
+    double m_long = 0.0; // the pieces', all together, on a bar that is as long as what it shows
     int m_hot = -1;
 
     Hold m_hold = Hold::Nothing;

@@ -2,6 +2,8 @@
 
 #include "Pet.hpp"
 
+#include "rmw/bar/Geometry.hpp"
+
 #include <chrono>
 #include <cstdint>
 #include <deque>
@@ -20,7 +22,8 @@ struct PetGround
 
 // The pet on the screen: a small window with nothing of itself but the pet, over the others. A click pets it,
 // a drag lifts it, a right click opens its menu. While it sits or sleeps it is drawn a few times a second;
-// away (behind a fullscreen app) not at all.
+// away (behind a fullscreen app) not at all. A menu that opens over it is one more thing to climb: it stands
+// on top of it until that closes.
 class PetWindow
 {
 public:
@@ -40,12 +43,19 @@ public:
     // Another coat, another color.
     void wear(const domain::PetConfig& pet);
     void nap();
+    // Something it stands behind of, or on, opened or closed.
+    void look() { wake(); }
+    // The room it takes where it is, on its feet: its own menu leaves that in sight.
+    [[nodiscard]] bar::Rect standing() const { return standingAt(m_mind.y()); }
 
 private:
     struct Access;
 
     std::intptr_t handle(unsigned message, std::uintptr_t wParam, std::intptr_t lParam);
     void tick();
+    // On top of the menu that is over it, if one is. False: there is no room up there.
+    [[nodiscard]] bool climb();
+    [[nodiscard]] bar::Rect standingAt(double floor) const;
     void wake(); // the next tick, soon
     void draw();
     void release() noexcept;
@@ -59,6 +69,7 @@ private:
     std::chrono::steady_clock::time_point m_looked; // for a fullscreen app
     bool m_away = false;
     bool m_shown = false;
+    bool m_onMenu = false; // up there, and drawn over it
 
     providers::IconPixels m_drawn; // what the window shows
     std::int32_t m_left = 0;

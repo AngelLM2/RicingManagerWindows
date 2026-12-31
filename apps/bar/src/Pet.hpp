@@ -37,6 +37,9 @@ struct PetLook
 [[nodiscard]] providers::IconPixels drawPet(const domain::PetConfig& pet, const PetLook& look, double scale);
 // How long one of its pictures lasts while it stays where it is, seconds.
 [[nodiscard]] double petRests(const domain::PetConfig& pet, const PetLook& look) noexcept;
+// The room any of them takes on its feet, logical pixels.
+inline constexpr double kPetWide = 34.0;
+inline constexpr double kPetTall = 38.0;
 // Sitting, in the middle of a square: for the panel that offers it.
 [[nodiscard]] providers::IconPixels petPortrait(std::string_view kind, std::string_view coat, int side);
 [[nodiscard]] std::string petName(std::string_view coat, bool pt);
@@ -72,7 +75,7 @@ public:
     // It moves: every frame counts. Otherwise a few a second will do.
     [[nodiscard]] bool moving() const noexcept
     {
-        return m_look.doing == PetDoing::Fall || m_look.doing == PetDoing::Held;
+        return m_look.doing == PetDoing::Fall || m_look.doing == PetDoing::Held || m_y > m_ledge.floor;
     }
 
 private:

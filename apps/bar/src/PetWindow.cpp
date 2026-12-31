@@ -115,6 +115,72 @@ void PetWindow::wake()
     }
 }
 
+bar::Rect PetWindow::standingAt(double floor) const
+{
+    const auto px = [](double at) { return static_cast<std::int32_t>(std::lround(at)); };
+    const double half = kPetWide / 2.0 * m_ground.scale;
+    return {px(m_mind.x() - half), px(floor - (kPetTall * m_ground.scale)), px(m_mind.x() + half), px(floor)};
+}
+
+bool PetWindow::climb()
+{
+    const bool wasOn = std::exchange(m_onMenu, false);
+    if (!m_shown && !wasOn && m_drawn.empty())
+    {
+        return true; // it has not come yet
+    }
+    if (m_mind.look().doing == PetDoing::Held)
+    {
+        return true;
+    }
+    PetMind::Ledge& ledge = m_ground.ledge;
+    const bar::Rect here = standingAt(ledge.floor);
+    const auto panel = MenuWindow::panelOver(here);
+    if (!panel)
+    {
+        // One beside it: it walks up to that, not behind it.
+        const bar::Rect along{static_cast<std::int32_t>(ledge.left), here.top,
+                              static_cast<std::int32_t>(ledge.right), here.bottom};
+        if (const auto beside = MenuWindow::panelOver(along))
+        {
+            const double apart = 2.0 * m_ground.scale;
+            if (beside->left >= here.right)
+            {
+                ledge.right = std::min(ledge.right, beside->left - apart);
+            }
+            else
+            {
+                ledge.left = std::max(ledge.left, beside->right + apart);
+            }
+        }
+        return true;
+    }
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    if (GetMonitorInfoW(static_cast<HMONITOR>(m_ground.monitor), &info) != FALSE &&
+        standingAt(panel->top).top < info.rcMonitor.top)
+    {
+        return false;
+    }
+    // Only over its own ground: it comes down where it went up.
+    const double corner = 14.0 * m_ground.scale;
+    ledge.left = std::max(ledge.left, panel->left + corner);
+    ledge.right = std::min(ledge.right, panel->right - corner);
+    if (ledge.left > ledge.right)
+    {
+        ledge.left = ledge.right = (ledge.left + ledge.right) / 2.0;
+    }
+    ledge.floor = panel->top;
+    // Behind the menu on the way, then in front of its shadow.
+    m_onMenu = m_mind.y() <= ledge.floor + 1.0;
+    if (m_onMenu && !wasOn)
+    {
+        SetWindowPos(static_cast<HWND>(m_window), HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+    return true;
+}
+
 void PetWindow::tick()
 {
     const auto now = std::chrono::steady_clock::now();
@@ -126,7 +192,7 @@ void PetWindow::tick()
         m_looked = now;
         m_away = fullscreenOn(m_ground.monitor);
     }
-    if (m_away || m_ground.ledge.right <= m_ground.ledge.left)
+    if (m_away || m_ground.ledge.right <= m_ground.ledge.left || !climb())
     {
         if (std::exchange(m_shown, false))
         {

@@ -2,6 +2,7 @@
 
 #include "Backdrop.hpp"
 #include "EmbeddedUi.hpp"
+#include "MenuWindow.hpp"
 #include "Offscreen.hpp"
 #include "Personal.hpp"
 #include "PopupMenu.hpp"
@@ -1717,6 +1718,12 @@ void BarApp::showPet()
         m_pet =
             std::make_unique<PetWindow>(*m_plan.pet, PetWindow::Host{.ground = [this] { return petGround(); },
                                                                      .menu = [this] { petMenu(); }});
+        MenuWindow::setOnChange([this, alive = std::weak_ptr<int>(m_alive)] {
+            if (!alive.expired() && m_pet)
+            {
+                m_pet->look();
+            }
+        });
     }
     else if (m_petShown.kind != m_plan.pet->kind || m_petShown.coat != m_plan.pet->coat ||
              m_petShown.color != m_plan.pet->color)
@@ -1858,7 +1865,11 @@ void BarApp::petMenu()
                     .icon = "trash",
                     .danger = true});
     PanelLook look = anyLook();
-    const PanelAnchor anchor = anchorAtMouse(look.edge);
+    PanelAnchor anchor = anchorAtMouse(look.edge);
+    if (m_pet)
+    {
+        anchor.bar = m_pet->standing(); // over its head: one sees who is changing
+    }
     PopupMenu::instance().show(
         look, anchor, nullptr, std::move(rows),
         [this](std::string_view id) {
