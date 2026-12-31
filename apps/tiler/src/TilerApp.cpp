@@ -30,6 +30,7 @@ constexpr UINT_PTR kMonitorTimer = 5;
 constexpr UINT_PTR kFocusTimer = 6;
 constexpr UINT_PTR kAdoptTimer = 7;
 constexpr UINT_PTR kHandTimer = 8;
+constexpr UINT_PTR kUnbornTimer = 9;
 constexpr UINT_PTR kCheckFocusTimer = 9;
 constexpr UINT kAnimationDone = WM_APP + 31; // the Animator: every move is over
 // A window that shows is tiled when it is still there a moment later: one shown for an instant (a splash,
@@ -37,6 +38,7 @@ constexpr UINT kAnimationDone = WM_APP + 31; // the Animator: every move is over
 // lasted 18 ms). Short, so a window that opens is not seen for long where its app put it.
 constexpr UINT kAdoptDelayMs = 60;
 constexpr UINT kAdoptTickMs = 20;
+constexpr std::uint64_t kUnbornMs = 80; // how long we look at where its app puts a new window before it shows
 constexpr std::uint64_t kSwitchCalmMs = 400; // after our own switch, a window coming to the front is its echo
 constexpr UINT kSettleDelayMs = 200;
 constexpr UINT kAfterAnimationMs = 60;
@@ -163,7 +165,7 @@ TilerApp::TilerApp(std::filesystem::path planFile, platform::Heartbeat& heartbea
     const std::array<std::pair<DWORD, DWORD>, 4> ranges = {{
         {EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND},
         {EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MINIMIZEEND},
-        {EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE},
+        {EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE},
         {EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED},
     }};
     for (const auto& [first, last] : ranges)
@@ -398,6 +400,26 @@ std::intptr_t TilerApp::handle(std::uint32_t message, std::uintptr_t wParam, std
             }
             m_pendingFocus.reset();
             break;
+        case kUnbornTimer: {
+            const std::uint64_t now = GetTickCount64();
+            std::vector<tiling::WindowId> young;
+            for (const auto& [id, unborn] : m_unborn)
+            {
+                if (now - unborn.since <= kUnbornMs)
+                {
+                    young.push_back(id);
+                }
+            }
+            for (const tiling::WindowId id : young)
+            {
+                prepareUnborn(id);
+            }
+            if (young.empty())
+            {
+                KillTimer(self, kUnbornTimer);
+            }
+            return 0;
+        }
         case kHandTimer:
             followHand();
             break;
@@ -708,6 +730,8 @@ void TilerApp::stop()
     KillTimer(static_cast<HWND>(m_window), kHandTimer);
     m_fresh.clear();
     m_touched.clear();
+    m_unborn.clear();
+    KillTimer(static_cast<HWND>(m_window), kUnbornTimer);
     save(); // only what waits for an elevated tiler is left: the file goes, or keeps just those
     publish();
 }
@@ -716,7 +740,22 @@ void TilerApp::remember(tiling::WindowId id, Window window)
 {
     if (!m_originals.contains(id))
     {
-        m_originals.emplace(id, originalOf(window));
+        tiling::Original original = originalOf(window);
+        if (const auto unborn = m_unborn.find(id); unborn != m_unborn.end() && unborn->second.slot)
+        {
+            // Where it is now is our doing, unless its app put it somewhere else since.
+            constexpr std::int32_t kOurs = 16;
+            const tiling::Rect frame = frameOf(window);
+            const tiling::Rect& slot = *unborn->second.slot;
+            const bool ours =
+                std::abs(frame.left - slot.left) <= kOurs && std::abs(frame.top - slot.top) <= kOurs &&
+                std::abs(frame.right - slot.right) <= kOurs && std::abs(frame.bottom - slot.bottom) <= kOurs;
+            if (ours || original.maximized)
+            {
+                original.rect = unborn->second.original.rect;
+            }
+        }
+        m_originals.emplace(id, original);
         scheduleSave();
     }
 }
@@ -734,12 +773,21 @@ void TilerApp::adopt(Window window)
     }
     const tiling::WindowFacts facts = factsOf(window);
     const domain::TilingRule* rule = tiling::matchRule(m_plan->settings.rules, facts);
-    if (rule != nullptr && rule->action == domain::TilingRuleAction::Ignore)
+    const bool ignored = rule != nullptr && rule->action == domain::TilingRuleAction::Ignore;
+    const bool floating =
+        (rule != nullptr && rule->action == domain::TilingRuleAction::Float) || !isResizable(window);
+    if (const auto early = m_originals.find(id);
+        (ignored || floating) && early != m_originals.end() && early->second.placed)
+    {
+        // Placed as it opened, before its title said that a rule leaves it alone: back where it was.
+        [[maybe_unused]] const auto left = putBack(std::span(&early->second, 1));
+        m_originals.erase(early);
+        scheduleSave();
+    }
+    if (ignored)
     {
         return;
     }
-    const bool floating =
-        (rule != nullptr && rule->action == domain::TilingRuleAction::Float) || !isResizable(window);
     std::optional<int> workspace;
     if (mac())
     {
@@ -785,42 +833,113 @@ void TilerApp::adopt(Window window)
     publish();
 }
 
-void TilerApp::placeEarly(Window window)
+std::optional<tiling::Rect> TilerApp::slotFor(Window window) const
 {
-    const tiling::WindowId id = idOf(window);
-    if (!m_desktop || !m_plan || mac() || m_desktop->monitorCount() == 0 || !isAppWindow(window) ||
-        isOurs(window) || !canMove(window) || !isResizable(window) || isFullscreen(window) ||
-        tiling::matchRule(m_plan->settings.rules, factsOf(window)) != nullptr)
+    if (!m_desktop || !m_plan || mac() || isOurs(window) || !canMove(window) || !isResizable(window) ||
+        isFullscreen(window) || tiling::matchRule(m_plan->settings.rules, factsOf(window)) != nullptr)
     {
-        return; // it may float, or belong somewhere else: adopt() sees to it
+        return std::nullopt; // it may float, or belong somewhere else: adopt() sees to it
     }
     const std::size_t monitor = monitorIndex(m_monitors, window);
     if (monitor >= m_desktop->monitorCount())
     {
-        return;
+        return std::nullopt;
     }
     tiling::Workspace trial = m_desktop->activeWorkspace(monitor);
     if (trial.layout() == tiling::LayoutKind::Floating)
     {
-        return;
+        return std::nullopt;
     }
+    const tiling::WindowId id = idOf(window);
     trial.add(id);
-    const tiling::Rect& area = m_desktop->area(monitor);
-    for (const auto& [other, slot] : trial.placements(area, options(monitor)))
+    for (const auto& [other, slot] : trial.placements(m_desktop->area(monitor), options(monitor)))
     {
         if (other == id)
         {
-            remember(id, window);
-            if (IsZoomed(static_cast<HWND>(window)) != FALSE)
-            {
-                restoreInto(window, slot);
-            }
-            else
-            {
-                place(window, slot);
-            }
+            return slot;
+        }
+    }
+    return std::nullopt;
+}
+
+void TilerApp::placeEarly(Window window)
+{
+    const tiling::WindowId id = idOf(window);
+    const std::optional<tiling::Rect> slot = isAppWindow(window) ? slotFor(window) : std::nullopt;
+    if (!slot)
+    {
+        return;
+    }
+    remember(id, window);
+    if (IsZoomed(static_cast<HWND>(window)) != FALSE)
+    {
+        restoreInto(window, *slot);
+    }
+    else
+    {
+        place(window, *slot);
+    }
+}
+
+void TilerApp::onBorn(Window window)
+{
+    if (mac() || !isAppWindowToBe(window))
+    {
+        return;
+    }
+    const tiling::WindowId id = idOf(window);
+    Unborn unborn;
+    unborn.since = GetTickCount64();
+    m_unborn.insert_or_assign(id, unborn);
+    // With more than one monitor, not before its app has said which one: it would open on another.
+    if (m_monitors.size() < 2)
+    {
+        prepareUnborn(id);
+    }
+    SetTimer(static_cast<HWND>(m_window), kUnbornTimer, USER_TIMER_MINIMUM, nullptr);
+}
+
+void TilerApp::prepareUnborn(tiling::WindowId id)
+{
+    const auto it = m_unborn.find(id);
+    Window window = windowOf(id);
+    if (it == m_unborn.end() || !isAppWindowToBe(window))
+    {
+        return;
+    }
+    Unborn& unborn = it->second;
+    const tiling::Original now = originalOf(window);
+    if (unborn.seen == now.rect)
+    {
+        return; // not moved since: what we asked is on its way, or done
+    }
+    const bool asked = unborn.slot.has_value();
+    unborn.seen = now.rect;
+    if (asked && std::abs(now.rect.top - unborn.slot->top) <= kSlideMin &&
+        std::abs(now.rect.left - unborn.slot->left) <= 2 * kSlideMin)
+    {
+        return; // there
+    }
+    // A rule that names a title: the title may not be written yet, and it would be moved for nothing.
+    const tiling::WindowFacts facts = factsOf(window);
+    for (domain::TilingRule rule : m_plan->settings.rules)
+    {
+        if (rule.title.empty())
+        {
+            continue;
+        }
+        rule.title.clear();
+        if ((rule.app.empty() && rule.windowClass.empty()) ||
+            tiling::matchRule(std::span(&rule, 1), facts) != nullptr)
+        {
             return;
         }
+    }
+    if (const auto slot = slotFor(window))
+    {
+        unborn.original = now;
+        unborn.slot = slot;
+        placeUnseen(window, *slot);
     }
 }
 
@@ -840,6 +959,7 @@ void TilerApp::forget(Window window, bool gone)
     if (gone)
     {
         m_originals.erase(id);
+        m_unborn.erase(id);
         m_followers.erase(id);
         m_minimums.erase(id); // its handle may name another window later
         m_appearing.erase(id);
@@ -1227,6 +1347,9 @@ void TilerApp::onEvent(std::uint32_t event, Window window)
     case EVENT_SYSTEM_FOREGROUND:
         onForeground(window);
         break;
+    case EVENT_OBJECT_CREATE:
+        onBorn(window);
+        break;
     case EVENT_OBJECT_SHOW:
     case EVENT_OBJECT_UNCLOAKED:
     case EVENT_SYSTEM_MINIMIZEEND:
@@ -1236,6 +1359,7 @@ void TilerApp::onEvent(std::uint32_t event, Window window)
             !m_appearing.contains(id))
         {
             placeEarly(window);
+            m_unborn.erase(id);
             m_appearing.emplace(id, GetTickCount64());
             if (!std::exchange(m_adoptTimer, true))
             {

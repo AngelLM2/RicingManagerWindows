@@ -1,6 +1,6 @@
 // A plain app window for the M13 Sandbox tests (tests/system/sandbox/tiler-tests.ps1):
 //   rmw_tiler_test_app <title> [--fixed] [--dialog] [--min <w>x<h>] [--fullscreen-after <ms>]
-//                      [--tray-after <ms>] [--maximized] [--sleepy]
+//                      [--tray-after <ms>] [--maximized] [--sleepy] [--late <ms>]
 //   rmw_tiler_test_app --medium <command line>
 // A resizable window (or a fixed-size one) titled <title>, painted in a color of its own; with
 // --dialog it also opens a window it owns (a dialog that must hide and show with it). With --medium it
@@ -9,7 +9,7 @@
 // (Discord, Spotify); --fullscreen-after goes full screen without a frame later (a browser's F11, a
 // game); --tray-after hides the window later, as an app closed to the tray does. v3.2: --sleepy only wakes up
 // for input and messages, as some apps' own loops do (what is asked of its window from outside does not wake
-// it).
+// it). --late shows it some time after it was made, as most apps do.
 
 #include <windows.h>
 
@@ -29,6 +29,7 @@ namespace
 constexpr wchar_t kClass[] = L"RmwTilerTestWindow";
 constexpr UINT_PTR kFullscreenTimer = 1;
 constexpr UINT_PTR kTrayTimer = 2;
+constexpr UINT_PTR kShowTimer = 3;
 
 POINT g_minimum{0, 0}; // --min, for the main window
 
@@ -65,6 +66,10 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
         else if (wParam == kTrayTimer)
         {
             ShowWindow(window, SW_HIDE);
+        }
+        else if (wParam == kShowTimer)
+        {
+            ShowWindow(window, SW_SHOWNORMAL);
         }
         return 0;
     case WM_PAINT: {
@@ -149,6 +154,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE /*previous*/, PWSTR commandLin
     bool dialog = false;
     UINT fullscreenAfter = 0;
     UINT trayAfter = 0;
+    UINT late = 0;
     bool maximized = false;
     bool sleepy = false;
     for (int i = 0; args != nullptr && i < count; ++i)
@@ -179,6 +185,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE /*previous*/, PWSTR commandLin
         {
             trayAfter = static_cast<UINT>(std::wcstoul(args[++i], nullptr, 10));
         }
+        else if (std::wcscmp(args[i], L"--late") == 0 && more)
+        {
+            late = static_cast<UINT>(std::wcstoul(args[++i], nullptr, 10));
+        }
         else if (std::wcscmp(args[i], L"--maximized") == 0)
         {
             maximized = true;
@@ -205,7 +215,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE /*previous*/, PWSTR commandLin
         fixed ? (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX) : WS_OVERLAPPEDWINDOW;
     HWND window = CreateWindowExW(0, kClass, title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT, 480, 360,
                                   nullptr, nullptr, instance, nullptr);
-    ShowWindow(window, maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
+    if (late > 0)
+    {
+        SetTimer(window, kShowTimer, late, nullptr);
+    }
+    else
+    {
+        ShowWindow(window, maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
+    }
     if (fullscreenAfter > 0)
     {
         SetTimer(window, kFullscreenTimer, fullscreenAfter, nullptr);

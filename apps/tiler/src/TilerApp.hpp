@@ -80,6 +80,12 @@ private:
     // A window that has just shown, into the place it will have, before it is known to stay: nobody sees it
     // where its app put it. The others make room when it joins (adopt).
     void placeEarly(Window window);
+    // Sooner still: one that has just been made, and is not shown yet. Most apps take a moment between the
+    // two.
+    void onBorn(Window window);
+    void prepareUnborn(tiling::WindowId id);
+    // The place it would get if it joined now; none if it would not be placed.
+    [[nodiscard]] std::optional<tiling::Rect> slotFor(Window window) const;
     // `gone`: it closed. Otherwise it may come back (minimized, hidden by its app), and finds its place.
     void forget(Window window, bool gone);
     void remember(tiling::WindowId id, Window window);
@@ -158,6 +164,15 @@ private:
     // Shown a moment ago (when, GetTickCount64): tiled if still there kAdoptDelayMs later.
     std::map<tiling::WindowId, std::uint64_t> m_appearing;
     bool m_adoptTimer = false;
+    // Made a moment ago and not shown yet.
+    struct Unborn
+    {
+        tiling::Original original; // where its app had it
+        std::optional<tiling::Rect> slot;
+        std::optional<tiling::Rect> seen; // where it was when we last looked
+        std::uint64_t since = 0;          // GetTickCount64
+    };
+    std::map<tiling::WindowId, Unborn> m_unborn;
     std::vector<tiling::Original> m_waiting; // an admin app's windows a past tiler hid: kept in the file
     std::map<tiling::WindowId, tiling::Rect> m_dragFrom; // where a window was when the person took it
     // The tiled one in the hand now.

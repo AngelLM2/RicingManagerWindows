@@ -29,6 +29,9 @@ using Window = void*; // HWND
 // An app's own top-level window as a person sees it: visible, not minimized, not cloaked, not a tool
 // or a popup, no owner (dialogs stay with their window), with a frame, and not the shell's.
 [[nodiscard]] bool isAppWindow(Window window) noexcept;
+// One that is not shown yet, and will be such a window by all it says of itself: a title bar, an edge to pull
+// it by, no owner, a size.
+[[nodiscard]] bool isAppWindowToBe(Window window) noexcept;
 // It can be resized (a fixed-size window floats).
 [[nodiscard]] bool isResizable(Window window) noexcept;
 // Full screen without a title bar (a browser's F11, a video, a game): left alone, like a maximized one.
@@ -51,6 +54,8 @@ using Window = void*; // HWND
 void nudge(Window window) noexcept;
 // Moves and sizes `window` so its visible frame lands on `frame`.
 void place(Window window, const tiling::Rect& frame) noexcept;
+// One not shown yet: Windows does not say its invisible borders before that, so the usual ones.
+void placeUnseen(Window window, const tiling::Rect& frame) noexcept;
 // A maximized one, straight into `frame`: never first to the size it had before it was maximized.
 void restoreInto(Window window, const tiling::Rect& frame) noexcept;
 // It draws itself again, all of it, and looks at what waits for it: some apps kept what they showed at their

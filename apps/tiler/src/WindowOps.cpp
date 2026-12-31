@@ -191,45 +191,75 @@ BOOL CALLBACK collectMonitor(HMONITOR monitor, HDC /*dc*/, LPRECT /*rect*/, LPAR
     return TRUE;
 }
 
+bool ofTheShell(HWND window) noexcept
+{
+    try
+    {
+        const std::wstring name = classOf(window);
+        return std::ranges::find(kShellClasses, std::wstring_view(name)) != kShellClasses.end();
+    }
+    catch (...)
+    {
+        return true;
+    }
+}
+
+// Its own window, not a part, a dialog, a tool or a popup. (The style first: most of what is asked about is a
+// control inside a window.)
+bool standsAlone(HWND w) noexcept
+{
+    const auto style = static_cast<DWORD>(GetWindowLongPtrW(w, GWL_STYLE));
+    const auto exStyle = static_cast<DWORD>(GetWindowLongPtrW(w, GWL_EXSTYLE));
+    return (style & WS_CHILD) == 0 && (exStyle & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) == 0 &&
+           GetAncestor(w, GA_ROOT) == w && GetWindow(w, GW_OWNER) == nullptr;
+}
+
 } // namespace
 
 bool isAppWindow(Window window) noexcept
 {
     HWND w = hwnd(window);
-    if (IsWindow(w) == FALSE || IsWindowVisible(w) == FALSE || IsIconic(w) != FALSE ||
-        GetAncestor(w, GA_ROOT) != w || GetWindow(w, GW_OWNER) != nullptr)
+    if (IsWindow(w) == FALSE || IsWindowVisible(w) == FALSE || IsIconic(w) != FALSE || !standsAlone(w))
     {
         return false;
     }
     const auto style = static_cast<DWORD>(GetWindowLongPtrW(w, GWL_STYLE));
-    const auto exStyle = static_cast<DWORD>(GetWindowLongPtrW(w, GWL_EXSTYLE));
-    if ((style & WS_CHILD) != 0 || (exStyle & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) != 0)
-    {
-        return false;
-    }
     // A frame: a caption, or at least a resizable edge (apps that draw their own title bar).
     if ((style & WS_CAPTION) != WS_CAPTION && (style & WS_THICKFRAME) == 0)
     {
         return false;
     }
-    if (cloaked(w))
+    if (cloaked(w) || ofTheShell(w))
+    {
+        return false;
+    }
+    const tiling::Rect frame = frameOf(window);
+    return frame.width() >= kMinimumSize && frame.height() >= kMinimumSize;
+}
+
+bool isAppWindowToBe(Window window) noexcept
+{
+    HWND w = hwnd(window);
+    constexpr DWORD kFramed = WS_CAPTION | WS_THICKFRAME;
+    if ((static_cast<DWORD>(GetWindowLongPtrW(w, GWL_STYLE)) & kFramed) != kFramed || !standsAlone(w) ||
+        IsWindowVisible(w) != FALSE || IsIconic(w) != FALSE || IsZoomed(w) != FALSE || ofTheShell(w))
     {
         return false;
     }
     try
     {
-        const std::wstring name = classOf(w);
-        if (std::ranges::find(kShellClasses, std::wstring_view(name)) != kShellClasses.end())
+        if (classOf(w) == L"ApplicationFrameWindow")
         {
-            return false;
+            return false; // a Store app's frame: Windows sizes it with the app inside
         }
     }
     catch (...)
     {
         return false;
     }
-    const tiling::Rect frame = frameOf(window);
-    return frame.width() >= kMinimumSize && frame.height() >= kMinimumSize;
+    RECT rect{};
+    return GetWindowRect(w, &rect) != FALSE && rect.right - rect.left >= kMinimumSize &&
+           rect.bottom - rect.top >= kMinimumSize;
 }
 
 bool isResizable(Window window) noexcept
@@ -381,6 +411,17 @@ void place(Window window, const tiling::Rect& frame) noexcept
     const int right = frame.right + (outer.right - visible.right);
     const int bottom = frame.bottom + (outer.bottom - visible.bottom);
     SetWindowPos(w, nullptr, left, top, right - left, bottom - top,
+                 SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+    nudge(window);
+}
+
+void placeUnseen(Window window, const tiling::Rect& frame) noexcept
+{
+    HWND w = hwnd(window);
+    const UINT dpi = std::max<UINT>(GetDpiForWindow(w), 96);
+    const int side = std::max(
+        GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi) - 1, 0);
+    SetWindowPos(w, nullptr, frame.left - side, frame.top, frame.width() + (2 * side), frame.height() + side,
                  SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
     nudge(window);
 }

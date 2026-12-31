@@ -839,6 +839,30 @@ foreach ($name in 'grid', 'center', 'top', 'rows', 'accordion', 'own') {
 $s1 = Open 'S1' @('--sleepy'); $s2 = Open 'S2' @('--sleepy'); $s3 = Open 'S3'
 Check 'v32:sleepy-apps-follow' (Wait-Until { Tiled @($s1, $s2, $s3) } 4) (Describe @($s1, $s2, $s3))
 
+# An app that takes a moment between making its window and showing it: it shows in its place already, nowhere
+# else before. Off, it goes where the app had made it.
+[void](Fresh-Tiling)
+$l1 = Open 'L1'
+[void](Wait-Until { Tiled @($l1) } 5)
+Start-Process $app @('L2', '--late', '500') | Out-Null
+$seen = New-Object System.Collections.Generic.List[string]
+$clock = [System.Diagnostics.Stopwatch]::StartNew()
+$first = $null
+while ($clock.ElapsedMilliseconds -lt 3500) {
+    $l2 = Find 'L2'
+    if ($l2 -ne [IntPtr]::Zero -and (Visible $l2)) {
+        $f = Frame $l2
+        if ($null -eq $first) { $first = $f }
+        if ($seen.Count -eq 0 -or $seen[$seen.Count - 1] -ne "$f") { $seen.Add("$f") }
+    }
+}
+$last = Frame $l2
+$near = $first -and [Math]::Abs($first.X - $last.X) -le 12 -and [Math]::Abs($first.Y - $last.Y) -le 12 -and [Math]::Abs($first.Width - $last.Width) -le 24 -and [Math]::Abs($first.Height - $last.Height) -le 24
+Check 'v32:shows-in-its-place-from-the-start' ($near -and (Tiled @($l1, $l2))) ($seen -join ' | ')
+Write-Settings "[tiling]`nenabled = false`n"
+[void](Invoke-Rmw @('settings', 'reload'))
+Check 'v32:off-gives-it-the-size-its-app-gave' (Wait-Until { $f = Frame $l2; [Math]::Abs($f.Width - 466) -le 16 -and [Math]::Abs($f.Height - 353) -le 16 } 8) "$(Frame $l2)"
+
 # ---- 15. advanced mode with tiling off while a window look runs the tiler: no UAC loop (17:38 on the
 # owner's PC: six prompts in a row). A core at medium integrity, as on a PC with the UAC on.
 [void](Invoke-Rmw @('shutdown', '--wait'))
