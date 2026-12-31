@@ -28,6 +28,7 @@ struct Light
     double faint = 0.0; // and elsewhere
     double glow = 0.0;  // inside that line
     double gleam = 0.0; // across it
+    double gloss = 0.0; // on its upper part, down to a line
 };
 
 domain::Color colorOf(const Finish& finish) noexcept
@@ -42,6 +43,8 @@ domain::Color colorOf(const Finish& finish) noexcept
         return blend(finish.tint, {148, 150, 160, 255}, 0.42);
     case Material::Pearl:
         return blend(finish.tint, {255, 252, 253, 255}, 0.90);
+    case Material::Aero:
+        return blend(finish.tint, kWhite, 0.06);
     case Material::Glass:
     case Material::Solid:
         break;
@@ -63,6 +66,8 @@ Light lightOf(const Finish& finish) noexcept
         return {1.0, 0.0, 0.0, 0.08, 0.62, 0.20, 0.05, 0.0};
     case Material::Pearl:
         return {1.0, 0.0, 0.0, 0.0, 0.95, 0.60, 0.20, 0.0};
+    case Material::Aero:
+        return {std::clamp(finish.share, 0.0, 1.0), 0.0, 0.0, 0.0, 0.95, 0.46, 0.20, 0.0, 0.46};
     case Material::Solid:
         break;
     }
@@ -90,13 +95,15 @@ double bell(double x, double middle, double width) noexcept
 domain::Color groundOf(const Finish& finish, const domain::Color& behind) noexcept
 {
     const Light light = lightOf(finish);
-    return blend(blend(behind, colorOf(finish), light.share), kWhite, light.lift + (light.sheen * 0.2));
+    return blend(blend(behind, colorOf(finish), light.share), kWhite,
+                 light.lift + (light.sheen * 0.2) + (light.gloss * 0.12));
 }
 
 Finish readable(Finish finish, const domain::Color& behind, const domain::Color& ink) noexcept
 {
     constexpr double kRead = 3.6;
-    if (finish.material != Material::Glass && finish.material != Material::Crystal)
+    if (finish.material != Material::Glass && finish.material != Material::Crystal &&
+        finish.material != Material::Aero)
     {
         return finish; // the others are nearly all their own color
     }
@@ -125,6 +132,11 @@ void lay(std::span<float> rgb, int width, int height, const Finish& finish, cons
     const double line = std::max(1.0, 1.15 * scale);
     const double deep = std::max(line * 2.0, 13.0 * scale); // how far in from the edge it glows
     const double along = width + (height * 0.8);
+    // The gloss ends in a line, a little lower in the middle; a tall one has it only at its head.
+    const double glossy = std::min(height * 0.48, 36.0 * scale);
+    const domain::Color bright = blend(color, {226, 252, 255, 255}, 0.62);
+    const std::array<double, 3> lit{static_cast<double>(bright.r), static_cast<double>(bright.g),
+                                    static_cast<double>(bright.b)};
     const bool metal = finish.material == Material::Metal;
     const bool pearl = finish.material == Material::Pearl;
     // The gleam across crystal, and the shimmer's two waves: looked up, not worked out for every pixel.
@@ -186,6 +198,20 @@ void lay(std::span<float> rgb, int width, int height, const Finish& finish, cons
             {
                 const double through = pixel[c] + ((whole[c] - pixel[c]) * light.flat);
                 base[c] = through + ((own[c] - through) * light.share);
+            }
+            if (light.gloss > 0.0)
+            {
+                const double u = fromMiddleX / (width / 2.0); // -1..1
+                const double ends = glossy * (0.84 + (0.16 * (1.0 - (u * u))));
+                const double over = std::clamp(ends - (y + 0.5) + 0.5, 0.0, 1.0);
+                white += over * light.gloss * (1.0 - (0.72 * std::clamp((y + 0.5) / ends, 0.0, 1.0)));
+                // Light gathers at its foot.
+                const double up = (height - y - 0.5) / std::min(height * 0.55, 34.0 * scale);
+                const double foot = 0.42 * std::exp(-up * up * 1.6) * (0.45 + (0.55 * (1.0 - (u * u))));
+                for (std::size_t c = 0; c < 3; ++c)
+                {
+                    base[c] += (lit[c] - base[c]) * foot;
+                }
             }
             if (light.gleam > 0.0)
             {
@@ -276,6 +302,8 @@ std::optional<Material> materialOf(domain::DeskStyle style) noexcept
         return Material::Metal;
     case domain::DeskStyle::Pearl:
         return Material::Pearl;
+    case domain::DeskStyle::Aero:
+        return Material::Aero;
     case domain::DeskStyle::Solid:
         return Material::Solid;
     case domain::DeskStyle::Clear:
@@ -300,6 +328,8 @@ std::optional<Material> materialOf(domain::BarBackground::Kind kind) noexcept
         return Material::Metal;
     case Kind::Pearl:
         return Material::Pearl;
+    case Kind::Aero:
+        return Material::Aero;
     case Kind::Solid:
     case Kind::Transparent:
         break;

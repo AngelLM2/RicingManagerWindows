@@ -598,6 +598,7 @@ void Desk::menu(Card& card)
     style("style:smoke", pt ? "Fum\u00EA" : "Smoke", DeskStyle::Smoke);
     style("style:metal", "Metal", DeskStyle::Metal);
     style("style:pearl", pt ? "P\u00E9rola" : "Pearl", DeskStyle::Pearl);
+    style("style:aero", "Aero", DeskStyle::Aero);
     style("style:solid", pt ? "Cor cheia" : "Solid", DeskStyle::Solid);
     // Photos without a card are prints on the desktop.
     style("style:clear",

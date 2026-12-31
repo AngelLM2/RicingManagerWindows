@@ -590,6 +590,7 @@ struct BarBackground
         Smoke,
         Metal,
         Pearl,
+        Aero,
     };
 
     Kind kind = Kind::Solid;
@@ -673,6 +674,7 @@ enum class DeskStyle
     Smoke,   // dark glass
     Metal,   // brushed, of the tint
     Pearl,   // light, with a shimmer
+    Aero,    // glossy glass, a window's light on its upper part
     Solid,
     Clear, // no ground at all
 };

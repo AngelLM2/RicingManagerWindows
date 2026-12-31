@@ -47,7 +47,7 @@ struct RiceEntry
 };
 
 // What a look's bar and widgets are made of, when it is the same for all of them: 0 glass, 1 crystal, 2
-// smoke, 3 metal, 4 pearl, 5 the color alone; -1 otherwise. A widget without a ground is of any.
+// smoke, 3 metal, 4 pearl, 5 aero, 6 the color alone; -1 otherwise. A widget without a ground is of any.
 [[nodiscard]] int materialOf(const domain::Rice& rice);
 // All of them made of that from now on.
 void setMaterial(domain::Rice& rice, int material);

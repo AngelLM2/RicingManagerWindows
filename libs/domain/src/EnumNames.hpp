@@ -169,6 +169,7 @@ inline constexpr auto kBarBackgroundNames = std::to_array<EnumName<BarBackground
     {BarBackground::Kind::Smoke, "smoke"},
     {BarBackground::Kind::Metal, "metal"},
     {BarBackground::Kind::Pearl, "pearl"},
+    {BarBackground::Kind::Aero, "aero"},
 });
 
 inline constexpr auto kDeskAnchorNames = std::to_array<EnumName<DeskAnchor>>({
@@ -205,6 +206,7 @@ inline constexpr auto kDeskStyleNames = std::to_array<EnumName<DeskStyle>>({
     {DeskStyle::Smoke, "smoke"},
     {DeskStyle::Metal, "metal"},
     {DeskStyle::Pearl, "pearl"},
+    {DeskStyle::Aero, "aero"},
     {DeskStyle::Solid, "solid"},
     {DeskStyle::Clear, "clear"},
 });

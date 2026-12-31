@@ -180,7 +180,7 @@ std::vector<slint::Image> Painted::samples(const slint::Image& wallpaper, const 
     std::vector<slint::Image> out;
     for (const barapp::Material material :
          {barapp::Material::Glass, barapp::Material::Crystal, barapp::Material::Smoke,
-          barapp::Material::Metal, barapp::Material::Pearl, barapp::Material::Solid})
+          barapp::Material::Metal, barapp::Material::Pearl, barapp::Material::Aero, barapp::Material::Solid})
     {
         const barapp::Finish finish{material, tint,
                                     material == barapp::Material::Crystal ? barapp::kCrystalShare : 0.5,

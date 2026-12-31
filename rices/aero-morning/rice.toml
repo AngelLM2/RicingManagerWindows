@@ -1,0 +1,133 @@
+schema = 1
+
+[meta]
+id          = "io.github.angellm2.rices.aero-morning"
+name        = "Aero Morning"
+author      = "Ricing Manager"
+version     = "3.2.0"
+license     = "GPL-3.0-or-later"
+description = "Frutiger Aero: glossy glass, a clean lake with glass towers across it, dew on the grass and bubbles rising, with sounds and icons to match."
+
+[palette]
+base    = "#0A5FB4"
+surface = "#5CC4F4"
+text    = "#FFFFFF"
+sky     = "#1E8FE8"
+leaf    = "#8AE234"
+sun     = "#FFD84A"
+water   = "#6FE3F2"
+
+[appearance]
+mode              = "light"
+accent            = "#1E8FE8"
+transparency      = true
+accent_on_taskbar = false
+
+[wallpaper]
+background = "#1E8FE8"
+
+[wallpaper.policy]
+pause_on_fullscreen = true
+pause_on_battery    = true
+pause_when_covered  = true
+fps_limit           = 30
+
+[[wallpaper.monitor]]
+match     = "all"
+kind      = "image"
+source    = "assets/aero-morning.jpg"
+fit       = "fill"
+particles = [{ kind = "bubbles", color = "#FFFFFF", count = 14, size = 1.5, speed = 0.45 }]
+
+[cursors]
+style   = "glass"
+fill    = "palette.sky"
+outline = "palette.text"
+accent  = "palette.leaf"
+
+[sounds]
+pack = "aero"
+
+[icons]
+pack   = "aero"
+color  = "palette.sky"
+second = "palette.leaf"
+
+[[bar]]
+monitor             = "all"
+style               = "windows"
+position            = "bottom"
+mode                = "reserve"
+thickness           = 52
+background          = { kind = "aero", tint = "palette.base", opacity = 0.60 }
+foreground          = "palette.text"
+hide_native_taskbar = true
+left                = ["start", { id = "dock", labels = false }]
+center              = []
+right               = ["tray", "network", "volume", "battery", "clock"]
+
+[[widget]]
+kind       = "music"
+anchor     = "top-left"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "aero"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "weather"
+anchor     = "top-left"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "aero"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "clock"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "small"
+style      = "aero"
+tint       = "palette.base"
+foreground = "palette.text"
+settings   = { face = "analog" }
+
+[[widget]]
+kind       = "system"
+anchor     = "top-right"
+x          = 200
+y          = 28
+size       = "small"
+style      = "aero"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "calendar"
+anchor     = "top-right"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "aero"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "photos"
+anchor     = "top-right"
+x          = 28
+y          = 372
+size       = "medium"
+style      = "clear"
+
+[pet]
+kind = "cat"
+coat = "white"
+
+[island]
+accent = "palette.leaf"

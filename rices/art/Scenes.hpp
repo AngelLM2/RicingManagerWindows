@@ -17,4 +17,6 @@ struct Scene
 
 [[nodiscard]] std::span<const Scene> scenes() noexcept;
 
+void paintAeroMorning(Sheet& sheet); // SceneAero.cpp
+
 } // namespace rmw::paint

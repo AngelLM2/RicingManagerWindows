@@ -268,7 +268,7 @@ TEST(Material, WordsAreReadOnEveryOne)
     constexpr int kWidth = 120;
     constexpr int kHeight = 60;
     for (const auto material : {Material::Glass, Material::Crystal, Material::Smoke, Material::Metal,
-                                Material::Pearl, Material::Solid})
+                                Material::Pearl, Material::Aero, Material::Solid})
     {
         for (const rmw::domain::Color behind :
              {rmw::domain::Color{20, 24, 60, 255}, {240, 236, 228, 255}, {180, 90, 140, 255}})

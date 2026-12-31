@@ -19,6 +19,7 @@ enum class Material : std::uint8_t
     Smoke,   // dark glass
     Metal,   // brushed
     Pearl,   // light, with a shimmer of pink, cream and blue
+    Aero,    // glossy glass: a window's light on its upper part, and light gathered below
     Solid,   // the color alone
 };
 
@@ -35,7 +36,8 @@ struct Finish
 
 [[nodiscard]] constexpr bool showsThrough(Material material) noexcept
 {
-    return material == Material::Glass || material == Material::Crystal || material == Material::Smoke;
+    return material == Material::Glass || material == Material::Crystal || material == Material::Smoke ||
+           material == Material::Aero;
 }
 
 // Its color on the whole over what is behind it: what the words on it are read against.

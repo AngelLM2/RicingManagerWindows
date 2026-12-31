@@ -13,10 +13,11 @@ target_link_libraries(rmw_rice_art PRIVATE WIL::WIL d2d1 d3d11 dxgi dxguid dwrit
                                            ole32)
 rmw_configure_target(rmw_rice_art)
 # The painted sceneries: every pixel of 4K by hand.
-rmw_add_pixels(rmw_rice_art SOURCES art/Paint.cpp art/Scenes.cpp)
+rmw_add_pixels(rmw_rice_art SOURCES art/Paint.cpp art/SceneAero.cpp art/Scenes.cpp)
 
 # id|folder name (the rice's name, as an import would call its folder)
 set(RMW_RICES
+    "aero-morning|Aero Morning"
     "moonlit-lake|Moonlit Lake"
     "neon-rain|Neon Rain"
     "first-snow|First Snow"

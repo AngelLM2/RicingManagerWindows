@@ -111,7 +111,7 @@ TEST(DeskRice, SaysWhatIsWrong)
 
 TEST(DeskRice, EveryMaterialGoesThroughTheFileAndThePlan)
 {
-    for (const std::string material : {"crystal", "smoke", "metal", "pearl"})
+    for (const std::string material : {"crystal", "smoke", "metal", "pearl", "aero"})
     {
         rmw::domain::Diagnostics diagnostics;
         const auto rice =

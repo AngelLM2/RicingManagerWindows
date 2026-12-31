@@ -139,7 +139,8 @@ public:
             {domain::BarBackground::Kind::Solid, domain::BarBackground::Kind::Transparent,
              domain::BarBackground::Kind::Acrylic, domain::BarBackground::Kind::Mica,
              domain::BarBackground::Kind::Crystal, domain::BarBackground::Kind::Smoke,
-             domain::BarBackground::Kind::Metal, domain::BarBackground::Kind::Pearl});
+             domain::BarBackground::Kind::Metal, domain::BarBackground::Kind::Pearl,
+             domain::BarBackground::Kind::Aero});
         if (!kind)
         {
             return bad(path + ".background", "unknown kind");

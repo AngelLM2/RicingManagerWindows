@@ -1057,7 +1057,8 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
         const std::map<std::string, rmw::barapp::Material> made = {
             {"glass", rmw::barapp::Material::Glass}, {"crystal", rmw::barapp::Material::Crystal},
             {"smoke", rmw::barapp::Material::Smoke}, {"metal", rmw::barapp::Material::Metal},
-            {"pearl", rmw::barapp::Material::Pearl}, {"solid", rmw::barapp::Material::Solid}};
+            {"pearl", rmw::barapp::Material::Pearl}, {"aero", rmw::barapp::Material::Aero},
+            {"solid", rmw::barapp::Material::Solid}};
         const auto finish = rmw::barapp::readable({made.at(desk.style), plainColor(look.tint),
                                                    desk.style == "crystal" ? rmw::barapp::kCrystalShare : 0.5,
                                                    26.0 * drawn, drawn},
@@ -1730,7 +1731,8 @@ int main(int argc, char** argv)
         const std::map<std::string, rmw::barapp::Material> made = {
             {"acrylic", rmw::barapp::Material::Glass},   {"glass", rmw::barapp::Material::Glass},
             {"crystal", rmw::barapp::Material::Crystal}, {"smoke", rmw::barapp::Material::Smoke},
-            {"metal", rmw::barapp::Material::Metal},     {"pearl", rmw::barapp::Material::Pearl}};
+            {"metal", rmw::barapp::Material::Metal},     {"pearl", rmw::barapp::Material::Pearl},
+            {"aero", rmw::barapp::Material::Aero}};
         const auto list = [](const std::string& joined) {
             std::vector<std::string> out;
             std::stringstream parts(joined);

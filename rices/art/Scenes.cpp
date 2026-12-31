@@ -1921,10 +1921,11 @@ void paintWood(Sheet& sheet)
     finish(sheet, 0.36F, 1.06F, 0.018F);
 }
 
-constexpr std::array<Scene, 6> kScenes = {{{"moonlit-lake", paintLake},
+constexpr std::array<Scene, 7> kScenes = {{{"moonlit-lake", paintLake},
                                            {"neon-rain", paintCity},
                                            {"first-snow", paintSnow},
                                            {"summer-hill", paintHill},
+                                           {"aero-morning", paintAeroMorning},
                                            {"last-train", paintStation},
                                            {"quiet-wood", paintWood}}};
 

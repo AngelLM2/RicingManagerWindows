@@ -158,6 +158,7 @@ double opacityOf(const domain::BarConfig& bar)
         break;
     case domain::BarBackground::Kind::Transparent:
     case domain::BarBackground::Kind::Acrylic:
+    case domain::BarBackground::Kind::Aero:
         opacity = tinted ? 0.5 : 0.0;
         break;
     case domain::BarBackground::Kind::Crystal:

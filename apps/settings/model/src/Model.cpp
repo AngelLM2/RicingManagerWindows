@@ -180,12 +180,13 @@ struct MaterialNames
     domain::DeskStyle widget;
     domain::BarBackground::Kind bar;
 };
-constexpr std::array<MaterialNames, 6> kMaterials = {
+constexpr std::array<MaterialNames, 7> kMaterials = {
     {{domain::DeskStyle::Glass, domain::BarBackground::Kind::Acrylic},
      {domain::DeskStyle::Crystal, domain::BarBackground::Kind::Crystal},
      {domain::DeskStyle::Smoke, domain::BarBackground::Kind::Smoke},
      {domain::DeskStyle::Metal, domain::BarBackground::Kind::Metal},
      {domain::DeskStyle::Pearl, domain::BarBackground::Kind::Pearl},
+     {domain::DeskStyle::Aero, domain::BarBackground::Kind::Aero},
      {domain::DeskStyle::Solid, domain::BarBackground::Kind::Solid}}};
 
 } // namespace

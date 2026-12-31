@@ -321,7 +321,7 @@ length     = "100%"                 # % ou px; centralizada quando < 100%; "auto
 margin     = [8, 8, 0, 8]           # cima, direita, baixo, esquerda
 radius     = 12
 background = { kind = "acrylic", tint = "palette.base", opacity = 0.75 }  # solid | transparent | acrylic | mica |
-                                    # crystal | smoke | metal | pearl (3.1: materiais nossos, iguais aos dos widgets)
+                                    # crystal | smoke | metal | pearl | aero (3.1: materiais nossos, iguais aos dos widgets)
 hide_native_taskbar = true
 left   = ["start", "workspaces", "windows"]
 center = ["clock"]
@@ -334,7 +334,7 @@ anchor   = "top-right"              # top-left | top | top-right | left | center
 x        = 40                       # px lógicos a partir da âncora
 y        = 40
 size     = "large"                  # small | medium | large
-style    = "glass"                  # glass | crystal | smoke | metal | pearl | solid | clear (fotos: polaroids)
+style    = "glass"                  # glass | crystal | smoke | metal | pearl | aero | solid | clear (fotos: polaroids)
 settings = { face = "digital" }     # do próprio widget: relógio digital | dots | analog; contagem dots | ring; água
                                     # heart | drop. O que a pessoa escreve nele fica no widgets.json dela
 

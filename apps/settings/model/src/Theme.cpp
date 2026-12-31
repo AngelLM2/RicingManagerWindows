@@ -47,7 +47,9 @@ double hue(const Color& color) noexcept
     {
         return 0.0;
     }
-    const double sixth = high == r ? std::fmod(((g - b) / span) + 6.0, 6.0) : high == g ? ((b - r) / span) + 2.0 : ((r - g) / span) + 4.0;
+    const double sixth = high == r   ? std::fmod(((g - b) / span) + 6.0, 6.0)
+                         : high == g ? ((b - r) / span) + 2.0
+                                     : ((r - g) / span) + 4.0;
     return sixth * 60.0;
 }
 
@@ -65,7 +67,8 @@ Color opaque(Color color) noexcept
 
 // The first of `names` the palette has and `fits` takes.
 template <typename Fits>
-std::optional<Color> named(const domain::Rice& rice, std::initializer_list<std::string_view> names, const Fits& fits)
+std::optional<Color> named(const domain::Rice& rice, std::initializer_list<std::string_view> names,
+                           const Fits& fits)
 {
     for (const auto name : names)
     {
@@ -81,7 +84,8 @@ std::optional<Color> named(const domain::Rice& rice, std::initializer_list<std::
 Color readable(const Color& color, const Color& toward, std::initializer_list<Color> grounds, double wanted)
 {
     const auto reads = [&](const Color& c) {
-        return std::ranges::all_of(grounds, [&](const Color& ground) { return contrast(c, ground) >= wanted; });
+        return std::ranges::all_of(grounds,
+                                   [&](const Color& ground) { return contrast(c, ground) >= wanted; });
     };
     for (int step = 0; step <= 20; ++step)
     {
@@ -124,7 +128,8 @@ Color accentOf(const domain::Rice& rice)
     {
         return opaque(entry->color);
     }
-    const auto most = std::ranges::max_element(rice.palette, {}, [](const domain::PaletteEntry& e) { return chroma(e.color); });
+    const auto most = std::ranges::max_element(rice.palette, {},
+                                               [](const domain::PaletteEntry& e) { return chroma(e.color); });
     return most != rice.palette.end() && chroma(most->color) > 0.15 ? opaque(most->color) : Theme{}.accent;
 }
 
@@ -157,7 +162,8 @@ Color redOf(const domain::Rice& rice)
     return red == rice.palette.end() ? kRed : opaque(red->color);
 }
 
-Color resolve(const std::optional<domain::ColorRef>& ref, const domain::Rice& rice, const Color& accent, const Color& otherwise)
+Color resolve(const std::optional<domain::ColorRef>& ref, const domain::Rice& rice, const Color& accent,
+              const Color& otherwise)
 {
     if (!ref)
     {
@@ -184,7 +190,8 @@ std::vector<std::string> idsOf(const std::vector<domain::BarItem>& items)
 
 double contrast(const Color& a, const Color& b) noexcept
 {
-    const auto [low, high] = std::minmax({luminance(a), luminance(b)}); // a list: values, not references to them
+    const auto [low, high] =
+        std::minmax({luminance(a), luminance(b)}); // a list: values, not references to them
     return (high + 0.05) / (low + 0.05);
 }
 
@@ -206,26 +213,33 @@ Theme themeOf(const domain::Rice& rice, bool darkNow)
     // A background of the right side; a rice of the other mode (a schedule) gets a tint of its accent.
     const auto ground = [&](const Color& c) { return theme.dark ? luminance(c) < 0.06 : luminance(c) > 0.7; };
     theme.background = named(rice, {"base", "background", "bg", "mantle", "crust"}, ground)
-                           .value_or(theme.dark ? mixed({0x14, 0x15, 0x1C}, accent, 0.06) : mixed({0xFA, 0xF9, 0xF7}, accent, 0.05));
+                           .value_or(theme.dark ? mixed({0x14, 0x15, 0x1C}, accent, 0.06)
+                                                : mixed({0xFA, 0xF9, 0xF7}, accent, 0.05));
 
-    theme.ink = readable(named(rice, {"text", "foreground", "fg", "ink"}, [&](const Color& c) { return contrast(c, theme.background) >= 3.0; })
+    theme.ink = readable(named(rice, {"text", "foreground", "fg", "ink"},
+                               [&](const Color& c) { return contrast(c, theme.background) >= 3.0; })
                              .value_or(mixed(strongest, accent, 0.1)),
                          strongest, {theme.background}, kInkContrast);
-    theme.panel = named(rice, {"surface", "panel", "surface0"},
-                        [&](const Color& c) {
-                            const double apart = contrast(c, theme.background);
-                            return apart > 1.02 && apart < 1.6 && contrast(c, theme.ink) >= kTextContrast + 1.0;
-                        })
-                      .value_or(theme.dark ? mixed(theme.background, theme.ink, 0.07) : mixed(theme.background, kWhite, 0.65));
+    theme.panel =
+        named(rice, {"surface", "panel", "surface0"},
+              [&](const Color& c) {
+                  const double apart = contrast(c, theme.background);
+                  return apart > 1.02 && apart < 1.6 && contrast(c, theme.ink) >= kTextContrast + 1.0;
+              })
+            .value_or(theme.dark ? mixed(theme.background, theme.ink, 0.07)
+                                 : mixed(theme.background, kWhite, 0.65));
     if (contrast(theme.panel, theme.background) < 1.02)
     {
         theme.panel = mixed(theme.background, theme.ink, 0.045); // nothing is lighter than a white base
     }
     theme.ink = readable(theme.ink, strongest, {theme.background, theme.panel}, kInkContrast);
     theme.line = mixed(theme.panel, theme.ink, theme.dark ? 0.15 : 0.16);
-    theme.dim = readable(mixed(theme.ink, theme.background, 0.36), theme.ink, {theme.background, theme.panel}, kTextContrast + 0.3);
+    theme.dim = readable(mixed(theme.ink, theme.background, 0.36), theme.ink, {theme.background, theme.panel},
+                         kTextContrast + 0.3);
 
-    const auto colored = [&](const Color& c) { return readable(c, strongest, {theme.background, theme.panel}, kTextContrast); };
+    const auto colored = [&](const Color& c) {
+        return readable(c, strongest, {theme.background, theme.panel}, kTextContrast);
+    };
     theme.accent = colored(accent);
     theme.accent2 = colored(another(rice, {accent}));
     theme.accent3 = colored(another(rice, {accent, theme.accent2}));
@@ -245,14 +259,17 @@ BarSummary summaryOf(const domain::BarConfig& written, const domain::Rice& rice,
     summary.position = bar.position;
     summary.thickness = bar.thickness;
     summary.fit = bar.length.fit;
-    summary.length = std::clamp(bar.length.percent ? bar.length.value / 100.0 : bar.length.value / kEdgePixels, 0.05, 1.0);
+    summary.length =
+        std::clamp(bar.length.percent ? bar.length.value / 100.0 : bar.length.value / kEdgePixels, 0.05, 1.0);
     summary.radius = bar.radius;
     // margin: top, right, bottom, left; position: Top, Bottom, Left, Right.
     constexpr std::array<std::size_t, 4> kEdgeOf{0, 2, 3, 1};
     summary.gap = bar.margin.at(kEdgeOf.at(static_cast<std::size_t>(bar.position)));
-    summary.opacity = bar.background.kind == domain::BarBackground::Kind::Transparent ? 0.0
-                                                                                      : std::clamp(bar.background.opacity.value_or(1.0), 0.0, 1.0);
-    summary.tint = resolve(bar.background.tint, rice, theme.accent, theme.dark ? Color{0x1C, 0x1C, 0x20} : Color{0xF3, 0xF3, 0xF3});
+    summary.opacity = bar.background.kind == domain::BarBackground::Kind::Transparent
+                          ? 0.0
+                          : std::clamp(bar.background.opacity.value_or(1.0), 0.0, 1.0);
+    summary.tint = resolve(bar.background.tint, rice, theme.accent,
+                           theme.dark ? Color{0x1C, 0x1C, 0x20} : Color{0xF3, 0xF3, 0xF3});
     // What it is made of, as near as one color comes to it (apps/bar/src/Material.cpp).
     using Kind = domain::BarBackground::Kind;
     const auto madeOf = [&](const Color& own, double share, double opacity) {
@@ -272,6 +289,9 @@ BarSummary summaryOf(const domain::BarConfig& written, const domain::Rice& rice,
         break;
     case Kind::Pearl:
         madeOf({255, 252, 253}, 0.9, 1.0);
+        break;
+    case Kind::Aero:
+        madeOf(kWhite, 0.18, bar.background.opacity.value_or(0.5));
         break;
     default:
         break;
