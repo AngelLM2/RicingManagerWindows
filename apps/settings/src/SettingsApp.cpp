@@ -3344,12 +3344,24 @@ void SettingsApp::removeRice(const fs::path& folder)
 
 void SettingsApp::openPage(std::string_view name)
 {
-    constexpr std::array<std::pair<std::string_view, Page>, 6> kNamed = {{{"home", Page::Home},
-                                                                          {"rices", Page::Rices},
-                                                                          {"bar", Page::Bar},
-                                                                          {"widgets", Page::Desk},
-                                                                          {"pet", Page::Friends},
-                                                                          {"settings", Page::Settings}}};
+    constexpr auto kNamed = std::to_array<std::pair<std::string_view, Page>>({
+        {"home", Page::Home},
+        {"rices", Page::Rices},
+        {"appearance", Page::Appearance},
+        {"wallpapers", Page::Wallpapers},
+        {"cursors", Page::Cursors},
+        {"sounds", Page::Sounds},
+        {"icons", Page::Icons},
+        {"lockscreen", Page::Lockscreen},
+        {"bar", Page::Bar},
+        {"widgets", Page::Desk},
+        {"pet", Page::Friends},
+        {"tiling", Page::Tiling},
+        {"shortcuts", Page::Shortcuts},
+        {"plugins", Page::Plugins},
+        {"diagnostics", Page::Diagnostics},
+        {"settings", Page::Settings},
+    });
     const auto known = std::ranges::find(kNamed, name, &std::pair<std::string_view, Page>::first);
     if (known != kNamed.end())
     {
