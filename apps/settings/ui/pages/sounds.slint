@@ -12,7 +12,7 @@ struct Piece {
     w: length,
     h: length,
     round: length,
-    tone: int,          // 0 accent, 1 accent2, 2 accent3, 3 quiet, 4 from one accent to another, 5 a shine over it
+    tone: int,          // 0 accent, 1 accent2, 2 accent3, 3 quiet, 5 a shine over it
 }
 
 // One of the packs of sounds we make, or Windows' own (below 0): a click chooses it, the button plays three of its sounds.
@@ -54,7 +54,7 @@ component PackCard inherits Rectangle {
         ]
         // A glossy ball, with its bubbles.
         : root.kind == 5 ? [
-            { x: 2px, y: 0px, w: 52px, h: 52px, round: 26px, tone: 4 }, { x: 11px, y: 4px, w: 34px, h: 19px, round: 9.5px, tone: 5 },
+            { x: 2px, y: 0px, w: 52px, h: 52px, round: 26px, tone: 0 }, { x: 11px, y: 4px, w: 34px, h: 19px, round: 9.5px, tone: 5 },
             { x: 60px, y: 30px, w: 14px, h: 14px, round: 7px, tone: 1 }, { x: 68px, y: 14px, w: 8px, h: 8px, round: 4px, tone: 0 },
         ]
         : [];
@@ -88,7 +88,6 @@ component PackCard inherits Rectangle {
                 border-radius: piece.round;
                 background: piece.tone == 0 ? Theme.accent : piece.tone == 1 ? Theme.accent2 : piece.tone == 2 ? Theme.accent3
                     : piece.tone == 3 ? Theme.dim.with-alpha(45%)
-                    : piece.tone == 4 ? @linear-gradient(160deg, Theme.accent2 0%, Theme.accent 100%)
                     : (Theme.look.dark ? Theme.ink : Theme.bg).with-alpha(45%);
             }
 
