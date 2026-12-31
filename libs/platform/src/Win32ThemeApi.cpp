@@ -179,6 +179,29 @@ bool registryShows(const ports::ThemeLook& look)
            (*colorization & 0x00FFFFFF) == (look.colorizationArgb & 0x00FFFFFF);
 }
 
+// DWM's own copy of the accent (0xAABBGGRR; apps and our bar read it). Windows writes it a moment after the
+// theme, and now and then never does: the color of the rice before stays there. Only that is put right: an
+// accent that was apart from the theme's color before is the person's.
+struct AccentCopy
+{
+    std::optional<DWORD> accent = readDword(kDwm, L"AccentColor");
+    std::optional<DWORD> color = readDword(kDwm, L"ColorizationColor");
+
+    void follow(const ports::ThemeLook& look) const
+    {
+        const auto now = readDword(kDwm, L"AccentColor");
+        const DWORD rgb = look.colorizationArgb & 0x00FFFFFFU;
+        const DWORD wanted = 0xFF000000U | ((rgb & 0xFFU) << 16U) | (rgb & 0xFF00U) | (rgb >> 16U);
+        if (!accent || !color || now != accent || now == wanted || (*color & 0x00FFFFFFU) == rgb || !registryShows(look))
+        {
+            return;
+        }
+        RegSetKeyValueW(HKEY_CURRENT_USER, std::wstring(kDwm).c_str(), L"AccentColor", REG_DWORD, &wanted, sizeof(wanted));
+        log::info("theme: Windows kept the old accent for its windows ({:08X}); now {:08X}", *now, wanted);
+        SendNotifyMessageW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>(L"ImmersiveColorSet"));
+    }
+};
+
 // What we wait for and what Windows shows, for the message when it never comes.
 std::string lookDifference(const ports::ThemeLook& look)
 {
@@ -857,7 +880,11 @@ Result<void> Win32ThemeApi::applyLook(const ports::ThemeLook& look)
     constexpr std::array<std::chrono::milliseconds, kTurns - 1> kTurnEnds = {std::chrono::milliseconds(1200),
                                                                              std::chrono::milliseconds(3000)};
     const Kept kept = Kept::take();
-    const auto keep = wil::scope_exit([&] { kept.putBackSettled(); });
+    const AccentCopy accent{};
+    const auto keep = wil::scope_exit([&] {
+        kept.putBackSettled();
+        accent.follow(look);
+    });
     const auto start = std::chrono::steady_clock::now();
     const auto deadline = start + m_wait;
     for (int turn = 1; turn <= kTurns; ++turn)
