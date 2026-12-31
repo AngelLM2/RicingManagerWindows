@@ -32,7 +32,7 @@ namespace rmw::barapp
 namespace
 {
 
-constexpr const wchar_t* kClassName = L"RicingManagerWindows.Bar";
+constexpr const wchar_t* kClassName = platform::kBarWindowClass;
 constexpr UINT_PTR kTuckTimer = 2;
 constexpr UINT_PTR kStripTimer = 5;
 constexpr UINT_PTR kRegisterTimer = 7;

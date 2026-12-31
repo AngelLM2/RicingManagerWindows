@@ -43,3 +43,32 @@ Fora: mensagens e chamadas de outros apps, baixar vídeos, mural da internet, li
 ## Como cada etapa fecha
 
 Compilada e testada nos dois Windows, com fotos e um filme curto. Nada vai para a `main` sem isso.
+
+## Como ficou
+
+As dez etapas estão feitas. O que mudou em relação ao plano:
+
+- **A ilha mora na barra.** Com uma barra em cima e o meio dela vazio, a ilha ocupa esse lugar: recortada da borda numa
+  barra colada nela, uma pílula preta dentro de uma que flutua. Os looks Fjord Frost e Ember Pulse já vêm assim, e a barra
+  "Fininha" também. Embaixo de outra barra ela continua sendo uma pílula, e sai do caminho enquanto a barra é editada.
+- **O gato tem três tamanhos**, no menu dele, no painel na tela e na janela. O médio é o de fábrica.
+- **Menos números:** o volume e a bateria são só o desenho; o número aparece embaixo do mouse, ao girar a rodinha ou quando a
+  carga está acabando. A lista de volumes da ilha não tem mais porcentagem.
+
+O filme com tudo ligado, quadro a quadro, e duas revisões independentes acharam estes defeitos, todos corrigidos:
+
+- A barra nova aparecia por um quadro **por cima** da cobertura da troca de look. Agora toda janela nossa que nasce durante
+  a troca nasce por baixo dela (`platform::placeOver`).
+- A ilha ficava vazia por um instante ao abrir; o conteúdo novo entra enquanto o antigo sai.
+- A letra guardava a versão da primeira duração vista; agora escolhe pela duração de agora. Uma frase comprida ocupa duas
+  linhas em vez de ser cortada.
+- Mexer em qualquer coisa na página da barra transformava os materiais novos em mica.
+- A foto de um look editado continuava sendo a do look original.
+- Ao restaurar o Windows, a cor de destaque do look às vezes ficava para trás (o próprio Windows esquecia de trocá-la).
+- Recortar as fotos da janela custava o dobro do que precisava.
+
+**Peso**, medido num Windows 11 com barra, Iniciar, seis widgets, ilha, letra e gato: por volta de 1% de um núcleo com
+música tocando, e a barra em torno de 95 MB (o teto dela é 320). Trocar de look muitas vezes não acumula memória.
+
+**Sem teste:** wallpaper em vídeo e partículas (as máquinas de teste não têm placa de vídeo), dois monitores e bateria. No
+Windows 10 das máquinas de teste não há o serviço de mídia, então a música foi conferida no 11.

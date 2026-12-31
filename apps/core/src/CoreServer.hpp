@@ -205,7 +205,8 @@ public:
     }
 
 private:
-    [[nodiscard]] std::unique_ptr<platform::Veil> coverScreen(); // over the screen while a look changes
+    // Over the screen while a look changes; `next`: the one that comes, when one does.
+    [[nodiscard]] std::unique_ptr<platform::Veil> coverScreen(const domain::Rice* next);
     struct OperationMark;
 
     void acceptLoop(platform::PipeServer& server, const std::stop_token& stop);

@@ -108,6 +108,19 @@ int hiddenTaskbarDepth(void* monitor) noexcept
     return 0;
 }
 
+std::vector<void*> hiddenNativeTaskbars()
+{
+    std::vector<void*> hidden;
+    for (auto* const window : taskbarWindows())
+    {
+        if (IsWindowVisible(window) == FALSE)
+        {
+            hidden.push_back(window);
+        }
+    }
+    return hidden;
+}
+
 void showNativeTaskbars() noexcept
 {
     try

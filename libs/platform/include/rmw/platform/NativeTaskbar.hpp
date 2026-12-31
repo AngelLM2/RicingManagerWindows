@@ -13,6 +13,9 @@ namespace rmw::platform
 // may return it, so anything that means Explorer's taskbar asks nativeTrayWindow() instead.
 inline constexpr const wchar_t* kTraySpyProperty = L"RicingManagerWindows.TrayWindow";
 
+// The windows of our bars (rmw-bar), in Windows' taskbar's place.
+inline constexpr const wchar_t* kBarWindowClass = L"RicingManagerWindows.Bar";
+
 // Explorer's primary taskbar window ("Shell_TrayWnd", not ours); nullptr when Explorer has none.
 [[nodiscard]] void* nativeTrayWindow() noexcept;
 
@@ -23,6 +26,9 @@ void askAppsForTrayIcons() noexcept;
 // How much of the screen a hidden native taskbar of that monitor (HMONITOR) would take: its height (or its
 // width, on a side); 0 when it shows, or when there is none.
 [[nodiscard]] int hiddenTaskbarDepth(void* monitor) noexcept;
+
+// Explorer's taskbars that are hidden now (HWNDs).
+[[nodiscard]] std::vector<void*> hiddenNativeTaskbars();
 
 // Shows every native taskbar again. Never blocks: Explorer may be hung (ShowWindowAsync).
 void showNativeTaskbars() noexcept;
@@ -50,8 +56,8 @@ private:
     [[nodiscard]] bool ours(void* window) const noexcept; // on one of m_monitors
 
     std::vector<void*> m_monitors;
-    std::vector<void*> m_hidden; // HWNDs
-    void* m_hook = nullptr;      // HWINEVENTHOOK
+    std::vector<void*> m_hidden;  // HWNDs
+    void* m_hook = nullptr;       // HWINEVENTHOOK
     unsigned long m_explorer = 0; // the process it watches
 };
 

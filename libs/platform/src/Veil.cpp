@@ -1,6 +1,7 @@
 #include "rmw/platform/Veil.hpp"
 
 #include "rmw/base/Log.hpp"
+#include "rmw/platform/NativeTaskbar.hpp"
 
 #include <windows.h>
 
@@ -29,6 +30,7 @@ struct Veil::Shared
     bool ready = false; // it covers the screen, or never will
     bool covers = false;
     Clock::time_point until; // when it starts to fade
+    std::vector<void*> away; // Windows' taskbars that stay hidden; as it was made
 };
 
 namespace
@@ -260,11 +262,24 @@ void run(const std::shared_ptr<Veil::Shared>& shared, VeilEffect effect)
     }
     shared->wake.notify_all();
 
+    bool put = false;
+    const auto keepAway = [&] {
+        for (void* const window : shared->away)
+        {
+            const auto taskbar = static_cast<HWND>(window);
+            if (IsWindowVisible(taskbar) != FALSE && FindWindowW(kBarWindowClass, nullptr) != nullptr)
+            {
+                ShowWindowAsync(taskbar, SW_HIDE);
+                put = true;
+            }
+        }
+    };
     Clock::time_point fading{};
     POINT from{};
     while (good)
     {
         pump();
+        keepAway();
         const auto now = Clock::now();
         bool begins = false;
         {
@@ -300,7 +315,11 @@ void run(const std::shared_ptr<Veil::Shared>& shared, VeilEffect effect)
             SetWindowPos(pane.window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
         std::unique_lock lock(shared->mutex);
-        shared->wake.wait_for(lock, 25ms, [&] { return Clock::now() >= shared->until; });
+        shared->wake.wait_for(lock, 12ms, [&] { return Clock::now() >= shared->until; });
+    }
+    if (put && FindWindowW(kBarWindowClass, nullptr) == nullptr)
+    {
+        showNativeTaskbars(); // there is no bar in its place after all
     }
     for (Pane& pane : panes)
     {
@@ -315,7 +334,7 @@ Veil::Veil(std::shared_ptr<Shared> shared)
 {
 }
 
-std::unique_ptr<Veil> Veil::cover(VeilEffect effect, std::chrono::milliseconds most)
+std::unique_ptr<Veil> Veil::cover(VeilEffect effect, std::vector<void*> away, std::chrono::milliseconds most)
 {
     BOOL animations = TRUE;
     if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0) == FALSE || animations == FALSE)
@@ -331,6 +350,7 @@ std::unique_ptr<Veil> Veil::cover(VeilEffect effect, std::chrono::milliseconds m
     }
     auto shared = std::make_shared<Shared>();
     shared->until = Clock::now() + most;
+    shared->away = std::move(away);
     try
     {
         std::thread([shared, effect] {

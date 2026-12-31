@@ -1641,8 +1641,14 @@ void CoreServer::setLookChange(domain::LookChange change)
     m_lookChange = change;
 }
 
-std::unique_ptr<platform::Veil> CoreServer::coverScreen()
+std::unique_ptr<platform::Veil> CoreServer::coverScreen(const domain::Rice* next)
 {
+    // Windows' taskbar stays away when our bars are in its place before and after.
+    const bool away =
+        next != nullptr && barHidesTaskbar() &&
+        (next->bars.empty() || std::ranges::any_of(next->bars, [](const domain::BarConfig& bar) {
+             return domain::withStyle(bar).hideNativeTaskbar;
+         }));
     domain::LookChange change{};
     {
         const std::scoped_lock lock(m_scheduleMutex);
@@ -1652,7 +1658,8 @@ std::unique_ptr<platform::Veil> CoreServer::coverScreen()
     return platform::Veil::cover(change == domain::LookChange::Fade      ? VeilEffect::Fade
                                  : change == domain::LookChange::Curtain ? VeilEffect::Curtain
                                  : change == domain::LookChange::Wave    ? VeilEffect::Wave
-                                                                         : VeilEffect::Grow);
+                                                                         : VeilEffect::Grow,
+                                 away ? platform::hiddenNativeTaskbars() : std::vector<void*>{});
 }
 
 void CoreServer::setMachineIcons(bool allowed)
@@ -2837,7 +2844,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     const bool onScreen =
         only.empty() && (!whole.bars.empty() || !whole.widgets.empty() || whole.pet || whole.island);
     // One look goes, another comes: what changes one after another underneath is seen as one change.
-    const auto veil = origin == Origin::User && only.empty() ? coverScreen() : nullptr;
+    const auto veil = origin == Origin::User && only.empty() ? coverScreen(&rice) : nullptr;
     // (All that a look has may be switched off: it is the applied one all the same.)
     const bool bars = onScreen || !only.empty() || !leftOut.empty() ||
                       (rice.windows && !rice.windows->empty()) ||
@@ -3177,7 +3184,7 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
         }
     }
     const bool all = original && options.modules.empty();
-    const auto veil = options.modules.empty() ? coverScreen() : nullptr;
+    const auto veil = options.modules.empty() ? coverScreen(nullptr) : nullptr;
     if (all)
     {
         [[maybe_unused]] auto pending = m_state->setMeta(kRestorePendingMeta, "1");

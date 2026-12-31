@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <memory>
+#include <vector>
 
 namespace rmw::platform
 {
@@ -26,9 +27,13 @@ class Veil
 public:
     // Over every monitor; on the screen when it returns. Nothing when there is nothing to soften: Windows'
     // animations are off, a game or a video fills the screen, nobody is at the PC (locked).
+    // `most`: when nobody lifts it. Windows takes one second for the colors of a new look, and up to three on
+    // a slow PC (measured): let go of before that, the look came in pieces. `away`: Windows' own taskbars
+    // that stay hidden meanwhile, while a bar of ours is in their place. Explorer shows them again when the
+    // colors change, and the bar is busy being made anew.
     [[nodiscard]] static std::unique_ptr<Veil> cover(
-        VeilEffect effect = VeilEffect::Fade,
-        std::chrono::milliseconds most = std::chrono::milliseconds(2400));
+        VeilEffect effect = VeilEffect::Fade, std::vector<void*> away = {},
+        std::chrono::milliseconds most = std::chrono::milliseconds(4500));
     ~Veil(); // lets go of it now, unless lift() said when; it does not wait
     Veil(const Veil&) = delete;
     Veil& operator=(const Veil&) = delete;
