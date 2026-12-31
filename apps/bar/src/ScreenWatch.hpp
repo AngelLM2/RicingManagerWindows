@@ -39,7 +39,8 @@ public:
         std::int32_t x = 0;
         std::int32_t y = 0;
     };
-    // `changed`: whenever it may matter; `front`: the window in front changed.
+    // `changed`: whenever it may matter; `front`: the window in front changed, or one was put away or brought
+    // back.
     ScreenWatch(std::function<void(const State&)> changed, std::function<void()> front);
     ~ScreenWatch();
     ScreenWatch(const ScreenWatch&) = delete;

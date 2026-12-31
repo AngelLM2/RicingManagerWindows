@@ -15,10 +15,12 @@
 namespace rmw::barapp
 {
 
-// The window of a widget of the desktop: over the wallpaper and its icons, under every other window. It
-// belongs to the desktop itself, so "show the desktop" (Win+D) leaves it there. Drawn as the menus are
-// (Panel.hpp), or, a clear one, as the bars (Surface.hpp). Dragged, it moves: a click is only a click while
-// the mouse stays.
+// The window of a widget of the desktop: over the wallpaper and its icons, under every other window; "show
+// the desktop" (Win+D) leaves it there. It does not belong to the desktop, though that would keep it in its
+// place: windows of two programs that belong to each other share one queue for the mouse and the keyboard,
+// and with Explorer busy the bar, its menus and the island heard nothing either. It takes its place again
+// instead (settle()). Drawn as the menus are (Panel.hpp), or, a clear one, as the bars (Surface.hpp).
+// Dragged, it moves: a click is only a click while the mouse stays.
 class DeskWindow final : public slint::platform::WindowAdapter
 {
 public:
@@ -51,6 +53,8 @@ public:
     void setLocked(bool locked) noexcept { m_locked = locked; }
     // Fades in, or out; what moves in it stands still while it is gone.
     void showUp(bool shown);
+    // Right over the desktop's icons, wherever Windows has them now. Nothing when it is there already.
+    void settle();
     [[nodiscard]] const bar::Rect& rect() const noexcept { return m_rect; }
     [[nodiscard]] double scale() const noexcept { return m_scale; }
     // How many pixels Slint draws for a logical one.

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <format>
 #include <utility>
@@ -83,6 +84,28 @@ std::unique_ptr<slint::platform::WindowAdapter> Desk::makeWindow()
     auto window = std::make_unique<DeskWindow>();
     g_created = window.get();
     return window;
+}
+
+void Desk::settle()
+{
+    const auto now = [this] {
+        for (const auto& card : m_cards)
+        {
+            card->window->settle();
+        }
+    };
+    now();
+    ++m_settling;
+    using namespace std::chrono_literals;
+    for (const auto later : {90ms, 350ms, 1000ms})
+    {
+        slint::Timer::single_shot(later, [this, now, turn = m_settling, alive = std::weak_ptr<int>(m_alive)] {
+            if (!alive.expired() && turn == m_settling)
+            {
+                now();
+            }
+        });
+    }
 }
 
 void Desk::clear()
@@ -224,6 +247,7 @@ void Desk::show(const bar::Plan& plan, std::vector<DeskScreen> screens, bool aga
     {
         log::info("desk: {} widget(s), {} of them new", m_cards.size(), made);
     }
+    settle();
 }
 
 std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::size_t screen, int number)

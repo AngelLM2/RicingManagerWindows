@@ -57,6 +57,9 @@ public:
     void clear();
     [[nodiscard]] std::size_t count() const noexcept { return m_cards.size(); }
 
+    // The widgets, each right over the desktop's icons: again when another window comes forward (Win+D brings
+    // the desktop itself), now and while Explorer finishes with it.
+    void settle();
     // While a card's component is being made, the window Slint asks for is its.
     [[nodiscard]] static bool wantsWindow() noexcept;
     [[nodiscard]] static std::unique_ptr<slint::platform::WindowAdapter> makeWindow();
@@ -104,6 +107,7 @@ private:
     std::optional<domain::Color> m_accent;                            // the rice's
     std::size_t m_glass = 0;                                          // Backdrop's subscription
     std::string m_language;
+    std::uint64_t m_settling = 0;
     std::shared_ptr<int> m_alive = std::make_shared<int>(0); // what was put off asks for it
 };
 

@@ -7,9 +7,12 @@
 
 #include <windows.h>
 
+#include <dwmapi.h>
+
 #include <windowsx.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <span>
@@ -24,6 +27,33 @@ constexpr const wchar_t* kClassName = L"RicingManagerWindows.Widget";
 constexpr double kFadeMs = 260.0;
 constexpr double kShadow = 18.0; // logical pixels around it
 constexpr int kDragFrom = 6;     // logical pixels the mouse moves before a click becomes a drag
+
+// The window the desktop's icons are in: the shell's own, or one of Explorer's over it (a WorkerW, once
+// something is drawn behind the icons).
+HWND iconsWindow() noexcept
+{
+    const HWND shell = GetShellWindow();
+    if (shell == nullptr || FindWindowExW(shell, nullptr, L"SHELLDLL_DefView", nullptr) != nullptr)
+    {
+        return shell;
+    }
+    HWND worker = nullptr;
+    while ((worker = FindWindowExW(nullptr, worker, L"WorkerW", nullptr)) != nullptr)
+    {
+        if (FindWindowExW(worker, nullptr, L"SHELLDLL_DefView", nullptr) != nullptr)
+        {
+            return worker;
+        }
+    }
+    return shell;
+}
+
+bool isWidget(HWND window) noexcept
+{
+    std::array<wchar_t, 64> name{};
+    GetClassNameW(window, name.data(), static_cast<int>(name.size()));
+    return lstrcmpW(name.data(), kClassName) == 0;
+}
 
 } // namespace
 
@@ -47,7 +77,7 @@ struct DeskWindow::Access
         }
         if (message == WM_NCDESTROY)
         {
-            // Its owner, the desktop, went (Explorer restarted), and Windows took it along.
+            // Windows took it away: not by us.
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             self->m_window = nullptr;
             if (self->m_events.lost)
@@ -82,21 +112,43 @@ void DeskWindow::create()
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     windowClass.lpszClassName = kClassName;
     RegisterClassExW(&windowClass); // fails harmlessly when it already exists
-    // Owned by the desktop: over it always, also when everything else is put away (Win+D).
-    HWND desktop = GetShellWindow();
     CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED, kClassName, L"Ricing Manager widget",
-                    WS_POPUP, 0, 0, 0, 0, desktop, nullptr, GetModuleHandleW(nullptr), this);
-    if (m_window == nullptr)
-    {
-        // Without the desktop's window (Explorer is not there yet), on its own at the bottom.
-        CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED, kClassName,
-                        L"Ricing Manager widget", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
-                        GetModuleHandleW(nullptr), this);
-    }
+                    WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), this);
     if (m_window == nullptr)
     {
         log::error("widget: CreateWindowEx failed ({})", GetLastError());
+        return;
     }
+    // A look at the desktop through the windows (the corner of the taskbar) shows it with them.
+    const BOOL stays = TRUE;
+    DwmSetWindowAttribute(static_cast<HWND>(m_window), DWMWA_EXCLUDED_FROM_PEEK, &stays, sizeof(stays));
+}
+
+void DeskWindow::settle()
+{
+    const auto hwnd = static_cast<HWND>(m_window);
+    const HWND icons = iconsWindow();
+    if (hwnd == nullptr || icons == nullptr || IsWindowVisible(hwnd) == FALSE)
+    {
+        return;
+    }
+    // There already: nothing that shows between it and them, but other widgets.
+    constexpr int kFar = 200;
+    HWND below = GetWindow(hwnd, GW_HWNDNEXT);
+    for (int i = 0; i < kFar && below != nullptr && below != icons &&
+                    (IsWindowVisible(below) == FALSE || isWidget(below));
+         ++i)
+    {
+        below = GetWindow(below, GW_HWNDNEXT);
+    }
+    if (below == icons)
+    {
+        return;
+    }
+    const HWND above = GetWindow(icons, GW_HWNDPREV);
+    const bool front = above == nullptr || (GetWindowLongPtrW(above, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+    SetWindowPos(hwnd, front ? HWND_TOP : above, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
 }
 
 DeskWindow::~DeskWindow()
@@ -338,6 +390,7 @@ void DeskWindow::frame()
     {
         SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        settle();
     }
     if (m_seen != m_target || m_drawPending || window().has_active_animations())
     {

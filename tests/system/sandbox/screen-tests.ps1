@@ -73,6 +73,16 @@ public static extern System.IntPtr WindowFromPoint(POINT at);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern bool GetCursorPos(out POINT at);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern System.IntPtr GetShellWindow();
+[System.Runtime.InteropServices.DllImport("kernel32.dll")]
+public static extern System.IntPtr OpenThread(uint access, bool inherit, uint thread);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")]
+public static extern uint SuspendThread(System.IntPtr thread);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")]
+public static extern uint ResumeThread(System.IntPtr thread);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")]
+public static extern bool CloseHandle(System.IntPtr handle);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern short GetAsyncKeyState(int key);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern uint GetWindowThreadProcessId(System.IntPtr window, out uint process);
@@ -351,13 +361,17 @@ Start-Sleep -Milliseconds 1200
 $seen = Class-At $centerX $centerY
 Check 'screen:widget-under-a-window' ($seen -eq 'RmwTilerTestWindow') "at its middle: $seen"
 Shot 'screen-2-window-over'
+# Show the desktop (Win+D) brings the desktop itself over every window: they are on it all the same. Then back under.
+(New-Object -ComObject Shell.Application).ToggleDesktop()
+Start-Sleep -Milliseconds 1800
+$seen = Class-At $centerX $centerY
+Check 'screen:widgets-stay-with-win-d' (@(Ours 'Widget').Count -eq 4 -and $seen -eq 'RicingManagerWindows.Widget') "$(@(Ours 'Widget').Count) of 4, at its middle: $seen"
+Shot 'screen-2-win-d'
+(New-Object -ComObject Shell.Application).ToggleDesktop()
+Start-Sleep -Milliseconds 1800
+$seen = Class-At $centerX $centerY
+Check 'screen:widgets-under-again' ($seen -eq 'RmwTilerTestWindow') "at its middle: $seen"
 Stop-Process -Id $test.Id -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 800
-# Show the desktop (Win+D) leaves them there.
-(New-Object -ComObject Shell.Application).ToggleDesktop()
-Start-Sleep -Milliseconds 1200
-Check 'screen:widgets-stay-with-win-d' (@(Ours 'Widget').Count -eq 4) "$(@(Ours 'Widget').Count) of 4"
-(New-Object -ComObject Shell.Application).ToggleDesktop()
 Start-Sleep -Milliseconds 800
 $textBefore = Rice-Text
 Drag $centerX $centerY ($centerX - 420) ($centerY + 260)
@@ -395,6 +409,25 @@ $menus = @(Ours 'Start').Count
 $tips = @(Ours 'Tip').Count
 Check 'screen:no-tip-over-the-menu' ($menus -eq 1 -and $tips -eq 0) "menus=$menus tips=$tips"
 Shot 'screen-4-bar-menu'
+[System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+[void](Wait-Until { @(Ours 'Start').Count -eq 0 } 3)
+Move-To ($screen.Left + 300) ($screen.Top + 500)
+
+# Explorer's desktop stops answering for a moment (its thread held here): the bar hears the mouse all the same. (The
+# widgets belonged to the desktop, and shared its queue: the bar was deaf until Explorer came back.)
+$process = [uint32]0
+$shell = [Rmw.Win]::OpenThread(2, $false, [Rmw.Win]::GetWindowThreadProcessId([Rmw.Win]::GetShellWindow(), [ref]$process)) # THREAD_SUSPEND_RESUME
+[void][Rmw.Win]::SuspendThread($shell)
+try {
+    Right-Click $onClock[0] $onClock[1]
+    $hears = Wait-Until { @(Ours 'Start').Count -eq 1 } 4
+}
+finally {
+    [void][Rmw.Win]::ResumeThread($shell)
+    [void][Rmw.Win]::CloseHandle($shell)
+}
+Check 'screen:hears-the-mouse-with-explorer-busy' $hears "held: $shell; $(Mouse-State)"
+Start-Sleep -Milliseconds 900
 [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
 [void](Wait-Until { @(Ours 'Start').Count -eq 0 } 3)
 Move-To ($screen.Left + 300) ($screen.Top + 500)

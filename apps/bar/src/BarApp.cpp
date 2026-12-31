@@ -384,6 +384,10 @@ BarApp::BarApp(Win32Platform& loop, std::filesystem::path planFile, std::wstring
                                                 {
                                                     m_island->lookAgain();
                                                 }
+                                                if (m_desk)
+                                                {
+                                                    m_desk->settle();
+                                                }
                                             });
     // <data>\bar\bars.json -> <data>\widgets.json
     Personal::instance().open(m_planFile.parent_path().parent_path() / L"widgets.json");

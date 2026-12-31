@@ -33,9 +33,9 @@ struct ScreenWatch::Access
         {
             g_watch->m_state.dragging = event == EVENT_SYSTEM_MOVESIZESTART;
         }
-        else if (event == EVENT_SYSTEM_FOREGROUND)
+        else
         {
-            g_watch->m_front();
+            g_watch->m_front(); // another in front, or one put away or brought back
         }
         g_watch->look();
     }
@@ -91,9 +91,10 @@ ScreenWatch::ScreenWatch(std::function<void(const State&)> changed, std::functio
     , m_front(std::move(front))
 {
     g_watch = this;
-    constexpr std::array<std::pair<DWORD, DWORD>, 2> kEvents = {{
+    constexpr std::array<std::pair<DWORD, DWORD>, 3> kEvents = {{
         {EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND},
         {EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZEEND},
+        {EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND},
     }};
     for (const auto& [first, last] : kEvents)
     {
