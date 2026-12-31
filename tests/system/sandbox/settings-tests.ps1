@@ -571,12 +571,11 @@ Check 'settings:engine-rice-not-packed' ($r.code -ne 0 -and $r.output -match 'Wa
 [void](Press $window 'Edit Night')
 # The engine's picture is in the rice, and not on the screen: opened again, the editor says so.
 Check 'settings:waits-to-be-applied' (Wait-Until { $null -ne (Find-Named $window 'Apply') } 6) ''
-# M11: Start, in the Bar page (the window is still tall: everything is in view). It is the bar's: a ready one
-# first, then what is under "More options".
+# M11: Start, in the Bar page (the window is still tall: everything is in view). It is the bar's, and this rice has
+# none: the ready ones are right there, and picking one gives it one.
 [void](Go $window 'Bar')
 Start-Sleep -Milliseconds 800
 Check 'settings:ready-bar' ((Press $window 'Dock') -and (Wait-Until { (Night-Text) -match 'style = "dock"' } 6)) ''
-[void](Press $window 'More options')
 Start-Sleep -Milliseconds 800
 [void](Choose $window "Windows'")
 [void](Wait-Until { (Night-Text) -match 'menu = "windows"' } 5)

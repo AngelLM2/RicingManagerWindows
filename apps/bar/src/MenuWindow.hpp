@@ -82,6 +82,8 @@ public:
     // A mouse button went down on a bar, at that point of the screen: every menu that is not there closes.
     // (Anywhere else, the menus hear it themselves.)
     static void pressed(std::int32_t x, std::int32_t y);
+    // A menu is open, and that window (HWND) is not one: no tip for what is there.
+    [[nodiscard]] static bool openAwayFrom(const void* window) noexcept;
     // The button that is down now (or just went up) closed it: that click, on the button that opens it, means
     // "close".
     [[nodiscard]] bool closedByThisClick() const noexcept;

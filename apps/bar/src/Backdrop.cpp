@@ -1,5 +1,7 @@
 #include "Backdrop.hpp"
 
+#include "SlintPlatform.hpp"
+
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
 
@@ -14,7 +16,9 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
+#include <format>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -28,6 +32,7 @@ namespace
 constexpr int kShrink = 8;      // the blurred picture is this much smaller than the screen
 constexpr double kSpread = 4.5; // of the tiny picture's pixels: about 70 px on the screen
 constexpr UINT kMaxSide = 16'384;
+constexpr std::chrono::milliseconds kSettles{500}; // Windows writes several values for one change
 
 struct Picture
 {
@@ -152,13 +157,57 @@ std::wstring classicWallpaper()
 
 } // namespace
 
+struct Backdrop::Watch
+{
+    wil::unique_hkey key;
+    wil::unique_event_nothrow changed;
+
+    void arm() const
+    {
+        RegNotifyChangeKeyValue(key.get(), FALSE, REG_NOTIFY_CHANGE_LAST_SET, changed.get(), TRUE);
+    }
+};
+
+Backdrop::Backdrop() = default;
+Backdrop::~Backdrop() = default;
+
 Backdrop& Backdrop::instance()
 {
     static Backdrop backdrop;
     return backdrop;
 }
 
-Backdrop::Answer Backdrop::read()
+void Backdrop::watch()
+{
+    auto* loop = Win32Platform::current();
+    if (m_watch || loop == nullptr)
+    {
+        return;
+    }
+    // Explorer writes here at every change. Its broadcast (SPI_SETDESKWALLPAPER) comes only when the
+    // wallpaper is set the old way: with IDesktopWallpaper, as we do, nobody was told, and the glass kept the
+    // first look's.
+    auto made = std::make_unique<Watch>();
+    made->changed.reset(CreateEventW(nullptr, FALSE, FALSE, nullptr));
+    if (!made->changed || RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\Desktop", 0, KEY_NOTIFY,
+                                        made->key.put()) != ERROR_SUCCESS)
+    {
+        return;
+    }
+    m_watch = std::move(made);
+    m_watch->arm();
+    loop->watch(m_watch->changed.get(), [this] {
+        m_watch->arm();
+        slint::Timer::single_shot(kSettles, [this, change = ++m_changes] {
+            if (change == m_changes && !m_gone)
+            {
+                refresh();
+            }
+        });
+    });
+}
+
+Backdrop::Answer Backdrop::read(const std::wstring& last)
 {
     Answer answer;
     wil::com_ptr_nothrow<IDesktopWallpaper> desktop;
@@ -200,6 +249,20 @@ Backdrop::Answer Backdrop::read()
         screens.push_back(
             {{0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)}, classicWallpaper()});
     }
+    for (const Screen& screen : screens)
+    {
+        WIN32_FILE_ATTRIBUTE_DATA facts{}; // another picture in the same file is another wallpaper
+        static_cast<void>(GetFileAttributesExW(screen.file.c_str(), GetFileExInfoStandard, &facts));
+        answer.said +=
+            std::format(L"{} {} {} {} {} {} {}\n", screen.rect.left, screen.rect.top, screen.rect.right,
+                        screen.rect.bottom, facts.ftLastWriteTime.dwHighDateTime,
+                        facts.ftLastWriteTime.dwLowDateTime, screen.file);
+    }
+    answer.said += std::format(L"{} {}", static_cast<int>(position), around);
+    if (answer.said == last)
+    {
+        return answer;
+    }
     RECT all = screens.front().rect;
     for (const Screen& screen : screens)
     {
@@ -218,6 +281,10 @@ Backdrop::Answer Backdrop::read()
             pictures.emplace(file, load(file, kSide));
         }
         const Picture& picture = pictures.at(file);
+        if (!file.empty() && picture.tiny.empty())
+        {
+            answer.said.clear(); // still being written, perhaps: read again the next time
+        }
         const RECT& at = screen.rect;
         const int width = at.right - at.left;
         const int height = at.bottom - at.top;
@@ -258,6 +325,10 @@ Backdrop::Answer Backdrop::read()
 
 void Backdrop::refresh()
 {
+    if (m_subscribers.empty())
+    {
+        return; // the next one that asks has it read
+    }
     if (m_reading)
     {
         m_again = true;
@@ -266,12 +337,12 @@ void Backdrop::refresh()
     m_reading = true;
     try
     {
-        std::thread([] {
+        std::thread([last = m_said] {
             Answer answer;
             const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
             try
             {
-                answer = read();
+                answer = read(last);
             }
             catch (const std::exception& e)
             {
@@ -292,6 +363,7 @@ void Backdrop::refresh()
                 {
                     self.m_views = std::move(answer.views);
                     self.m_colors = std::move(answer.colors);
+                    self.m_said = std::move(answer.said);
                     log::info("glass: the wallpaper of {} monitor(s), {} colors", self.m_views.size(),
                               self.m_colors.size());
                     const auto subscribers = self.m_subscribers;
@@ -316,12 +388,13 @@ void Backdrop::refresh()
 
 std::size_t Backdrop::subscribe(std::function<void()> changed)
 {
-    if (m_views.empty() && !m_reading)
+    const std::size_t id = m_next++;
+    m_subscribers.emplace(id, std::move(changed));
+    watch();
+    if (!m_reading)
     {
         refresh();
     }
-    const std::size_t id = m_next++;
-    m_subscribers.emplace(id, std::move(changed));
     return id;
 }
 
@@ -394,6 +467,11 @@ void Backdrop::shutdown()
 {
     m_gone = true;
     m_subscribers.clear();
+    if (auto* loop = Win32Platform::current(); loop != nullptr && m_watch)
+    {
+        loop->unwatch(m_watch->changed.get());
+    }
+    m_watch.reset();
 }
 
 } // namespace rmw::barapp

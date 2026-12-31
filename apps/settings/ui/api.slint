@@ -380,6 +380,7 @@ export global Api {
     in property <string> original-when;  // when it was taken, as the user reads it ("" unknown)
     in property <[StatusLine]> status-lines;
     in property <[PartRow]> parts;
+    in property <bool> bar-part: true;   // the bar's own switch
     callback set-part(string /* id */, bool /* on */);
     in property <[HistoryRow]> history;
     in property <bool> can-undo;

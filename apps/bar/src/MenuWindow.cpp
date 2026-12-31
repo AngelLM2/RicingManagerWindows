@@ -2,6 +2,7 @@
 
 #include "BarWindow.hpp"
 #include "SlintPlatform.hpp"
+#include "Tooltip.hpp"
 
 #include "rmw/base/Log.hpp"
 
@@ -455,6 +456,7 @@ void MenuWindow::showAt(const MenuPlace& place, void* bar)
     present();
     if (!wasOpen && m_kind == Kind::Menu)
     {
+        Tooltip::instance().hide(); // the tip of what was clicked went over the menu's last row
         m_before = GetForegroundWindow();
         m_bar = bar;
         BarWindow::hold(m_bar, true);
@@ -468,6 +470,12 @@ void MenuWindow::showAt(const MenuPlace& place, void* bar)
         takeFocus();
     }
     wantFrame();
+}
+
+bool MenuWindow::openAwayFrom(const void* window) noexcept
+{
+    return !g_open.empty() &&
+           std::ranges::none_of(g_open, [&](const MenuWindow* menu) { return menu->m_window == window; });
 }
 
 void MenuWindow::attachTo(void* bar)

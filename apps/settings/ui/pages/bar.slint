@@ -103,7 +103,7 @@ component StyleCard inherits Pressable {
     in property <string> name;
     in property <string> note;
     in property <int> kind;     // as in Api.bar.style
-    property <bool> on: Api.bar.style == root.kind;
+    property <bool> on: Api.selected-bar >= 0 && Api.bar.style == root.kind;
     label: root.name;
     border-radius: 18px;
     ring-radius: 18px;
@@ -191,8 +191,9 @@ component StyleCard inherits Pressable {
 }
 
 component Styles inherits Section {
-    title: @tr("Start from a ready bar");
-    subtitle: @tr("Your colors and your pinned apps stay.");
+    in property <bool> first;       // the rice has no bar yet: picking one gives it one
+    title: root.first ? @tr("Pick your bar") : @tr("Start from a ready bar");
+    subtitle: root.first ? @tr("This rice has none yet: Windows' taskbar stays.") : @tr("Your colors and your pinned apps stay.");
     styles := Grid {
         item-min: 176px;
         most: 5;
@@ -853,14 +854,15 @@ export component BarPage inherits ScrollView {
 
             EditingBanner { }
 
-            if root.has-bar: EditThere { }
+            // Switched off, the note above says so and turns it on: there is nothing on the screen to edit.
+            if root.has-bar && Api.bar-part: EditThere { }
 
             // Which bar, and more of them: only when there is something to choose.
-            if Api.editing && Api.bar-names.length != 1: HorizontalLayout {
+            if Api.editing && Api.bar-names.length > 1: HorizontalLayout {
                 spacing: 10px;
                 alignment: stretch;
 
-                if Api.bar-names.length > 0: ValueComboBox {
+                ValueComboBox {
                     horizontal-stretch: 1;
                     max-width: 340px;
                     model: Api.bar-names;
@@ -871,15 +873,7 @@ export component BarPage inherits ScrollView {
                     }
                 }
 
-                if Api.bar-names.length == 0: Hint {
-                    horizontal-stretch: 1;
-                    text: @tr("No bar: Windows' taskbar stays. Add one to have your own.");
-                    font-size: Metrics.body-text;
-                    vertical-alignment: center;
-                }
-
                 Button {
-                    primary: Api.bar-names.length == 0;
                     icon: Icons.plus;
                     text: @tr("Add a bar");
                     clicked => {
@@ -906,9 +900,13 @@ export component BarPage inherits ScrollView {
                     }
                 }
 
-                if Api.bar-names.length > 0: Rectangle {
+                Rectangle {
                     horizontal-stretch: 0.01;
                 }
+            }
+
+            if Api.editing && Api.bar-names.length == 0: Styles {
+                first: true;
             }
 
             if root.has-bar: Styles { }
@@ -930,11 +928,12 @@ export component BarPage inherits ScrollView {
                 }
             }
 
+            // Ours opens from the rice's bar: without one there is only Windows'.
             if Api.editing: Section {
                 title: @tr("Start");
-                subtitle: @tr("Ricing Manager's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors.");
+                subtitle: root.has-bar ? @tr("Ricing Manager's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors.") : "";
 
-                SettingRow {
+                if root.has-bar: SettingRow {
                     label: @tr("Start menu");
                     Choice {
                         model: [@tr("Windows'"), @tr("Ricing Manager's")];
@@ -947,7 +946,7 @@ export component BarPage inherits ScrollView {
                     }
                 }
 
-                if Api.start-ours: PinnedApps {
+                if root.has-bar && Api.start-ours: PinnedApps {
                     apps: Api.start-pinned;
                     add: @tr("Pin an app to Start…");
                     unpin(i) => {
@@ -958,7 +957,7 @@ export component BarPage inherits ScrollView {
                     }
                 }
 
-                if !Api.start-ours: TriRow {
+                if !root.has-bar || !Api.start-ours: TriRow {
                     label: @tr("Windows' Start layout");
                     description: Api.windows-10 ? @tr("Only on Windows 11.") : "";
                     model: [@tr("As it is"), @tr("Default"), @tr("More pins"), @tr("More recommendations")];
@@ -968,7 +967,7 @@ export component BarPage inherits ScrollView {
                     }
                 }
 
-                if !Api.start-ours: TriRow {
+                if !root.has-bar || !Api.start-ours: TriRow {
                     label: @tr("Recent files and tips in Recommended");
                     model: [@tr("As it is"), @tr("Show"), @tr("Hide")];
                     value <=> Api.start-recommended;

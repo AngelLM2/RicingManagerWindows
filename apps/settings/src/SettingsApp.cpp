@@ -1277,6 +1277,8 @@ void SettingsApp::showParts()
             applied != m_riceEntries.end() && std::ranges::find(applied->parts, id) != applied->parts.end();
         rows.push_back(std::move(row));
     }
+    api.set_bar_part(std::ranges::none_of(
+        rows, [](const PartRow& row) { return std::string_view(row.id) == "bar" && !row.on; }));
     // The same rows as before, changed in place: a new model would take the keyboard off the switch under it.
     if (m_parts && m_parts->row_count() == rows.size())
     {
@@ -5158,6 +5160,13 @@ void SettingsApp::bind()
     });
     api.on_bar_style([this](int style) {
         domain::Rice* rice = edited();
+        // Picked for a rice without a bar: its first one.
+        const bool first = rice != nullptr && rice->bars.empty() && style > 0;
+        if (first)
+        {
+            rice->bars.push_back(settings::newBar());
+            m_ui->global<Api>().set_selected_bar(0);
+        }
         const int index = m_ui->global<Api>().get_selected_bar();
         if (rice == nullptr || index < 0 || static_cast<std::size_t>(index) >= rice->bars.size())
         {
@@ -5167,7 +5176,7 @@ void SettingsApp::bind()
         const std::optional<domain::BarStyle> wanted =
             style <= 0 ? std::nullopt
                        : std::optional(static_cast<domain::BarStyle>(std::clamp(style, 1, 5) - 1));
-        if (wanted == bar.style)
+        if (wanted == bar.style && !first)
         {
             return;
         }

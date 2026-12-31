@@ -39,7 +39,7 @@ constexpr UINT kStripCheckMs = 1000;
 constexpr double kSlideMs = 200.0; // the bar sliding in, out of sight and back (M10)
 constexpr UINT kTuckDelayMs = 700;
 constexpr UINT kPeekMs = 3500; // an app asked for attention
-constexpr LONG kPeek = 2; // physical pixels left at the edge of an auto-hidden bar
+constexpr LONG kPeek = 2;      // physical pixels left at the edge of an auto-hidden bar
 constexpr unsigned kRegisterTries = 5;
 
 // UI thread only.
@@ -551,8 +551,8 @@ void BarWindow::checkStrip()
     }();
     if (gap > 0 && m_config.hideNativeTaskbar && gap == platform::hiddenTaskbarDepth(m_monitor))
     {
-        log::warn("bar: Windows still counts its hidden taskbar ({} px) in the work area ({},{} {}x{})", gap, work.left,
-                  work.top, work.width(), work.height());
+        log::warn("bar: Windows still counts its hidden taskbar ({} px) in the work area ({},{} {}x{})", gap,
+                  work.left, work.top, work.width(), work.height());
         claimWorkArea(work);
     }
 }
@@ -601,8 +601,8 @@ void BarWindow::claimWorkArea(const bar::Rect& work)
     }
     m_space->claim();
     noteSpace();
-    log::info("bar: the work area is now {},{} {}x{}, set by the bar", area.left, area.top, area.right - area.left,
-              area.bottom - area.top);
+    log::info("bar: the work area is now {},{} {}x{}, set by the bar", area.left, area.top,
+              area.right - area.left, area.bottom - area.top);
     refitMaximized(work, fromRect(area));
 }
 
@@ -626,7 +626,8 @@ void BarWindow::refitMaximized(const bar::Rect& before, const bar::Rect& after) 
             GetWindowThreadProcessId(window, &pid);
             RECT rect{};
             if (pid == c.self || IsWindowVisible(window) == FALSE || IsZoomed(window) == FALSE ||
-                MonitorFromWindow(window, MONITOR_DEFAULTTONULL) != c.monitor || GetWindowRect(window, &rect) == FALSE)
+                MonitorFromWindow(window, MONITOR_DEFAULTTONULL) != c.monitor ||
+                GetWindowRect(window, &rect) == FALSE)
             {
                 return TRUE;
             }
@@ -753,7 +754,11 @@ bool BarWindow::stepSlide()
         return false;
     }
     const auto now = std::chrono::steady_clock::now();
-    const double step = std::chrono::duration<double, std::milli>(now - m_slideLast).count() / kSlideMs;
+    // A frame that came late (the first ones, while the rest of the look is made) moves it no farther than a
+    // few in time would: the bar jumped into place where nothing could be drawn for the length of the slide.
+    const double passed =
+        std::min(kSlideMs / 5.0, std::chrono::duration<double, std::milli>(now - m_slideLast).count());
+    const double step = passed / kSlideMs;
     m_slideLast = now;
     m_reveal = m_revealTarget > m_reveal ? std::min(m_revealTarget, m_reveal + step)
                                          : std::max(m_revealTarget, m_reveal - step);
@@ -979,7 +984,8 @@ void BarWindow::present()
     // quite clear pixel of a layered window: on a bar without a color of its own the hollow of an icon was
     // not part of the button, and the strip left of a tucked one would not feel the mouse. None is quite
     // clear.
-    const std::span bits(static_cast<std::uint32_t*>(m_bits), stride * static_cast<std::size_t>(m_targetHeight));
+    const std::span bits(static_cast<std::uint32_t*>(m_bits),
+                         stride * static_cast<std::size_t>(m_targetHeight));
     for (std::size_t y = 0; y < height; ++y)
     {
         std::ranges::transform(
@@ -1155,7 +1161,8 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
                 }
                 else if (!m_trackingMouse)
                 {
-                    // Over a clear part of the bar, which the mouse goes through: no message says when it leaves.
+                    // Over a clear part of the bar, which the mouse goes through: no message says when it
+                    // leaves.
                     SetTimer(hwnd, kTuckTimer, kTuckDelayMs, nullptr);
                 }
             }

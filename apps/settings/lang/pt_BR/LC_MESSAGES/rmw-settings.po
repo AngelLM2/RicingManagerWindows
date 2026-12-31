@@ -497,9 +497,6 @@ msgstr "Adicionar uma barra"
 msgid "Remove this bar"
 msgstr "Remover esta barra"
 
-msgid "No bar: Windows' taskbar stays. Add one to have your own."
-msgstr "Nenhuma barra: fica a barra de tarefas do Windows. Adicione uma para ter a sua."
-
 msgid "Widgets"
 msgstr "Widgets"
 
@@ -2467,3 +2464,9 @@ msgstr "Uma cidade quieta à noite: anéis azuis em volta de uma lua rosa, nas c
 
 msgid "A starting point: teal and pink, drawn pointers, a bar, and room for your own picture, widgets and pet. Duplicate it and make it yours."
 msgstr "Um ponto de partida: verde-azulado e rosa, ponteiros desenhados, uma barra e espaço para a sua foto, os seus widgets e o seu pet. Duplique e deixe com a sua cara."
+
+msgid "Pick your bar"
+msgstr "Escolha a sua barra"
+
+msgid "This rice has none yet: Windows' taskbar stays."
+msgstr "Este rice ainda não tem nenhuma: fica a barra do Windows."

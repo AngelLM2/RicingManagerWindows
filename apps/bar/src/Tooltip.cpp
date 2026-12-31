@@ -75,7 +75,7 @@ bool Tooltip::show(std::string text)
     GetCursorPos(&cursor);
     HWND under = WindowFromPoint(cursor);
     PanelAnchor anchor = anchorOf(under);
-    if (anchor.bar.empty())
+    if (anchor.bar.empty() || MenuWindow::openAwayFrom(under))
     {
         return false;
     }

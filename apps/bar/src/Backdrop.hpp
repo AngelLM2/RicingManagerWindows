@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace rmw::barapp
@@ -27,7 +28,7 @@ public:
     Backdrop(Backdrop&&) = delete;
     Backdrop& operator=(Backdrop&&) = delete;
 
-    // The wallpaper may have changed: read again. Subscribers hear when it did.
+    // The wallpaper may have changed: looked at again, and read when it did. Subscribers hear of it.
     void refresh();
     [[nodiscard]] std::size_t subscribe(std::function<void()> changed);
     void unsubscribe(std::size_t id);
@@ -50,15 +51,22 @@ private:
     };
     struct Answer
     {
-        std::vector<View> views;
+        std::vector<View> views; // none: it is the one that was there
         std::vector<domain::Color> colors;
+        std::wstring said;
     };
+    struct Watch;
 
-    Backdrop() = default;
-    ~Backdrop() = default;
-    [[nodiscard]] static Answer read();
+    Backdrop();
+    ~Backdrop();
+    [[nodiscard]] static Answer read(const std::wstring& last);
     [[nodiscard]] const View* viewOf(const bar::Rect& part) const noexcept;
+    // Told of every change of the wallpaper, whoever makes it.
+    void watch();
 
+    std::unique_ptr<Watch> m_watch;
+    std::uint64_t m_changes = 0;
+    std::wstring m_said; // what was on the screens when it was read: files, places, sizes
     std::vector<View> m_views;
     std::vector<domain::Color> m_colors;
     std::map<std::size_t, std::function<void()>> m_subscribers;

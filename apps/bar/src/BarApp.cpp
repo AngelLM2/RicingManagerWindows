@@ -1123,6 +1123,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     }
     const bool iconsChanged = useAppIcons(plan.appIcons);
     setPortuguese(plan.start.language == "pt-BR");
+    Backdrop::instance().refresh(); // a look's wallpaper is on before its plan is written
 
     // The plugins' widgets. Loaded again, what a bar shows of the old ones is no more: every bar is made
     // again. As when Explorer restarted, which knows none of the places the old ones hold.

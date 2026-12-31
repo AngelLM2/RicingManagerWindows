@@ -356,6 +356,21 @@ if ($menu.Count -ge 1) {
     Check 'screen:widget-removal-written' (Wait-Until { ([regex]::Matches((Rice-Text), '\[\[widget\]\]')).Count -eq 3 } 6) ''
 }
 
+# The bar's menu, asked for on the clock: the clock's own tip stays away (it covered the last row, the one that goes
+# back to Windows' taskbar).
+$dock = @(Bar-Rects)[0]
+$onClock = @(($dock.Right - 40), ($dock.Top + [int]($dock.Height / 2)))
+Move-To ($onClock[0] - 6) $onClock[1]
+Right-Click $onClock[0] $onClock[1]
+Start-Sleep -Milliseconds 900
+$menus = @(Ours 'Start').Count
+$tips = @(Ours 'Tip').Count
+Check 'screen:no-tip-over-the-menu' ($menus -eq 1 -and $tips -eq 0) "menus=$menus tips=$tips"
+Shot 'screen-4-bar-menu'
+[System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+[void](Wait-Until { @(Ours 'Start').Count -eq 0 } 3)
+Move-To ($screen.Left + 300) ($screen.Top + 500)
+
 # ---- 4. the pet ----------------------------------------------------------------------------------------------------
 $dock = @(Bar-Rects)[0]
 $cat = @(Ours 'Pet')[0]
@@ -461,6 +476,25 @@ $all = Wait-Until { @(Bar-Rects).Count -eq 1 -and @(Ours 'Widget').Count -eq 3 -
 Check 'part:all-on-again' $all "bars=$(@(Bar-Rects).Count) widgets=$(@(Ours 'Widget').Count) pet=$(@(Ours 'Pet').Count) island=$(@(Ours 'Island').Count)"
 Check 'part:windows-taskbar-hides-again' (Wait-Until { Native-Hides } 8) ''
 Shot 'screen-12-all-on'
+
+# The glass is of the wallpaper that is there now: a look with a white one (it kept the first one's, and was gray).
+function Light-Widgets {
+    @(Ours 'Widget' | Where-Object {
+            $color = Color-At ($_.Left + [int]($_.Width / 2)) ($_.Top + 14)
+            @(0, 2, 4 | Where-Object { [Convert]::ToInt32($color.Substring($_, 2), 16) -lt 200 }).Count -eq 0
+        }).Count
+}
+$readBefore = @([regex]::Matches((Bar-Log), 'glass: the wallpaper of')).Count
+New-Item -ItemType Directory -Force (Join-Path $rice 'assets') | Out-Null
+$white = New-Object System.Drawing.Bitmap 320, 180
+$graphics = [System.Drawing.Graphics]::FromImage($white); $graphics.Clear([System.Drawing.Color]::White); $graphics.Dispose()
+$white.Save((Join-Path $rice 'assets\white.png'), [System.Drawing.Imaging.ImageFormat]::Png); $white.Dispose()
+Add-Content (Join-Path $rice 'rice.toml') "`n[wallpaper]`nmode = `"per-monitor`"`n`n[[wallpaper.monitor]]`nmatch = `"all`"`nkind = `"image`"`nsource = `"assets/white.png`"`nfit = `"fill`"`n"
+$r = Invoke-Rmw @('apply', $rice, '--wait')
+$light = Wait-Until { (Light-Widgets) -ge 1 } 8
+$reads = @([regex]::Matches((Bar-Log), 'glass: the wallpaper of')).Count - $readBefore
+Check 'screen:glass-follows-the-wallpaper' ($r.code -eq 0 -and $light) "$($r.output) light=$(Light-Widgets) read again=$reads"
+Shot 'screen-13-white'
 
 # ---- 8. nothing of ours complained; the whole of it goes ------------------------------------------------------------
 $complaints = @((Bar-Log) -split "`n" | Where-Object { $_ -match '\[(error|critical)\]|ERROR' })
