@@ -2,7 +2,22 @@
 
 > 🇧🇷 [Português](#português) · 🇺🇸 [English](#english)
 
-**Status: v1.8.1 (the third real test: a Start that holds any number of apps, windows that fit and slide, smooth bars; and everything we could think of to break it).** A per-user installer with nine official rices; a settings window and the command line: apply a rice, edit it, share it as a `.rice`, import one, undo it, go back to the original Windows; light/dark mode on a schedule, global hotkeys and rules, per-monitor slideshows, video wallpapers and live wallpapers (effects and particles; Wallpaper Engine's own wallpapers read from this PC); a custom, fully resizable taskbar with the system tray, five ready-made styles, a dock and its own Start menu; tiling with workspaces (like Linux or a Mac) and Ctrl keys; sounds, icon packs (desktop, folders, programs, file types), the lock screen and the look of every app's window (corners, borders, title bars, Mica); community plugins (bar widgets, skins, tweaks, actions, rules) in a Luau sandbox. User guide: [docs/user-guide.md](docs/user-guide.md).
+[![Release](https://img.shields.io/github/v/release/AngelLM2/RicingManagerWindows?label=vers%C3%A3o&color=2ea44f)](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)
+[![Windows 11](https://img.shields.io/badge/Windows%2011-x64-2ea44f)](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)
+[![GPLv3](https://img.shields.io/badge/licen%C3%A7a-GPLv3-2ea44f)](LICENSE)
+
+**[⬇ Baixar / Download](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)** · `RicingManager-2.0.0-setup.exe`
+
+![As barras / The bars](docs/images/barras.jpg)
+
+<p>
+  <img src="docs/images/tokyo-midnight.jpg" width="49%" alt="Tokyo Midnight">
+  <img src="docs/images/lilac-paper.jpg" width="49%" alt="Lilac Paper">
+  <img src="docs/images/sakura-dawn.jpg" width="49%" alt="Sakura Dawn">
+  <img src="docs/images/mocha-kawaii.jpg" width="49%" alt="Mocha Kawaii">
+</p>
+
+**v2.0.0: a new look — the window wears the rice, the bars were drawn again, nine rices with new art.** A per-user installer with nine official rices; a settings window and the command line: apply a rice, edit it, share it as a `.rice`, import one, undo it, go back to the original Windows; light/dark mode on a schedule, global hotkeys and rules, per-monitor slideshows, video wallpapers and live wallpapers (effects and particles; Wallpaper Engine's own wallpapers read from this PC); a custom, fully resizable taskbar with the system tray, five ready-made styles, a dock and its own Start menu; tiling with workspaces (like Linux or a Mac) and Ctrl keys; sounds, icon packs (desktop, folders, programs, file types), the lock screen and the look of every app's window (corners, borders, title bars, Mica); community plugins (bar widgets, skins, tweaks, actions, rules) in a Luau sandbox. User guide: [docs/user-guide.md](docs/user-guide.md).
 
 ## Comece por aqui / Start here
 
@@ -30,7 +45,7 @@ Planejamento completo: [docs/README.md](docs/README.md).
 
 ### Instalar
 
-Rode o `RicingManager-<versão>-setup.exe`: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Ele já traz nove **rices oficiais**, com arte original desenhada por código (nada baixado):
+Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Ele já traz nove **rices oficiais**, com arte original desenhada por código (nada baixado):
 
 - **Tokyo Midnight:** anéis de azul em volta de uma lua rosa, que respiram (vídeo).
 - **Diva Stage:** cortinas de luz, do verde-água ao rosa, e uma dock (vídeo).
@@ -260,7 +275,7 @@ Browse the [English documentation](docs/en/README.md); the original planning his
 
 ### Install
 
-Run `RicingManager-<version>-setup.exe`: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It brings nine **official rices**, with original art drawn from code (nothing downloaded):
+Get `RicingManager-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It brings nine **official rices**, with original art drawn from code (nothing downloaded):
 
 - **Tokyo Midnight:** rings of blue around a pink moon, breathing (video).
 - **Diva Stage:** curtains of light, teal to pink, and a dock (video).
@@ -277,7 +292,7 @@ Uninstalling (Settings → Apps) asks whether to bring back the Windows look you
 
 ### The settings window (v1.0)
 
-`rmw-settings.exe` opens Ricing Manager's window (Fluent, light or dark like Windows, in English or Portuguese). Home shows the applied rice, what is managed, Undo, Restore the original Windows and the history; Rices applies, edits, duplicates, shares (a `.rice` file), imports a `.rice` and saves your current look as a rice. Appearance (with the look of other apps' windows), Wallpapers (with the lock screen), Cursors, Sounds, Icons, Taskbar (with a visual editor of your own bars: drag widgets between zones, or use the buttons) and Plugins change the chosen rice; the files you pick are copied into it, so it stays whole and shareable. Hotkeys and rules include `Open an app` (`launch.app`, picked from the installed apps); Diagnostics shows processes, memory, recent problems and makes a support bundle. Closing the window ends the process.
+`rmw-settings.exe` opens Ricing Manager's window, in the applied rice's colors, in English or Portuguese. Home shows the applied rice, what is managed, Undo, Restore the original Windows and the history; Rices applies, edits, duplicates, shares (a `.rice` file), imports a `.rice` and saves your current look as a rice. Appearance (with the look of other apps' windows), Wallpapers (with the lock screen), Cursors, Sounds, Icons, Taskbar (with a visual editor of your own bars: drag widgets between zones, or use the buttons) and Plugins change the chosen rice; the files you pick are copied into it, so it stays whole and shareable. Hotkeys and rules include `Open an app` (`launch.app`, picked from the installed apps); Diagnostics shows processes, memory, recent problems and makes a support bundle. Closing the window ends the process.
 
 ### Use (command line, v1.0)
 
