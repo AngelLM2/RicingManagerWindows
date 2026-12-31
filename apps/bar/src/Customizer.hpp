@@ -129,6 +129,7 @@ private:
     std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     bool m_open = false;
+    bool m_simpleCat = false; // which of the two drawings of the cat is offered
     std::optional<Target> m_target;
     PanelLook m_look;
     std::vector<domain::BarConfig> m_undo;

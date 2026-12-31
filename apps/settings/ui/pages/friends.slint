@@ -1,6 +1,6 @@
 import { Api, PetChoice } from "../api.slint";
 import {
-    Button, ColorRow, Grid, Hint, Icon, Icons, Metrics, Pressable, ScrollView, Section, SettingRow, Theme, ValueSwitch,
+    Button, Choice, ColorRow, Grid, Hint, Icon, Icons, Metrics, Pressable, ScrollView, Section, SettingRow, Theme, ValueSwitch,
 } from "../common.slint";
 import { EditingBanner } from "editing.slint";
 import { Words } from "../words.slint";
@@ -76,9 +76,21 @@ export component FriendsPage inherits ScrollView {
             title: @tr("A pet on the bar");
             subtitle: @tr("It walks, sits and naps on the bar's edge, or at the bottom of the screen. A click pets it; drag it to carry it around.");
 
+            HorizontalLayout {
+                alignment: start;
+                Choice {
+                    model: [@tr("Detailed cats"), @tr("Simple cats")];
+                    shown: Api.pet-drawing;
+                    label: @tr("How the cats are drawn");
+                    selected(i) => {
+                        Api.pet-drawn(i);
+                    }
+                }
+            }
+
             pets := Grid {
-                item-min: 100px;
-                most: 8;
+                item-min: 80px;
+                most: 10;
                 item-height: 134px;
                 count: Api.pets.length;
                 for pet[i] in Api.pets: PetCard {

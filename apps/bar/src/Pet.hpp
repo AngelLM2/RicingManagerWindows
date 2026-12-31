@@ -35,6 +35,8 @@ struct PetLook
 
 // A picture of it. It stands on the lower edge, in the middle; above it there is room for what it dreams of.
 [[nodiscard]] providers::IconPixels drawPet(const domain::PetConfig& pet, const PetLook& look, double scale);
+// How long one of its pictures lasts while it stays where it is, seconds.
+[[nodiscard]] double petRests(const domain::PetConfig& pet, const PetLook& look) noexcept;
 // Sitting, in the middle of a square: for the panel that offers it.
 [[nodiscard]] providers::IconPixels petPortrait(std::string_view kind, std::string_view coat, int side);
 [[nodiscard]] std::string petName(std::string_view coat, bool pt);

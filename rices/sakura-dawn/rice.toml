@@ -6,7 +6,7 @@ name        = "Sakura Dawn"
 author      = "Ricing Manager"
 version     = "3.0.0"
 license     = "GPL-3.0-or-later"
-description = "Hills of paper at dawn under a coral sun, a small island at the top, hearts for pointers and a calico cat, in the Rosé Pine Dawn colors."
+description = "Hills of paper at dawn under a coral sun, a small island at the top, pointers that go from rose to violet and a calico cat, in the Rosé Pine Dawn colors."
 
 [palette]
 base    = "#FAF4ED"
@@ -33,10 +33,10 @@ source = "assets/sakura-dawn.png"
 fit    = "fill"
 
 [cursors]
-style   = "heart"
+style   = "candy"
 fill    = "palette.rose"
-outline = "palette.text"
-accent  = "palette.love"
+outline = "palette.surface"
+accent  = "palette.iris"
 
 [[bar]]
 monitor             = "all"

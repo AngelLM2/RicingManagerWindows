@@ -166,10 +166,10 @@ private:
     std::optional<Pending> m_pending;
     BarWindow* m_created = nullptr; // the window Slint just took (it owns it)
     platform::NativeTaskbarHider m_native;
-    void* m_events = nullptr;    // HWND: display changes, Explorer restarts, the rebuild timer
-    void* m_planWatch = nullptr; // change notification on the plan's folder
+    void* m_events = nullptr;                 // HWND: display changes, Explorer restarts, the rebuild timer
+    void* m_planWatch = nullptr;              // change notification on the plan's folder
     std::optional<PlanVersion> m_planVersion; // the one the bars show
-    std::string m_spaceText;     // what space.json holds (empty: no file of ours)
+    std::string m_spaceText;                  // what space.json holds (empty: no file of ours)
     unsigned m_taskbarCreated = 0;
     unsigned m_customizeMessage = 0;    // the settings window asks for "Personalizar"
     unsigned m_shellHook = 0;           // the message the shell tells of flashing windows with
@@ -196,7 +196,7 @@ private:
     std::unique_ptr<WinKeyHook> m_winKey;
     std::unique_ptr<ScreenWatch> m_watch;
     std::shared_ptr<int> m_alive = std::make_shared<int>(0); // what was put off asks for it
-    std::unique_ptr<PluginBridge> m_bridge; // last: its callbacks reach everything above
+    std::unique_ptr<PluginBridge> m_bridge;                  // last: its callbacks reach everything above
 };
 
 } // namespace rmw::barapp

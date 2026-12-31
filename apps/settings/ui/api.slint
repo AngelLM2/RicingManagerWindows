@@ -182,7 +182,7 @@ export struct DeskKind {
     count: int,
 }
 
-// A pet: "" none, "cat:orange", "eyes".
+// A pet: "" none, "cat:orange", "mini:orange" (the same, in large pixels), "eyes".
 export struct PetChoice {
     id: string,
     name: string,
@@ -589,6 +589,8 @@ export global Api {
     callback desk-add(string /* kind */);
     callback desk-remove(string /* kind: the last one of it */);
     in property <[PetChoice]> pets;
+    in property <int> pet-drawing;              // of the cats: 0 detailed, 1 simple
+    callback pet-drawn(int);
     in property <string> pet-color;             // of the eyes
     callback pet-chosen(string /* id */);
     callback pet-color-chosen(string /* value */);

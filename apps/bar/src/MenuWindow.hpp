@@ -63,8 +63,8 @@ public:
     void showAt(const MenuPlace& place, void* bar = nullptr);
     // It is open and what it shows changed size.
     void moveTo(const bar::Rect& rect);
-    // Before its size is asked: rows of a list are made only when something walks through them (the mouse does;
-    // a menu whose rows nobody had seen was as high as its edges).
+    // Before its size is asked: rows of a list are made only when something walks through them (the mouse
+    // does; a menu whose rows nobody had seen was as high as its edges).
     void settle();
     // `giveBack`: the focus goes to who had it (not when the click that closes the menu gives it to another).
     void hide(bool giveBack = true);
@@ -129,7 +129,7 @@ private:
     double m_seen = 0.0;                           // 0 gone .. 1 there
     std::chrono::steady_clock::time_point m_moved; // the last step of that
     std::uint64_t m_closedBy = 0;                  // the press that closed it
-    char16_t m_highSurrogate = 0; // the first half of a character typed in two WM_CHARs
+    char16_t m_highSurrogate = 0;                  // the first half of a character typed in two WM_CHARs
 
     void* m_dc = nullptr;     // HDC
     void* m_bitmap = nullptr; // HBITMAP

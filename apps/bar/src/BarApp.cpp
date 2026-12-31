@@ -51,8 +51,8 @@ constexpr UINT_PTR kRebuildTimer = 1;
 constexpr UINT_PTR kRecolorTimer = 2;
 constexpr UINT kRecolorDelayMs = 250; // Windows says it several times
 constexpr UINT kNoMonitorRetryMs = 3000;
-constexpr UINT kRebuildDelayMs = 1500; // displays and Explorer settle first (docs/03 §9)
-constexpr UINT kReloadDelayMs = 150;   // a saved plugin file: editors write in bursts
+constexpr UINT kRebuildDelayMs = 1500;     // displays and Explorer settle first (docs/03 §9)
+constexpr UINT kReloadDelayMs = 150;       // a saved plugin file: editors write in bursts
 constexpr long long kEditSettlesMs = 1500; // a change made on the screen: written, read by the core, planned
 constexpr std::size_t kMaxDevWatches = 16;
 
@@ -214,14 +214,18 @@ Accent accentOf(const domain::BarConfig& bar, bool light)
     {
         value = 0xFFD47800; // Windows' default blue (ABGR)
     }
-    const auto channel = [value](unsigned shift) { return static_cast<std::uint8_t>((value >> shift) & 0xFFU); };
+    const auto channel = [value](unsigned shift) {
+        return static_cast<std::uint8_t>((value >> shift) & 0xFFU);
+    };
     domain::Color color{channel(0), channel(8), channel(16), 255};
-    const auto* tint = bar.background.tint ? std::get_if<domain::Color>(&bar.background.tint->value) : nullptr;
+    const auto* tint =
+        bar.background.tint ? std::get_if<domain::Color>(&bar.background.tint->value) : nullptr;
     const domain::Color ground = tint != nullptr ? *tint
                                  : light         ? domain::Color{0xf3, 0xf3, 0xf3, 255}
                                                  : domain::Color{0x20, 0x20, 0x20, 255};
     constexpr double kApart = 2.2;
-    const domain::Color away = luminance(ground) > 0.4 ? domain::Color{0, 0, 0, 255} : domain::Color{255, 255, 255, 255};
+    const domain::Color away =
+        luminance(ground) > 0.4 ? domain::Color{0, 0, 0, 255} : domain::Color{255, 255, 255, 255};
     for (int step = 0; step < 6 && contrast(color, ground) < kApart; ++step)
     {
         color = mixed(color, away, 0.15);
@@ -721,15 +725,17 @@ void BarApp::openStart(bool fromKey)
     GetCursorPos(&cursor);
     const Shown* chosen = nullptr;
     const auto hasStart = [](const domain::BarConfig& config) {
-        return std::ranges::any_of(std::array{&config.left, &config.center, &config.right}, [](const auto* zone) {
-            return std::ranges::any_of(*zone, [](const auto& item) { return item.id == "start"; });
-        });
+        return std::ranges::any_of(
+            std::array{&config.left, &config.center, &config.right}, [](const auto* zone) {
+                return std::ranges::any_of(*zone, [](const auto& item) { return item.id == "start"; });
+            });
     };
     for (const auto& shown : m_bars)
     {
         RECT rect{};
         if (!fromKey && shown->window != nullptr &&
-            GetWindowRect(static_cast<HWND>(shown->window->hwnd()), &rect) != FALSE && PtInRect(&rect, cursor) != FALSE)
+            GetWindowRect(static_cast<HWND>(shown->window->hwnd()), &rect) != FALSE &&
+            PtInRect(&rect, cursor) != FALSE)
         {
             chosen = shown.get();
             break;
@@ -741,7 +747,8 @@ void BarApp::openStart(bool fromKey)
         for (const auto& shown : m_bars)
         {
             if (shown->window != nullptr && hasStart(shown->config) &&
-                MonitorFromWindow(static_cast<HWND>(shown->window->hwnd()), MONITOR_DEFAULTTONEAREST) == primary)
+                MonitorFromWindow(static_cast<HWND>(shown->window->hwnd()), MONITOR_DEFAULTTONEAREST) ==
+                    primary)
             {
                 chosen = shown.get();
                 break;
@@ -771,7 +778,8 @@ void BarApp::openStart(bool fromKey)
     anchor.work = {info.rcWork.left, info.rcWork.top, info.rcWork.right, info.rcWork.bottom};
     anchor.scale = dpiX / 96.0;
     anchor.edge = chosen->config.position;
-    anchor.centered = std::ranges::any_of(chosen->config.center, [](const auto& item) { return item.id == "start"; });
+    anchor.centered =
+        std::ranges::any_of(chosen->config.center, [](const auto& item) { return item.id == "start"; });
     m_start->toggle(anchor, hwnd, !fromKey);
 }
 
@@ -1349,15 +1357,16 @@ void BarApp::present(bar::Plan plan, bool everything)
     }
     m_startPlan = plan.start;
     setStartOpener(m_start ? std::function<bool()>([this] {
-                       openStart(false);
-                       return true;
-                   })
+        openStart(false);
+        return true;
+    })
                            : std::function<bool()>());
     if (m_start && plan.start.winKey)
     {
         if (!m_winKey)
         {
-            m_winKey = std::make_unique<WinKeyHook>([this] { slint::invoke_from_event_loop([this] { openStart(true); }); });
+            m_winKey = std::make_unique<WinKeyHook>(
+                [this] { slint::invoke_from_event_loop([this] { openStart(true); }); });
         }
     }
     else
@@ -1407,7 +1416,8 @@ void BarApp::makeDesk()
             [this](std::vector<domain::DeskWidget> shown,
                    std::function<void(std::vector<domain::DeskWidget>&)> how) {
                 const bool theirs = comesFromRice(m_plan.sources.widgets);
-                // Switched off, the screen shows none of the ones there are: they stay, and the new one turns them on.
+                // Switched off, the screen shows none of the ones there are: they stay, and the new one turns
+                // them on.
                 const bool off = m_plan.isOff("widgets");
                 if (off)
                 {
@@ -1651,13 +1661,14 @@ void BarApp::switchPart(std::string_view part, bool on)
         return;
     }
     const std::filesystem::path data = m_planFile.parent_path().parent_path();
-    std::wstring line = std::format(LR"("{}" part {} {} --data-dir "{}")", (self->parent_path() / L"rmw.exe").native(),
-                                    utf8To16Lossy(part), on ? L"on" : L"off", data.native());
+    std::wstring line =
+        std::format(LR"("{}" part {} {} --data-dir "{}")", (self->parent_path() / L"rmw.exe").native(),
+                    utf8To16Lossy(part), on ? L"on" : L"off", data.native());
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
-    if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &startup,
-                       &process) == FALSE)
+    if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr,
+                       &startup, &process) == FALSE)
     {
         log::warn("bar: cannot switch the {} {} ({})", part, on ? "on" : "off", GetLastError());
         return;
@@ -1793,18 +1804,27 @@ void BarApp::petMenu()
     const bool pt = portuguese();
     std::vector<PopupRow> rows = {{.label = "Pet", .icon = "paw", .heading = true}};
     const domain::PetConfig now = m_plan.pet.value_or(domain::PetConfig{});
+    // The same drawing of the cat, in another coat.
+    const std::string cat = now.kind == "mini" ? "mini" : "cat";
     for (const std::string_view coat : domain::petCoats())
     {
         rows.push_back(
-            {.id = "cat:" + std::string(coat),
+            {.id = std::format("{}:{}", cat, coat),
              .label = petName(coat, pt),
              .icon = "paw",
-             .checked = now.kind == "cat" &&
+             .checked = now.kind == cat &&
                         (now.coat == coat || (now.coat.empty() && coat == domain::petCoats().front()))});
     }
     rows.push_back(
         {.id = "eyes", .label = pt ? "Olhinhos" : "Eyes", .icon = "eye", .checked = now.kind == "eyes"});
     rows.emplace_back();
+    if (now.kind != "eyes")
+    {
+        rows.push_back({.id = std::format("{}:{}", now.kind == "mini" ? "cat" : "mini", now.coat),
+                        .label = now.kind == "mini" ? (pt ? "Gato detalhado" : "Detailed cat")
+                                                    : (pt ? "Gato simples" : "Simple cat"),
+                        .icon = "sparkles"});
+    }
     rows.push_back({.id = "nap", .label = pt ? "Tirar uma soneca" : "Take a nap", .icon = "moon"});
     rows.push_back({.id = "remove",
                     .label = pt ? "Tirar o pet da tela" : "Send it away",

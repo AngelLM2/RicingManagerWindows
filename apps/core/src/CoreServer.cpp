@@ -74,7 +74,7 @@ constexpr std::string_view kRotationMeta = "wallpaper_rotation";
 // and becomes the plan only once the apply worked (a crash in between leaves no plan behind).
 constexpr std::string_view kRotationPendingMeta = "wallpaper_rotation_pending";
 constexpr std::string_view kBarPlanMeta = "bar_plan";
-constexpr std::string_view kWindowLookMeta = "window_look"; // the applied rice's [windows] (M14)
+constexpr std::string_view kWindowLookMeta = "window_look";     // the applied rice's [windows] (M14)
 constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated changed Shell Icons (M14)
 // "Restore the original" began and the core's own part (bars, video, schedule...) has not ended yet.
 constexpr std::string_view kRestorePendingMeta = "restore_pending";
@@ -168,8 +168,8 @@ domain::Color systemAccent()
 {
     DWORD value = 0;
     DWORD size = sizeof(value);
-    if (RegGetValueW(HKEY_CURRENT_USER, LR"(Software\Microsoft\Windows\DWM)", L"AccentColor", RRF_RT_REG_DWORD,
-                     nullptr, &value, &size) != ERROR_SUCCESS)
+    if (RegGetValueW(HKEY_CURRENT_USER, LR"(Software\Microsoft\Windows\DWM)", L"AccentColor",
+                     RRF_RT_REG_DWORD, nullptr, &value, &size) != ERROR_SUCCESS)
     {
         return {0x00, 0x78, 0xD4};
     }
@@ -905,7 +905,8 @@ void CoreServer::keepPartsOff(std::vector<std::string> off)
         m_partsOff = off;
     }
     const std::string text = partsText(off);
-    if (auto saved = m_state->setMeta(kPartsOffMeta, text.empty() ? std::nullopt : std::optional<std::string_view>(text));
+    if (auto saved = m_state->setMeta(kPartsOffMeta,
+                                      text.empty() ? std::nullopt : std::optional<std::string_view>(text));
         !saved)
     {
         log::warn("cannot save the parts that are off: {}", saved.error().toString());
@@ -943,7 +944,8 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
     std::optional<std::string> plan = given;
     if (plan)
     {
-        if (auto parsed = json::parse(*plan, {.maxBytes = limits::kManifestMaxBytes}); parsed && parsed->is_object())
+        if (auto parsed = json::parse(*plan, {.maxBytes = limits::kManifestMaxBytes});
+            parsed && parsed->is_object())
         {
             const std::scoped_lock lock(m_scheduleMutex);
             (*parsed)["start"]["winKey"] = m_startWinKey;
@@ -1257,7 +1259,8 @@ Result<void> CoreServer::startBar()
     platform::WorkerSpec spec;
     spec.name = std::string(kBarWorker);
     spec.executable = self->parent_path() / L"rmw-bar.exe";
-    spec.arguments = L"--plan " + platform::quoteArgument((m_options.dataDirectory / L"bar" / L"bars.json").native());
+    spec.arguments =
+        L"--plan " + platform::quoteArgument((m_options.dataDirectory / L"bar" / L"bars.json").native());
     if (!m_bridgePipe.empty())
     {
         spec.arguments += L" --bridge " + platform::quoteArgument(m_bridgePipe);
@@ -1418,9 +1421,9 @@ Result<std::optional<std::string>> CoreServer::videoPlanFor(const domain::Rice& 
                                               isVideo ? kVideoMaxBytes : limits::kImageMaxBytes);
                 if (!stored)
                 {
-                    return std::unexpected(std::move(stored.error())
-                                               .withContext(std::format("{} '{}'", isVideo ? "video" : "picture",
-                                                                        rule.source)));
+                    return std::unexpected(
+                        std::move(stored.error())
+                            .withContext(std::format("{} '{}'", isVideo ? "video" : "picture", rule.source)));
                 }
                 entry.source = isVideo ? video::Source::Video : video::Source::Image;
                 entry.file = std::move(*stored);
@@ -1429,7 +1432,8 @@ Result<std::optional<std::string>> CoreServer::videoPlanFor(const domain::Rice& 
             case domain::WallpaperKind::Color:
                 // The color effects change one color once: the worker only draws it.
                 entry.source = video::Source::Color;
-                entry.color = video::applyMatrix(video::colorMatrix(entry.effects), rule.color.value_or(domain::Color{}));
+                entry.color = video::applyMatrix(video::colorMatrix(entry.effects),
+                                                 rule.color.value_or(domain::Color{}));
                 entry.effects.brightness = 0.0;
                 entry.effects.contrast = 1.0;
                 entry.effects.saturation = 1.0;
@@ -1462,8 +1466,8 @@ Result<void> CoreServer::startVideo()
     platform::WorkerSpec spec;
     spec.name = std::string(kVideoWorker);
     spec.executable = self->parent_path() / L"rmw-wallpaper.exe";
-    spec.arguments =
-        L"--plan " + platform::quoteArgument((m_options.dataDirectory / L"wallpaper" / L"video.json").native());
+    spec.arguments = L"--plan " + platform::quoteArgument(
+                                      (m_options.dataDirectory / L"wallpaper" / L"video.json").native());
     spec.memoryLimitBytes = kVideoMemoryLimit;
     // docs/04 M6: a hung window thread is found in < 2 s (1.5 s of silence, plus the checks). The
     // thread beats every 250 ms and between the monitors while it builds the decoders.
@@ -1655,11 +1659,13 @@ void CoreServer::runMachineHelper(const machine::Command& command)
                     GetExitCodeProcess(info.hProcess, &code);
                     CloseHandle(info.hProcess);
                     job->code = code;
-                    log::info("machine icons: rmw-elevated {} ended ({})", job->restore ? "restore" : "set", code);
+                    log::info("machine icons: rmw-elevated {} ended ({})", job->restore ? "restore" : "set",
+                              code);
                 }
                 else
                 {
-                    log::warn("machine icons: Windows did not start rmw-elevated ({}; declined?)", GetLastError());
+                    log::warn("machine icons: Windows did not start rmw-elevated ({}; declined?)",
+                              GetLastError());
                 }
                 CoUninitialize();
             }
@@ -1682,7 +1688,8 @@ void CoreServer::setWindowLook(const std::optional<tiling::WindowLook>& look)
         m_windowLook = look;
     }
     const std::string text = look ? tiling::toJson(*look) : std::string();
-    if (auto saved = m_state->setMeta(kWindowLookMeta, look ? std::optional<std::string_view>(text) : std::nullopt);
+    if (auto saved =
+            m_state->setMeta(kWindowLookMeta, look ? std::optional<std::string_view>(text) : std::nullopt);
         !saved)
     {
         log::warn("cannot save the window look: {}", saved.error().toString());
@@ -1711,7 +1718,8 @@ Result<void> CoreServer::startTiler()
     platform::WorkerSpec spec;
     spec.name = std::string(kTilerWorker);
     spec.executable = self->parent_path() / L"rmw-tiler.exe";
-    spec.arguments = L"--plan " + platform::quoteArgument((m_options.dataDirectory / L"tiler" / L"plan.json").native());
+    spec.arguments =
+        L"--plan " + platform::quoteArgument((m_options.dataDirectory / L"tiler" / L"plan.json").native());
     spec.memoryLimitBytes = kTilerMemoryLimit;
     spec.hangAfter = std::chrono::milliseconds(2000);
     spec.startGrace = std::chrono::milliseconds(10'000);
@@ -1800,8 +1808,9 @@ void CoreServer::putBackTiledWindows() const
     }
     platform::ChildOptions options;
     options.ownJob = false; // a moment's work that must finish even if the core goes
-    auto child = platform::ChildProcess::spawn(self->parent_path() / L"rmw-tiler.exe",
-                                               L"--restore " + platform::quoteArgument(file.native()), options);
+    auto child =
+        platform::ChildProcess::spawn(self->parent_path() / L"rmw-tiler.exe",
+                                      L"--restore " + platform::quoteArgument(file.native()), options);
     if (!child)
     {
         log::error("cannot put the tiled windows back: {}", child.error().toString());
@@ -2446,8 +2455,8 @@ Result<Json> CoreServer::runAction(std::string_view name, const Json& params, Or
     if (name == "rice.undo")
     {
         // Back to how things were right before the last change, the core's own too (bars, live wallpaper,
-        // schedule): v1.8 applied the previous rice again, and what it does not set stayed as the last one left
-        // it. Undoing twice is still a toggle (the second undoes the first).
+        // schedule): v1.8 applied the previous rice again, and what it does not set stayed as the last one
+        // left it. Undoing twice is still a toggle (the second undoes the first).
         if (auto history = m_state->history(); history && !history->empty())
         {
             return restore(Json{{"id", history->front().id}, {"force", false}}, false);
@@ -2588,7 +2597,8 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     // One look goes, another comes: what changes one after another underneath is seen as one change.
     const auto veil = origin == Origin::User && only.empty() ? platform::Veil::cover() : nullptr;
     // (All that a look has may be switched off: it is the applied one all the same.)
-    const bool bars = onScreen || !only.empty() || !leftOut.empty() || (rice.windows && !rice.windows->empty()) ||
+    const bool bars = onScreen || !only.empty() || !leftOut.empty() ||
+                      (rice.windows && !rice.windows->empty()) ||
                       (rice.icons && !rice.icons->machine.empty());
     auto report = origin == Origin::User
                       ? m_engine->apply(rice, loaded->folder, bars,
@@ -2635,8 +2645,9 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         }
         if (!allowed)
         {
-            report->warnings.emplace_back("icons: the folder and drive icons of the whole PC are an advanced option: "
-                                          "turn it on in Settings (it asks for administrator)");
+            report->warnings.emplace_back(
+                "icons: the folder and drive icons of the whole PC are an advanced option: "
+                "turn it on in Settings (it asks for administrator)");
         }
         else if (auto command = machineCommand(rice, loaded->folder, *m_store); !command)
         {
@@ -2695,7 +2706,8 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         for (std::size_t from = 0; from <= othersAtStart->size();)
         {
             const auto comma = othersAtStart->find(", ", from);
-            others.push_back(othersAtStart->substr(from, comma == std::string::npos ? std::string::npos : comma - from));
+            others.push_back(
+                othersAtStart->substr(from, comma == std::string::npos ? std::string::npos : comma - from));
             from = comma == std::string::npos ? othersAtStart->size() + 1 : comma + 2;
         }
     }
@@ -2814,7 +2826,8 @@ Result<Json> CoreServer::setPart(const Json& params)
     else
     {
         const auto live = liveRice();
-        auto loaded = on && live ? loadRice(Json{{"path", utf8Path(*live)}}) : Result<LoadedRice>(LoadedRice{});
+        auto loaded =
+            on && live ? loadRice(Json{{"path", utf8Path(*live)}}) : Result<LoadedRice>(LoadedRice{});
         const bool has = loaded && loaded->rice && domain::hasPart(*loaded->rice, id);
         if (id == "windows")
         {
@@ -2824,7 +2837,8 @@ Result<Json> CoreServer::setPart(const Json& params)
             }
             else if (has)
             {
-                setWindowLook(tiling::lookFromRice(*loaded->rice->windows, loaded->rice->palette, systemAccent()));
+                setWindowLook(
+                    tiling::lookFromRice(*loaded->rice->windows, loaded->rice->palette, systemAccent()));
             }
         }
         else if (on && has)
@@ -2868,9 +2882,10 @@ Result<Json> CoreServer::setAppearance(std::string_view action, Origin origin)
         {
             return std::unexpected(std::move(now.error()));
         }
-        // By the apps: Windows 10 comes with light apps and a dark taskbar, and "dark" is what is missing there.
-        mode = json::boolOr(now->state, "appsLight", true) ? domain::ThemeMode::Dark
-                                                           : domain::ThemeMode::Light;
+        // By the apps: Windows 10 comes with light apps and a dark taskbar, and "dark" is what is missing
+        // there.
+        mode =
+            json::boolOr(now->state, "appsLight", true) ? domain::ThemeMode::Dark : domain::ThemeMode::Light;
     }
     // A schedule stays: this choice lasts until its next switch.
     domain::Rice rice;
@@ -2925,8 +2940,8 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
     // A history entry brings back what the core had then (bars, live wallpaper, schedule...); the
     // original Windows, or an entry older than v1.8 that did not keep it, ends all of that.
     // Of some modules only: what goes with the others stays.
-    const Json then = engine::coreAfterRestore(coreState(), report && !original ? report->core : Json::object(),
-                                               options.modules);
+    const Json then = engine::coreAfterRestore(
+        coreState(), report && !original ? report->core : Json::object(), options.modules);
     bringBack(then);
     if (all)
     {
@@ -2941,8 +2956,8 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
         machineAsked = true;
         if (report)
         {
-            report->warnings.emplace_back(
-                "icons: Windows asks for administrator to bring back the folder and drive icons of the whole PC");
+            report->warnings.emplace_back("icons: Windows asks for administrator to bring back the folder "
+                                          "and drive icons of the whole PC");
         }
     }
     notifyResident();
@@ -2986,7 +3001,9 @@ Json CoreServer::coreState() const
     Json core = Json::object();
     {
         const std::scoped_lock lock(m_scheduleMutex);
-        const auto text = [](const std::optional<std::string>& value) { return value ? Json(*value) : Json(nullptr); };
+        const auto text = [](const std::optional<std::string>& value) {
+            return value ? Json(*value) : Json(nullptr);
+        };
         core["schedule"] = m_schedule ? Json(scheduleText(*m_schedule)) : Json(nullptr);
         core["rotation"] = m_rotation;
         core["barPlan"] = text(m_barPlan);
@@ -3550,9 +3567,9 @@ Result<void> CoreServer::startPluginHost()
     platform::WorkerSpec spec;
     spec.name = std::string(kPluginWorker);
     spec.executable = self->parent_path() / L"rmw-plugin-host.exe";
-    spec.arguments = std::format(L"--data {} --bridge {} --control {}",
-                                 platform::quoteArgument(m_options.dataDirectory.native()),
-                                 platform::quoteArgument(m_bridgePipe), platform::quoteArgument(m_controlPipe));
+    spec.arguments = std::format(
+        L"--data {} --bridge {} --control {}", platform::quoteArgument(m_options.dataDirectory.native()),
+        platform::quoteArgument(m_bridgePipe), platform::quoteArgument(m_controlPipe));
     if (m_blame != nullptr)
     {
         spec.arguments += std::format(L" --blame {}", reinterpret_cast<std::uintptr_t>(m_blame));

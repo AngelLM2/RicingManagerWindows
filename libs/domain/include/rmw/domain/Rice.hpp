@@ -274,24 +274,24 @@ struct CursorConfig
 // HKCU\AppEvents\Schemes\Apps\<app>\<event>\.Current.
 enum class SoundEvent : std::uint8_t
 {
-    Beep,               // .Default\.Default
-    Asterisk,           // .Default\SystemAsterisk
-    Exclamation,        // .Default\SystemExclamation
-    Critical,           // .Default\SystemHand
-    Question,           // .Default\SystemQuestion
-    Notification,       // .Default\Notification.Default
-    Message,            // .Default\Notification.IM
-    Mail,               // .Default\Notification.Mail
-    Reminder,           // .Default\Notification.Reminder
-    DeviceConnect,      // .Default\DeviceConnect
-    DeviceDisconnect,   // .Default\DeviceDisconnect
-    DeviceFail,         // .Default\DeviceFail
-    LowBattery,         // .Default\LowBatteryAlarm
-    CriticalBattery,    // .Default\CriticalBatteryAlarm
-    Unlock,             // .Default\WindowsUnlock
-    PrintComplete,      // .Default\PrintComplete
-    EmptyRecycleBin,    // Explorer\EmptyRecycleBin
-    Navigating,         // Explorer\Navigating
+    Beep,             // .Default\.Default
+    Asterisk,         // .Default\SystemAsterisk
+    Exclamation,      // .Default\SystemExclamation
+    Critical,         // .Default\SystemHand
+    Question,         // .Default\SystemQuestion
+    Notification,     // .Default\Notification.Default
+    Message,          // .Default\Notification.IM
+    Mail,             // .Default\Notification.Mail
+    Reminder,         // .Default\Notification.Reminder
+    DeviceConnect,    // .Default\DeviceConnect
+    DeviceDisconnect, // .Default\DeviceDisconnect
+    DeviceFail,       // .Default\DeviceFail
+    LowBattery,       // .Default\LowBatteryAlarm
+    CriticalBattery,  // .Default\CriticalBatteryAlarm
+    Unlock,           // .Default\WindowsUnlock
+    PrintComplete,    // .Default\PrintComplete
+    EmptyRecycleBin,  // Explorer\EmptyRecycleBin
+    Navigating,       // Explorer\Navigating
 };
 
 inline constexpr std::size_t kSoundEventCount = 18;
@@ -326,10 +326,10 @@ struct SoundsConfig
 enum class DesktopIcon : std::uint8_t
 {
     ThisPc,
-    RecycleBin,     // empty
+    RecycleBin, // empty
     RecycleBinFull,
     Network,
-    UserFiles,      // the user's own folder
+    UserFiles, // the user's own folder
     ControlPanel,
 };
 
@@ -414,12 +414,12 @@ struct WindowsLookConfig
 {
     std::optional<WindowCorners> corners;
     std::optional<ColorRef> border;
-    bool noBorder = false;             // border = "none"
-    std::optional<ColorRef> caption;   // the title bar
-    std::optional<ColorRef> title;     // the title's text
+    bool noBorder = false;           // border = "none"
+    std::optional<ColorRef> caption; // the title bar
+    std::optional<ColorRef> title;   // the title's text
     std::optional<WindowBackdrop> backdrop;
-    std::optional<bool> dark;          // dark title bars (light buttons)
-    std::vector<std::string> exclude;  // programs left as they are ("code.exe", lower case)
+    std::optional<bool> dark;         // dark title bars (light buttons)
+    std::vector<std::string> exclude; // programs left as they are ("code.exe", lower case)
 
     [[nodiscard]] bool empty() const noexcept
     {
@@ -471,9 +471,9 @@ struct StartConfig
 {
     // Left out: ours when a bar of the rice takes the place of Windows' taskbar (opensOurStart()).
     std::optional<StartMenuKind> menu;
-    std::vector<std::string> pinned;       // our menu's pinned apps, ids as `rmw apps` lists them
-    std::optional<StartLayout> layout;     // Windows' menu
-    std::optional<bool> recommendations;   // Windows' menu: recent files and tips in "Recommended"
+    std::vector<std::string> pinned;     // our menu's pinned apps, ids as `rmw apps` lists them
+    std::optional<StartLayout> layout;   // Windows' menu
+    std::optional<bool> recommendations; // Windows' menu: recent files and tips in "Recommended"
 };
 
 // ---- own bar ([[bar]]) --------------------------------------------------------------------------
@@ -621,7 +621,7 @@ struct DeskWidget
 // A little creature that walks on the bar (or along the bottom of the screen).
 struct PetConfig
 {
-    std::string kind = "cat";      // one of petKinds()
+    std::string kind = "cat";      // one of petKinds(): "cat", "mini" (the same cat in large pixels), "eyes"
     std::string coat;              // a cat's: one of petCoats(); "": the first
     std::optional<ColorRef> color; // the "eyes" creature's
 };

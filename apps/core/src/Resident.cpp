@@ -813,8 +813,9 @@ void Resident::applySettings(LoadedSettings loaded)
     m_loaded = std::move(loaded);
     setUiLanguage(m_loaded.settings.language);
     const std::string& language = m_loaded.settings.language;
-    const bool portuguese = language == domain::kLanguagePortuguese ||
-                            (language.empty() && PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE);
+    const bool portuguese =
+        language == domain::kLanguagePortuguese ||
+        (language.empty() && PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE);
     m_core->setStartOptions(m_loaded.settings.startWinKey,
                             std::string(portuguese ? domain::kLanguagePortuguese : domain::kLanguageEnglish));
     m_core->setTiling(m_loaded.settings.tiling);
@@ -1132,9 +1133,10 @@ void Resident::queueAction(domain::ActionCall action, Origin origin)
                 std::wstring partly;
                 for (const auto& failed : json::memberOr(*result, "failed", Json::array()))
                 {
-                    partly += (partly.empty() ? L"" : L" ") +
-                              formatted(uiStrings().notBackText, displayName(json::stringOr(failed, "module", "")),
-                                        utf8To16Lossy(json::stringOr(failed, "reason", "")));
+                    partly +=
+                        (partly.empty() ? L"" : L" ") +
+                        formatted(uiStrings().notBackText, displayName(json::stringOr(failed, "module", "")),
+                                  utf8To16Lossy(json::stringOr(failed, "reason", "")));
                 }
                 m_window->post([this, partly = std::move(partly)] {
                     const UiStrings& text = uiStrings();
@@ -1144,7 +1146,8 @@ void Resident::queueAction(domain::ActionCall action, Origin origin)
                     }
                     else
                     {
-                        notify(text.restoredPartlyTitle, partly + L" " + std::wstring(text.restoredPartlyText));
+                        notify(text.restoredPartlyTitle,
+                               partly + L" " + std::wstring(text.restoredPartlyText));
                     }
                 });
             }

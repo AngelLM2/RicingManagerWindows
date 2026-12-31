@@ -6,7 +6,7 @@ name        = "Mocha Kawaii"
 author      = "Ricing Manager"
 version     = "3.0.0"
 license     = "GPL-3.0-or-later"
-description = "Round pastel hills, one of them awake, a bar standing at the side, pixels and paws for pointers and an orange cat, in the Catppuccin Mocha colors."
+description = "Round pastel hills, one of them awake, a bar standing at the side, a cat's paw to point with and an orange cat, in the Catppuccin Mocha colors."
 
 [palette]
 base    = "#1E1E2E"
@@ -33,10 +33,10 @@ source = "assets/mocha-kawaii.png"
 fit    = "fill"
 
 [cursors]
-style   = "pixel"
-fill    = "palette.pink"
+style   = "cat"
+fill    = "palette.peach"
 outline = "palette.base"
-accent  = "palette.mauve"
+accent  = "palette.pink"
 
 [[bar]]
 monitor             = "all"

@@ -74,6 +74,10 @@ public static extern System.IntPtr WindowFromPoint(POINT at);
 public struct POINT { public int X; public int Y; }
 [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
 public static extern int GetClassNameW(System.IntPtr window, System.Text.StringBuilder text, int length);
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+public struct APPBARDATA { public int Size; public System.IntPtr Window; public uint Message; public uint Edge; public RECT Place; public System.IntPtr Extra; }
+[System.Runtime.InteropServices.DllImport("shell32.dll")]
+public static extern System.UIntPtr SHAppBarMessage(uint message, ref APPBARDATA data);
 [System.Runtime.InteropServices.DllImport("gdi32.dll")]
 public static extern bool BitBlt(System.IntPtr target, int x, int y, int width, int height, System.IntPtr source, int sourceX, int sourceY, uint operation);
 '@
@@ -93,6 +97,13 @@ function Wait-Until([scriptblock] $Condition, [double] $Seconds) {
 # [NullString]::Value: PowerShell turns $null into "" for string parameters, and FindWindow would
 # then look for windows titled "".
 function Native-Visible { [Rmw.Win]::IsWindowVisible([Rmw.Win]::FindWindowW('Shell_TrayWnd', [NullString]::Value)) }
+# Windows' taskbar hides by itself (our bar asks for it, so that it leaves the screen).
+function Native-Hides {
+    $data = New-Object Rmw.Win+APPBARDATA
+    $data.Size = [System.Runtime.InteropServices.Marshal]::SizeOf($data)
+    ([Rmw.Win]::SHAppBarMessage(4, [ref]$data).ToUInt64() -band 1) -eq 1 # ABM_GETSTATE, ABS_AUTOHIDE
+}
+function Arrow { (Get-ItemProperty 'HKCU:\Control Panel\Cursors' -ErrorAction SilentlyContinue).Arrow }
 function Bar-Process { Get-Process rmw-bar -ErrorAction SilentlyContinue | Select-Object -First 1 }
 # Asked every time: .NET's Screen.WorkingArea is cached until a message loop sees the change.
 function Work-Area {
@@ -203,6 +214,8 @@ Note 'screen' "$($screen.Width)x$($screen.Height)"
 Start-Sleep -Seconds 1
 
 # ---- 1. a whole look: a dock, four widgets, a cat, an island, drawn pointers -------------------------------------
+$hidBefore = Native-Hides
+$arrowBefore = Arrow
 $rice = Join-Path $Work 'rice-screen'
 New-Item -ItemType Directory -Force $rice | Out-Null
 @'
@@ -419,17 +432,48 @@ if ($opens) {
 Start-Sleep -Seconds 3
 Check 'screen:what-changed-stays' (@(Bar-Rects)[0].Top -lt $screen.Top + 80 -and @(Ours 'Widget').Count -eq 3) "bar=$((Bar-Rects) -join ' ') widgets=$(@(Ours 'Widget').Count)"
 
-# ---- 7. nothing of ours complained; the whole of it goes ------------------------------------------------------------
+# ---- 7. each part by itself, off and on -----------------------------------------------------------------------------
+$r = Invoke-Rmw @('part', 'bar', 'off', '--wait')
+$gone = Wait-Until { @(Bar-Rects).Count -eq 0 -and (Native-Visible) } 12
+Check 'part:bar-off' ($r.code -eq 0 -and $gone) "$($r.output) bars=$((Bar-Rects) -join ' ') windows-taskbar=$(Native-Visible)"
+Check 'part:windows-taskbar-as-before' (Wait-Until { (Native-Hides) -eq $hidBefore } 8) "hides=$(Native-Hides), before the look $hidBefore"
+Check 'part:the-rest-stays' (@(Ours 'Widget').Count -eq 3 -and @(Ours 'Pet').Count -eq 1 -and @(Ours 'Island').Count -eq 1) "widgets=$(@(Ours 'Widget').Count) pet=$(@(Ours 'Pet').Count) island=$(@(Ours 'Island').Count)"
+Check 'part:listed-off' ((Invoke-Rmw @('part')).output -match '(?m)^bar\s+off') ''
+Shot 'screen-11-without-the-bar'
+$r = Invoke-Rmw @('apply', $rice, '--wait')
+Start-Sleep -Seconds 4
+Check 'part:another-look-leaves-it-off' ($r.code -eq 0 -and @(Bar-Rects).Count -eq 0 -and @(Ours 'Widget').Count -eq 3) "$($r.output) bars=$((Bar-Rects) -join ' ')"
+foreach ($part in 'widgets', 'pet', 'island') { Invoke-Rmw @('part', $part, 'off', '--wait') | Out-Null }
+$none = Wait-Until { @(Ours 'Widget').Count -eq 0 -and @(Ours 'Pet').Count -eq 0 -and @(Ours 'Island').Count -eq 0 } 10
+Check 'part:screen-is-windows-again' ($none -and (Native-Visible)) "widgets=$(@(Ours 'Widget').Count) pet=$(@(Ours 'Pet').Count) island=$(@(Ours 'Island').Count)"
+Check 'part:nothing-runs-for-nothing' (Wait-Until { $null -eq (Bar-Process) } 10) ''
+$r = Invoke-Rmw @('part', 'cursors', 'off', '--wait')
+Check 'part:cursors-off' ($r.code -eq 0 -and (Arrow) -eq $arrowBefore) "$($r.output) arrow=$(Arrow), before the look $arrowBefore"
+$r = Invoke-Rmw @('part', 'cursors', 'on', '--wait')
+$drawn = Arrow
+Check 'part:cursors-on' ($r.code -eq 0 -and $drawn -like '*.cur' -and $drawn -ne $arrowBefore) "$($r.output) arrow=$drawn"
+# Another pointer, alone: what the settings do as one is chosen.
+(Rice-Text).Replace('style = "soft"', 'style = "neon"').Replace('style   = "soft"', 'style   = "neon"') | Out-File (Join-Path $rice 'rice.toml') -Encoding ascii
+$r = Invoke-Rmw @('apply', $rice, '--only', 'cursors', '--wait')
+Check 'part:another-pointer-at-once' ($r.code -eq 0 -and (Arrow) -ne $drawn -and @(Bar-Rects).Count -eq 0) "$($r.output) arrow=$(Arrow)"
+foreach ($part in 'bar', 'widgets', 'pet', 'island') { Invoke-Rmw @('part', $part, 'on', '--wait') | Out-Null }
+$all = Wait-Until { @(Bar-Rects).Count -eq 1 -and @(Ours 'Widget').Count -eq 3 -and @(Ours 'Pet').Count -eq 1 -and @(Ours 'Island').Count -eq 1 } 20
+Check 'part:all-on-again' $all "bars=$(@(Bar-Rects).Count) widgets=$(@(Ours 'Widget').Count) pet=$(@(Ours 'Pet').Count) island=$(@(Ours 'Island').Count)"
+Check 'part:windows-taskbar-hides-again' (Wait-Until { Native-Hides } 8) ''
+Shot 'screen-12-all-on'
+
+# ---- 8. nothing of ours complained; the whole of it goes ------------------------------------------------------------
 $complaints = @((Bar-Log) -split "`n" | Where-Object { $_ -match '\[(error|critical)\]|ERROR' })
 Check 'screen:no-errors-in-the-log' ($complaints.Count -eq 0) (($complaints | Select-Object -First 4) -join ' | ')
 Invoke-Rmw @('export', (Join-Path $Work 'saved-look'), '--name', 'Saved') | Out-Null
 $saved = Get-Content (Join-Path $Work 'saved-look\rice.toml') -Raw -ErrorAction SilentlyContinue
-Check 'screen:saved-look-is-whole' ($saved -match '\[\[widget\]\]' -and $saved -match '\[pet\]' -and $saved -match '\[island\]' -and $saved -match '\[\[bar\]\]' -and $saved -match 'style\s*=\s*"soft"') ''
+Check 'screen:saved-look-is-whole' ($saved -match '\[\[widget\]\]' -and $saved -match '\[pet\]' -and $saved -match '\[island\]' -and $saved -match '\[\[bar\]\]' -and $saved -match 'style\s*=\s*"neon"') ''
 $r = Invoke-Rmw @('restore', '--original', '--wait')
 Check 'screen:restore' ($r.code -eq 0) $r.output
 Check 'screen:all-gone' (Wait-Until { $null -eq (Bar-Process) -and @(Ours 'Widget').Count -eq 0 -and @(Ours 'Pet').Count -eq 0 -and @(Ours 'Island').Count -eq 0 } 12) ''
 Check 'screen:native-back' (Wait-Until { Native-Visible } 10) ''
-Shot 'screen-11-restored'
+Check 'screen:arrow-back' ((Arrow) -eq $arrowBefore) "arrow=$(Arrow), before $arrowBefore"
+Shot 'screen-13-restored'
 
 Invoke-Rmw @('shutdown') | Out-Null
 Start-Sleep -Seconds 2

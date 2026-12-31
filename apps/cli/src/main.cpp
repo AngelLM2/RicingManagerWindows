@@ -49,7 +49,9 @@ using ipc::Json;
 constexpr std::string_view kUsage = R"(Usage: rmw <command> [options]
 
 Commands:
-  apply <folder> [--wait]               Apply the rice in <folder> (reads <folder>\rice.toml)
+  apply <folder> [--only <part>] [--wait]
+                                        Apply the rice in <folder> (reads <folder>\rice.toml), or
+                                        one part of it (rmw part lists them)
   validate <folder>                     Check a rice without applying it
   status                                What is managed now, and the last operations
   history                               Operations you can go back to
@@ -159,6 +161,7 @@ struct Options
     std::string path;
     std::string name;
     std::string app;
+    std::string only;                 // apply: one part of the look
     std::vector<std::string> modules; // restore --original --module <id>...
     std::filesystem::path dataDirectory;
 };
@@ -218,7 +221,7 @@ Result<Options> parseOptions(std::span<const std::string> args)
             options.modules.push_back(std::move(*text));
         }
         else if (arg == "--snapshot" || arg == "--path" || arg == "--data-dir" || arg == "--name" ||
-                 arg == "--out" || arg == "--id" || arg == "--app")
+                 arg == "--out" || arg == "--id" || arg == "--app" || arg == "--only")
         {
             auto text = value();
             if (!text)
@@ -254,6 +257,10 @@ Result<Options> parseOptions(std::span<const std::string> args)
             else if (arg == "--app")
             {
                 options.app = std::move(*text);
+            }
+            else if (arg == "--only")
+            {
+                options.only = std::move(*text);
             }
             else
             {
@@ -334,7 +341,8 @@ void printReport(const Json& report, std::string_view done)
     }
     else
     {
-        out(std::format("{}: {}{} (history #{})", done, modules, look ? ", other apps' windows" : "", historyId));
+        out(std::format("{}: {}{} (history #{})", done, modules, look ? ", other apps' windows" : "",
+                        historyId));
     }
     for (const auto& skipped : json::memberOr(report, "skipped", Json::array()))
     {
@@ -1031,12 +1039,14 @@ int partCommand(CoreClient& client, const Options& options)
         }
         return Ok;
     }
-    if (words.size() != 2 || domain::findLookPart(words[0]) == nullptr || (words[1] != "on" && words[1] != "off"))
+    if (words.size() != 2 || domain::findLookPart(words[0]) == nullptr ||
+        (words[1] != "on" && words[1] != "off"))
     {
         err("rmw: usage: rmw part <name> on|off (rmw part lists the names)");
         return Usage;
     }
-    auto done = operation(client, "part.set", Json{{"part", words[0]}, {"on", words[1] == "on"}}, options.wait);
+    auto done =
+        operation(client, "part.set", Json{{"part", words[0]}, {"on", words[1] == "on"}}, options.wait);
     if (!done)
     {
         return failure(done.error());
@@ -1077,7 +1087,7 @@ int run(std::span<const std::string> args)
         return pluginCommand(*options);
     }
     constexpr std::array<std::string_view, 17> kCommands = {
-        "apps",     "apply",   "validate", "status",   "history",   "restore",  "export", "import", "part",
+        "apps",     "apply",   "validate", "status",   "history",   "restore",  "export", "import",  "part",
         "monitors", "inspect", "action",   "settings", "autostart", "shutdown", "pack",   "recover",
     };
     if (std::ranges::find(kCommands, command) == kCommands.end())
@@ -1138,7 +1148,12 @@ int run(std::span<const std::string> args)
         {
             return InvalidRice;
         }
-        auto applied = operation(client, "rice.apply", Json{{"path", *folder}}, options->wait);
+        Json params{{"path", *folder}};
+        if (!options->only.empty())
+        {
+            params["only"] = options->only;
+        }
+        auto applied = operation(client, "rice.apply", params, options->wait);
         if (!applied)
         {
             return failure(applied.error());
@@ -1159,10 +1174,11 @@ int run(std::span<const std::string> args)
         {
             params["modules"] = options->modules;
         }
-        auto restored = options->original
-                            ? operation(client, "restore.original", params, options->wait)
-                            : operation(client, "snapshot.restore",
-                                        Json{{"id", *options->snapshot}, {"force", options->force}}, options->wait);
+        auto restored =
+            options->original
+                ? operation(client, "restore.original", params, options->wait)
+                : operation(client, "snapshot.restore",
+                            Json{{"id", *options->snapshot}, {"force", options->force}}, options->wait);
         if (!restored)
         {
             return failure(restored.error());
@@ -1219,7 +1235,8 @@ int run(std::span<const std::string> args)
         out("Managed now: " + (managed.empty() ? std::string("nothing") : managed));
         if (json::boolOr(*status, "needsRestore", false))
         {
-            out("WARNING: an interrupted operation could not be fully undone; rmw restore --original puts back "
+            out("WARNING: an interrupted operation could not be fully undone; rmw restore --original puts "
+                "back "
                 "the rest.");
         }
         if (const Json interrupted = json::memberOr(*status, "interrupted", Json()); interrupted.is_object())
@@ -1231,7 +1248,8 @@ int run(std::span<const std::string> args)
         }
         if (const std::string replaced = json::stringOr(*status, "stateReplaced", ""); !replaced.empty())
         {
-            out("WARNING: state.db was damaged and a new one began (the history is gone; the original Windows "
+            out("WARNING: state.db was damaged and a new one began (the history is gone; the original "
+                "Windows "
                 "came back from its copy). The damaged file: " +
                 replaced);
         }

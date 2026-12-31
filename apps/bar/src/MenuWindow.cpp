@@ -665,7 +665,9 @@ void MenuWindow::key(std::uintptr_t virtualKey, bool down)
 std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::intptr_t lParam)
 {
     const auto hwnd = static_cast<HWND>(m_window);
-    const auto pointer = [&](std::intptr_t value) { return logical(GET_X_LPARAM(value), GET_Y_LPARAM(value)); };
+    const auto pointer = [&](std::intptr_t value) {
+        return logical(GET_X_LPARAM(value), GET_Y_LPARAM(value));
+    };
     if (!m_shown && ((message >= WM_MOUSEFIRST && message <= WM_MOUSELAST) ||
                      (message >= WM_KEYFIRST && message <= WM_KEYLAST)))
     {

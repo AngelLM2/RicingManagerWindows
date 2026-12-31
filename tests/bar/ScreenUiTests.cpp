@@ -35,24 +35,28 @@ int solid(const rmw::providers::IconPixels& picture)
 TEST(Pet, IsDrawnInEveryPoseAndCoat)
 {
     std::set<std::vector<std::uint8_t>> coats;
-    for (const std::string_view coat : rmw::domain::petCoats())
+    for (const std::string_view kind : {"cat", "mini"})
     {
-        rmw::domain::PetConfig cat;
-        cat.kind = "cat";
-        cat.coat = std::string(coat);
-        for (const PetDoing doing : {PetDoing::Walk, PetDoing::Sit, PetDoing::Sleep, PetDoing::Fall,
-                                     PetDoing::Held, PetDoing::Loved})
+        for (const std::string_view coat : rmw::domain::petCoats())
         {
-            const auto picture = drawPet(cat, {doing, 0.6, false, 0.0, 0.0}, 1.25);
-            EXPECT_EQ(picture.rgba.size(),
-                      static_cast<std::size_t>(picture.width) * static_cast<std::size_t>(picture.height) * 4);
-            EXPECT_GT(solid(picture), 300) << coat;
+            rmw::domain::PetConfig cat;
+            cat.kind = std::string(kind);
+            cat.coat = std::string(coat);
+            for (const PetDoing doing : {PetDoing::Walk, PetDoing::Sit, PetDoing::Sleep, PetDoing::Fall,
+                                         PetDoing::Held, PetDoing::Loved})
+            {
+                const auto picture = drawPet(cat, {doing, 0.6, false, 0.0, 0.0}, 1.25);
+                EXPECT_EQ(picture.rgba.size(), static_cast<std::size_t>(picture.width) *
+                                                   static_cast<std::size_t>(picture.height) * 4);
+                EXPECT_GT(solid(picture), 300) << kind << " " << coat;
+            }
+            coats.insert(drawPet(cat, {}, 1.0).rgba);
+            EXPECT_EQ(petPortrait(kind, coat, 56).width, 56);
+            EXPECT_GT(solid(petPortrait(kind, coat, 56)), 500) << kind << " " << coat;
+            EXPECT_FALSE(petName(coat, true).empty());
         }
-        coats.insert(drawPet(cat, {}, 1.0).rgba);
-        EXPECT_EQ(petPortrait("cat", coat, 56).width, 56);
-        EXPECT_FALSE(petName(coat, true).empty());
     }
-    EXPECT_EQ(coats.size(), rmw::domain::petCoats().size()) << "no two alike";
+    EXPECT_EQ(coats.size(), rmw::domain::petCoats().size() * 2) << "no two alike";
     // Turned around, it is its own mirror.
     rmw::domain::PetConfig cat;
     const auto right = drawPet(cat, {PetDoing::Walk, 0.0, false, 0.0, 0.0}, 1.0);
@@ -186,11 +190,11 @@ TEST(ScreenUi, TheIslandAndThePanelAreWhole)
              {"chosen", "act", "set-level", "mute", "toggle-task", "remove-task", "add-task", "open-file",
               "drag-file", "remove-file"});
     compiles("customize",
-             {"tint",       "foreground", "accent",     "on",      "radius",  "words",  "tab",
-              "has-bar",    "can-undo",   "pieces",     "desk",    "styles",  "pets",   "thickness",
-              "corners",    "margin",     "clear",      "grounds", "letters", "ground", "letter",
-              "line-icons", "names",      "edge",       "reserve", "hides",   "fits",   "pet-pictures",
-              "island",     "want-width", "want-height"},
+             {"tint",       "foreground", "accent",     "on",         "radius",  "words",  "tab",
+              "has-bar",    "can-undo",   "pieces",     "desk",       "styles",  "pets",   "thickness",
+              "corners",    "margin",     "clear",      "grounds",    "letters", "ground", "letter",
+              "line-icons", "names",      "edge",       "reserve",    "hides",   "fits",   "pet-pictures",
+              "island",     "pet-simple", "want-width", "want-height"},
              {"done", "undo", "piece", "piece-dragged", "piece-dropped", "desk-piece", "style", "slide",
               "slid", "paint", "flip", "move", "pet"});
 }

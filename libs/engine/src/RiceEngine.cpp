@@ -162,8 +162,9 @@ std::vector<FailedModule> RiceEngine::undo(const Json& beforeModules, const Json
     return failed;
 }
 
-Result<void> RiceEngine::closeUndone(const JournalEntry& entry, const Json& beforeModules, const std::string& label,
-                                     const std::vector<FailedModule>& notUndone, bool discarded)
+Result<void> RiceEngine::closeUndone(const JournalEntry& entry, const Json& beforeModules,
+                                     const std::string& label, const std::vector<FailedModule>& notUndone,
+                                     bool discarded)
 {
     // What was not undone stays as the operation left it: ours from now on, so a restore puts it back
     // (and the base snapshot learns the originals of the fields it set for the first time).
@@ -180,7 +181,8 @@ Result<void> RiceEngine::closeUndone(const JournalEntry& entry, const Json& befo
     {
         if (auto remembered = rememberOriginals(beforeModules, kept); !remembered)
         {
-            log::error("cannot remember the originals of what was not undone: {}", remembered.error().toString());
+            log::error("cannot remember the originals of what was not undone: {}",
+                       remembered.error().toString());
         }
     }
     std::vector<std::pair<std::string, Json>> adopted;
@@ -250,7 +252,8 @@ Result<void> RiceEngine::closeUndone(const JournalEntry& entry, const Json& befo
     const bool flag = !discarded && !notUndone.empty();
     if (discarded || flag)
     {
-        if (auto flagged = m_state.setMeta(kNeedsRestore, flag ? std::optional<std::string_view>("1") : std::nullopt);
+        if (auto flagged =
+                m_state.setMeta(kNeedsRestore, flag ? std::optional<std::string_view>("1") : std::nullopt);
             !flagged)
         {
             return propagate(flagged);
@@ -275,7 +278,8 @@ Result<bool> RiceEngine::recover()
     if (!journal)
     {
         // A journal that cannot be read cannot be undone either; kept, it would block every operation.
-        log::error("the interrupted operation cannot be read ({}); it is dropped", journal.error().toString());
+        log::error("the interrupted operation cannot be read ({}); it is dropped",
+                   journal.error().toString());
         auto transaction = m_state.transaction();
         if (!transaction)
         {
@@ -390,7 +394,8 @@ Result<bool> RiceEngine::discardJournal()
     }
     JournalEntry closing = *entry;
     closing.snapshotId = hasSnapshot ? entry->snapshotId : 0;
-    if (auto closed = closeUndone(closing, hasSnapshot ? (*snapshot)->modules : Json::object(), label, kept, true);
+    if (auto closed =
+            closeUndone(closing, hasSnapshot ? (*snapshot)->modules : Json::object(), label, kept, true);
         !closed)
     {
         return propagate(closed);
@@ -436,7 +441,8 @@ Result<void> RiceEngine::finishRestore(const JournalEntry& entry, const std::str
         }
         return transaction->commit();
     }
-    const AppliedUpdate update = entry.operation == kRestoreOriginal ? AppliedUpdate::Remove : AppliedUpdate::Merge;
+    const AppliedUpdate update =
+        entry.operation == kRestoreOriginal ? AppliedUpdate::Remove : AppliedUpdate::Merge;
     // Without its snapshot there is no history entry to make (nor anything to go back to).
     auto recorded = recordOperation(label, steps, update, entry.snapshotId, !hasSnapshot, report);
     if (!recorded)
@@ -468,7 +474,8 @@ Result<std::optional<SnapshotRecord>> RiceEngine::originalSnapshot()
     json::ParseLimits limits;
     limits.maxBytes = kBackupMaxBytes;
     limits.maxElements = 1'000'000;
-    auto saved = json::parse(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()), limits);
+    auto saved =
+        json::parse(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()), limits);
     if (!saved || !saved->is_object() || !json::memberOr(*saved, "modules", Json()).is_object())
     {
         log::error("the copy of the original snapshot is damaged; it is not used");
@@ -506,8 +513,9 @@ Result<std::optional<SnapshotRecord>> RiceEngine::originalSnapshot()
         }
         if (held > 0)
         {
-            log::warn("what the app held before ({} module(s)) is ours again: a restore brings the original back",
-                      held);
+            log::warn(
+                "what the app held before ({} module(s)) is ours again: a restore brings the original back",
+                held);
         }
     }
     return m_state.baseSnapshot();
@@ -820,8 +828,8 @@ Result<OperationReport> RiceEngine::restoreOriginal(const RestoreOptions& option
         return fail(ErrorCode::NotFound, "there is no original snapshot yet (nothing was ever applied)");
     }
     return restoreTo(**base, kRestoreOriginal,
-                     options.label.empty() ? std::string("Restored the original Windows") : options.label, options,
-                     AppliedUpdate::Remove);
+                     options.label.empty() ? std::string("Restored the original Windows") : options.label,
+                     options, AppliedUpdate::Remove);
 }
 
 Result<OperationReport> RiceEngine::restoreHistory(std::int64_t historyId, const RestoreOptions& options)
@@ -920,7 +928,8 @@ Result<OperationReport> RiceEngine::restoreTo(const SnapshotRecord& target, std:
         // Going back past an operation also brings back what it changed and we no longer hold (a
         // restore of the original took the rice's fields away from us).
         Json then = Json::object();
-        if (const auto changed = target.changes.find(id); changed != target.changes.end() && changed->is_object())
+        if (const auto changed = target.changes.find(id);
+            changed != target.changes.end() && changed->is_object())
         {
             then = *changed;
         }
@@ -957,7 +966,8 @@ Result<OperationReport> RiceEngine::restoreTo(const SnapshotRecord& target, std:
         const auto takenLater = [&](const std::string& field) -> const Json* {
             for (const auto& record : later)
             {
-                if (const Json* state = stateIn(record.modules, id); state != nullptr && state->contains(field))
+                if (const Json* state = stateIn(record.modules, id);
+                    state != nullptr && state->contains(field))
                 {
                     return state;
                 }
@@ -978,7 +988,8 @@ Result<OperationReport> RiceEngine::restoreTo(const SnapshotRecord& target, std:
                 return;
             }
             const auto now = current->state.find(field);
-            if (!managed && now != current->state.end() && module->fieldEquivalent(field, *now, (*from)[field]))
+            if (!managed && now != current->state.end() &&
+                module->fieldEquivalent(field, *now, (*from)[field]))
             {
                 return; // already as it was then
             }
@@ -1266,11 +1277,12 @@ Result<OperationReport> RiceEngine::run(std::string_view operation, const std::s
 }
 
 Result<std::int64_t> RiceEngine::recordOperation(const std::string& label, std::span<const Step> steps,
-                                                 AppliedUpdate update, std::int64_t snapshotId, bool automatic,
-                                                 OperationReport& report)
+                                                 AppliedUpdate update, std::int64_t snapshotId,
+                                                 bool automatic, OperationReport& report)
 {
     const auto failed = [&](const std::string& id) {
-        return std::ranges::any_of(report.failed, [&](const FailedModule& entry) { return entry.module == id; });
+        return std::ranges::any_of(report.failed,
+                                   [&](const FailedModule& entry) { return entry.module == id; });
     };
     std::vector<std::pair<std::string, Json>> appliedUpdates;
     for (const auto& step : steps)

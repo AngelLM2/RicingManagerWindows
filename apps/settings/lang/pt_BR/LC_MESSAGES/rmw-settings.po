@@ -2389,3 +2389,18 @@ msgstr "Um clique e o ponteiro já muda."
 
 msgid "Colors {}"
 msgstr "Cores {}"
+
+msgid "Tuxedo"
+msgstr "Fraque"
+
+msgid "Tabby"
+msgstr "Rajado"
+
+msgid "Detailed cats"
+msgstr "Gatos detalhados"
+
+msgid "Simple cats"
+msgstr "Gatos simples"
+
+msgid "How the cats are drawn"
+msgstr "Como os gatos são desenhados"

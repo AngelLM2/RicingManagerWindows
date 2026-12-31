@@ -1,5 +1,8 @@
 #include "Pet.hpp"
 
+#include "PetCat.hpp"
+#include "PetPaint.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -99,7 +102,7 @@ struct Coat
     domain::Color outline, fur, stripe, light, pink, eye, shine;
 };
 
-constexpr std::array<Coat, 6> kCoats = {{
+constexpr std::array<Coat, 8> kCoats = {{
     {"orange",
      "Laranja",
      "Orange",
@@ -160,6 +163,26 @@ constexpr std::array<Coat, 6> kCoats = {{
      {255, 160, 170},
      {44, 30, 26},
      {255, 255, 255}},
+    {"tuxedo",
+     "Fraque",
+     "Tuxedo",
+     {16, 16, 24},
+     {54, 54, 70},
+     {42, 42, 56},
+     {250, 250, 254},
+     {248, 160, 176},
+     {134, 214, 118},
+     {20, 20, 20}},
+    {"tabby",
+     "Rajado",
+     "Tabby",
+     {50, 34, 26},
+     {177, 135, 92},
+     {104, 72, 48},
+     {234, 213, 184},
+     {241, 152, 152},
+     {40, 28, 22},
+     {255, 255, 255}},
 }};
 
 const Coat& coatOf(std::string_view name) noexcept
@@ -194,87 +217,12 @@ const domain::Color* colorIn(const Coat& coat, char letter) noexcept
 // ---- painting
 // ------------------------------------------------------------------------------------------------
 
-class Canvas
-{
-public:
-    Canvas(int width, int height)
-    {
-        pixels.width = width;
-        pixels.height = height;
-        pixels.rgba.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4, 0);
-    }
-
-    // Over what is there; `cover` 0..1.
-    void put(int x, int y, const domain::Color& color, double cover)
-    {
-        if (x < 0 || y < 0 || x >= pixels.width || y >= pixels.height || cover <= 0.0)
-        {
-            return;
-        }
-        std::uint8_t* const to =
-            &pixels.rgba[((static_cast<std::size_t>(y) * static_cast<std::size_t>(pixels.width)) +
-                          static_cast<std::size_t>(x)) *
-                         4];
-        const double above = std::min(cover, 1.0) * color.a / 255.0;
-        const double below = to[3] / 255.0;
-        const double alpha = above + (below * (1.0 - above));
-        const auto mix = [&](std::uint8_t over, std::uint8_t under) {
-            return static_cast<std::uint8_t>(
-                std::lround(((over * above) + (under * below * (1.0 - above))) / alpha));
-        };
-        to[0] = mix(color.r, to[0]);
-        to[1] = mix(color.g, to[1]);
-        to[2] = mix(color.b, to[2]);
-        to[3] = static_cast<std::uint8_t>(std::lround(alpha * 255.0));
-    }
-
-    void block(int x, int y, int side, const domain::Color& color, double cover = 1.0)
-    {
-        for (int row = 0; row < side; ++row)
-        {
-            for (int column = 0; column < side; ++column)
-            {
-                put(x + column, y + row, color, cover);
-            }
-        }
-    }
-
-    // An ellipse, smooth at its edge. Pixels.
-    void oval(double x, double y, double radiusX, double radiusY, const domain::Color& color,
-              double cover = 1.0)
-    {
-        if (radiusX <= 0.0 || radiusY <= 0.0)
-        {
-            return;
-        }
-        constexpr int kSamples = 4;
-        for (int row = static_cast<int>(std::floor(y - radiusY));
-             row <= static_cast<int>(std::ceil(y + radiusY)); ++row)
-        {
-            for (int column = static_cast<int>(std::floor(x - radiusX));
-                 column <= static_cast<int>(std::ceil(x + radiusX)); ++column)
-            {
-                int inside = 0;
-                for (int sample = 0; sample < kSamples * kSamples; ++sample)
-                {
-                    const double dx = (column + (((sample % kSamples) + 0.5) / kSamples) - x) / radiusX;
-                    const double dy = (row + (((sample / kSamples) + 0.5) / kSamples) - y) / radiusY;
-                    inside += (dx * dx) + (dy * dy) <= 1.0 ? 1 : 0;
-                }
-                put(column, row, color, cover * inside / (kSamples * kSamples));
-            }
-        }
-    }
-
-    providers::IconPixels pixels;
-};
-
 // Hearts and the letters of a dream, in the cat's own pixels.
 constexpr std::array<std::string_view, 5> kHeart = {".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."};
 constexpr std::array<std::string_view, 4> kDream = {"XXX", ".X.", "X..", "XXX"};
 
 template <std::size_t N>
-void stamp(Canvas& canvas, const std::array<std::string_view, N>& shape, double x, double y, int side,
+void stamp(PetCanvas& canvas, const std::array<std::string_view, N>& shape, double x, double y, int side,
            const domain::Color& color, double cover)
 {
     for (std::size_t row = 0; row < N; ++row)
@@ -292,7 +240,7 @@ void stamp(Canvas& canvas, const std::array<std::string_view, N>& shape, double 
 }
 
 // What rises over its head: hearts, or z's. `head`: the middle of the head, and its top, pixels.
-void aura(Canvas& canvas, const PetLook& look, double headX, double headY, int side)
+void aura(PetCanvas& canvas, const PetLook& look, double headX, double headY, int side)
 {
     const bool loved = look.doing == PetDoing::Loved;
     if (!loved && look.doing != PetDoing::Sleep)
@@ -360,7 +308,7 @@ providers::IconPixels drawCat(const Coat& coat, const PetLook& look, int side)
         blinks = true;
         break;
     }
-    Canvas canvas(kCatWidth * side, (kCatHeight + kAbove) * side);
+    PetCanvas canvas(kCatWidth * side, (kCatHeight + kAbove) * side);
     for (int row = 0; row < kCatHeight; ++row)
     {
         for (int column = 0; column < kCatWidth; ++column)
@@ -403,8 +351,8 @@ constexpr double kEyesAbove = 20.0;
 providers::IconPixels drawEyes(const domain::Color& body, const PetLook& look, double scale)
 {
     const auto px = [scale](double length) { return length * scale; };
-    Canvas canvas(static_cast<int>(std::lround(px(kEyesWidth))),
-                  static_cast<int>(std::lround(px(kEyesHeight + kEyesAbove))));
+    PetCanvas canvas(static_cast<int>(std::lround(px(kEyesWidth))),
+                     static_cast<int>(std::lround(px(kEyesHeight + kEyesAbove))));
     const auto shade = [&](double part) {
         const auto channel = [part](std::uint8_t c) {
             return static_cast<std::uint8_t>(std::lround(std::clamp(c * part, 0.0, 255.0)));
@@ -507,7 +455,20 @@ providers::IconPixels drawPet(const domain::PetConfig& pet, const PetLook& look,
     {
         return drawEyes(bodyOf(pet), look, scale);
     }
-    return drawCat(coatOf(pet.coat), look, std::max(1, static_cast<int>(std::lround(2.0 * scale))));
+    if (pet.kind == "mini")
+    {
+        return drawCat(coatOf(pet.coat), look, std::max(1, static_cast<int>(std::lround(2.0 * scale))));
+    }
+    return drawFineCat(pet.coat, look, scale);
+}
+
+double petRests(const domain::PetConfig& pet, const PetLook& look) noexcept
+{
+    if (pet.kind == "eyes")
+    {
+        return look.doing == PetDoing::Sit ? 0.066 : 0.16;
+    }
+    return pet.kind == "mini" ? 0.16 : fineCatRests(look);
 }
 
 providers::IconPixels petPortrait(std::string_view kind, std::string_view coat, int side)
@@ -520,6 +481,14 @@ providers::IconPixels petPortrait(std::string_view kind, std::string_view coat, 
     {
         whole = drawEyes(bodyOf({}), {}, side / kEyesWidth);
         width = whole.width;
+    }
+    else if (kind != "mini")
+    {
+        // As tall as the square, its tail on the right.
+        const double scale = side / 38.0;
+        whole = drawFineCat(coat, {}, scale);
+        left = static_cast<int>(std::lround(((kFineCatWidth / 2.0) + 2.5) * scale)) - (side / 2);
+        width = side;
     }
     else
     {

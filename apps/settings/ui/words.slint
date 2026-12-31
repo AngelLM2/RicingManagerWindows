@@ -252,12 +252,14 @@ export global Words {
 
     public pure function pet(id: string) -> string {
         return id == "" ? @tr("None")
-            : id == "cat:orange" ? @tr("Orange")
-            : id == "cat:black" ? @tr("Black")
-            : id == "cat:white" ? @tr("White")
-            : id == "cat:gray" ? @tr("Gray")
-            : id == "cat:siamese" ? @tr("Siamese")
-            : id == "cat:calico" ? @tr("Calico")
+            : id == "cat:orange" || id == "mini:orange" ? @tr("Orange")
+            : id == "cat:black" || id == "mini:black" ? @tr("Black")
+            : id == "cat:white" || id == "mini:white" ? @tr("White")
+            : id == "cat:gray" || id == "mini:gray" ? @tr("Gray")
+            : id == "cat:siamese" || id == "mini:siamese" ? @tr("Siamese")
+            : id == "cat:calico" || id == "mini:calico" ? @tr("Calico")
+            : id == "cat:tuxedo" || id == "mini:tuxedo" ? @tr("Tuxedo")
+            : id == "cat:tabby" || id == "mini:tabby" ? @tr("Tabby")
             : id == "eyes" ? @tr("Eyes")
             : id;
     }

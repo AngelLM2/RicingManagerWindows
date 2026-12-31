@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <format>
 #include <iterator>
 #include <utility>
 
@@ -162,8 +163,11 @@ Value wordsValue(bool pt)
         {"pet", say("Pet", "Pet")},
         {"no-pet", say("Nenhum", "None")},
         {"island", say("Ilha no topo da tela", "Island at the top of the screen")},
-        {"island-note", say("M\u00FAsica, volume, timer e tarefas ao passar o mouse",
-                            "Music, volume, timer and tasks under the mouse")}});
+        {"island-note",
+         say("M\u00FAsica, volume e tarefas sob o mouse", "Music, volume and tasks under the mouse")},
+        {"simple", say("Gato simples", "Simple cat")},
+        {"simple-note",
+         say("Em pixels grandes, como nos jogos antigos", "In large pixels, as in old games")}});
 }
 
 } // namespace
@@ -1184,6 +1188,17 @@ void Customizer::flip(std::string_view what)
         tell();
         return;
     }
+    if (what == "simple")
+    {
+        m_simpleCat = !m_simpleCat;
+        if (auto pet = m_host.plan().pet; pet && pet->kind != "eyes")
+        {
+            pet->kind = m_simpleCat ? "mini" : "cat";
+            m_host.pet(std::move(pet));
+        }
+        tell();
+        return;
+    }
     if (!m_target)
     {
         return;
@@ -1301,17 +1316,23 @@ void Customizer::tell()
     }
     panel->set_property("desk", modelOf(std::move(desk)));
 
+    if (plan.pet && plan.pet->kind != "eyes")
+    {
+        m_simpleCat = plan.pet->kind == "mini";
+    }
+    const std::string cat = m_simpleCat ? "mini" : "cat";
+    panel->set_property("pet-simple", Value(m_simpleCat));
     std::vector<Value> pets = {pieceValue("", pt ? "Nenhum" : "None", "", !plan.pet)};
     std::vector<Value> pictures = {Value(slint::Image())};
     const double drawn = m_target ? static_cast<double>(m_target->instance->window().scale_factor()) : 2.0;
     for (const std::string_view coat : domain::petCoats())
     {
         const bool there =
-            plan.pet && plan.pet->kind == "cat" &&
+            plan.pet && plan.pet->kind == cat &&
             (plan.pet->coat == coat || (plan.pet->coat.empty() && coat == domain::petCoats().front()));
-        pets.push_back(pieceValue("cat:" + std::string(coat), petName(coat, pt), "", there));
+        pets.push_back(pieceValue(std::format("{}:{}", cat, coat), petName(coat, pt), "", there));
         pictures.emplace_back(
-            imageFromPixels(petPortrait("cat", coat, static_cast<int>(std::lround(56.0 * drawn)))));
+            imageFromPixels(petPortrait(cat, coat, static_cast<int>(std::lround(56.0 * drawn)))));
     }
     pets.push_back(pieceValue("eyes", pt ? "Olhinhos" : "Eyes", "", plan.pet && plan.pet->kind == "eyes"));
     pictures.emplace_back(

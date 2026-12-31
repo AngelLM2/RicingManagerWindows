@@ -8,10 +8,10 @@
 #include "rmw/domain/Settings.hpp"
 #include "rmw/engine/RiceEngine.hpp"
 #include "rmw/ipc/JsonRpc.hpp"
+#include "rmw/machine/MachineIcons.hpp"
 #include "rmw/platform/MessageWindow.hpp"
 #include "rmw/platform/Pipe.hpp"
 #include "rmw/platform/Supervisor.hpp"
-#include "rmw/machine/MachineIcons.hpp"
 #include "rmw/tiling/Plan.hpp"
 
 #include <array>

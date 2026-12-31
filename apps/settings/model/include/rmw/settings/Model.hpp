@@ -33,13 +33,13 @@ struct RiceEntry
     std::string name; // from [meta] (the folder's name when unreadable)
     std::string author;
     std::string description;
-    std::string problem;           // why it does not read (empty: it does)
-    std::filesystem::path preview; // an image of it (its first wallpaper), absolute; may be empty
-    bool shareable = true;         // false: it holds others' files (Wallpaper Engine), kept here
-    Theme theme;                   // what the window wears while it shows it
+    std::string problem;               // why it does not read (empty: it does)
+    std::filesystem::path preview;     // an image of it (its first wallpaper), absolute; may be empty
+    bool shareable = true;             // false: it holds others' files (Wallpaper Engine), kept here
+    Theme theme;                       // what the window wears while it shows it
     std::vector<domain::Color> colors; // its palette, a few of them
-    std::optional<BarSummary> bar; // its first bar
-    std::vector<std::string> parts; // of domain::lookParts(): the ones it has
+    std::optional<BarSummary> bar;     // its first bar
+    std::vector<std::string> parts;    // of domain::lookParts(): the ones it has
 };
 
 // The picture that stands for a rice (its first wallpaper's), absolute; empty: it has none.
@@ -90,12 +90,12 @@ inline constexpr std::string_view kWrittenByLine = "# Written by Ricing Manager 
 // What a picked file or folder is for, and so where it goes in the rice and what it may be.
 enum class AssetKind : std::uint8_t
 {
-    Image,     // assets/wallpapers: .jpg .jpeg .png .bmp
-    Video,     // assets/videos: .mp4 .m4v
-    Slideshow, // assets/slides/<name>: a folder of images
-    Cursors,   // assets/cursors/<name>: a folder of .cur/.ani (+ install.inf)
-    Sound,     // assets/sounds: a .wav (M14)
-    Icon,      // assets/icons: an .ico (M14)
+    Image,      // assets/wallpapers: .jpg .jpeg .png .bmp
+    Video,      // assets/videos: .mp4 .m4v
+    Slideshow,  // assets/slides/<name>: a folder of images
+    Cursors,    // assets/cursors/<name>: a folder of .cur/.ani (+ install.inf)
+    Sound,      // assets/sounds: a .wav (M14)
+    Icon,       // assets/icons: an .ico (M14)
     LockScreen, // assets: a .jpg or .png for the lock screen (M14)
 };
 

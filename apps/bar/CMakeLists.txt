@@ -33,6 +33,7 @@ add_library(rmw_bar_ui STATIC
     src/PanelLook.cpp
     src/Personal.cpp
     src/Pet.cpp
+    src/PetCat.cpp
     src/PetWindow.cpp
     src/PictureFile.cpp
     src/Pictures.cpp

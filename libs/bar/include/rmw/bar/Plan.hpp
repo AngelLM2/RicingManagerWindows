@@ -44,8 +44,8 @@ struct StartPlan
 // program. rmw-bar checks the file (validateIconFile) before it draws it.
 struct PlanAppIcon
 {
-    std::string program;         // "firefox.exe"
-    std::filesystem::path file;  // an .ico in the rice's folder (absolute)
+    std::string program;        // "firefox.exe"
+    std::filesystem::path file; // an .ico in the rice's folder (absolute)
 
     friend bool operator==(const PlanAppIcon&, const PlanAppIcon&) = default;
 };
@@ -69,8 +69,8 @@ struct Plan
     StartPlan start;
     std::vector<domain::BarConfig> bars; // every ColorRef holds a Color (or nothing)
     bool barsOff = false;                // the user switched the bars off; the rest stays
-    // The parts the user switched off, whatever the rice: "bar", "widgets", "pet", "island". What they have stays
-    // here, and does not show.
+    // The parts the user switched off, whatever the rice: "bar", "widgets", "pet", "island". What they have
+    // stays here, and does not show.
     std::vector<std::string> off;
     std::vector<domain::DeskWidget> widgets;
     std::optional<domain::PetConfig> pet;

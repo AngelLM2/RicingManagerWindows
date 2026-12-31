@@ -195,7 +195,7 @@ private:
     Thumbnails m_thumbnails;
     ProcessWatch m_processes;
     Frame m_frame;
-    bool m_darkNow = true; // Windows' mode, for the rices that follow it
+    bool m_darkNow = true;               // Windows' mode, for the rices that follow it
     std::filesystem::path m_seen;        // the rice Home shows (empty: the applied one)
     std::filesystem::path m_seenPicture; // the file its large picture came from
     std::filesystem::path m_editPicture; // the same, of the edited rice
@@ -214,14 +214,16 @@ private:
     std::vector<std::filesystem::path> m_engineFolders;
     int m_engineRule = -1;
     bool m_engineScanning = false;
-    ipc::Json m_apps = ipc::Json::array();       // apps.list, once asked
-    std::optional<std::pair<int, int>> m_appFor; // the hotkey (0) or rule (1) picking an app
-    std::string m_selectedPlugin;                // the plugin whose settings show (its id)
-    std::map<std::string, std::string> m_hotkeyProblems; // what the hotkey rows show, by keys
-    std::vector<settings::RiceEntry> m_riceEntries;      // the library as last read
+    ipc::Json m_apps = ipc::Json::array();                // apps.list, once asked
+    std::optional<std::pair<int, int>> m_appFor;          // the hotkey (0) or rule (1) picking an app
+    std::string m_selectedPlugin;                         // the plugin whose settings show (its id)
+    std::map<std::string, std::string> m_hotkeyProblems;  // what the hotkey rows show, by keys
+    std::vector<settings::RiceEntry> m_riceEntries;       // the library as last read
     std::shared_ptr<slint::VectorModel<PartRow>> m_parts; // the switch of each part of a look
-    int m_operations = 0;                        // running changes (the busy state)
-    int m_appliedLanguage = -1;                  // what applyLanguage() last chose
+    std::map<std::string, slint::Image, std::less<>> m_petPictures;
+    bool m_simpleCats = false;  // which of the two drawings of the cat is offered
+    int m_operations = 0;       // running changes (the busy state)
+    int m_appliedLanguage = -1; // what applyLanguage() last chose
     // One status, one library scan and one diagnostics read at a time: a slow core (or disk) would
     // get one every 3 s, and they would pile up behind it. "Again": one more once it answers.
     bool m_statusPending = false;
@@ -246,8 +248,8 @@ private:
         friend bool operator==(const PointersShown&, const PointersShown&) = default;
     };
     std::optional<PointersShown> m_pointersShown;
-    slint::Timer m_barSave; // the bar's settings are saved a moment after the last change
-    slint::Timer m_try;     // a rice being tried: once a second
+    slint::Timer m_barSave;        // the bar's settings are saved a moment after the last change
+    slint::Timer m_try;            // a rice being tried: once a second
     std::int64_t m_tryHistory = 0; // the history entry its apply made (0: nothing is being tried)
     int m_tryLeft = 0;
     bool m_tryBusy = false;       // it is being applied, or going back

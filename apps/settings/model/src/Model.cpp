@@ -234,7 +234,8 @@ RiceEntry readEntry(const fs::path& folder, bool darkNow)
     return entry;
 }
 
-std::vector<RiceEntry> scanLibrary(const fs::path& dataDirectory, std::span<const fs::path> extra, bool darkNow)
+std::vector<RiceEntry> scanLibrary(const fs::path& dataDirectory, std::span<const fs::path> extra,
+                                   bool darkNow)
 {
     std::vector<fs::path> folders;
     std::error_code ec;
@@ -434,7 +435,8 @@ Result<void> saveRice(const fs::path& folder, const domain::Rice& rice)
     domain::Diagnostics diagnostics;
     if (auto reread = domain::parseRice(text, diagnostics); !reread)
     {
-        return fail(ErrorCode::InvalidData, std::format("the rice would not read back: {}", reread.error().message()));
+        return fail(ErrorCode::InvalidData,
+                    std::format("the rice would not read back: {}", reread.error().message()));
     }
     return platform::writeFileAtomic(folder / L"rice.toml", std::as_bytes(std::span(text)));
 }
@@ -488,7 +490,8 @@ Result<std::string> importAsset(const fs::path& riceFolder, const fs::path& sour
             size->height > limits::kImageMaxSide ||
             static_cast<std::uint64_t>(size->width) * size->height > limits::kImageMaxPixels)
         {
-            return fail(ErrorCode::InvalidData, std::format("{} is not a picture the lock screen can show", utf8(source)));
+            return fail(ErrorCode::InvalidData,
+                        std::format("{} is not a picture the lock screen can show", utf8(source)));
         }
         const std::string name = domain::safeFileName(utf8(source.filename()), "lockscreen.jpg");
         auto stored = copyInto(source, riceFolder / L"assets" / L"lockscreen", name, limits::kImageMaxBytes);
@@ -569,9 +572,10 @@ Result<std::string> importAsset(const fs::path& riceFolder, const fs::path& sour
         // Its own name when a package may hold it: install.inf names the files as they are ("Help
         // (1).cur" became "Help -1-.cur", and the pack no longer applied).
         const std::string original = utf8(it->path().filename());
-        const std::string name = domain::validatePackagePath(std::format("{}{}/{}", sub, folderName, original))
-                                     ? original
-                                     : domain::safeFileName(original, "file");
+        const std::string name =
+            domain::validatePackagePath(std::format("{}{}/{}", sub, folderName, original))
+                ? original
+                : domain::safeFileName(original, "file");
         if (auto stored =
                 copyInto(it->path(), target, name, slides ? limits::kImageMaxBytes : limits::kCursorMaxBytes);
             !stored)

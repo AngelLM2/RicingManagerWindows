@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <string>
 
 // The pointers Ricing Manager draws ([cursors] style): files Windows reads, in the rice's colors.
@@ -13,12 +14,15 @@ namespace
 
 using namespace rmw::domain;
 
-constexpr std::array kStyles = {CursorStyle::Classic, CursorStyle::Soft, CursorStyle::Heart,
-                                CursorStyle::Pixel};
+// The ones made of plain colors: not lit, seen through, or of one color that becomes another.
+constexpr std::array kPlainStyles = {CursorStyle::Classic, CursorStyle::Soft,  CursorStyle::Heart,
+                                     CursorStyle::Pixel,   CursorStyle::Sword, CursorStyle::Cat,
+                                     CursorStyle::Magic,   CursorStyle::Rocket};
 
 TEST(CursorArt, EveryPointerIsAFileWindowsReads)
 {
-    for (const CursorStyle style : kStyles)
+    EXPECT_EQ(cursorStyles().size(), 12u);
+    for (const CursorStyle style : cursorStyles())
     {
         for (std::size_t i = 0; i < kCursorRoleCount; ++i)
         {
@@ -41,7 +45,13 @@ TEST(CursorArt, EveryPointerIsAFileWindowsReads)
 TEST(CursorArt, IsInItsColors)
 {
     const CursorColors colors{{250, 10, 20, 255}, {10, 250, 20, 255}, {20, 10, 250, 255}};
-    for (const CursorStyle style : kStyles)
+    for (const CursorStyle style : cursorStyles())
+    {
+        EXPECT_NE(drawCursorPicture(style, colors, CursorRole::Normal, 48),
+                  drawCursorPicture(style, {}, CursorRole::Normal, 48))
+            << static_cast<int>(style);
+    }
+    for (const CursorStyle style : kPlainStyles)
     {
         const auto pixels = drawCursorPicture(style, colors, CursorRole::Normal, 64);
         ASSERT_EQ(pixels.size(), std::size_t{64} * 64 * 4);

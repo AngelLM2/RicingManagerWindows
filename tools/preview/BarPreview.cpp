@@ -9,6 +9,7 @@
 #include "EmbeddedUi.hpp"
 #include "Glass.hpp"
 #include "Panel.hpp"
+#include "Pet.hpp"
 #include "Surface.hpp"
 #include "WidgetKinds.hpp"
 
@@ -19,6 +20,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <functional>
 #include <iostream>
@@ -643,6 +645,16 @@ void drawTray(Canvas& canvas, const Look& look, double middle, double bottom)
     putPanel(canvas, adapter, middle - (width / 2), bottom - height, width, height, 14);
 }
 
+Value portrait(std::string_view kind, std::string_view coat, double length)
+{
+    const auto picture =
+        rmw::barapp::petPortrait(kind, coat, static_cast<int>(std::lround(length * g_scale * factor())));
+    slint::SharedPixelBuffer<slint::Rgba8Pixel> out(static_cast<std::uint32_t>(picture.width),
+                                                    static_cast<std::uint32_t>(picture.height));
+    std::memcpy(out.begin(), picture.rgba.data(), picture.rgba.size());
+    return Value(slint::Image(out));
+}
+
 void drawCustomize(Canvas& canvas, const Look& look, double middle, double bottom, int tab)
 {
     auto panel = make(std::string(rmw::barapp::uiSource("customize")));
@@ -682,7 +694,9 @@ void drawCustomize(Canvas& canvas, const Look& look, double middle, double botto
              {"pet", "Pet"},
              {"no-pet", "Nenhum"},
              {"island", "Ilha no topo da tela"},
-             {"island-note", "Música, volume, timer e tarefas ao passar o mouse"}})
+             {"island-note", "Música, volume e tarefas sob o mouse"},
+             {"simple", "Gato simples"},
+             {"simple-note", "Em pixels grandes, como nos jogos antigos"}})
     {
         words.set_field(name, text(word));
     }
@@ -739,8 +753,15 @@ void drawCustomize(Canvas& canvas, const Look& look, double middle, double botto
         modelOf({piece("", "Nenhum", "", false), piece("cat:orange", "Laranja", "", true),
                  piece("cat:black", "Preto", "", false), piece("cat:white", "Branco", "", false),
                  piece("cat:gray", "Cinza", "", false), piece("cat:siamese", "Siamês", "", false),
-                 piece("cat:calico", "Tricolor", "", false), piece("eyes", "Olhinhos", "", false)}));
-    set(panel, "pet-pictures", modelOf(std::vector<Value>(8, Value(slint::Image()))));
+                 piece("cat:calico", "Tricolor", "", false), piece("cat:tuxedo", "Fraque", "", false),
+                 piece("cat:tabby", "Rajado", "", false), piece("eyes", "Olhinhos", "", false)}));
+    std::vector<Value> portraits = {Value(slint::Image())};
+    for (const std::string_view coat : rmw::domain::petCoats())
+    {
+        portraits.push_back(portrait("cat", coat, 56.0));
+    }
+    portraits.push_back(portrait("eyes", "", 56.0));
+    set(panel, "pet-pictures", modelOf(std::move(portraits)));
     panel->show();
     const double width = number(panel, "want-width");
     const double height = number(panel, "want-height");

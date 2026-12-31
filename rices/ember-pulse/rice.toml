@@ -6,7 +6,7 @@ name        = "Ember Pulse"
 author      = "Ricing Manager"
 version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "Embers going up and down like a slow song, red to gold, in the Gruvbox colors (an 8 s loop; a still on battery), with pointers out of an old game and an orange cat."
+description = "Embers going up and down like a slow song, red to gold, in the Gruvbox colors (an 8 s loop; a still on battery), with a sword to point with and an orange cat."
 
 [palette]
 base    = "#282828"
@@ -41,8 +41,8 @@ fallback_image = "assets/ember-pulse.png"
 fit            = "fill"
 
 [cursors]
-style   = "pixel"
-fill    = "palette.yellow"
+style   = "sword"
+fill    = "palette.text"
 outline = "palette.base"
 accent  = "palette.orange"
 

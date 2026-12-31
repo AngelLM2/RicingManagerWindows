@@ -114,10 +114,11 @@ bool isValidProgramName(std::string_view name) noexcept
     }
     const std::string_view extension = name.substr(name.size() - 4);
     const bool exe = (extension[0] == '.') && (extension[1] == 'e' || extension[1] == 'E') &&
-                     (extension[2] == 'x' || extension[2] == 'X') && (extension[3] == 'e' || extension[3] == 'E');
+                     (extension[2] == 'x' || extension[2] == 'X') &&
+                     (extension[3] == 'e' || extension[3] == 'E');
     return exe && name[0] != '.' && name[0] != ' ' && std::ranges::all_of(name, [](char c) {
-               return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' ||
-                      c == '_' || c == '-' || c == ' ';
+               return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                      c == '.' || c == '_' || c == '-' || c == ' ';
            });
 }
 
@@ -139,8 +140,8 @@ std::vector<BarItem> items(std::initializer_list<std::string_view> ids)
 BarConfig barStyle(BarStyle style)
 {
     BarConfig bar;
-    bar.keys = {"position", "mode",       "thickness", "length",          "margin", "radius",
-                "background", "autohide", "hide_native_taskbar", "left",  "center", "right"};
+    bar.keys = {"position",   "mode",     "thickness",           "length", "margin", "radius",
+                "background", "autohide", "hide_native_taskbar", "left",   "center", "right"};
     bar.hideNativeTaskbar = true;
     bar.autohide = false;
     switch (style)
@@ -498,14 +499,14 @@ std::span<const std::string_view> deskWidgetKinds() noexcept
 
 std::span<const std::string_view> petKinds() noexcept
 {
-    static constexpr auto kKinds = std::to_array<std::string_view>({"cat", "eyes"});
+    static constexpr auto kKinds = std::to_array<std::string_view>({"cat", "mini", "eyes"});
     return kKinds;
 }
 
 std::span<const std::string_view> petCoats() noexcept
 {
-    static constexpr auto kCoats =
-        std::to_array<std::string_view>({"orange", "black", "white", "gray", "siamese", "calico"});
+    static constexpr auto kCoats = std::to_array<std::string_view>(
+        {"orange", "black", "white", "gray", "siamese", "calico", "tuxedo", "tabby"});
     return kCoats;
 }
 

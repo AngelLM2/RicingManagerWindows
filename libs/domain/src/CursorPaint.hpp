@@ -11,8 +11,8 @@
 #include <utility>
 #include <vector>
 
-// What the pointers are painted with. Everything is drawn in a grid of 32 x 32 units, by how far each point is
-// from it: smooth at any size.
+// What the pointers are painted with. Everything is drawn in a grid of 32 x 32 units, by how far each point
+// is from it: smooth at any size.
 namespace rmw::domain::cursor
 {
 
@@ -195,7 +195,8 @@ public:
         {
             for (int x = 0; x < m_side; ++x)
             {
-                const double away = std::max(0.0, distance(Point{(x + 0.5) * m_unit, (y + 0.5) * m_unit})) / reach;
+                const double away =
+                    std::max(0.0, distance(Point{(x + 0.5) * m_unit, (y + 0.5) * m_unit})) / reach;
                 const double cover = strength * std::exp(-away * away * 2.2);
                 if (cover > 0.012)
                 {

@@ -214,9 +214,10 @@ TEST(BarSurface, GeneratedBarsCompileAndDraw)
         auto icons = std::make_shared<slint::VectorModel<Value>>();
         for (int i = 0; i < 2; ++i)
         {
-            icons->push_back(Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(i))},
-                                                              {"icon", Value(slint::Image())},
-                                                              {"name", Value(slint::SharedString("Discord"))}}));
+            icons->push_back(
+                Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(i))},
+                                                 {"icon", Value(slint::Image())},
+                                                 {"name", Value(slint::SharedString("Discord"))}}));
         }
         EXPECT_TRUE(instance->set_property("w8-icons", Value(std::shared_ptr<slint::Model<Value>>(icons))));
         EXPECT_TRUE(instance->set_property("w8-hidden-count", Value(3.0)));
@@ -335,7 +336,8 @@ TEST(BarSurface, TheNetworkIsAnIconAndNothingElse)
     Surface surface;
     HeadlessPlatform::last->draw(surface, false, matteOf(instance));
     EXPECT_LT(instance->get_property("content-length")->to_number().value(), 50.0);
-    EXPECT_TRUE(std::ranges::any_of(surface.pixels(), [&](std::uint32_t p) { return p != surface.pixels()[0]; }));
+    EXPECT_TRUE(
+        std::ranges::any_of(surface.pixels(), [&](std::uint32_t p) { return p != surface.pixels()[0]; }));
 }
 
 TEST(BarSurface, TheTraysPanelGrowsWithItsIcons)
@@ -343,9 +345,10 @@ TEST(BarSurface, TheTraysPanelGrowsWithItsIcons)
     auto instance = compile(std::string(rmw::barapp::trayPanelSource()));
     auto icons = std::make_shared<slint::VectorModel<Value>>();
     const auto add = [&] {
-        icons->push_back(Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(icons->row_count()))},
-                                                          {"icon", Value(slint::Image())},
-                                                          {"name", Value(slint::SharedString("Discord"))}}));
+        icons->push_back(
+            Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(icons->row_count()))},
+                                             {"icon", Value(slint::Image())},
+                                             {"name", Value(slint::SharedString("Discord"))}}));
     };
     add();
     ASSERT_TRUE(instance->set_property("icons", Value(std::shared_ptr<slint::Model<Value>>(icons))));
@@ -466,9 +469,10 @@ TEST(BarSurface, TheStartMenuCompilesAndDraws)
     auto apps = std::make_shared<slint::VectorModel<Value>>();
     for (int i = 0; i < 40; ++i)
     {
-        apps->push_back(Value(slint::interpreter::Struct{{"id", Value(slint::SharedString(std::format("app{}", i)))},
-                                                         {"name", Value(slint::SharedString(std::format("App {}", i)))},
-                                                         {"icon", Value(slint::Image())}}));
+        apps->push_back(
+            Value(slint::interpreter::Struct{{"id", Value(slint::SharedString(std::format("app{}", i)))},
+                                             {"name", Value(slint::SharedString(std::format("App {}", i)))},
+                                             {"icon", Value(slint::Image())}}));
     }
     const Value model{std::shared_ptr<slint::Model<Value>>(apps)};
     ASSERT_TRUE(instance->set_property("pinned", model));
@@ -476,11 +480,11 @@ TEST(BarSurface, TheStartMenuCompilesAndDraws)
     ASSERT_TRUE(instance->set_property("user", Value(slint::SharedString("Ana"))));
     HeadlessPlatform::last->resize(640, 700);
     Surface surface;
-    for (const auto& [property, value] : std::vector<std::pair<std::string, Value>>{
-             {"query", Value(slint::SharedString())},
-             {"query", Value(slint::SharedString("App"))},
-             {"all-apps", Value(true)},
-             {"power-open", Value(true)}})
+    for (const auto& [property, value] :
+         std::vector<std::pair<std::string, Value>>{{"query", Value(slint::SharedString())},
+                                                    {"query", Value(slint::SharedString("App"))},
+                                                    {"all-apps", Value(true)},
+                                                    {"power-open", Value(true)}})
     {
         ASSERT_TRUE(instance->set_property(property, value)) << property;
         if (property == "query")
@@ -729,14 +733,15 @@ TEST(BarApps, KnownProgramsHaveALineIcon)
     EXPECT_EQ(lineIconOf("Explorer.EXE", L"Microsoft.Windows.Explorer"), "files");
     EXPECT_EQ(lineIconOf("WindowsTerminal.exe", L"Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"), "term");
     // A Store app's window belongs to a host: its id says who it is.
-    EXPECT_EQ(lineIconOf("ApplicationFrameHost.exe", L"Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"), "calc");
+    EXPECT_EQ(lineIconOf("ApplicationFrameHost.exe", L"Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"),
+              "calc");
     EXPECT_EQ(lineIconOf("some-game.exe", LR"(C:\Games\some-game.exe)"), "");
     EXPECT_EQ(lineIconOf("", L""), "");
     // Every name leads to a picture: an unknown one shows the generic window, a wrong one would too.
     const std::string_view sources = rmw::barapp::builtinSources();
-    for (const std::string_view program : {"chrome", "explorer", "cmd", "code", "notepad", "spotify", "vlc", "photos",
-                                           "mspaint", "discord", "outlook", "steam", "systemsettings", "taskmgr", "calc",
-                                           "winstore.app"})
+    for (const std::string_view program :
+         {"chrome", "explorer", "cmd", "code", "notepad", "spotify", "vlc", "photos", "mspaint", "discord",
+          "outlook", "steam", "systemsettings", "taskmgr", "calc", "winstore.app"})
     {
         const std::string_view line = lineIconOf(program, L"");
         ASSERT_FALSE(line.empty()) << program;
@@ -772,13 +777,17 @@ rmw::providers::IconPixels picture(int side, const std::function<std::array<std:
 TEST(BarApps, AnIconInOneColorKeepsWhatItShows)
 {
     const auto alpha = [](const rmw::providers::IconPixels& icon, int x, int y) {
-        return static_cast<int>(icon.rgba[((static_cast<std::size_t>(y) * static_cast<std::size_t>(icon.width)) +
-                                           static_cast<std::size_t>(x)) * 4 + 3]);
+        return static_cast<int>(
+            icon.rgba[((static_cast<std::size_t>(y) * static_cast<std::size_t>(icon.width)) +
+                       static_cast<std::size_t>(x)) *
+                          4 +
+                      3]);
     };
     // A white cross on a blue square: the cross.
     const auto plate = rmw::barapp::oneColor(picture(32, [](int x, int y) -> std::array<std::uint8_t, 4> {
         const bool cross = (x > 13 && x < 18 && y > 5 && y < 26) || (y > 13 && y < 18 && x > 5 && x < 26);
-        return cross ? std::array<std::uint8_t, 4>{255, 255, 255, 255} : std::array<std::uint8_t, 4>{20, 60, 200, 255};
+        return cross ? std::array<std::uint8_t, 4>{255, 255, 255, 255}
+                     : std::array<std::uint8_t, 4>{20, 60, 200, 255};
     }));
     EXPECT_GT(alpha(plate, 16, 16), 240);
     EXPECT_LT(alpha(plate, 3, 3), 60);
@@ -790,7 +799,8 @@ TEST(BarApps, AnIconInOneColorKeepsWhatItShows)
     EXPECT_EQ(alpha(shape, 15, 15), 255);
     EXPECT_EQ(alpha(shape, 1, 1), 0);
     // A plain square: whole, not an empty tile.
-    const auto plain = rmw::barapp::oneColor(picture(16, [](int, int) -> std::array<std::uint8_t, 4> { return {200, 30, 30, 255}; }));
+    const auto plain = rmw::barapp::oneColor(
+        picture(16, [](int, int) -> std::array<std::uint8_t, 4> { return {200, 30, 30, 255}; }));
     EXPECT_EQ(alpha(plain, 8, 8), 255);
     EXPECT_TRUE(rmw::barapp::oneColor({}).empty());
 }
@@ -829,8 +839,8 @@ TEST(BarWindows10, ARoundBarGoesWithoutBlurWhereWindowsRoundsNothing)
 
 TEST(BarWindows10, NothingDrawsWithAFontOnlyWindows11Has)
 {
-    for (const std::string_view source : {rmw::barapp::builtinSources(), rmw::barapp::startMenuSource(),
-                                          rmw::barapp::trayPanelSource()})
+    for (const std::string_view source :
+         {rmw::barapp::builtinSources(), rmw::barapp::startMenuSource(), rmw::barapp::trayPanelSource()})
     {
         EXPECT_EQ(source.find("Segoe Fluent"), std::string_view::npos);
     }

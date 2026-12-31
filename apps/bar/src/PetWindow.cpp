@@ -25,8 +25,6 @@ using namespace std::chrono_literals;
 constexpr const wchar_t* kClassName = L"RicingManagerWindows.Pet";
 constexpr UINT_PTR kTick = 1;
 constexpr UINT kWalkMs = 33;
-constexpr UINT kRestMs = 100;
-constexpr UINT kEyesMs = 60; // they follow the mouse
 constexpr UINT kAwayMs = 1000;
 constexpr double kDragFrom = 5.0; // logical pixels
 
@@ -151,16 +149,16 @@ void PetWindow::tick()
     }
     const PetDoing doing = m_mind.look().doing;
     SetTimer(hwnd, kTick,
-             doing == PetDoing::Walk || doing == PetDoing::Loved ? kWalkMs
-             : m_pet.kind == "eyes" && doing == PetDoing::Sit    ? kEyesMs
-                                                                 : kRestMs,
+             doing == PetDoing::Walk || doing == PetDoing::Loved
+                 ? kWalkMs
+                 : static_cast<UINT>(std::lround(petRests(m_pet, m_mind.look()) * 1000.0)),
              nullptr);
 }
 
 void PetWindow::draw()
 {
     PetLook look = m_mind.look();
-    if (m_pet.kind == "eyes")
+    if (m_pet.kind == "eyes" || (m_pet.kind != "mini" && look.doing == PetDoing::Sit))
     {
         POINT mouse{};
         GetCursorPos(&mouse);

@@ -365,7 +365,7 @@ export component RmwCustomize inherits Window {
         thickness: string, corners: string, margin: string, clear: string,
         ground: string, letters: string, line-icons: string, line-icons-note: string, names: string, names-note: string,
         reserve: string, reserve-note: string, hide: string, hide-note: string, fit: string, fit-note: string,
-        pet: string, no-pet: string, island: string, island-note: string,
+        pet: string, no-pet: string, island: string, island-note: string, simple: string, simple-note: string,
     }> words;
     in-out property <int> tab;
     in property <bool> has-bar: true;
@@ -390,6 +390,7 @@ export component RmwCustomize inherits Window {
     in property <[RmwPiece]> pets;    // id: "cat:orange", "eyes", "" none; there: it is this one
     in property <[image]> pet-pictures;
     in property <bool> island;
+    in property <bool> pet-simple;  // the cat in large pixels
     callback done();
     callback undo();
     callback piece(string);
@@ -601,7 +602,11 @@ export component RmwCustomize inherits Window {
                     over := TouchArea { clicked => { root.pet(pet.id); } }
                 }
             }
-            RmwPanelSwitch { text: root.words.island; note: root.words.island-note; value: root.island; foreground: root.foreground; accent: root.accent; toggled => { root.flip("island"); } }
+            HorizontalLayout {
+                spacing: 28px;
+                RmwPanelSwitch { horizontal-stretch: 1; preferred-width: 0px; text: root.words.island; note: root.words.island-note; value: root.island; foreground: root.foreground; accent: root.accent; toggled => { root.flip("island"); } }
+                RmwPanelSwitch { horizontal-stretch: 1; preferred-width: 0px; text: root.words.simple; note: root.words.simple-note; value: root.pet-simple; foreground: root.foreground; accent: root.accent; toggled => { root.flip("simple"); } }
+            }
         }
     }
 
