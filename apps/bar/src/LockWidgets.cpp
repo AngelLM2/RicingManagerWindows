@@ -378,7 +378,7 @@ void LockWidgets::begin()
                 for (int i = 0; i < width * height; ++i)
                 {
                     ground.tiny.rgb.insert(ground.tiny.rgb.end(),
-                                            {ground.color.r, ground.color.g, ground.color.b});
+                                           {ground.color.r, ground.color.g, ground.color.b});
                 }
             }
             else
