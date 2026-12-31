@@ -350,6 +350,7 @@ Step 'close-open' {
     Start-Sleep -Seconds 3
     $withRice = Look-Now
     Stop-Core
+    for ($i = 0; $i -lt 20 -and -not (Native-Taskbar); $i++) { Start-Sleep -Milliseconds 100 } # Windows shows it a moment later
     Check 'fidelity:closed-taskbar-back' (Native-Taskbar) ''
     $afterClose = Look-Now
     Check 'fidelity:closed-rice-stays' ((Differences $withRice $afterClose).Count -eq 0) (Short (Differences $withRice $afterClose))

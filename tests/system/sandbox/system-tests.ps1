@@ -131,7 +131,7 @@ $residueKeys = @(
     'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID',
     'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers') # v1.7: Settings' recent pictures too
 # (Pre-High Contrast Scheme: Windows writes it on its own schedule; checked apart: never a theme of ours.)
-$volatile = 'InstalledWin32AppsRevision|TranscodedImageCache|TranscodedImageCount|LastUpdated|TaskbarStateLastRun|Pre-High Contrast Scheme|LatestConstraintIndexFolder'
+$volatile = 'InstalledWin32AppsRevision|InstalledPackagedAppsRevision|TranscodedImageCache|TranscodedImageCount|LastUpdated|TaskbarStateLastRun|Pre-High Contrast Scheme|LatestConstraintIndexFolder'
 $windows11 = [Environment]::OSVersion.Version.Build -ge 22000 # Windows 10 and Server 2022 are not
 function High-Contrast-Not-Ours {
     "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes' -ErrorAction SilentlyContinue).'Pre-High Contrast Scheme')" -notlike '*\RicingManager*'

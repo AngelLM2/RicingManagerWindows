@@ -132,29 +132,35 @@ $big = Join-Path $files 'big.rice'
 New-Zip $big @(@{ name = 'rice.toml'; bytes = (Bytes $riceToml.Replace('Sakura Test', 'Big Video')) },
                @{ name = 'assets/sakura.png'; bytes = (Png 64 64) },
                @{ name = 'assets/loop.mp4'; bytes = $mp4Head; zeros = 300; store = $true })
+# On a fast disk it is there for less than a second: Windows itself tells when it starts, and from whom.
+$core = @(Get-Process rmw-core -ErrorAction SilentlyContinue | ForEach-Object Id)
+$trace = 'rmw-worker-starts'
+Register-CimIndicationEvent -Query "SELECT * FROM Win32_ProcessStartTrace WHERE ProcessName = 'rmw-core.exe'" -SourceIdentifier $trace -ErrorAction SilentlyContinue
 $job = Start-Job -ScriptBlock { param($rmw, $big, $data) & $rmw import $big --data-dir $data 2>&1 | Out-String } -ArgumentList $rmw, $big, $data
 $worker = $null
 $peak = 0
-$known = @(Get-Process rmw-core -ErrorAction SilentlyContinue | ForEach-Object Id)
-[void](Wait-Until {
-    # Told apart by its number first: WMI takes longer to answer than a fast disk to read it all.
-    $new = Get-Process rmw-core -ErrorAction SilentlyContinue | Where-Object { $known -notcontains $_.Id } | Select-Object -First 1
-    $found = if ($new -and -not $script:worker) {
-        Get-CimInstance Win32_Process -Filter "ProcessId = $($new.Id)" -ErrorAction SilentlyContinue |
-            Where-Object { $_.CommandLine -match '--import-worker' }
+$until = (Get-Date).AddSeconds(120)
+while ((Get-Date) -lt $until) {
+    if (-not $worker) {
+        $worker = Get-Process rmw-core -ErrorAction SilentlyContinue | Where-Object { $core -notcontains $_.Id } | Select-Object -First 1
+        if ($worker) { [void]$worker.Handle } # what it used can be asked for after it is gone
+        elseif ($job.State -ne 'Running') { break }
     }
-    if ($found) { $script:worker = $found }
-    if ($script:worker) {
-        $p = Get-Process -Id $script:worker.ProcessId -ErrorAction SilentlyContinue
-        if ($p) { $script:peak = [math]::Max($script:peak, $p.PeakPagedMemorySize64) }
+    if ($worker) {
+        $worker.Refresh()
+        if ($worker.HasExited) { break }
+        try { $peak = [math]::Max($peak, $worker.PeakPagedMemorySize64) } catch { break }
     }
-    $script:worker -and -not (Get-Process -Id $script:worker.ProcessId -ErrorAction SilentlyContinue)
-} 120)
+    Start-Sleep -Milliseconds 15
+}
 $output = Receive-Job $job -Wait
 Remove-Job $job -Force
-$parent = if ($worker) { Get-CimInstance Win32_Process -Filter "ProcessId = $($worker.ParentProcessId)" -ErrorAction SilentlyContinue }
-Check 'packages:worker-is-its-own-process' ($worker -and $parent -and $parent.Name -eq 'rmw-core.exe' -and $parent.CommandLine -notmatch '--import-worker') ($(if ($worker) { $worker.CommandLine } else { 'not seen' }))
-Check 'packages:worker-ends' ($worker -and -not (Get-Process -Id $worker.ProcessId -ErrorAction SilentlyContinue)) ''
+Start-Sleep -Milliseconds 1500 # what Windows tells comes a moment later
+$starts = @(Get-Event -SourceIdentifier $trace -ErrorAction SilentlyContinue | ForEach-Object { $_.SourceEventArgs.NewEvent })
+Unregister-Event -SourceIdentifier $trace -ErrorAction SilentlyContinue
+$ours = $starts | Where-Object { $core -contains [int]$_.ParentProcessID } | Select-Object -First 1
+Check 'packages:worker-is-its-own-process' ($null -ne $ours) "core $($core -join ','); started: $(($starts | ForEach-Object { "$($_.ProcessID) by $($_.ParentProcessID)" }) -join ', '); seen: $($worker.Id)"
+Check 'packages:worker-ends' ($null -ne $ours -and -not (Get-Process -Id ([int]$ours.ProcessID) -ErrorAction SilentlyContinue)) ''
 Check 'packages:worker-memory-under-cap' ($peak -lt 384MB) ('{0:N1} MB committed at most' -f ($peak / 1MB))
 Check 'packages:big-video-imported' (Test-Path (Join-Path $data 'rices\Big Video\assets\loop.mp4')) $output.Trim()
 
