@@ -209,6 +209,15 @@ Check 'installer:update-restarts-the-core' $restarted "before: $($coreBefore -jo
 Check 'installer:update-keeps-the-rice' ((Wait-Until { Get-Process rmw-bar -ErrorAction SilentlyContinue } 20)) ''
 Settings-Stays 'settings-stays-after-update'
 
+# Everything stops with the settings window open: its process too, at once (until v3.2 it stayed, unseen, and each
+# update waited half a minute for it).
+$openWindow = Start-Process (Join-Path $app 'rmw-settings.exe') -PassThru
+[void](Wait-Until { $openWindow.Refresh(); $openWindow.MainWindowHandle -ne [IntPtr]::Zero } 20)
+Start-Sleep -Seconds 3
+$clock = [System.Diagnostics.Stopwatch]::StartNew()
+$r = Invoke-Rmw @('shutdown', '--wait')
+Check 'installer:everything-stops-with-its-window-open' ($r.code -eq 0 -and $openWindow.HasExited -and $clock.Elapsed.TotalSeconds -lt 15) ('exit {0} in {1:N1} s' -f $r.code, $clock.Elapsed.TotalSeconds)
+
 # ---- uninstall: restore, remove everything ---------------------------------------------------------------------------
 # With the settings window open, as on the owner's PC (v1.6: it started the core again right after the uninstaller
 # stopped it, and the data folder lost its store but kept state.db).

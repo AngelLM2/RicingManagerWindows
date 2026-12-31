@@ -759,7 +759,9 @@ void SettingsApp::hideForExit()
 {
     log::info("settings: Ricing Manager is exiting; closing");
     flushEdits();
-    m_ui->hide();
+    // Hiding alone does not end the loop: the process stayed, unseen, until "rmw shutdown --wait" gave up on
+    // it half a minute later (every update with this window open), or for good after "Exit" in the tray.
+    quit();
 }
 
 void SettingsApp::bringToFront()
