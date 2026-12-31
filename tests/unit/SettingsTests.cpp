@@ -38,6 +38,26 @@ TEST(SettingsFile, SaysHowOneLookGivesWayToAnother)
     EXPECT_EQ(rmw::domain::Settings{}.lookChange, LookChange::Grow);
 }
 
+TEST(SettingsFile, SaysHowANewVersionArrives)
+{
+    using rmw::domain::UpdateMode;
+    EXPECT_EQ(rmw::domain::Settings{}.updates, UpdateMode::Auto);
+    for (const std::string name : {"auto", "ask", "off"})
+    {
+        rmw::domain::Diagnostics diagnostics;
+        const auto settings =
+            rmw::domain::parseSettings("schema = 1\n[updates]\nmode = \"" + name + "\"\n", diagnostics, {});
+        ASSERT_TRUE(settings.has_value()) << name;
+        EXPECT_EQ(rmw::domain::toString(settings->updates), name);
+        const auto again = rmw::domain::parseSettings(rmw::domain::writeSettings(*settings), diagnostics, {});
+        ASSERT_TRUE(again.has_value()) << name;
+        EXPECT_EQ(again->updates, settings->updates);
+    }
+    rmw::domain::Diagnostics diagnostics;
+    EXPECT_FALSE(rmw::domain::parseSettings("schema = 1\n[updates]\nmode = \"sometimes\"\n", diagnostics, {})
+                     .has_value());
+}
+
 TEST(KeyChord, ParsesModifiersAndKeys)
 {
     const auto chord = KeyChord::parse("Ctrl+Win+Alt+D");

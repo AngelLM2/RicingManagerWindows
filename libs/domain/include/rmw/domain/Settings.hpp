@@ -205,6 +205,15 @@ enum class LookChange : std::uint8_t
 [[nodiscard]] std::string_view toString(LookChange change) noexcept;
 [[nodiscard]] std::optional<LookChange> lookChangeFromName(std::string_view name) noexcept;
 
+// How a new version of the app arrives ([updates] mode).
+enum class UpdateMode : std::uint8_t
+{
+    Auto, // downloaded and installed by itself, while nobody uses the PC
+    Ask,  // downloaded; the person says when it is installed
+    Off,  // nothing is asked of the internet unless the person presses the button
+};
+[[nodiscard]] std::string_view toString(UpdateMode mode) noexcept;
+
 struct Settings
 {
     bool keepInTray =
@@ -216,6 +225,7 @@ struct Settings
     // [icons] machine (M14, advanced): a rice may change every folder's and drive's icon for every
     // user of the PC (the UAC asks each time).
     bool machineIcons = false;
+    UpdateMode updates = UpdateMode::Auto; // [updates] mode
     std::vector<Hotkey> hotkeys;
     std::vector<Rule> rules;
     TilingSettings tiling; // [tiling] (M13)

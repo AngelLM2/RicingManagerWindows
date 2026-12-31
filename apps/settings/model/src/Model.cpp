@@ -944,6 +944,7 @@ domain::Settings mergeSettings(const domain::Settings& base, const domain::Setti
     take(merged.lookChange, base.lookChange, edited.lookChange);
     take(merged.startWinKey, base.startWinKey, edited.startWinKey);
     take(merged.machineIcons, base.machineIcons, edited.machineIcons);
+    take(merged.updates, base.updates, edited.updates);
     take(merged.hotkeys, base.hotkeys, edited.hotkeys);
     take(merged.rules, base.rules, edited.rules);
     domain::TilingSettings& tiling = merged.tiling;
