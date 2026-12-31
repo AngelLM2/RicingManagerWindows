@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+#include <shellscalingapi.h>
+
 #include <algorithm>
 #include <string_view>
 
@@ -89,6 +91,27 @@ bar::Rect panelRect(domain::BarPosition edge, const bar::Rect& barRect, const ba
     rect.right = rect.left + width;
     rect.bottom = rect.top + height;
     return rect;
+}
+
+PanelAnchor anchorAtMouse(domain::BarPosition& edge)
+{
+    PanelAnchor anchor;
+    POINT cursor{};
+    GetCursorPos(&cursor);
+    HMONITOR monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    GetMonitorInfoW(monitor, &info);
+    UINT dpiX = 96;
+    UINT dpiY = 96;
+    GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
+    anchor.x = cursor.x;
+    anchor.y = cursor.y;
+    anchor.bar = {cursor.x, cursor.y, cursor.x + 1, cursor.y + 1};
+    anchor.work = fromRect(info.rcWork);
+    anchor.scale = dpiX / 96.0;
+    edge = cursor.y > (info.rcWork.top + info.rcWork.bottom) / 2 ? domain::BarPosition::Bottom : domain::BarPosition::Top;
+    return anchor;
 }
 
 PanelAnchor anchorOf(void* barWindow)

@@ -1,25 +1,22 @@
 #include "DockWidget.hpp"
 
 #include "AppFaces.hpp"
+#include "BarWindow.hpp"
+#include "PopupMenu.hpp"
 #include "Tooltip.hpp"
 #include "WindowList.hpp"
+#include "WorkspacesWidget.hpp"
 
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
 #include "rmw/platform/Apps.hpp"
 #include "rmw/providers/Windows.hpp"
 
-#include <windows.h>
-
-#include <knownfolders.h>
-#include <shlobj.h>
-#include <wil/resource.h>
-
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
 #include <cwctype>
 #include <format>
-#include <map>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -34,6 +31,7 @@ using slint::interpreter::Value;
 
 constexpr std::size_t kMaxPinned = 32;
 constexpr std::size_t kMaxTipTitles = 8;
+constexpr std::size_t kMaxMenuWindows = 8;
 
 std::wstring lower(std::wstring text)
 {
@@ -45,12 +43,15 @@ class DockProvider final : public Provider
 {
 public:
     DockProvider(const bar::Slot& slot, const Instance& instance)
-        : m_property(slot.prefix + "-apps")
+        : m_prefix(slot.prefix)
+        , m_zone(slot.zone)
+        , m_index(slot.index)
         , m_instance(instance)
         , m_tracker(&WindowTracker::instance())
-        , m_color(settingString(*slot.item, "icons", "line") == "color")
+        , m_color(settingString(*slot.item, "icons", "color") != "line")
     {
-        instance->set_property(slot.prefix + "-labels", Value(settingBool(*slot.item, "labels", true)));
+        instance->set_property(m_prefix + "-labels", Value(settingBool(*slot.item, "labels", !m_color)));
+        instance->set_property(m_prefix + "-filled", Value(!m_color));
         if (const auto* pinned = slot.item->config.find("pinned"))
         {
             if (const auto* list = std::get_if<domain::Value::Array>(&pinned->data))
@@ -61,28 +62,27 @@ public:
                     if (id != nullptr && !id->empty() && id->size() < 512 && m_pinned.size() < kMaxPinned &&
                         std::ranges::find(m_pinned, *id, &Pinned::id) == m_pinned.end()) // once each
                     {
-                        m_pinned.push_back({*id, comparableAppId(utf8To16Lossy(*id)), {}});
+                        pin(*id);
                     }
                 }
             }
         }
-        for (auto& app : m_pinned)
-        {
-            app.face = AppFaces::instance().of(utf8To16Lossy(app.id), nullptr);
-        }
-        instance->set_callback(slot.prefix + "-open", [this](std::span<const Value> arguments) {
-            if (!arguments.empty())
-            {
-                if (const auto number = arguments[0].to_number();
-                    number && *number >= 0 && *number < static_cast<double>(m_groups.size()))
+        const auto on = [&](const char* callback, void (DockProvider::*act)(const Group&)) {
+            instance->set_callback(m_prefix + callback, [this, act](std::span<const Value> arguments) {
+                const auto number = arguments.empty() ? std::nullopt : arguments[0].to_number();
+                if (number && *number >= 0 && *number < static_cast<double>(m_groups.size()))
                 {
                     Tooltip::instance().hide();
-                    open(m_groups[static_cast<std::size_t>(*number)]);
+                    const Group group = m_groups[static_cast<std::size_t>(*number)]; // what it does may change the list
+                    (this->*act)(group);
                 }
-            }
-            return Value();
-        });
-        instance->set_callback(slot.prefix + "-hover", [this](std::span<const Value> arguments) {
+                return Value();
+            });
+        };
+        on("-open", &DockProvider::open);
+        on("-middle", &DockProvider::openAnother);
+        on("-context", &DockProvider::menu);
+        instance->set_callback(m_prefix + "-hover", [this](std::span<const Value> arguments) {
             const auto number = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
             const bool over = arguments.size() == 2 && arguments[1].to_bool().value_or(false);
             if (over && number && *number >= 0 && *number < static_cast<double>(m_keys.size()))
@@ -92,6 +92,7 @@ public:
             }
             else if (!over)
             {
+                m_hovered.clear();
                 Tooltip::instance().hide();
             }
             return Value();
@@ -103,6 +104,7 @@ public:
     ~DockProvider() override
     {
         Tooltip::instance().hide();
+        PopupMenu::instance().forget(this);
         m_tracker->unsubscribe(m_subscription);
     }
     DockProvider(const DockProvider&) = delete;
@@ -114,16 +116,23 @@ private:
     struct Pinned
     {
         std::string id;      // as `rmw apps` gives it (what is opened)
-        std::wstring match;  // comparableAppId
-        AppFace face;
+        std::wstring match;  // platform::comparableAppId
+        std::shared_ptr<const AppFace> face;
     };
     struct Group
     {
         std::string pinnedId; // empty: not pinned
-        std::wstring identity;
+        std::wstring identity; // to compare
+        std::wstring raw;      // as its windows say it
         std::vector<void*> windows;
         std::string name;
     };
+
+    void pin(const std::string& id)
+    {
+        const std::wstring wide = utf8To16Lossy(id);
+        m_pinned.push_back({id, platform::comparableAppId(wide), AppFaces::instance().of(wide, nullptr)});
+    }
 
     void open(const Group& group)
     {
@@ -133,15 +142,151 @@ private:
             return;
         }
         const auto at = std::ranges::find(group.windows, m_tracker->foreground());
-        if (at == group.windows.end() || group.windows.size() == 1)
+        if (at == group.windows.end())
         {
-            // Not in front: forward. Its only window in front: minimized (what a taskbar does).
-            WindowTracker::activate(at == group.windows.end() ? group.windows.front() : *at);
+            // Not in front: the one that was last.
+            WindowTracker::activate(*std::ranges::max_element(group.windows, {}, [this](void* window) {
+                const auto* entry = m_tracker->find(window);
+                return entry != nullptr ? entry->used : 0;
+            }));
+            return;
+        }
+        if (group.windows.size() == 1)
+        {
+            WindowTracker::activate(*at); // its only window, in front: minimized (what a taskbar does)
             return;
         }
         // Several windows, one in front: the next one, one click each.
         const auto next = std::next(at) == group.windows.end() ? group.windows.begin() : std::next(at);
         WindowTracker::activate(*next);
+    }
+
+    void openAnother(const Group& group)
+    {
+        if (!group.pinnedId.empty())
+        {
+            platform::launchAppInBackground(group.pinnedId, "bar: dock");
+        }
+        else
+        {
+            platform::launchAnotherInBackground(group.raw, "bar: dock");
+        }
+    }
+
+    void menu(const Group& group)
+    {
+        const auto instance = m_instance.lock();
+        if (!instance)
+        {
+            return;
+        }
+        BarWindow::contextTaken();
+        const bool pt = portuguese();
+        std::vector<PopupRow> rows = {{.label = group.name, .heading = true}};
+        if (group.windows.size() > 1)
+        {
+            for (std::size_t i = 0; i < std::min(group.windows.size(), kMaxMenuWindows); ++i)
+            {
+                const auto* entry = m_tracker->find(group.windows[i]);
+                rows.push_back({.id = std::format("window:{}", i),
+                                .label = entry != nullptr ? entry->title : std::string(),
+                                .icon = "window",
+                                .checked = group.windows[i] == m_tracker->foreground()});
+            }
+            rows.emplace_back();
+        }
+        rows.push_back({.id = "new",
+                        .label = group.windows.empty() ? (pt ? "Abrir" : "Open")
+                                                       : (pt ? "Abrir outra janela" : "Open another window"),
+                        .icon = "plus"});
+        if (!group.pinnedId.empty())
+        {
+            rows.push_back({.id = "unpin", .label = pt ? "Soltar da barra" : "Unpin from the bar", .icon = "pin"});
+        }
+        else if (!group.raw.empty())
+        {
+            rows.push_back({.id = "pin", .label = pt ? "Fixar na barra" : "Pin to the bar", .icon = "pin"});
+        }
+        if (!group.windows.empty())
+        {
+            rows.emplace_back();
+            rows.push_back({.id = "close",
+                            .label = group.windows.size() > 1 ? (pt ? "Fechar todas as janelas" : "Close every window")
+                                                              : (pt ? "Fechar janela" : "Close window"),
+                            .icon = "close",
+                            .danger = true});
+        }
+        PopupMenu::instance().show(**instance, barWindowOf(*instance), std::move(rows),
+                                   [this, group](std::string_view id) { chosen(group, id); }, this);
+    }
+
+    void chosen(const Group& group, std::string_view id)
+    {
+        if (id == "new")
+        {
+            openAnother(group);
+        }
+        else if (id == "close")
+        {
+            for (void* const window : group.windows)
+            {
+                providers::closeWindow(window);
+            }
+        }
+        else if (id == "unpin")
+        {
+            std::erase_if(m_pinned, [&](const Pinned& app) { return app.id == group.pinnedId; });
+            keepPins();
+        }
+        else if (id == "pin")
+        {
+            // By the id Start lists it with, which opens it again: found by the ones that can be pinned.
+            platform::findAppInBackground(group.raw, [alive = std::weak_ptr<int>(m_alive), this](std::string found) {
+                slint::invoke_from_event_loop([alive, this, found = std::move(found)] {
+                    if (alive.expired())
+                    {
+                        return;
+                    }
+                    if (found.empty())
+                    {
+                        log::warn("bar: dock: Start does not list that app: it cannot be pinned");
+                        return;
+                    }
+                    if (m_pinned.size() < kMaxPinned && std::ranges::find(m_pinned, found, &Pinned::id) == m_pinned.end())
+                    {
+                        pin(found);
+                        keepPins();
+                    }
+                });
+            });
+        }
+        else if (id.starts_with("window:"))
+        {
+            std::size_t which = 0;
+            const std::string_view number = id.substr(7);
+            if (std::from_chars(number.data(), number.data() + number.size(), which).ec == std::errc{} &&
+                which < group.windows.size())
+            {
+                providers::focusWindow(group.windows[which]);
+            }
+        }
+    }
+
+    // On the bar now, and in the rice's file.
+    void keepPins()
+    {
+        update();
+        domain::Value::Array list;
+        for (const Pinned& app : m_pinned)
+        {
+            list.push_back(domain::Value{app.id});
+        }
+        if (const auto instance = m_instance.lock())
+        {
+            editItem(*instance, m_zone, m_index, [list = std::move(list)](domain::BarItem& item) {
+                setSetting(item, "pinned", domain::Value{list});
+            });
+        }
     }
 
     // What rests under the mouse: the app's windows by their titles, or its name.
@@ -154,81 +299,85 @@ private:
             return {};
         }
         std::string text;
-        const auto& windows = m_tracker->windows();
         for (void* const window : m_groups[index].windows | std::views::take(kMaxTipTitles))
         {
-            const auto entry = std::ranges::find(windows, window, &WindowTracker::Entry::window);
-            if (entry != windows.end() && !entry->title.empty())
+            const auto* entry = m_tracker->find(window);
+            if (entry != nullptr && !entry->title.empty())
             {
-                text += (text.empty() ? "" : "\r\n") + entry->title;
+                text += (text.empty() ? "" : "\n") + entry->title;
             }
         }
         return text.empty() ? m_groups[index].name : text;
     }
 
-    std::wstring identityOf(void* window)
-    {
-        if (const auto known = m_identities.find(window); known != m_identities.end())
-        {
-            return known->second;
-        }
-        return m_identities.emplace(window, lower(providers::appIdentity(window))).first->second;
-    }
-
     void update()
     {
+        const auto shown = m_instance.lock();
+        if (!shown)
+        {
+            return;
+        }
         std::vector<Group> groups;
         groups.reserve(m_pinned.size() + m_tracker->windows().size());
         for (const auto& app : m_pinned)
         {
-            groups.push_back({app.id, app.match, {}, {}});
+            groups.push_back({app.id, app.match, {}, {}, {}});
         }
-        std::map<void*, std::wstring> seen;
-        std::map<void*, const WindowTracker::Entry*> entries;
         for (const auto& entry : m_tracker->windows())
         {
-            const std::wstring identity = identityOf(entry.window);
-            seen.emplace(entry.window, identity);
-            entries.emplace(entry.window, &entry);
+            const std::wstring identity = lower(entry.identity);
             auto group = std::ranges::find_if(groups, [&](const Group& g) {
                 return !identity.empty() && g.identity == identity;
             });
             if (group == groups.end())
             {
-                groups.push_back({{}, identity, {}, {}});
+                groups.push_back({{}, identity, {}, {}, {}});
                 group = std::prev(groups.end());
             }
+            group->raw = entry.identity;
             group->windows.push_back(entry.window);
         }
-        m_identities = std::move(seen); // windows that closed are forgotten
 
         std::vector<std::wstring> keys;
         std::vector<Value> rows;
         void* front = m_tracker->foreground();
-        const auto shown = m_instance.lock();
-        const int side = shown ? AppFaces::sideIn(*shown) : 0;
+        const int side = AppFaces::sideIn(*shown);
+        int current = -1;
         for (std::size_t i = 0; i < groups.size(); ++i)
         {
             Group& group = groups[i];
-            const WindowTracker::Entry* first = group.windows.empty() ? nullptr : entries[group.windows.front()];
+            const WindowTracker::Entry* first = group.windows.empty() ? nullptr : m_tracker->find(group.windows.front());
             const auto pinned = std::ranges::find(m_pinned, group.pinnedId, &Pinned::id);
-            AppFace face = pinned != m_pinned.end() && !group.pinnedId.empty() ? pinned->face : AppFace();
-            if (first != nullptr && face.line.empty() && (!face.picture || face.picture->empty()))
+            // A pin has its face by the id Start gives it; that of its windows when there is no such icon.
+            std::shared_ptr<const AppFace> face =
+                pinned != m_pinned.end() && !group.pinnedId.empty() ? pinned->face : first != nullptr ? first->face : nullptr;
+            if (first != nullptr && face != nullptr && face->line.empty() && face->picture->missing(side))
             {
                 face = first->face;
             }
-            if (face.name.empty())
+            if (face == nullptr)
             {
-                face.name = group.pinnedId;
+                continue;
             }
-            group.name = face.name;
+            group.name = face->name.empty() ? group.pinnedId : face->name;
+            const bool active = std::ranges::find(group.windows, front) != group.windows.end();
+            if (active)
+            {
+                current = static_cast<int>(i);
+            }
             slint::interpreter::Struct item{
                 {"id", Value(static_cast<double>(i))},
                 {"running", Value(!group.windows.empty())},
-                {"active", Value(std::ranges::find(group.windows, front) != group.windows.end())},
+                {"active", Value(active)},
+                {"attention", Value(std::ranges::any_of(group.windows,
+                                                        [this](void* window) {
+                                                            const auto* entry = m_tracker->find(window);
+                                                            return entry != nullptr && entry->attention;
+                                                        }))},
                 {"count", Value(static_cast<double>(group.windows.size()))},
             };
-            AppFaces::show(item, face, m_color, side);
+            AppFaces::show(item, *face, m_color, side);
+            item.set_field("name", Value(slint::SharedString(group.name)));
             rows.emplace_back(item);
             // What names an icon from one update to the next: its pin, its app, or (no app known) its window.
             keys.push_back(!group.pinnedId.empty() ? L"pin:" + utf8To16Lossy(group.pinnedId)
@@ -243,45 +392,34 @@ private:
             m_model = std::make_shared<slint::VectorModel<Value>>();
         }
         syncRows(*m_model, m_keys, std::move(keys), rows);
-        if (auto instance = m_instance.lock(); instance && fresh)
+        if (fresh)
         {
-            (*instance)->set_property(m_property, Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+            (*shown)->set_property(m_prefix + "-apps", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+        }
+        (*shown)->set_property(m_prefix + "-current", Value(static_cast<double>(current)));
+        if (!m_hovered.empty() && std::ranges::find(m_keys, m_hovered) == m_keys.end())
+        {
+            m_hovered.clear(); // it went away under the mouse: its tip would stay for ever
+            Tooltip::instance().hide();
         }
     }
 
-    std::string m_property;
+    std::string m_prefix;
+    std::size_t m_zone;
+    std::size_t m_index;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
     WindowTracker* m_tracker;
-    bool m_color = false; // the apps' own icons
+    bool m_color = true;    // the apps' own icons
     std::wstring m_hovered; // its key
     std::vector<Pinned> m_pinned;
     std::vector<Group> m_groups; // what the shown icons are, in order
     std::shared_ptr<slint::VectorModel<Value>> m_model; // one for good: its rows change in place
     std::vector<std::wstring> m_keys;
-    std::map<void*, std::wstring> m_identities;
+    std::shared_ptr<int> m_alive = std::make_shared<int>(0); // what comes back from other threads asks for it
     std::size_t m_subscription = 0;
 };
 
 } // namespace
-
-std::wstring comparableAppId(std::wstring_view id)
-{
-    // "{GUID}\\path\\app.exe": a known folder and a path inside it (a desktop app's id).
-    if (id.size() > 39 && id.front() == L'{' && id[37] == L'}' && id[38] == L'\\')
-    {
-        GUID folder{};
-        const std::wstring guid(id.substr(0, 38));
-        if (SUCCEEDED(CLSIDFromString(guid.c_str(), &folder)))
-        {
-            wil::unique_cotaskmem_string path;
-            if (SUCCEEDED(SHGetKnownFolderPath(folder, KF_FLAG_DEFAULT, nullptr, &path)))
-            {
-                return lower(std::wstring(path.get()) + std::wstring(id.substr(38)));
-            }
-        }
-    }
-    return lower(std::wstring(id));
-}
 
 std::unique_ptr<Provider> makeDockProvider(const bar::Slot& slot, const Instance& instance)
 {

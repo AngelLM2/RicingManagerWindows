@@ -1,0 +1,84 @@
+#pragma once
+
+#include "PopupMenu.hpp"
+#include "Widgets.hpp"
+
+#include "rmw/domain/Rice.hpp"
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace rmw::barapp
+{
+
+// A form a widget asks for (Prompt::Ask, without the looks).
+struct DeskForm
+{
+    std::string heading;
+    std::string_view icon;
+    std::string label1, placeholder1, value1;
+    std::string label2, placeholder2, value2;
+    std::function<std::string(const std::string&, const std::string&)> accept;
+    std::function<void(int)> choose;
+};
+
+// What a widget of the desktop shows, kept current: the time, the music, the person's tasks. One for each card
+// (Desk.cpp), of the card's kind.
+class DeskFeed
+{
+public:
+    struct Context
+    {
+        domain::DeskWidget widget;
+        int number = 0;     // among the widgets of its kind: whose note it is
+        Instance instance;  // RmwDesk
+        double scale = 1.0; // pixels Slint draws for a logical one
+        // Changes the widget's own settings, here and in the rice.
+        std::function<void(const std::function<void(domain::DeskWidget&)>&)> edit;
+        // Opens the form next to the card.
+        std::function<void(int what)> ask;
+    };
+
+    virtual ~DeskFeed() = default;
+    DeskFeed(const DeskFeed&) = delete;
+    DeskFeed& operator=(const DeskFeed&) = delete;
+    DeskFeed(DeskFeed&&) = delete;
+    DeskFeed& operator=(DeskFeed&&) = delete;
+
+    virtual void act(std::string_view /*what*/) {} // RmwDesk's act()
+    virtual void toggle(int /*index*/) {}
+    // Its own rows in the card's menu, and one of them chosen.
+    [[nodiscard]] virtual std::vector<PopupRow> rows() const { return {}; }
+    virtual void chosen(std::string_view /*id*/) {}
+    // Its form (Context::ask).
+    [[nodiscard]] virtual DeskForm form(int what);
+
+protected:
+    explicit DeskFeed(Context context)
+        : m_context(std::move(context))
+    {
+    }
+    void set(const char* property, const slint::interpreter::Value& value) const { m_context.instance->set_property(property, value); }
+    void setText(const char* property, std::string_view words) const
+    {
+        set(property, slint::interpreter::Value(slint::SharedString(words)));
+    }
+    [[nodiscard]] std::string setting(std::string_view key, std::string_view otherwise) const;
+    void changeSetting(std::string_view key, domain::Value value);
+
+    Context m_context;
+};
+
+[[nodiscard]] std::unique_ptr<DeskFeed> makeDeskFeed(DeskFeed::Context context);
+
+// What a kind is called, and the icon it goes by.
+[[nodiscard]] std::string_view deskName(std::string_view kind, bool portuguese) noexcept;
+[[nodiscard]] std::string_view deskIcon(std::string_view kind) noexcept;
+
+// Today, in the person's time zone.
+[[nodiscard]] std::string todayText();
+
+} // namespace rmw::barapp

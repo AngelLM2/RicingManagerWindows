@@ -657,7 +657,8 @@ Result<bar::Plan> PluginManager::barPlan(const domain::Rice& rice)
         }
         config = domain::applySkin(config, *skin->manifest->skin);
     }
-    auto plan = bar::planFromRice(skinned);
+    const auto windows = domain::Color::parse(systemAccent());
+    auto plan = bar::planFromRice(skinned, windows ? std::optional(*windows) : std::nullopt);
     if (!plan)
     {
         return plan;

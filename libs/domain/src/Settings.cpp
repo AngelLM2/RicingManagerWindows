@@ -245,7 +245,7 @@ public:
         if (const auto* start = t.table("start"))
         {
             TableReader s(*start, "start", m_diagnostics);
-            settings.startWinKey = s.boolean("win_key").value_or(false);
+            settings.startWinKey = s.boolean("win_key").value_or(true);
             s.reportUnknownKeys();
         }
         if (const auto* icons = t.table("icons"))
@@ -820,9 +820,9 @@ std::string writeSettings(const Settings& settings)
     {
         text += "\n[ui]\nlanguage = " + tomlQuote(settings.language) + "\n";
     }
-    if (settings.startWinKey)
+    if (!settings.startWinKey)
     {
-        text += "\n[start]\nwin_key = true\n";
+        text += "\n[start]\nwin_key = false\n";
     }
     if (settings.machineIcons)
     {

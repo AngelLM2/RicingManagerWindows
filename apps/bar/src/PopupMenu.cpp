@@ -70,7 +70,12 @@ void PopupMenu::warmUp()
 void PopupMenu::show(const slint::interpreter::ComponentInstance& bar, void* barWindow, std::vector<PopupRow> rows,
                      std::function<void(std::string_view id)> chosen, const void* owner)
 {
-    const PanelAnchor anchor = anchorOf(barWindow);
+    show(lookOf(bar), anchorOf(barWindow), barWindow, std::move(rows), std::move(chosen), owner);
+}
+
+void PopupMenu::show(const PanelLook& look, const PanelAnchor& anchor, void* barWindow, std::vector<PopupRow> rows,
+                     std::function<void(std::string_view id)> chosen, const void* owner)
+{
     if (anchor.bar.empty() || !ensure())
     {
         return;
@@ -78,7 +83,7 @@ void PopupMenu::show(const slint::interpreter::ComponentInstance& bar, void* bar
     m_chosen = std::move(chosen);
     m_owner = owner;
     auto model = std::make_shared<slint::VectorModel<Value>>();
-    for (const PopupRow& row : rows)
+    for (const PopupRow& row : std::as_const(rows))
     {
         model->push_back(Value(slint::interpreter::Struct{{"id", Value(slint::SharedString(row.id))},
                                                           {"label", Value(slint::SharedString(row.label))},
@@ -88,7 +93,6 @@ void PopupMenu::show(const slint::interpreter::ComponentInstance& bar, void* bar
                                                           {"heading", Value(row.heading)}}));
     }
     auto& instance = *m_instance;
-    const PanelLook look = lookOf(bar);
     const double radius = std::clamp(look.radius, 10.0, 14.0);
     wear(*instance, look, radius);
     instance->set_property("current", Value(-1.0));

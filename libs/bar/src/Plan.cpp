@@ -147,7 +147,111 @@ public:
         return bar;
     }
 
+    Result<domain::DeskWidget> widget(const Json& json, const std::string& path)
+    {
+        if (!json.is_object())
+        {
+            return bad(path, "expected an object");
+        }
+        domain::DeskWidget out;
+        out.kind = json::stringOr(json, "kind", "");
+        const auto known = domain::deskWidgetKinds();
+        if (std::ranges::find(known, std::string_view(out.kind)) == known.end())
+        {
+            return bad(path, "unknown kind");
+        }
+        auto monitor = domain::MonitorSelector::parse(json::stringOr(json, "monitor", "primary"));
+        const auto anchor = domain::deskAnchorFromName(json::stringOr(json, "anchor", ""));
+        const auto size = domain::deskSizeFromName(json::stringOr(json, "size", ""));
+        const auto style = domain::deskStyleFromName(json::stringOr(json, "style", ""));
+        if (!monitor || !anchor || !size || !style)
+        {
+            return bad(path, "invalid monitor, anchor, size or style");
+        }
+        out.monitor = std::move(*monitor);
+        out.anchor = *anchor;
+        out.size = *size;
+        out.style = *style;
+        constexpr std::int64_t kFar = 10'000;
+        out.x = static_cast<std::int32_t>(std::clamp<std::int64_t>(json::intOr(json, "x", 0), -kFar, kFar));
+        out.y = static_cast<std::int32_t>(std::clamp<std::int64_t>(json::intOr(json, "y", 0), -kFar, kFar));
+        if (auto done = colors(json, path, {{"tint", &out.tint}, {"foreground", &out.foreground}, {"accent", &out.accent}});
+            !done)
+        {
+            return std::unexpected(std::move(done.error()));
+        }
+        auto settings = json::toValue(json::memberOr(json, "settings", Json()), 0);
+        if (!settings)
+        {
+            return bad(path, settings.error().message());
+        }
+        out.settings = std::move(*settings);
+        return out;
+    }
+
+    Result<domain::PetConfig> pet(const Json& json)
+    {
+        domain::PetConfig out;
+        out.kind = json::stringOr(json, "kind", "");
+        out.coat = json::stringOr(json, "coat", "");
+        const auto kinds = domain::petKinds();
+        const auto coats = domain::petCoats();
+        if (std::ranges::find(kinds, std::string_view(out.kind)) == kinds.end() ||
+            (!out.coat.empty() && std::ranges::find(coats, std::string_view(out.coat)) == coats.end()))
+        {
+            return bad("pet", "unknown kind or coat");
+        }
+        if (auto done = colors(json, "pet", {{"color", &out.color}}); !done)
+        {
+            return std::unexpected(std::move(done.error()));
+        }
+        return out;
+    }
+
+    Result<domain::IslandConfig> island(const Json& json)
+    {
+        domain::IslandConfig out;
+        auto monitor = domain::MonitorSelector::parse(json::stringOr(json, "monitor", "primary"));
+        const Json shows = json::memberOr(json, "shows", Json::array());
+        const auto tabs = domain::islandTabs();
+        if (!monitor || !shows.is_array() || shows.size() > tabs.size())
+        {
+            return bad("island", "invalid monitor or tabs");
+        }
+        out.monitor = std::move(*monitor);
+        for (const auto& tab : shows)
+        {
+            if (!tab.is_string() || std::ranges::find(tabs, std::string_view(tab.get<std::string>())) == tabs.end())
+            {
+                return bad("island", "unknown tab");
+            }
+            out.shows.push_back(tab.get<std::string>());
+        }
+        if (auto done = colors(json, "island",
+                               {{"tint", &out.tint}, {"foreground", &out.foreground}, {"accent", &out.accent}});
+            !done)
+        {
+            return std::unexpected(std::move(done.error()));
+        }
+        return out;
+    }
+
 private:
+    static Result<void> colors(const Json& json, const std::string& path,
+                               std::initializer_list<std::pair<std::string_view, std::optional<domain::ColorRef>*>> wanted)
+    {
+        for (const auto& [key, into] : wanted)
+        {
+            auto read = color(json, key, path);
+            if (!read)
+            {
+                return std::unexpected(std::move(read.error()));
+            }
+            *into = std::move(*read);
+        }
+        return {};
+    }
+
     static Error badError(const std::string& path, std::string_view what)
     {
         return {ErrorCode::InvalidData, std::format("bar plan: {}: {}", path, what)};
@@ -202,14 +306,18 @@ private:
 
 } // namespace
 
-Result<Plan> planFromRice(const domain::Rice& rice)
+Result<Plan> planFromRice(const domain::Rice& rice, std::optional<domain::Color> accent)
 {
     Plan plan;
     plan.riceName = rice.meta.name;
+    plan.start.ours = domain::opensOurStart(rice);
     if (rice.start)
     {
-        plan.start.ours = rice.start->menu == domain::StartMenuKind::Ours;
         plan.start.pinned = rice.start->pinned;
+    }
+    if (rice.appearance && rice.appearance->accent)
+    {
+        accent = rice.appearance->accent;
     }
     const auto resolve = [&](std::optional<domain::ColorRef>& color) -> Result<void> {
         if (!color || !color->isPalette())
@@ -221,6 +329,11 @@ Result<Plan> planFromRice(const domain::Rice& rice)
             std::ranges::find_if(rice.palette, [&](const domain::PaletteEntry& e) { return e.name == name; });
         if (entry == rice.palette.end())
         {
+            if (name == "accent" && accent)
+            {
+                color->value = *accent;
+                return {};
+            }
             color.reset(); // from a skin: this rice has no such color
             return {};
         }
@@ -241,6 +354,45 @@ Result<Plan> planFromRice(const domain::Rice& rice)
         }
         plan.bars.push_back(std::move(bar));
     }
+    const auto resolved = [&](std::initializer_list<std::optional<domain::ColorRef>*> colors) -> Result<void> {
+        for (auto* color : colors)
+        {
+            if (auto done = resolve(*color); !done)
+            {
+                return done;
+            }
+        }
+        return {};
+    };
+    plan.widgets = rice.widgets;
+    for (auto& widget : plan.widgets)
+    {
+        if (auto done = resolved({&widget.tint, &widget.foreground, &widget.accent}); !done)
+        {
+            return std::unexpected(std::move(done.error()));
+        }
+    }
+    plan.pet = rice.pet;
+    if (plan.pet)
+    {
+        if (auto done = resolved({&plan.pet->color}); !done)
+        {
+            return std::unexpected(std::move(done.error()));
+        }
+    }
+    plan.island = rice.island;
+    if (plan.island)
+    {
+        if (auto done = resolved({&plan.island->tint, &plan.island->foreground, &plan.island->accent}); !done)
+        {
+            return std::unexpected(std::move(done.error()));
+        }
+    }
+    if (accent && rice.findPalette("accent") == nullptr)
+    {
+        plan.palette.push_back({"accent", *accent});
+    }
+    plan.palette.insert(plan.palette.end(), rice.palette.begin(), rice.palette.end());
     return plan;
 }
 
@@ -307,8 +459,53 @@ std::string toJson(const Plan& plan)
     {
         appIcons.push_back({{"program", icon.program}, {"file", utf16To8Lossy(icon.file.native())}});
     }
+    Json widgets = Json::array();
+    for (const auto& widget : plan.widgets)
+    {
+        widgets.push_back({{"kind", widget.kind},
+                           {"monitor", widget.monitor.toString()},
+                           {"anchor", domain::toString(widget.anchor)},
+                           {"x", widget.x},
+                           {"y", widget.y},
+                           {"size", domain::toString(widget.size)},
+                           {"style", domain::toString(widget.style)},
+                           {"tint", colorJson(widget.tint)},
+                           {"foreground", colorJson(widget.foreground)},
+                           {"accent", colorJson(widget.accent)},
+                           {"settings", json::fromValue(widget.settings)}});
+    }
+    Json pet;
+    if (plan.pet)
+    {
+        pet = {{"kind", plan.pet->kind}, {"coat", plan.pet->coat}, {"color", colorJson(plan.pet->color)}};
+    }
+    Json island;
+    if (plan.island)
+    {
+        island = {{"monitor", plan.island->monitor.toString()},
+                  {"shows", plan.island->shows},
+                  {"tint", colorJson(plan.island->tint)},
+                  {"foreground", colorJson(plan.island->foreground)},
+                  {"accent", colorJson(plan.island->accent)}};
+    }
+    Json palette = Json::array();
+    for (const auto& entry : plan.palette)
+    {
+        palette.push_back({{"name", entry.name}, {"color", entry.color.toHex()}});
+    }
     return json::dumpPretty({{"version", kPlanVersion},
                              {"rice", plan.riceName},
+                             {"riceFolder", utf16To8Lossy(plan.riceFolder.native())},
+                             {"barsOff", plan.barsOff},
+                             {"widgets", std::move(widgets)},
+                             {"pet", std::move(pet)},
+                             {"island", std::move(island)},
+                             {"palette", std::move(palette)},
+                             {"sources",
+                              {{"bars", plan.sources.bars},
+                               {"widgets", plan.sources.widgets},
+                               {"pet", plan.sources.pet},
+                               {"island", plan.sources.island}}},
                              {"start", {{"ours", plan.start.ours}, {"winKey", plan.start.winKey}, {"pinned", plan.start.pinned}, {"language", plan.start.language}}},
                              {"bars", std::move(bars)},
                              {"plugins", std::move(plugins)},
@@ -351,7 +548,65 @@ Result<Plan> planFromJson(std::string_view text)
         }
         plan.start.pinned.push_back(id.get<std::string>());
     }
+    plan.barsOff = json::boolOr(root, "barsOff", false);
+    const Json sources = json::memberOr(root, "sources", Json::object());
+    plan.sources = {json::stringOr(sources, "bars", ""), json::stringOr(sources, "widgets", ""),
+                    json::stringOr(sources, "pet", ""), json::stringOr(sources, "island", "")};
+    if (auto folder = utf8To16(json::stringOr(root, "riceFolder", "")); folder && !folder->empty())
+    {
+        plan.riceFolder = std::filesystem::path(std::move(*folder));
+        if (!plan.riceFolder.is_absolute())
+        {
+            return fail(ErrorCode::InvalidData, "bar plan: riceFolder must be absolute");
+        }
+    }
     PlanReader reader;
+    const Json widgets = json::memberOr(root, "widgets", Json::array());
+    if (!widgets.is_array() || widgets.size() > limits::kRiceMaxWidgets)
+    {
+        return fail(ErrorCode::InvalidData, "bar plan: widgets: expected a short list");
+    }
+    for (std::size_t i = 0; i < widgets.size(); ++i)
+    {
+        auto widget = reader.widget(widgets[i], std::format("widgets[{}]", i));
+        if (!widget)
+        {
+            return std::unexpected(std::move(widget.error()));
+        }
+        plan.widgets.push_back(std::move(*widget));
+    }
+    if (const Json pet = json::memberOr(root, "pet", Json()); pet.is_object())
+    {
+        auto read = reader.pet(pet);
+        if (!read)
+        {
+            return std::unexpected(std::move(read.error()));
+        }
+        plan.pet = std::move(*read);
+    }
+    if (const Json island = json::memberOr(root, "island", Json()); island.is_object())
+    {
+        auto read = reader.island(island);
+        if (!read)
+        {
+            return std::unexpected(std::move(read.error()));
+        }
+        plan.island = std::move(*read);
+    }
+    const Json palette = json::memberOr(root, "palette", Json::array());
+    if (!palette.is_array() || palette.size() > limits::kPaletteMaxColors + 1)
+    {
+        return fail(ErrorCode::InvalidData, "bar plan: palette: expected a short list");
+    }
+    for (const auto& entry : palette)
+    {
+        auto color = domain::Color::parse(json::stringOr(entry, "color", ""));
+        if (!color)
+        {
+            return fail(ErrorCode::InvalidData, "bar plan: palette: expected colors");
+        }
+        plan.palette.push_back({json::stringOr(entry, "name", ""), *color});
+    }
     for (std::size_t i = 0; i < bars.size(); ++i)
     {
         auto bar = reader.bar(bars[i], std::format("bars[{}]", i));
@@ -405,6 +660,43 @@ Result<Plan> planFromJson(std::string_view text)
         plan.appIcons.push_back(std::move(icon));
     }
     return plan;
+}
+
+Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
+{
+    const std::string from = utf16To8Lossy(folder.native());
+    next.riceFolder = folder;
+    const auto part = [&](bool has, std::string PlanSources::*source, auto&& keep) {
+        if (has)
+        {
+            next.sources.*source = from;
+        }
+        else if (!(before.sources.*source).empty() && before.sources.*source != from)
+        {
+            next.sources.*source = before.sources.*source;
+            keep();
+        }
+        else
+        {
+            (next.sources.*source).clear();
+        }
+    };
+    part(!next.bars.empty(), &PlanSources::bars, [&] {
+        next.bars = before.bars;
+        next.plugins = before.plugins;
+        next.appIcons = before.appIcons;
+        next.start = before.start;
+    });
+    part(!next.widgets.empty(), &PlanSources::widgets, [&] { next.widgets = before.widgets; });
+    part(next.pet.has_value(), &PlanSources::pet, [&] { next.pet = before.pet; });
+    part(next.island.has_value(), &PlanSources::island, [&] { next.island = before.island; });
+    next.barsOff = before.barsOff;
+    return next;
+}
+
+bool isEmpty(const Plan& plan) noexcept
+{
+    return (plan.bars.empty() || plan.barsOff) && plan.widgets.empty() && !plan.pet && !plan.island;
 }
 
 bool hidesNativeTaskbar(const Plan& plan) noexcept

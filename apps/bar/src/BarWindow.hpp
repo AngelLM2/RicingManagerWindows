@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AppBarSpace.hpp"
 #include "Surface.hpp"
 
 #include "rmw/bar/Geometry.hpp"
@@ -16,8 +17,6 @@
 
 namespace rmw::barapp
 {
-
-class AppBarSpace;
 
 // One bar on one monitor: our window — app bar, position, DPI, input, presentation — with Slint
 // laying out and drawing into it through its software renderer.

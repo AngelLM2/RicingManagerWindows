@@ -564,7 +564,7 @@ Result<void> CoreServer::initialize()
 
 bool CoreServer::wantsResidency() const
 {
-    if (m_safeMode != SafeModeReason::None || schedule() || !rotation().empty() || barPlan() || videoPlan())
+    if (m_safeMode != SafeModeReason::None || schedule() || !rotation().empty() || barPlan() || videoPlan() || tilerPlan())
     {
         return true;
     }
@@ -882,6 +882,8 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
             const std::scoped_lock lock(m_scheduleMutex);
             (*parsed)["start"]["winKey"] = m_startWinKey;
             (*parsed)["start"]["language"] = m_startLanguage;
+            // Switched off, the bars go and the widgets stay. New bars are meant to be seen.
+            (*parsed)["barsOff"] = m_barOff && !newBars;
             plan = json::dumpPretty(*parsed);
         }
     }
@@ -953,7 +955,31 @@ void CoreServer::setBarOff(bool off)
         log::warn("cannot save the bar switch: {}", saved.error().toString());
     }
     log::info("bar: {}", off ? "off" : "on");
+    if (const auto plan = barPlan())
+    {
+        writeBarPlan(plan, false); // the bars' process hears of it, if it has anything else to show
+    }
     notifyResident();
+}
+
+bool CoreServer::barWanted() const
+{
+    const auto saved = barPlan();
+    if (!saved)
+    {
+        return false;
+    }
+    if (!barOff())
+    {
+        return true;
+    }
+    auto plan = bar::planFromJson(*saved);
+    if (!plan)
+    {
+        return false;
+    }
+    plan->barsOff = true;
+    return !bar::isEmpty(*plan);
 }
 
 std::optional<std::filesystem::path> CoreServer::barSource() const
@@ -982,14 +1008,27 @@ void CoreServer::setBarSource(const std::optional<std::filesystem::path>& folder
     notifyResident();
 }
 
+std::optional<std::filesystem::path> CoreServer::liveRice() const
+{
+    // The rice that is applied; or, kept from the one before it, the bars' own.
+    if (auto current = m_state->meta(kRiceCurrentMeta); current && *current && !(*current)->empty())
+    {
+        if (auto folder = utf8To16(**current))
+        {
+            return std::filesystem::path(*folder);
+        }
+    }
+    return barSource();
+}
+
 Result<void> CoreServer::reloadBars()
 {
-    if (!barSource())
+    if (!liveRice())
     {
         return {};
     }
     const std::scoped_lock lock(m_operation);
-    const auto source = barSource(); // again: the operation that was under way may have taken the bars off
+    const auto source = liveRice(); // again: the operation that was under way may have taken the rice off
     if (!source)
     {
         return {};
@@ -1005,11 +1044,6 @@ Result<void> CoreServer::reloadBars()
         return std::unexpected(
             std::move(loaded->rice.error()).withContext("rice.toml has errors; the bars stay"));
     }
-    if (loaded->rice->bars.empty())
-    {
-        log::info("bar: the rice has no [[bar]] anymore; apply it again (or restore) to remove the bars");
-        return {};
-    }
     auto plan = m_plugins->barPlan(*loaded->rice);
     if (!plan)
     {
@@ -1017,8 +1051,79 @@ Result<void> CoreServer::reloadBars()
     }
     m_plugins->setRicePlugins(RicePlugins::of(*loaded->rice)); // its plugin settings may have changed too
     bar::addAppIcons(*plan, *loaded->rice, loaded->folder);
-    setBarPlan(bar::toJson(*plan));
+    const bool hid = barHidesTaskbar();
+    const bar::Plan next = bar::after(shownPlan(), std::move(*plan), *source);
+    const bool hides = bar::hidesNativeTaskbar(next);
+    // Bars that were switched off stay off when they change; the first ones of a rice are meant to be seen.
+    const bool first = !next.sources.bars.empty() && barSource() != source && next.sources.bars == utf8Path(*source);
+    writeBarPlan(bar::isEmpty(next) && next.bars.empty() ? std::nullopt : std::optional(bar::toJson(next)), first);
+    setBarSource(sourceOf(next));
+    if (hid && !hides)
+    {
+        giveTaskbarBack(*loaded->rice);
+    }
+    else if (!hid && hides)
+    {
+        // Without auto-hide the hidden taskbar would keep its strip of the screen.
+        if (auto applied = m_engine->applyFields("taskbar", Json{{"autohide", true}}, "Taskbar"); !applied)
+        {
+            log::warn("bar: {}", applied.error().toString());
+        }
+    }
     return {};
+}
+
+bar::Plan CoreServer::shownPlan() const
+{
+    const auto saved = barPlan();
+    if (!saved)
+    {
+        return {};
+    }
+    auto plan = bar::planFromJson(*saved);
+    if (!plan)
+    {
+        log::warn("bar plan: {}", plan.error().toString());
+        return {};
+    }
+    // Written by a version that did not say where the bars came from.
+    if (const auto source = barSource(); plan->sources.bars.empty() && !plan->bars.empty() && source)
+    {
+        plan->sources.bars = utf8Path(*source);
+    }
+    return std::move(*plan);
+}
+
+std::optional<std::filesystem::path> CoreServer::sourceOf(const bar::Plan& plan)
+{
+    auto folder = utf8To16(plan.sources.bars);
+    return folder && !folder->empty() ? std::optional(std::filesystem::path(std::move(*folder))) : std::nullopt;
+}
+
+bool CoreServer::barHidesTaskbar() const
+{
+    return bar::hidesNativeTaskbar(shownPlan());
+}
+
+std::optional<bool> CoreServer::originalAutoHide()
+{
+    const auto base = m_state->baseSnapshot();
+    if (!base || !*base)
+    {
+        return std::nullopt;
+    }
+    const Json state = json::memberOr(json::memberOr((*base)->modules, "taskbar", Json::object()), "state", Json::object());
+    const Json value = json::memberOr(state, "autohide", Json());
+    return value.is_boolean() ? std::optional(value.get<bool>()) : std::nullopt;
+}
+
+void CoreServer::giveTaskbarBack(const domain::Rice& rice)
+{
+    const auto wanted = rice.taskbar && rice.taskbar->autohide ? rice.taskbar->autohide : originalAutoHide();
+    if (auto applied = m_engine->applyFields("taskbar", Json{{"autohide", wanted.value_or(false)}}, "Taskbar"); !applied)
+    {
+        log::warn("bar: Windows' taskbar stays in auto-hide: {}", applied.error().toString());
+    }
 }
 
 Result<void> CoreServer::startBar()
@@ -2245,7 +2350,13 @@ Result<Json> CoreServer::runAction(std::string_view name, const Json& params, Or
         const Json plan = rotation();
         if (plan.empty())
         {
-            return fail(ErrorCode::NotFound, "no slideshow is running");
+            // One folder for every monitor (always so with a single one): Windows turns the pages itself.
+            auto turned = platform::advanceDesktopSlideshow();
+            if (!turned)
+            {
+                return std::unexpected(std::move(turned.error()));
+            }
+            return Json{{"turned", 1}};
         }
         for (const auto& [field, entry] : plan.items())
         {
@@ -2317,9 +2428,24 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         }
     };
 
+    // Our bars put Windows' taskbar in auto-hide. One that does not, after one that did: as it was on the first day.
+    if (!rice.bars.empty() && barHidesTaskbar() && !(rice.taskbar && rice.taskbar->autohide) &&
+        std::ranges::none_of(rice.bars, [](const domain::BarConfig& bar) { return domain::withStyle(bar).hideNativeTaskbar; }))
+    {
+        if (!rice.taskbar)
+        {
+            rice.taskbar.emplace();
+        }
+        rice.taskbar->autohide = originalAutoHide().value_or(false);
+    }
+    // A [wallpaper] that only says the color around the pictures leaves the pictures, and what plays, alone.
+    const bool pictures =
+        rice.wallpaper && (rice.wallpaper->layout == domain::WallpaperLayout::Span || !rice.wallpaper->monitors.empty());
+
     // Ricing Manager's bars and the window look are the core's, not a module's: a rice of bars (or
     // [windows]) only still does something.
-    const bool bars = !rice.bars.empty() || (rice.windows && !rice.windows->empty()) ||
+    const bool onScreen = !rice.bars.empty() || !rice.widgets.empty() || rice.pet || rice.island;
+    const bool bars = onScreen || (rice.windows && !rice.windows->empty()) ||
                       (rice.icons && !rice.icons->machine.empty());
     auto report = origin == Origin::User
                       ? m_engine->apply(rice, loaded->folder, bars)
@@ -2332,7 +2458,10 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     }
     if (rotationPlan)
     {
-        setRotation(*rotationPlan);
+        if (pictures)
+        {
+            setRotation(*rotationPlan);
+        }
         dropPending();
     }
     for (auto& note : tweakNotes)
@@ -2377,22 +2506,24 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
                 "icons: Windows asks for administrator to change the folder and drive icons of the whole PC");
         }
     }
-    if (!rice.bars.empty())
+    if (onScreen || barPlan())
     {
-        // The custom taskbar: rmw-bar shows this plan (palette resolved, skins applied, plugin
-        // widgets found), and follows the rice's file as its author edits it.
+        // The custom taskbar, the widgets, the pet and the island: rmw-bar shows this plan (palette resolved, skins
+        // applied, plugin widgets found), and follows the rice's file as its author edits it.
         if (auto plan = m_plugins->barPlan(rice))
         {
             bar::addAppIcons(*plan, rice, loaded->folder);
-            setBarPlan(bar::toJson(*plan));
-            setBarSource(loaded->folder);
+            const bar::Plan next = bar::after(shownPlan(), std::move(*plan), loaded->folder);
+            writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt : std::optional(bar::toJson(next)),
+                         !rice.bars.empty());
+            setBarSource(sourceOf(next));
         }
         else
         {
             report->warnings.push_back(std::format("bar: {}", plan.error().message()));
         }
     }
-    if (rice.wallpaper)
+    if (pictures)
     {
         // Video wallpapers: rmw-wallpaper plays them over the fallback images the engine set
         // (copied into the store after the operation, whose clean-up would not know them yet).
@@ -2406,7 +2537,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
             report->warnings.push_back(std::format("video: {}", plan.error().message()));
         }
     }
-    if (rice.appearance)
+    if (rice.appearance && rice.appearance->mode) // an accent alone does not end the schedule
     {
         // A scheduled rice keeps the core around to switch light/dark on time.
         setSchedule(rice.appearance->mode == domain::ThemeMode::Schedule
@@ -2575,6 +2706,7 @@ Json CoreServer::coreState() const
         core["schedule"] = m_schedule ? Json(scheduleText(*m_schedule)) : Json(nullptr);
         core["rotation"] = m_rotation;
         core["barPlan"] = text(m_barPlan);
+        core["barOff"] = m_barOff;
         core["barSource"] = m_barSource ? Json(utf8Path(*m_barSource)) : Json(nullptr);
         core["videoPlan"] = text(m_videoPlan);
         core["windowLook"] = m_windowLook ? Json(tiling::toJson(*m_windowLook)) : Json(nullptr);
@@ -2606,6 +2738,7 @@ void CoreServer::bringBack(const Json& core)
         }
     }
     setBarSource(source);
+    setBarOff(json::boolOr(core, "barOff", false));
     setVideoPlan(text("videoPlan"));
     std::optional<tiling::WindowLook> look;
     if (const auto saved = text("windowLook"))
@@ -2892,7 +3025,7 @@ Result<Json> CoreServer::runPluginAction(const domain::PluginActionName& action,
 void CoreServer::pluginsChanged()
 {
     // The bars show plugin widgets from the plan: read the rice again for new folders or settings.
-    if (barSource())
+    if (barPlan())
     {
         if (auto reloaded = reloadBars(); !reloaded)
         {

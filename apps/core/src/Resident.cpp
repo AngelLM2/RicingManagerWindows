@@ -844,7 +844,7 @@ void Resident::refresh()
     m_core->syncPluginHost();
     const bool resident = safe() || m_loaded.settings.needsResidency() || m_core->schedule().has_value() ||
                           !m_core->rotation().empty() || m_core->barPlan().has_value() ||
-                          m_core->videoPlan().has_value() || m_core->pluginsWanted();
+                          m_core->videoPlan().has_value() || m_core->tilerPlan().has_value() || m_core->pluginsWanted();
     if (resident != m_resident)
     {
         log::info("{}", resident ? "resident" : "not resident: exits when idle");
@@ -871,9 +871,9 @@ void Resident::refresh()
 void Resident::syncBar()
 {
     const auto plan = m_core->barPlan();
-    const bool wanted = !safe() && plan.has_value() && !m_core->barOff();
-    // Saving the rice updates its bars: watch its folder while they are shown.
-    const auto source = wanted ? m_core->barSource() : std::nullopt;
+    const bool wanted = !safe() && m_core->barWanted();
+    // Saving the applied rice updates its bars, the first one it gets too: watch its folder.
+    const auto source = safe() ? std::nullopt : m_core->liveRice();
     if (source != m_watchedSource)
     {
         m_window->unwatchFolder(kRiceWatch);

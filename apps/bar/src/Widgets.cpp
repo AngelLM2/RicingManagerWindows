@@ -1,6 +1,7 @@
 #include "Widgets.hpp"
 
 #include "DockWidget.hpp"
+#include "EmbeddedUi.hpp"
 #include "MediaWidget.hpp"
 #include "SystemWidgets.hpp"
 #include "Tooltip.hpp"
@@ -20,6 +21,7 @@
 #include <chrono>
 #include <format>
 #include <iterator>
+#include <utility>
 
 namespace rmw::barapp
 {
@@ -147,6 +149,8 @@ std::string longDate()
 
 bool g_portuguese = false; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 std::function<bool()> g_startOpener; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): UI thread
+std::function<void(const Instance&, std::size_t, std::size_t, ItemEdit)> g_itemEditor;
 
 class StartProvider final : public Provider
 {
@@ -248,6 +252,20 @@ private:
 
 } // namespace
 
+void useBarFont(slint::Window& window)
+{
+    static bool done = false;
+    if (std::exchange(done, true))
+    {
+        return;
+    }
+    const auto font = barFont();
+    if (const auto problem = window.window_handle().register_font_from_data(font.data(), font.size()))
+    {
+        log::warn("bar: the font does not load ({}); Windows' is used", std::string_view(*problem));
+    }
+}
+
 void setPortuguese(bool on) noexcept
 {
     g_portuguese = on;
@@ -261,6 +279,39 @@ bool portuguese() noexcept
 void setStartOpener(std::function<bool()> opener)
 {
     g_startOpener = std::move(opener);
+}
+
+void setItemEditor(std::function<void(const Instance&, std::size_t, std::size_t, ItemEdit)> editor)
+{
+    g_itemEditor = std::move(editor);
+}
+
+void editItem(const Instance& instance, std::size_t zone, std::size_t index, ItemEdit how)
+{
+    if (g_itemEditor)
+    {
+        g_itemEditor(instance, zone, index, std::move(how));
+    }
+}
+
+void setSetting(domain::BarItem& item, std::string_view key, domain::Value value)
+{
+    auto* settings = std::get_if<domain::Value::Table>(&item.config.data);
+    if (settings == nullptr)
+    {
+        item.config.data = domain::Value::Table{};
+        settings = std::get_if<domain::Value::Table>(&item.config.data);
+    }
+    const auto known = std::ranges::find(*settings, key, &domain::ValueMember::key);
+    if (known != settings->end())
+    {
+        known->value = std::move(value);
+    }
+    else
+    {
+        settings->push_back({std::string(key), std::move(value)});
+        std::ranges::sort(*settings, {}, &domain::ValueMember::key); // as TOML gives them back
+    }
 }
 
 std::string settingString(const domain::BarItem& item, std::string_view key, std::string_view fallback)

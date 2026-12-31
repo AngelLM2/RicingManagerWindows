@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -433,7 +434,7 @@ struct TaskbarConfig
 enum class StartMenuKind
 {
     Windows, // Windows' own Start (what the rice says below about it still applies)
-    Ours,    // Ricing Manager's: opened by our bar's Start button (and the Win key, if the user wants)
+    Ours,    // Ricing Manager's: opened by our bar's Start button (and the Win key, unless the user says not)
 };
 
 // Windows' own Start: what its settings allow (Settings > Personalization > Start).
@@ -446,6 +447,7 @@ enum class StartLayout
 
 struct StartConfig
 {
+    // Left out: ours when a bar of the rice takes the place of Windows' taskbar (opensOurStart()).
     std::optional<StartMenuKind> menu;
     std::vector<std::string> pinned;       // our menu's pinned apps, ids as `rmw apps` lists them
     std::optional<StartLayout> layout;     // Windows' menu
@@ -541,6 +543,80 @@ struct BarConfig
 // The bar with its style applied (after its skin, which the core applies first).
 [[nodiscard]] BarConfig withStyle(const BarConfig& bar);
 
+// ---- on the desktop ([[widget]], [pet], [island]) -----------------------------------------------
+
+// The corner, side or middle of the screen a widget's place is measured from: it keeps to it on a monitor of
+// another size.
+enum class DeskAnchor
+{
+    TopLeft,
+    Top,
+    TopRight,
+    Left,
+    Center,
+    Right,
+    BottomLeft,
+    Bottom,
+    BottomRight,
+};
+
+enum class DeskSize
+{
+    Small,
+    Medium,
+    Large,
+};
+
+enum class DeskStyle
+{
+    Glass, // the wallpaper behind it, blurred, under a tint
+    Solid,
+    Clear, // no ground at all
+};
+
+// A widget on the desktop, over the wallpaper and under every window.
+struct DeskWidget
+{
+    std::string kind; // one of deskWidgetKinds()
+    MonitorSelector monitor{MonitorSelector::Kind::Primary, {}};
+    DeskAnchor anchor = DeskAnchor::TopLeft;
+    std::int32_t x = 32; // logical px from the anchor inward; from the middle, to the right and down
+    std::int32_t y = 32;
+    DeskSize size = DeskSize::Medium;
+    DeskStyle style = DeskStyle::Glass;
+    std::optional<ColorRef> tint;
+    std::optional<ColorRef> foreground;
+    std::optional<ColorRef> accent;
+    Value settings; // its own: a clock's face, a countdown's day
+};
+
+// What a [[widget]] may be: "clock", "calendar", "music"...
+[[nodiscard]] std::span<const std::string_view> deskWidgetKinds() noexcept;
+
+// A little creature that walks on the bar (or along the bottom of the screen).
+struct PetConfig
+{
+    std::string kind = "cat"; // one of petKinds()
+    std::string coat;         // a cat's: one of petCoats(); "": the first
+    std::optional<ColorRef> color; // the "eyes" creature's
+};
+
+[[nodiscard]] std::span<const std::string_view> petKinds() noexcept;
+[[nodiscard]] std::span<const std::string_view> petCoats() noexcept;
+
+// The island at the top of the screen: it opens under the mouse, with what is playing, the volume of each app, a
+// timer, the tasks of the day and a shelf for files.
+struct IslandConfig
+{
+    MonitorSelector monitor{MonitorSelector::Kind::Primary, {}};
+    std::vector<std::string> shows; // of islandTabs(), in order; empty: all of them
+    std::optional<ColorRef> tint;
+    std::optional<ColorRef> foreground;
+    std::optional<ColorRef> accent;
+};
+
+[[nodiscard]] std::span<const std::string_view> islandTabs() noexcept;
+
 // ---- plugins ----------------------------------------------------------------------------------
 
 // A value a tweak plugin sets (P1, docs/12 §3): checked against the allow-list (Tweaks.hpp).
@@ -591,6 +667,9 @@ struct Rice
     std::optional<TaskbarConfig> taskbar;
     std::optional<StartConfig> start;
     std::vector<BarConfig> bars;
+    std::vector<DeskWidget> widgets;
+    std::optional<PetConfig> pet;
+    std::optional<IslandConfig> island;
     std::vector<PluginRequirement> pluginRequirements;
     std::vector<PluginSettings> pluginSettings;
     // Not in rice.toml: the values of the tweak plugins this rice requires, added by the core
@@ -599,6 +678,10 @@ struct Rice
 
     const PaletteEntry* findPalette(std::string_view name) const noexcept;
 };
+
+// Whether the bars of the rice open Ricing Manager's Start: what [start] menu says, else ours as soon as one of
+// them hides Windows' taskbar, Start button and all.
+[[nodiscard]] bool opensOurStart(const Rice& rice);
 
 // Enum <-> rice.toml spelling, shared by the parser, the exporter and error messages.
 std::string_view toString(ThemeMode value) noexcept;
@@ -614,6 +697,12 @@ std::string_view toString(BarStyle value) noexcept;
 std::string_view toString(StartMenuKind value) noexcept;
 std::string_view toString(StartLayout value) noexcept;
 std::string_view toString(BarBackground::Kind value) noexcept;
+std::string_view toString(DeskAnchor value) noexcept;
+std::string_view toString(DeskSize value) noexcept;
+std::string_view toString(DeskStyle value) noexcept;
+std::optional<DeskAnchor> deskAnchorFromName(std::string_view name) noexcept;
+std::optional<DeskSize> deskSizeFromName(std::string_view name) noexcept;
+std::optional<DeskStyle> deskStyleFromName(std::string_view name) noexcept;
 std::string_view toString(SoundScheme value) noexcept;
 std::string_view toString(WindowCorners value) noexcept;
 std::string_view toString(WindowBackdrop value) noexcept;

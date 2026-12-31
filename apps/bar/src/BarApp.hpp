@@ -2,6 +2,7 @@
 
 #include "AppBarSpace.hpp"
 #include "BarWindow.hpp"
+#include "Desk.hpp"
 #include "PluginBridge.hpp"
 #include "PluginWidgets.hpp"
 #include "ScreenWatch.hpp"
@@ -53,6 +54,7 @@ private:
         std::vector<std::unique_ptr<Provider>> providers;
         BarWindow* window = nullptr; // Slint owns it
         domain::BarConfig config;
+        std::size_t index = 0;  // in the plan's list
         std::size_t number = 0; // of its plugin widgets' keys: no other bar on the screen has it
         std::string made;       // what it was made from: another text, another bar
     };
@@ -90,7 +92,7 @@ private:
     // `everything`: also the bars that are as they should be (Explorer restarted, a plugin was rewritten).
     [[nodiscard]] bool rebuild(bool everything);
     [[nodiscard]] static std::vector<Screen> screens();
-    [[nodiscard]] std::unique_ptr<Shown> makeBar(const domain::BarConfig& config, const bar::GeneratedBar& generated,
+    [[nodiscard]] std::unique_ptr<Shown> makeBar(const domain::BarConfig& config,
                                                  const slint::interpreter::ComponentDefinition& definition,
                                                  void* monitor, std::unique_ptr<AppBarSpace> space, bool replaces);
     // Windows' light or dark mode, or its accent, changed: the bars that are there take their colors again.
@@ -99,6 +101,9 @@ private:
     void dressPanels(); // Start, the menus and the tips, as the first bar
     void stepAside(const ScreenWatch::State& state);
     void barMenu(const Shown& shown); // a right click on no widget
+    void showDesk(const std::vector<Screen>& monitors, bool again); // the widgets of the desktop
+    // Changes a bar of the plan in the rice's file.
+    void editBar(std::size_t index, std::function<void(domain::BarConfig&)> how);
     // <data>\bar\space.json: what the bars hold of the screen now, for the core to give back if this
     // process ends badly (rmw/bar/Space.hpp); gone when they give it back themselves.
     void writeSpace();
@@ -123,7 +128,9 @@ private:
 
     Win32Platform* m_loop;
     std::filesystem::path m_planFile;
+    bar::Plan m_plan; // the one that shows
     std::vector<std::unique_ptr<Shown>> m_bars;
+    std::unique_ptr<Desk> m_desk;
     std::optional<Pending> m_pending;
     BarWindow* m_created = nullptr; // the window Slint just took (it owns it)
     platform::NativeTaskbarHider m_native;

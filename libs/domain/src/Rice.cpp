@@ -154,7 +154,7 @@ BarConfig barStyle(BarStyle style)
         bar.radius = 0;
         bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.88};
         bar.left = {};
-        bar.center = items({"start", "windows"});
+        bar.center = items({"start", "dock"});
         bar.right = items({"tray", "network", "volume", "battery", "clock"});
         break;
     case BarStyle::Dock:
@@ -167,7 +167,7 @@ BarConfig barStyle(BarStyle style)
         bar.radius = 20;
         bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.82};
         bar.left = {};
-        bar.center = items({"start", "dock", "separator", "tray", "clock"});
+        bar.center = items({"start", "dock", "separator", "tray", "network", "volume", "battery", "clock"});
         bar.right = {};
         break;
     case BarStyle::Island:
@@ -179,7 +179,7 @@ BarConfig barStyle(BarStyle style)
         bar.radius = 19;
         bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.86};
         bar.left = {};
-        bar.center = items({"start", "windows", "separator", "media", "volume", "network", "battery", "clock"});
+        bar.center = items({"start", "dock", "separator", "media", "tray", "volume", "network", "battery", "clock"});
         bar.right = {};
         break;
     case BarStyle::Status:
@@ -191,6 +191,7 @@ BarConfig barStyle(BarStyle style)
         bar.radius = 0;
         bar.background = {BarBackground::Kind::Solid, std::nullopt, 0.96};
         bar.left = items({"start", "desktops", "windows"});
+        bar.left.back().config = Value{Value::Table{{"icons", Value{std::string("line")}}}}; // thin: drawn, not colored
         bar.center = items({"clock"});
         bar.right = items({"cpu", "memory", "network", "volume", "battery", "tray"});
         break;
@@ -202,7 +203,7 @@ BarConfig barStyle(BarStyle style)
         bar.margin = {0, 0, 0, 0};
         bar.radius = 0;
         bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.88};
-        bar.left = items({"start", "desktops", "windows"});
+        bar.left = items({"start", "desktops", "dock"});
         bar.center = {};
         bar.right = items({"tray", "volume", "network", "battery", "clock"});
         break;
@@ -295,6 +296,15 @@ BarConfig applySkin(const BarConfig& bar, const BarConfig& skin)
         merged.keys.push_back(key);
     }
     return merged;
+}
+
+bool opensOurStart(const Rice& rice)
+{
+    if (rice.start && rice.start->menu)
+    {
+        return *rice.start->menu == StartMenuKind::Ours;
+    }
+    return std::ranges::any_of(rice.bars, [](const BarConfig& bar) { return withStyle(bar).hideNativeTaskbar; });
 }
 
 const PaletteEntry* Rice::findPalette(std::string_view name) const noexcept
@@ -407,6 +417,75 @@ std::optional<WindowCorners> windowCornersFromName(std::string_view name) noexce
 std::optional<WindowBackdrop> windowBackdropFromName(std::string_view name) noexcept
 {
     return enumFromName<WindowBackdrop>(kWindowBackdropNames, name);
+}
+
+std::string_view toString(DeskAnchor value) noexcept
+{
+    return enumToName<DeskAnchor>(kDeskAnchorNames, value);
+}
+
+std::string_view toString(DeskSize value) noexcept
+{
+    return enumToName<DeskSize>(kDeskSizeNames, value);
+}
+
+std::string_view toString(DeskStyle value) noexcept
+{
+    return enumToName<DeskStyle>(kDeskStyleNames, value);
+}
+
+std::optional<DeskAnchor> deskAnchorFromName(std::string_view name) noexcept
+{
+    return enumFromName<DeskAnchor>(kDeskAnchorNames, name);
+}
+
+std::optional<DeskSize> deskSizeFromName(std::string_view name) noexcept
+{
+    return enumFromName<DeskSize>(kDeskSizeNames, name);
+}
+
+std::optional<DeskStyle> deskStyleFromName(std::string_view name) noexcept
+{
+    return enumFromName<DeskStyle>(kDeskStyleNames, name);
+}
+
+std::span<const std::string_view> deskWidgetKinds() noexcept
+{
+    static constexpr auto kKinds = std::to_array<std::string_view>({
+        "clock",
+        "calendar",
+        "music",
+        "photos",
+        "weather",
+        "countdown",
+        "habits",
+        "tasks",
+        "water",
+        "moon",
+        "system",
+        "note",
+        "eyes",
+    });
+    return kKinds;
+}
+
+std::span<const std::string_view> petKinds() noexcept
+{
+    static constexpr auto kKinds = std::to_array<std::string_view>({"cat", "eyes"});
+    return kKinds;
+}
+
+std::span<const std::string_view> petCoats() noexcept
+{
+    static constexpr auto kCoats =
+        std::to_array<std::string_view>({"orange", "black", "white", "gray", "siamese", "calico"});
+    return kCoats;
+}
+
+std::span<const std::string_view> islandTabs() noexcept
+{
+    static constexpr auto kTabs = std::to_array<std::string_view>({"music", "volume", "timer", "tasks", "files"});
+    return kTabs;
 }
 
 } // namespace rmw::domain

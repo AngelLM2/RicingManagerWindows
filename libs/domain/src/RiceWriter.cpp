@@ -609,6 +609,68 @@ void writeBar(Writer& w, const BarConfig& bar)
     }
 }
 
+void writeColor(Writer& w, std::string_view key, const std::optional<ColorRef>& color)
+{
+    if (color)
+    {
+        w.string(key, color->toString());
+    }
+}
+
+void writeDeskWidget(Writer& w, const DeskWidget& widget)
+{
+    w.arrayHeader("widget");
+    w.string("kind", widget.kind);
+    if (widget.monitor.kind != MonitorSelector::Kind::Primary)
+    {
+        w.string("monitor", widget.monitor.toString());
+    }
+    w.string("anchor", enumToName<DeskAnchor>(kDeskAnchorNames, widget.anchor));
+    w.integer("x", widget.x);
+    w.integer("y", widget.y);
+    w.string("size", enumToName<DeskSize>(kDeskSizeNames, widget.size));
+    w.string("style", enumToName<DeskStyle>(kDeskStyleNames, widget.style));
+    writeColor(w, "tint", widget.tint);
+    writeColor(w, "foreground", widget.foreground);
+    writeColor(w, "accent", widget.accent);
+    if (const auto* settings = widget.settings.table(); settings != nullptr && !settings->empty())
+    {
+        w.key("settings", tomlValue(widget.settings));
+    }
+}
+
+void writePet(Writer& w, const PetConfig& pet)
+{
+    w.header("pet");
+    w.string("kind", pet.kind);
+    if (!pet.coat.empty())
+    {
+        w.string("coat", pet.coat);
+    }
+    writeColor(w, "color", pet.color);
+}
+
+void writeIsland(Writer& w, const IslandConfig& island)
+{
+    w.header("island");
+    if (island.monitor.kind != MonitorSelector::Kind::Primary)
+    {
+        w.string("monitor", island.monitor.toString());
+    }
+    if (!island.shows.empty())
+    {
+        std::string list;
+        for (const auto& tab : island.shows)
+        {
+            list += (list.empty() ? "" : ", ") + tomlQuote(tab);
+        }
+        w.key("shows", "[" + list + "]");
+    }
+    writeColor(w, "tint", island.tint);
+    writeColor(w, "foreground", island.foreground);
+    writeColor(w, "accent", island.accent);
+}
+
 } // namespace
 
 std::string tomlQuote(std::string_view text)
@@ -750,6 +812,18 @@ std::string writeRice(const Rice& rice)
     for (const auto& bar : rice.bars)
     {
         writeBar(w, bar);
+    }
+    for (const auto& widget : rice.widgets)
+    {
+        writeDeskWidget(w, widget);
+    }
+    if (rice.pet)
+    {
+        writePet(w, *rice.pet);
+    }
+    if (rice.island)
+    {
+        writeIsland(w, *rice.island);
     }
     return w.take();
 }

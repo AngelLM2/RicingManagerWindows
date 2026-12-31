@@ -1,0 +1,1371 @@
+#include "DeskFeeds.hpp"
+
+#include "Almanac.hpp"
+#include "Personal.hpp"
+#include "Pictures.hpp"
+#include "Prompt.hpp"
+#include "Weather.hpp"
+
+#include "rmw/base/Log.hpp"
+#include "rmw/base/Utf.hpp"
+#include "rmw/bar/Desk.hpp"
+#include "rmw/providers/Media.hpp"
+#include "rmw/providers/System.hpp"
+
+#include <windows.h>
+
+#include <knownfolders.h>
+#include <shlobj.h>
+#include <shobjidl.h>
+#include <wil/com.h>
+#include <wil/resource.h>
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <filesystem>
+#include <format>
+#include <mutex>
+#include <random>
+#include <system_error>
+#include <thread>
+#include <utility>
+
+namespace rmw::barapp
+{
+namespace
+{
+
+using slint::interpreter::Struct;
+using slint::interpreter::Value;
+using namespace std::chrono_literals;
+
+Value text(std::string_view words)
+{
+    return Value(slint::SharedString(words));
+}
+
+template <class Rows>
+Value modelOf(Rows&& rows)
+{
+    return Value(std::shared_ptr<slint::Model<Value>>(std::make_shared<slint::VectorModel<Value>>(std::forward<Rows>(rows))));
+}
+
+struct LocalTime
+{
+    std::chrono::year_month_day day{};
+    int hour = 0;
+    int minute = 0;
+    int second = 0;
+};
+
+LocalTime localTime()
+{
+    SYSTEMTIME now{};
+    GetLocalTime(&now);
+    return {std::chrono::year{now.wYear} / std::chrono::month{now.wMonth} / std::chrono::day{now.wDay}, now.wHour, now.wMinute,
+            now.wSecond};
+}
+
+unsigned weekdayOf(std::chrono::year_month_day day)
+{
+    return std::chrono::weekday(std::chrono::sys_days(day)).c_encoding();
+}
+
+// Whether the user's Windows writes the time with AM and PM.
+bool twelveHours()
+{
+    std::array<wchar_t, 80> picture{};
+    return GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_SSHORTTIME, picture.data(), static_cast<int>(picture.size())) > 0 &&
+           std::wstring_view(picture.data()).find(L'h') != std::wstring_view::npos;
+}
+
+bool mondayFirst()
+{
+    std::array<wchar_t, 4> first{};
+    return GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_IFIRSTDAYOFWEEK, first.data(), static_cast<int>(first.size())) > 0 &&
+           first[0] == L'0';
+}
+
+// ---- the time -----------------------------------------------------------------------------------------
+
+class ClockFeed final : public DeskFeed
+{
+public:
+    explicit ClockFeed(Context context)
+        : DeskFeed(std::move(context))
+        , m_twelve(twelveHours())
+    {
+        show();
+        m_timer.start(slint::TimerMode::Repeated, 1s, [this] { show(); });
+    }
+
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        const bool pt = portuguese();
+        const std::string face = setting("face", "digital");
+        return {{.id = "face:digital", .label = pt ? "N\u00FAmeros" : "Digits", .icon = "text", .checked = face == "digital"},
+                {.id = "face:dots", .label = pt ? "Pontinhos" : "Dots", .icon = "grip", .checked = face == "dots"},
+                {.id = "face:analog", .label = pt ? "Ponteiros" : "Hands", .icon = "clock", .checked = face == "analog"}};
+    }
+
+    void chosen(std::string_view id) override
+    {
+        if (id.starts_with("face:"))
+        {
+            changeSetting("face", domain::Value{std::string(id.substr(5))});
+            m_shown.clear();
+            show();
+        }
+    }
+
+private:
+    void show()
+    {
+        const LocalTime now = localTime();
+        const std::string face = setting("face", "digital");
+        // The hands move every ten seconds; the rest once a minute.
+        std::string shown = std::format("{}:{}:{}", now.hour, now.minute, face == "analog" ? now.second / 10 : 0);
+        if (shown == m_shown)
+        {
+            return;
+        }
+        m_shown = std::move(shown);
+        const bool pt = portuguese();
+        const int hour = m_twelve ? (now.hour % 12 == 0 ? 12 : now.hour % 12) : now.hour;
+        const std::string hours = m_twelve ? std::to_string(hour) : std::format("{:02}", hour);
+        const std::string minutes = std::format("{:02}", now.minute);
+        const unsigned weekday = weekdayOf(now.day);
+        std::string day(weekdayName(weekday, pt));
+        if (pt && weekday >= 1 && weekday <= 5)
+        {
+            day += "-feira";
+        }
+        set("clock", Value(Struct{{"hours", text(hours)},
+                                  {"minutes", text(minutes)},
+                                  {"day", text(day)},
+                                  {"date", text(longDay(now.day, pt))},
+                                  {"face", text(face)},
+                                  {"hour-turn", Value(((now.hour % 12) + (now.minute / 60.0)) / 12.0)},
+                                  {"minute-turn", Value((now.minute + (now.second / 60.0)) / 60.0)}}));
+        const std::string digits = std::format("{:02}{:02}", hour, now.minute);
+        std::vector<Value> each;
+        for (const char digit : digits)
+        {
+            each.push_back(text(std::string_view(&digit, 1)));
+        }
+        set("digits", modelOf(std::move(each)));
+    }
+
+    bool m_twelve;
+    std::string m_shown;
+    slint::Timer m_timer;
+};
+
+class CalendarFeed final : public DeskFeed
+{
+public:
+    explicit CalendarFeed(Context context)
+        : DeskFeed(std::move(context))
+    {
+        show();
+        m_timer.start(slint::TimerMode::Repeated, 20s, [this] { show(); });
+    }
+
+private:
+    void show()
+    {
+        const LocalTime now = localTime();
+        if (now.day == m_shown)
+        {
+            return;
+        }
+        m_shown = now.day;
+        const bool pt = portuguese();
+        const unsigned first = mondayFirst() ? 1 : 0;
+        std::vector<Value> names;
+        for (unsigned i = 0; i < 7; ++i)
+        {
+            names.push_back(text(weekdayLetter(first + i, pt)));
+        }
+        std::vector<Value> days;
+        for (const MonthDay& day : monthOf(now.day, first))
+        {
+            days.emplace_back(Struct{{"text", text(std::to_string(day.day))}, {"today", Value(day.today)}, {"faint", Value(day.faint)}});
+        }
+        const auto month = static_cast<unsigned>(now.day.month());
+        set("calendar", Value(Struct{{"month", text(monthName(month, pt))},
+                                     {"year", text(std::to_string(static_cast<int>(now.day.year())))},
+                                     {"weekday", text(weekdayName(weekdayOf(now.day), pt))},
+                                     {"day", text(std::to_string(static_cast<unsigned>(now.day.day())))},
+                                     {"names", modelOf(std::move(names))},
+                                     {"days", modelOf(std::move(days))}}));
+    }
+
+    std::chrono::year_month_day m_shown{};
+    slint::Timer m_timer;
+};
+
+class CountdownFeed final : public DeskFeed
+{
+public:
+    explicit CountdownFeed(Context context)
+        : DeskFeed(std::move(context))
+    {
+        show();
+        m_subscription = Personal::instance().subscribe([this] { show(); });
+        m_timer.start(slint::TimerMode::Repeated, 30s, [this] { show(); });
+    }
+    ~CountdownFeed() override { Personal::instance().unsubscribe(m_subscription); }
+    CountdownFeed(const CountdownFeed&) = delete;
+    CountdownFeed& operator=(const CountdownFeed&) = delete;
+    CountdownFeed(CountdownFeed&&) = delete;
+    CountdownFeed& operator=(CountdownFeed&&) = delete;
+
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        return {{.id = "day", .label = portuguese() ? "Mudar o dia" : "Change the day", .icon = "edit"}};
+    }
+    void chosen(std::string_view /*id*/) override { m_context.ask(0); }
+
+    [[nodiscard]] DeskForm form(int /*what*/) override
+    {
+        const bool pt = portuguese();
+        const auto& all = Personal::instance().data().countdowns;
+        const auto known = all.find(m_context.number);
+        const auto day = known != all.end() ? parseDay(known->second.day) : std::nullopt;
+        DeskForm form;
+        form.heading = pt ? "Contagem regressiva" : "Countdown";
+        form.icon = "countdown";
+        form.label1 = pt ? "O que vem a\u00ED" : "What is coming";
+        form.placeholder1 = pt ? "Viagem, anivers\u00E1rio, show..." : "A trip, a birthday, a concert...";
+        form.value1 = known != all.end() ? known->second.title : std::string();
+        form.label2 = pt ? "Quando" : "When";
+        form.placeholder2 = pt ? "dia/m\u00EAs/ano" : "month/day/year";
+        form.value2 = day ? (pt ? std::format("{:02}/{:02}/{}", static_cast<unsigned>(day->day()), static_cast<unsigned>(day->month()),
+                                              static_cast<int>(day->year()))
+                                : std::format("{:02}/{:02}/{}", static_cast<unsigned>(day->month()), static_cast<unsigned>(day->day()),
+                                              static_cast<int>(day->year())))
+                          : std::string();
+        form.accept = [number = m_context.number, pt](const std::string& title, const std::string& when) -> std::string {
+            const auto today = localTime().day;
+            const auto to = readDay(when, today, pt);
+            if (title.empty())
+            {
+                return pt ? "Escreva o que vem a\u00ED." : "Write what is coming.";
+            }
+            if (!to)
+            {
+                return pt ? "N\u00E3o entendi a data. Exemplo: 25/12/2027." : "That is not a day. For example: 12/25/2027.";
+            }
+            Personal::instance().change([&](PersonalData& data) {
+                data.countdowns[number] = {title, dayText(*to), dayText(today)};
+            });
+            return {};
+        };
+        return form;
+    }
+
+private:
+    void show()
+    {
+        const bool pt = portuguese();
+        const auto today = localTime().day;
+        const auto& all = Personal::instance().data().countdowns;
+        const auto known = all.find(m_context.number);
+        std::string title = pt ? "Ano-novo" : "New Year";
+        auto day = std::chrono::year_month_day{(today.year() + std::chrono::years(1)) / std::chrono::January / 1};
+        auto since = std::chrono::year_month_day{today.year() / std::chrono::January / 1};
+        if (known != all.end())
+        {
+            if (const auto to = parseDay(known->second.day))
+            {
+                title = known->second.title;
+                day = *to;
+                since = parseDay(known->second.since).value_or(today);
+            }
+        }
+        const std::int64_t left = daysBetween(today, day);
+        const std::int64_t whole = std::max<std::int64_t>(1, daysBetween(since, day));
+        const std::int64_t shown = std::abs(left);
+        const std::string unit = left == 0 ? (pt ? "\u00E9 hoje!" : "today!")
+                                 : left < 0 ? (pt ? (shown == 1 ? "dia atr\u00E1s" : "dias atr\u00E1s") : (shown == 1 ? "day ago" : "days ago"))
+                                            : (pt ? (shown == 1 ? "dia" : "dias") : (shown == 1 ? "day" : "days"));
+        set("count", Value(Struct{{"title", text(title)},
+                                  {"days", text(std::to_string(shown))},
+                                  {"unit", text(unit)},
+                                  {"date", text(longDay(day, pt))},
+                                  {"part", Value(std::clamp(1.0 - (static_cast<double>(std::max<std::int64_t>(0, left)) / static_cast<double>(whole)), 0.0, 1.0))}}));
+    }
+
+    std::size_t m_subscription = 0;
+    slint::Timer m_timer;
+};
+
+class MoonFeed final : public DeskFeed
+{
+public:
+    explicit MoonFeed(Context context)
+        : DeskFeed(std::move(context))
+    {
+        show();
+        m_timer.start(slint::TimerMode::Repeated, 600s, [this] { show(); });
+    }
+
+private:
+    void show()
+    {
+        const bool pt = portuguese();
+        const double age = moonAge(std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+        const double side = m_context.widget.size == domain::DeskSize::Small    ? 84.0
+                            : m_context.widget.size == domain::DeskSize::Medium ? 112.0
+                                                                                : 220.0;
+        set("moon", Value(imageFromPixels(moonPicture(static_cast<int>(std::lround(side * m_context.scale)), age))));
+        setText("heading", moonName(age, pt));
+        setText("words", std::format("{}% {}", std::lround(moonLight(age) * 100.0), pt ? "iluminada" : "lit"));
+    }
+
+    slint::Timer m_timer;
+};
+
+// ---- what is playing -----------------------------------------------------------------------------------
+
+class MusicFeed final : public DeskFeed
+{
+public:
+    explicit MusicFeed(Context context)
+        : DeskFeed(std::move(context))
+        , m_owner(std::make_shared<Owner>())
+        , m_watcher([owner = m_owner](const providers::MediaState& state) { publish(owner, state); }, providers::MediaDetails::Large)
+    {
+        m_owner->feed = this;
+        show({});
+    }
+    ~MusicFeed() override
+    {
+        const std::scoped_lock lock(m_owner->mutex);
+        m_owner->feed = nullptr;
+    }
+    MusicFeed(const MusicFeed&) = delete;
+    MusicFeed& operator=(const MusicFeed&) = delete;
+    MusicFeed(MusicFeed&&) = delete;
+    MusicFeed& operator=(MusicFeed&&) = delete;
+
+    void act(std::string_view what) override
+    {
+        if (what == "toggle")
+        {
+            m_watcher.toggle();
+        }
+        else if (what == "next")
+        {
+            m_watcher.next();
+        }
+        else if (what == "previous")
+        {
+            m_watcher.previous();
+        }
+    }
+
+private:
+    struct Owner
+    {
+        std::mutex mutex;
+        MusicFeed* feed = nullptr; // UI thread only, and only while it lives
+    };
+
+    static void publish(const std::shared_ptr<Owner>& owner, const providers::MediaState& state)
+    {
+        slint::invoke_from_event_loop([owner, state] {
+            MusicFeed* feed = nullptr;
+            {
+                const std::scoped_lock lock(owner->mutex);
+                feed = owner->feed;
+            }
+            if (feed != nullptr)
+            {
+                feed->show(state);
+            }
+        });
+    }
+
+    void show(const providers::MediaState& state)
+    {
+        if (state.cover != m_state.cover || m_state.title != state.title)
+        {
+            m_cover = {};
+            if (state.cover)
+            {
+                const double side = m_context.widget.size == domain::DeskSize::Small    ? 70.0
+                                    : m_context.widget.size == domain::DeskSize::Medium ? 124.0
+                                                                                        : 178.0;
+                const int pixels = static_cast<int>(std::lround(side * m_context.scale));
+                auto cover = cropped(*state.cover, pixels, pixels);
+                roundCorners(cover, 18.0 * m_context.scale);
+                m_cover = imageFromPixels(cover);
+            }
+        }
+        m_state = state;
+        tell();
+        if (m_state.playing && m_state.lengthSeconds > 0.0)
+        {
+            m_timer.start(slint::TimerMode::Repeated, 1s, [this] { tell(); });
+        }
+        else
+        {
+            m_timer.stop();
+        }
+    }
+
+    void tell()
+    {
+        double done = 0.0;
+        if (m_state.lengthSeconds > 0.0)
+        {
+            double position = m_state.positionSeconds;
+            if (m_state.playing)
+            {
+                const std::chrono::duration<double> since = std::chrono::system_clock::now() - m_state.at;
+                position += std::clamp(since.count(), 0.0, m_state.lengthSeconds);
+            }
+            done = std::clamp(position / m_state.lengthSeconds, 0.0, 1.0);
+        }
+        const bool pt = portuguese();
+        set("music", Value(Struct{{"title", text(m_state.title.empty() ? m_state.artist : m_state.title)},
+                                  {"artist", text(m_state.title.empty() ? std::string_view(pt ? "Toque algo e ele aparece aqui" : "Play something and it shows here")
+                                                                        : std::string_view(m_state.artist))},
+                                  {"cover", Value(m_cover)},
+                                  {"has-cover", Value(m_cover.size().width > 0)},
+                                  {"playing", Value(m_state.playing)},
+                                  {"progress", Value(done)},
+                                  {"empty", text(pt ? "Nada tocando" : "Nothing playing")}}));
+    }
+
+    std::shared_ptr<Owner> m_owner;
+    providers::MediaState m_state;
+    slint::Image m_cover;
+    slint::Timer m_timer;
+    providers::MediaWatcher m_watcher; // last: stops before the rest goes away
+};
+
+// ---- photos ----------------------------------------------------------------------------------------------
+
+bool isPicture(const std::filesystem::path& file)
+{
+    std::wstring type = file.extension().native();
+    std::ranges::transform(type, type.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    constexpr std::array<std::wstring_view, 7> kTypes = {L".jpg", L".jpeg", L".png", L".bmp", L".webp", L".heic", L".gif"};
+    return std::ranges::find(kTypes, type) != kTypes.end();
+}
+
+// The pictures in those files and folders, or in the user's Pictures. Not on the UI thread.
+std::vector<std::wstring> findPictures(const std::vector<std::string>& from)
+{
+    constexpr std::size_t kMost = 2'000;
+    std::vector<std::filesystem::path> places;
+    for (const auto& one : from)
+    {
+        places.emplace_back(utf8To16Lossy(one));
+    }
+    if (places.empty())
+    {
+        wil::unique_cotaskmem_string path;
+        if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Pictures, KF_FLAG_DEFAULT, nullptr, &path)))
+        {
+            places.emplace_back(path.get());
+        }
+    }
+    std::vector<std::wstring> out;
+    for (const auto& place : places)
+    {
+        std::error_code ec;
+        if (std::filesystem::is_regular_file(place, ec))
+        {
+            out.push_back(place.native());
+            continue;
+        }
+        std::filesystem::recursive_directory_iterator it(place, std::filesystem::directory_options::skip_permission_denied, ec);
+        for (; !ec && it != std::filesystem::recursive_directory_iterator() && out.size() < kMost; it.increment(ec))
+        {
+            if (it.depth() > 4)
+            {
+                it.disable_recursion_pending();
+            }
+            std::error_code one;
+            if (it->is_regular_file(one) && isPicture(it->path()))
+            {
+                out.push_back(it->path().native());
+            }
+        }
+    }
+    return out;
+}
+
+class PhotosFeed final : public DeskFeed
+{
+public:
+    explicit PhotosFeed(Context context)
+        : DeskFeed(std::move(context))
+        , m_alive(std::make_shared<int>(0))
+        , m_random(std::random_device{}())
+    {
+        setText("empty", portuguese() ? "Suas fotos aparecem aqui" : "Your photos show here");
+        m_photos = Personal::instance().data().photos;
+        find();
+        m_subscription = Personal::instance().subscribe([this] {
+            if (Personal::instance().data().photos != m_photos)
+            {
+                m_photos = Personal::instance().data().photos;
+                find();
+            }
+        });
+        m_timer.start(slint::TimerMode::Repeated, 300s, [this] { next(); });
+    }
+    ~PhotosFeed() override { Personal::instance().unsubscribe(m_subscription); }
+    PhotosFeed(const PhotosFeed&) = delete;
+    PhotosFeed& operator=(const PhotosFeed&) = delete;
+    PhotosFeed(PhotosFeed&&) = delete;
+    PhotosFeed& operator=(PhotosFeed&&) = delete;
+
+    void act(std::string_view what) override
+    {
+        if (what == "next")
+        {
+            next();
+        }
+    }
+
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        const bool pt = portuguese();
+        return {{.id = "next", .label = pt ? "Outra foto" : "Another photo", .icon = "next"},
+                {.id = "folder", .label = pt ? "Escolher a pasta" : "Choose the folder", .icon = "files"}};
+    }
+    void chosen(std::string_view id) override
+    {
+        if (id == "next")
+        {
+            next();
+        }
+        else if (id == "folder")
+        {
+            pickFolder();
+        }
+    }
+
+private:
+    void find()
+    {
+        inBackground([photos = m_photos, alive = std::weak_ptr<int>(m_alive), this] {
+            auto found = findPictures(photos);
+            slint::invoke_from_event_loop([alive, this, found = std::move(found)]() mutable {
+                if (!alive.expired())
+                {
+                    m_files = std::move(found);
+                    m_last.clear();
+                    next();
+                }
+            });
+        });
+    }
+
+    void next()
+    {
+        if (m_files.empty() || m_loading)
+        {
+            return;
+        }
+        std::size_t which = std::uniform_int_distribution<std::size_t>(0, m_files.size() - 1)(m_random);
+        if (m_files[which] == m_last && m_files.size() > 1)
+        {
+            which = (which + 1) % m_files.size();
+        }
+        m_last = m_files[which];
+        m_loading = true;
+        const bar::DeskExtent extent = bar::deskExtent(m_context.widget.size);
+        const auto pixels = [&](double length) { return static_cast<int>(std::lround(length * m_context.scale)) + 2; };
+        loadPicture(m_last, pixels(extent.width), pixels(extent.height),
+                    [alive = std::weak_ptr<int>(m_alive), this, file = m_last](providers::IconPixels picture) {
+                        if (alive.expired())
+                        {
+                            return;
+                        }
+                        m_loading = false;
+                        if (picture.empty())
+                        {
+                            std::erase(m_files, file); // not a picture after all
+                            return;
+                        }
+                        set("photo", Value(imageFromPixels(picture)));
+                    });
+    }
+
+    void pickFolder()
+    {
+        inBackground([alive = std::weak_ptr<int>(m_alive), this] {
+            const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+            std::string folder;
+            {
+                wil::com_ptr_nothrow<IFileOpenDialog> dialog;
+                wil::com_ptr_nothrow<IShellItem> item;
+                wil::unique_cotaskmem_string path;
+                if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(dialog.put()))) &&
+                    SUCCEEDED(dialog->SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)) &&
+                    SUCCEEDED(dialog->SetTitle(portuguese() ? L"Escolha a pasta das fotos" : L"Choose the photos' folder")) &&
+                    SUCCEEDED(dialog->Show(nullptr)) && SUCCEEDED(dialog->GetResult(item.put())) &&
+                    SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path)
+                {
+                    folder = utf16To8Lossy(path.get());
+                }
+            }
+            if (SUCCEEDED(com))
+            {
+                CoUninitialize();
+            }
+            slint::invoke_from_event_loop([alive, folder = std::move(folder)] {
+                if (!alive.expired() && !folder.empty())
+                {
+                    Personal::instance().change([&](PersonalData& data) { data.photos = {folder}; });
+                }
+            });
+        });
+    }
+
+    template <class Work>
+    static void inBackground(Work work)
+    {
+        try
+        {
+            std::thread([work = std::move(work)]() mutable {
+                try
+                {
+                    work();
+                }
+                catch (const std::exception& e)
+                {
+                    log::warn("photos: {}", e.what());
+                }
+            }).detach();
+        }
+        catch (const std::system_error& e)
+        {
+            log::warn("photos: no thread: {}", e.what());
+        }
+    }
+
+    std::shared_ptr<int> m_alive; // what comes back from other threads asks for it
+    std::mt19937 m_random;
+    std::vector<std::string> m_photos;
+    std::vector<std::wstring> m_files;
+    std::wstring m_last;
+    bool m_loading = false;
+    std::size_t m_subscription = 0;
+    slint::Timer m_timer;
+};
+
+// ---- the weather ------------------------------------------------------------------------------------------
+
+class WeatherFeed final : public DeskFeed
+{
+public:
+    explicit WeatherFeed(Context context)
+        : DeskFeed(std::move(context))
+        , m_alive(std::make_shared<int>(0))
+    {
+        std::array<wchar_t, 4> measure{};
+        m_fahrenheit = GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_IMEASURE, measure.data(), static_cast<int>(measure.size())) > 0 &&
+                       measure[0] == L'1';
+        show();
+        look();
+        m_subscription = Personal::instance().subscribe([this] {
+            const auto& place = Personal::instance().data().place;
+            if (place && place->name != m_name)
+            {
+                m_now = {};
+                show();
+                look();
+            }
+        });
+        m_timer.start(slint::TimerMode::Repeated, 1800s, [this] { look(); });
+    }
+    ~WeatherFeed() override { Personal::instance().unsubscribe(m_subscription); }
+    WeatherFeed(const WeatherFeed&) = delete;
+    WeatherFeed& operator=(const WeatherFeed&) = delete;
+    WeatherFeed(WeatherFeed&&) = delete;
+    WeatherFeed& operator=(WeatherFeed&&) = delete;
+
+    void act(std::string_view /*what*/) override { m_context.ask(0); }
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        return {{.id = "city", .label = portuguese() ? "Escolher a cidade" : "Choose the city", .icon = "home"}};
+    }
+    void chosen(std::string_view /*id*/) override { m_context.ask(0); }
+
+    [[nodiscard]] DeskForm form(int /*what*/) override
+    {
+        const bool pt = portuguese();
+        DeskForm form;
+        form.heading = pt ? "De qual cidade?" : "Which city?";
+        form.icon = "partly";
+        form.label1 = pt ? "Cidade" : "City";
+        form.placeholder1 = pt ? "Florian\u00F3polis" : "Seattle";
+        form.accept = [alive = std::weak_ptr<int>(m_alive), this, pt](const std::string& name, const std::string&) -> std::string {
+            if (name.empty())
+            {
+                return pt ? "Escreva o nome da cidade." : "Write the city's name.";
+            }
+            searchPlaces(name, pt, [alive, this, pt](std::vector<WeatherPlace> places, bool reached) {
+                if (alive.expired())
+                {
+                    return;
+                }
+                if (places.empty())
+                {
+                    Prompt::instance().finish(!reached ? (pt ? "Sem internet agora. Tente de novo daqui a pouco." : "No internet right now. Try again in a moment.")
+                                              : pt     ? "N\u00E3o achei essa cidade."
+                                                       : "No such city was found.");
+                    return;
+                }
+                m_found = std::move(places);
+                if (m_found.size() == 1)
+                {
+                    choose(0);
+                    return;
+                }
+                std::vector<std::string> names;
+                for (const auto& place : m_found)
+                {
+                    names.push_back(place.name);
+                }
+                Prompt::instance().offer(names);
+            });
+            return std::string(Prompt::kWait);
+        };
+        form.choose = [alive = std::weak_ptr<int>(m_alive), this](int which) {
+            if (!alive.expired())
+            {
+                choose(static_cast<std::size_t>(std::max(0, which)));
+            }
+        };
+        return form;
+    }
+
+private:
+    void choose(std::size_t which)
+    {
+        if (which < m_found.size())
+        {
+            const WeatherPlace place = m_found[which];
+            Personal::instance().change([&](PersonalData& data) { data.place = place; });
+            Prompt::instance().finish({});
+        }
+    }
+
+    void look()
+    {
+        const auto& place = Personal::instance().data().place;
+        if (!place)
+        {
+            return;
+        }
+        m_name = place->name;
+        askWeather(*place, m_fahrenheit, [alive = std::weak_ptr<int>(m_alive), this](WeatherNow now) {
+            if (alive.expired())
+            {
+                return;
+            }
+            if (now.known)
+            {
+                m_now = std::move(now);
+            }
+            else if (!m_now.known)
+            {
+                m_retry.start(slint::TimerMode::SingleShot, 60s, [this] { look(); });
+            }
+            show();
+        });
+    }
+
+    void show()
+    {
+        const bool pt = portuguese();
+        const auto degrees = [](double value) { return std::format("{}\u00B0", std::lround(value)); };
+        std::vector<Value> hours;
+        for (const WeatherHour& hour : m_now.hours)
+        {
+            hours.emplace_back(Struct{{"time", text(std::format("{}h", hour.hour))},
+                                      {"icon", text(weatherIcon(hour.code, hour.day))},
+                                      {"degrees", text(degrees(hour.degrees))}});
+        }
+        const std::string city = m_name.substr(0, m_name.find(','));
+        set("weather", Value(Struct{{"city", text(city)},
+                                    {"degrees", text(m_now.known ? degrees(m_now.degrees) : std::string())},
+                                    {"words", text(weatherWords(m_now.code, m_now.day, pt))},
+                                    {"icon", text(weatherIcon(m_now.code, m_now.day))},
+                                    {"range", text(m_now.known ? degrees(m_now.highest) + " / " + degrees(m_now.lowest) : std::string())},
+                                    {"hours", modelOf(std::move(hours))},
+                                    {"empty", text(m_name.empty() ? (pt ? "Toque para escolher a cidade" : "Click to choose the city")
+                                                                  : (pt ? "Sem not\u00EDcias do tempo" : "No word of the weather"))}}));
+    }
+
+    std::shared_ptr<int> m_alive;
+    bool m_fahrenheit = false;
+    std::string m_name;
+    WeatherNow m_now;
+    std::vector<WeatherPlace> m_found;
+    std::size_t m_subscription = 0;
+    slint::Timer m_retry;
+    slint::Timer m_timer;
+};
+
+// ---- the person's own ----------------------------------------------------------------------------------------
+
+class HabitsFeed final : public DeskFeed
+{
+public:
+    explicit HabitsFeed(Context context)
+        : DeskFeed(std::move(context))
+    {
+        const bool pt = portuguese();
+        setText("heading", pt ? "H\u00E1bitos" : "Habits");
+        setText("empty", pt ? "Toque em + para criar o primeiro." : "Click + for the first one.");
+        show();
+        m_subscription = Personal::instance().subscribe([this] { show(); });
+        m_timer.start(slint::TimerMode::Repeated, 30s, [this] {
+            if (todayText() != m_today)
+            {
+                show();
+            }
+        });
+    }
+    ~HabitsFeed() override { Personal::instance().unsubscribe(m_subscription); }
+    HabitsFeed(const HabitsFeed&) = delete;
+    HabitsFeed& operator=(const HabitsFeed&) = delete;
+    HabitsFeed(HabitsFeed&&) = delete;
+    HabitsFeed& operator=(HabitsFeed&&) = delete;
+
+    void act(std::string_view /*what*/) override { m_context.ask(0); }
+    void toggle(int index) override
+    {
+        Personal::instance().change([&](PersonalData& data) {
+            if (index >= 0 && static_cast<std::size_t>(index) < data.habits.size())
+            {
+                auto& days = data.habits[static_cast<std::size_t>(index)].days;
+                const std::string today = todayText();
+                if (std::erase(days, today) == 0)
+                {
+                    days.push_back(today);
+                }
+            }
+        });
+    }
+
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        const bool pt = portuguese();
+        std::vector<PopupRow> rows = {{.id = "add", .label = pt ? "Novo h\u00E1bito" : "New habit", .icon = "plus"}};
+        const auto& habits = Personal::instance().data().habits;
+        for (std::size_t i = 0; i < std::min<std::size_t>(habits.size(), 6); ++i)
+        {
+            rows.push_back({.id = std::format("drop:{}", i), .label = (pt ? "Tirar " : "Remove ") + habits[i].name, .icon = "trash"});
+        }
+        return rows;
+    }
+    void chosen(std::string_view id) override
+    {
+        if (id == "add")
+        {
+            m_context.ask(0);
+        }
+        else if (id.starts_with("drop:"))
+        {
+            const auto which = static_cast<std::size_t>(id[5] - '0');
+            Personal::instance().change([&](PersonalData& data) {
+                if (which < data.habits.size())
+                {
+                    data.habits.erase(data.habits.begin() + static_cast<std::ptrdiff_t>(which));
+                }
+            });
+        }
+    }
+
+    [[nodiscard]] DeskForm form(int /*what*/) override
+    {
+        const bool pt = portuguese();
+        DeskForm form;
+        form.heading = pt ? "Novo h\u00E1bito" : "New habit";
+        form.icon = "heart";
+        form.label1 = pt ? "Todo dia eu quero" : "Every day I want to";
+        form.placeholder1 = pt ? "Ler 10 p\u00E1ginas" : "Read 10 pages";
+        form.accept = [pt](const std::string& name, const std::string&) -> std::string {
+            if (name.empty())
+            {
+                return pt ? "Escreva o h\u00E1bito." : "Write the habit.";
+            }
+            Personal::instance().change([&](PersonalData& data) { data.habits.push_back({name, {}}); });
+            return {};
+        };
+        return form;
+    }
+
+private:
+    void show()
+    {
+        m_today = todayText();
+        const auto today = parseDay(m_today).value_or(localTime().day);
+        std::vector<Value> rows;
+        for (const Habit& habit : Personal::instance().data().habits)
+        {
+            std::vector<Value> week;
+            for (int back = 6; back >= 0; --back)
+            {
+                const std::chrono::year_month_day day{std::chrono::sys_days(today) - std::chrono::days(back)};
+                week.push_back(Value(std::ranges::find(habit.days, dayText(day)) != habit.days.end()));
+            }
+            rows.emplace_back(Struct{{"name", text(habit.name)},
+                                     {"done", Value(std::ranges::find(habit.days, m_today) != habit.days.end())},
+                                     {"streak", text("")},
+                                     {"week", modelOf(std::move(week))}});
+        }
+        set("habits", modelOf(std::move(rows)));
+    }
+
+    std::string m_today;
+    std::size_t m_subscription = 0;
+    slint::Timer m_timer;
+};
+
+class TasksFeed final : public DeskFeed
+{
+public:
+    explicit TasksFeed(Context context)
+        : DeskFeed(std::move(context))
+    {
+        const bool pt = portuguese();
+        setText("heading", pt ? "Tarefas" : "Tasks");
+        setText("empty", pt ? "Nada por fazer. Toque em + para anotar algo." : "Nothing to do. Click + to write something down.");
+        show();
+        m_subscription = Personal::instance().subscribe([this] { show(); });
+    }
+    ~TasksFeed() override { Personal::instance().unsubscribe(m_subscription); }
+    TasksFeed(const TasksFeed&) = delete;
+    TasksFeed& operator=(const TasksFeed&) = delete;
+    TasksFeed(TasksFeed&&) = delete;
+    TasksFeed& operator=(TasksFeed&&) = delete;
+
+    void act(std::string_view /*what*/) override { m_context.ask(0); }
+    void toggle(int index) override
+    {
+        Personal::instance().change([&](PersonalData& data) {
+            if (index >= 0 && static_cast<std::size_t>(index) < data.tasks.size())
+            {
+                auto& task = data.tasks[static_cast<std::size_t>(index)];
+                task.done = !task.done;
+            }
+        });
+    }
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        const bool pt = portuguese();
+        return {{.id = "add", .label = pt ? "Nova tarefa" : "New task", .icon = "plus"},
+                {.id = "clear", .label = pt ? "Tirar as feitas" : "Remove the done ones", .icon = "check"}};
+    }
+    void chosen(std::string_view id) override
+    {
+        if (id == "add")
+        {
+            m_context.ask(0);
+        }
+        else if (id == "clear")
+        {
+            Personal::instance().change([](PersonalData& data) { std::erase_if(data.tasks, [](const TaskItem& task) { return task.done; }); });
+        }
+    }
+    [[nodiscard]] DeskForm form(int /*what*/) override
+    {
+        const bool pt = portuguese();
+        DeskForm form;
+        form.heading = pt ? "Nova tarefa" : "New task";
+        form.icon = "tasks";
+        form.label1 = pt ? "O que falta fazer" : "What is left to do";
+        form.placeholder1 = pt ? "Comprar caf\u00E9" : "Buy coffee";
+        form.accept = [pt](const std::string& words, const std::string&) -> std::string {
+            if (words.empty())
+            {
+                return pt ? "Escreva a tarefa." : "Write the task.";
+            }
+            Personal::instance().change([&](PersonalData& data) { data.tasks.push_back({words, false}); });
+            return {};
+        };
+        return form;
+    }
+
+private:
+    void show()
+    {
+        std::vector<Value> rows;
+        std::size_t left = 0;
+        for (const TaskItem& task : Personal::instance().data().tasks)
+        {
+            left += task.done ? 0 : 1;
+            rows.emplace_back(Struct{{"text", text(task.text)}, {"done", Value(task.done)}});
+        }
+        set("tasks", modelOf(std::move(rows)));
+        setText("left", left > 0 ? std::to_string(left) : std::string());
+    }
+
+    std::size_t m_subscription = 0;
+};
+
+class WaterFeed final : public DeskFeed
+{
+public:
+    explicit WaterFeed(Context context)
+        : DeskFeed(std::move(context))
+    {
+        setText("words", portuguese() ? "copos hoje" : "glasses today");
+        show();
+        m_subscription = Personal::instance().subscribe([this] { show(); });
+        m_timer.start(slint::TimerMode::Repeated, 30s, [this] { show(); });
+    }
+    ~WaterFeed() override { Personal::instance().unsubscribe(m_subscription); }
+    WaterFeed(const WaterFeed&) = delete;
+    WaterFeed& operator=(const WaterFeed&) = delete;
+    WaterFeed(WaterFeed&&) = delete;
+    WaterFeed& operator=(WaterFeed&&) = delete;
+
+    void act(std::string_view /*what*/) override { drink(1); }
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        const bool pt = portuguese();
+        return {{.id = "less", .label = pt ? "Tirar um copo" : "One glass less", .icon = "minus"},
+                {.id = "goal+", .label = pt ? "Aumentar a meta" : "A higher goal", .icon = "up"},
+                {.id = "goal-", .label = pt ? "Diminuir a meta" : "A lower goal", .icon = "down"}};
+    }
+    void chosen(std::string_view id) override
+    {
+        if (id == "less")
+        {
+            drink(-1);
+        }
+        else
+        {
+            Personal::instance().change(
+                [&](PersonalData& data) { data.waterGoal = std::clamp(data.waterGoal + (id == "goal+" ? 1 : -1), 1, 30); });
+        }
+    }
+
+private:
+    static void drink(int glasses)
+    {
+        Personal::instance().change([&](PersonalData& data) {
+            const std::string today = todayText();
+            data.water = std::clamp((data.waterDay == today ? data.water : 0) + glasses, 0, 99);
+            data.waterDay = today;
+        });
+    }
+
+    void show()
+    {
+        const PersonalData& data = Personal::instance().data();
+        set("glasses", Value(static_cast<double>(data.waterDay == todayText() ? data.water : 0)));
+        set("goal", Value(static_cast<double>(data.waterGoal)));
+    }
+
+    std::size_t m_subscription = 0;
+    slint::Timer m_timer;
+};
+
+class NoteFeed final : public DeskFeed
+{
+public:
+    explicit NoteFeed(Context context)
+        : DeskFeed(std::move(context))
+    {
+        setText("empty", portuguese() ? "Toque para escrever um recado" : "Click to write a note");
+        show();
+        m_subscription = Personal::instance().subscribe([this] { show(); });
+    }
+    ~NoteFeed() override { Personal::instance().unsubscribe(m_subscription); }
+    NoteFeed(const NoteFeed&) = delete;
+    NoteFeed& operator=(const NoteFeed&) = delete;
+    NoteFeed(NoteFeed&&) = delete;
+    NoteFeed& operator=(NoteFeed&&) = delete;
+
+    void act(std::string_view /*what*/) override { m_context.ask(0); }
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        return {{.id = "write", .label = portuguese() ? "Escrever" : "Write", .icon = "edit"}};
+    }
+    void chosen(std::string_view /*id*/) override { m_context.ask(0); }
+    [[nodiscard]] DeskForm form(int /*what*/) override
+    {
+        const bool pt = portuguese();
+        DeskForm form;
+        form.heading = pt ? "Recado" : "Note";
+        form.icon = "note";
+        form.label1 = pt ? "O que escrever" : "What to write";
+        form.value1 = current();
+        form.accept = [number = m_context.number](const std::string& words, const std::string&) -> std::string {
+            Personal::instance().change([&](PersonalData& data) { data.notes[number] = words; });
+            return {};
+        };
+        return form;
+    }
+
+private:
+    [[nodiscard]] std::string current() const
+    {
+        const auto& notes = Personal::instance().data().notes;
+        const auto known = notes.find(m_context.number);
+        return known != notes.end() ? known->second : setting("text", "");
+    }
+    void show() { setText("text", current()); }
+
+    std::size_t m_subscription = 0;
+};
+
+// ---- the PC, and our face ---------------------------------------------------------------------------------------
+
+class SystemFeed final : public DeskFeed
+{
+public:
+    explicit SystemFeed(Context context)
+        : DeskFeed(std::move(context))
+    {
+        show();
+        m_timer.start(slint::TimerMode::Repeated, 2s, [this] { show(); });
+    }
+
+private:
+    void show()
+    {
+        const bool pt = portuguese();
+        std::vector<Value> rows;
+        const auto meter = [&](std::string_view icon, std::string_view name, double percent) {
+            rows.emplace_back(Struct{{"icon", text(icon)},
+                                     {"name", text(name)},
+                                     {"value", text(std::format("{:.0f}%", percent))},
+                                     {"part", Value(std::clamp(percent / 100.0, 0.0, 1.0))}});
+        };
+        if (const auto load = m_cpu.sample())
+        {
+            m_load = *load;
+        }
+        meter("cpu", pt ? "Processador" : "Processor", m_load);
+        if (const auto memory = providers::sampleMemory())
+        {
+            meter("memory", pt ? "Mem\u00F3ria" : "Memory", memory->load);
+        }
+        ULARGE_INTEGER whole{};
+        ULARGE_INTEGER free{};
+        std::array<wchar_t, MAX_PATH> windows{};
+        GetWindowsDirectoryW(windows.data(), static_cast<UINT>(windows.size()));
+        windows[3] = L'\0'; // "C:\"
+        if (GetDiskFreeSpaceExW(windows.data(), nullptr, &whole, &free) != FALSE && whole.QuadPart > 0)
+        {
+            meter("shelf", pt ? "Disco" : "Disk",
+                  100.0 * (1.0 - (static_cast<double>(free.QuadPart) / static_cast<double>(whole.QuadPart))));
+        }
+        if (const auto battery = providers::sampleBattery(); battery.present)
+        {
+            meter("battery", pt ? "Bateria" : "Battery", battery.percent);
+        }
+        if (rows.size() == m_model->row_count())
+        {
+            for (std::size_t i = 0; i < rows.size(); ++i)
+            {
+                m_model->set_row_data(i, rows[i]); // in place: the rings turn, they do not start again
+            }
+            return;
+        }
+        m_model = std::make_shared<slint::VectorModel<Value>>(std::move(rows));
+        set("meters", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+    }
+
+    providers::CpuSampler m_cpu;
+    double m_load = 0.0;
+    std::shared_ptr<slint::VectorModel<Value>> m_model = std::make_shared<slint::VectorModel<Value>>();
+    slint::Timer m_timer;
+};
+
+class EyesFeed final : public DeskFeed
+{
+public:
+    explicit EyesFeed(Context context)
+        : DeskFeed(std::move(context))
+        , m_random(std::random_device{}())
+    {
+        m_timer.start(slint::TimerMode::Repeated, 90ms, [this] { look(); });
+    }
+
+private:
+    void look()
+    {
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        if (cursor.x != m_x || cursor.y != m_y)
+        {
+            m_x = cursor.x;
+            m_y = cursor.y;
+            const auto left = m_context.instance->get_property("card-x");
+            const auto top = m_context.instance->get_property("card-y");
+            const double dx = cursor.x - (left ? left->to_number().value_or(0.0) : 0.0);
+            const double dy = cursor.y - (top ? top->to_number().value_or(0.0) : 0.0);
+            const double far = std::hypot(dx, dy);
+            const double reach = far > 0.0 ? std::min(1.0, far / 260.0) / far : 0.0;
+            set("look-x", Value(dx * reach));
+            set("look-y", Value(dy * reach));
+        }
+        // It blinks now and then, for a moment.
+        if (--m_wait <= 0)
+        {
+            const bool shut = m_wait == 0;
+            set("blink", Value(shut));
+            m_wait = shut ? 0 : std::uniform_int_distribution<int>(28, 80)(m_random);
+        }
+    }
+
+    std::mt19937 m_random;
+    long m_x = -1;
+    long m_y = -1;
+    int m_wait = 30;
+    slint::Timer m_timer;
+};
+
+} // namespace
+
+DeskForm DeskFeed::form(int /*what*/)
+{
+    return {};
+}
+
+std::string DeskFeed::setting(std::string_view key, std::string_view otherwise) const
+{
+    const domain::Value* value = m_context.widget.settings.find(key);
+    const auto* words = value != nullptr ? std::get_if<std::string>(&value->data) : nullptr;
+    return words != nullptr ? *words : std::string(otherwise);
+}
+
+void DeskFeed::changeSetting(std::string_view key, domain::Value value)
+{
+    const auto how = [&](domain::DeskWidget& widget) {
+        domain::BarItem item{widget.kind, widget.settings};
+        setSetting(item, key, value);
+        widget.settings = std::move(item.config);
+    };
+    how(m_context.widget);
+    m_context.edit([key = std::string(key), value](domain::DeskWidget& widget) {
+        domain::BarItem item{widget.kind, widget.settings};
+        setSetting(item, key, value);
+        widget.settings = std::move(item.config);
+    });
+}
+
+std::unique_ptr<DeskFeed> makeDeskFeed(DeskFeed::Context context)
+{
+    const std::string kind = context.widget.kind;
+    if (kind == "clock")
+    {
+        return std::make_unique<ClockFeed>(std::move(context));
+    }
+    if (kind == "calendar")
+    {
+        return std::make_unique<CalendarFeed>(std::move(context));
+    }
+    if (kind == "music")
+    {
+        return std::make_unique<MusicFeed>(std::move(context));
+    }
+    if (kind == "photos")
+    {
+        return std::make_unique<PhotosFeed>(std::move(context));
+    }
+    if (kind == "weather")
+    {
+        return std::make_unique<WeatherFeed>(std::move(context));
+    }
+    if (kind == "countdown")
+    {
+        return std::make_unique<CountdownFeed>(std::move(context));
+    }
+    if (kind == "habits")
+    {
+        return std::make_unique<HabitsFeed>(std::move(context));
+    }
+    if (kind == "tasks")
+    {
+        return std::make_unique<TasksFeed>(std::move(context));
+    }
+    if (kind == "water")
+    {
+        return std::make_unique<WaterFeed>(std::move(context));
+    }
+    if (kind == "moon")
+    {
+        return std::make_unique<MoonFeed>(std::move(context));
+    }
+    if (kind == "system")
+    {
+        return std::make_unique<SystemFeed>(std::move(context));
+    }
+    if (kind == "note")
+    {
+        return std::make_unique<NoteFeed>(std::move(context));
+    }
+    if (kind == "eyes")
+    {
+        return std::make_unique<EyesFeed>(std::move(context));
+    }
+    return nullptr;
+}
+
+std::string_view deskName(std::string_view kind, bool pt) noexcept
+{
+    struct Name
+    {
+        std::string_view kind, pt, en;
+    };
+    constexpr std::array<Name, 13> kNames = {{{"clock", "Rel\u00F3gio", "Clock"},
+                                              {"calendar", "Calend\u00E1rio", "Calendar"},
+                                              {"music", "M\u00FAsica", "Music"},
+                                              {"photos", "Fotos", "Photos"},
+                                              {"weather", "Clima", "Weather"},
+                                              {"countdown", "Contagem", "Countdown"},
+                                              {"habits", "H\u00E1bitos", "Habits"},
+                                              {"tasks", "Tarefas", "Tasks"},
+                                              {"water", "\u00C1gua", "Water"},
+                                              {"moon", "Lua", "Moon"},
+                                              {"system", "Computador", "Computer"},
+                                              {"note", "Recado", "Note"},
+                                              {"eyes", "Olhinhos", "Eyes"}}};
+    const auto known = std::ranges::find(kNames, kind, &Name::kind);
+    return known == kNames.end() ? kind : pt ? known->pt : known->en;
+}
+
+std::string_view deskIcon(std::string_view kind) noexcept
+{
+    constexpr auto kIcons = std::to_array<std::pair<std::string_view, std::string_view>>({{"clock", "clock"},
+                                                                                          {"calendar", "calendar"},
+                                                                                          {"music", "music"},
+                                                                                          {"photos", "photo"},
+                                                                                          {"weather", "partly"},
+                                                                                          {"countdown", "countdown"},
+                                                                                          {"habits", "heart"},
+                                                                                          {"tasks", "tasks"},
+                                                                                          {"water", "drop"},
+                                                                                          {"moon", "moon"},
+                                                                                          {"system", "cpu"},
+                                                                                          {"note", "note"},
+                                                                                          {"eyes", "eye"}});
+    const auto known = std::ranges::find(kIcons, kind, &std::pair<std::string_view, std::string_view>::first);
+    return known == kIcons.end() ? std::string_view("window") : known->second;
+}
+
+std::string todayText()
+{
+    return dayText(localTime().day);
+}
+
+} // namespace rmw::barapp

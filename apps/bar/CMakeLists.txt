@@ -10,19 +10,30 @@ endif()
 
 # Everything but main, so the bar's own tests link it too.
 add_library(rmw_bar_ui STATIC
+    src/Almanac.cpp
     src/AppBarSpace.cpp
     src/AppFaces.cpp
     src/AppLook.cpp
+    src/Backdrop.cpp
     src/BarApp.cpp
     src/BarWindow.cpp
+    src/Desk.cpp
+    src/DeskFeeds.cpp
+    src/DeskWindow.cpp
     src/DockWidget.cpp
+    src/Glass.cpp
     src/MediaWidget.cpp
     src/MenuWindow.cpp
     src/Panel.cpp
     src/PanelLook.cpp
+    src/Personal.cpp
+    src/PictureFile.cpp
+    src/Pictures.cpp
     src/PluginBridge.cpp
     src/PluginWidgets.cpp
     src/PopupMenu.cpp
+    src/Prompt.cpp
+    src/RiceEdits.cpp
     src/ScreenWatch.cpp
     src/SlintPlatform.cpp
     src/StartMenu.cpp
@@ -33,6 +44,8 @@ add_library(rmw_bar_ui STATIC
     src/TrayHost.cpp
     src/TrayPanel.cpp
     src/TrayWidget.cpp
+    src/Weather.cpp
+    src/WeatherClient.cpp
     src/WidgetKinds.cpp
     src/Widgets.cpp
     src/WindowList.cpp
@@ -47,6 +60,7 @@ target_link_libraries(rmw_bar_ui PUBLIC
     rmw::platform
     rmw::plugins
     rmw::providers
+    rmw::settings_model
     rmw::tiling
     Slint::Slint
     dwmapi
@@ -60,6 +74,8 @@ target_link_libraries(rmw_bar_ui PUBLIC
     shell32
     advapi32
     user32
+    windowscodecs
+    winhttp
 )
 rmw_embed_bar_ui(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui" "${PROJECT_SOURCE_DIR}/apps/settings/ui/fonts/Onest.ttf")
 rmw_configure_target(rmw_bar_ui)

@@ -503,6 +503,26 @@ Result<ports::SlideshowState> Win32WallpaperApi::slideshow()
     });
 }
 
+Result<void> advanceDesktopSlideshow()
+{
+    return onSta<void>([](IDesktopWallpaper& api) -> Result<void> {
+        DESKTOP_SLIDESHOW_STATE status{};
+        if (const HRESULT hr = api.GetStatus(&status); FAILED(hr))
+        {
+            return std::unexpected(hresultError(hr, "GetStatus"));
+        }
+        if ((static_cast<unsigned>(status) & DSS_SLIDESHOW) == 0)
+        {
+            return fail(ErrorCode::NotFound, "no slideshow is running");
+        }
+        if (const HRESULT hr = api.AdvanceSlideshow(nullptr, DSD_FORWARD); FAILED(hr))
+        {
+            return std::unexpected(hresultError(hr, "AdvanceSlideshow"));
+        }
+        return {};
+    });
+}
+
 Result<void> Win32WallpaperApi::setSlideshow(const ports::SlideshowState& state)
 {
     std::vector<std::wstring> paths;

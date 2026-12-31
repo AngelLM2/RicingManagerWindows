@@ -138,6 +138,10 @@ public:
     [[nodiscard]] std::optional<std::filesystem::path> barSource() const;
     // Work queue: reads the bars of that rice again (the rest waits for the next apply).
     [[nodiscard]] Result<void> reloadBars();
+    // rmw-bar has something to show: bars that are not switched off, or widgets, the pet, the island.
+    [[nodiscard]] bool barWanted() const;
+    // The folder of the rice whose changes are followed as they are saved: the applied one's.
+    [[nodiscard]] std::optional<std::filesystem::path> liveRice() const;
     // The rmw-bar worker (window thread). Stopping asks it to leave: it gives back the strips it set
     // aside, Windows' taskbar and the tray's icons itself; one that has not left in a moment is ended
     // and the core gives them back (giveBackBarSpace). Returns at once.
@@ -242,6 +246,13 @@ private:
     // language of the same bars changed.
     void writeBarPlan(const std::optional<std::string>& plan, bool newBars);
     void setBarSource(const std::optional<std::filesystem::path>& folder);
+    // Whether the bars there are now take the place of Windows' taskbar (which is in auto-hide then); its auto-hide
+    // on the first day; and back to that, or to what the rice says.
+    [[nodiscard]] bar::Plan shownPlan() const; // what barPlan() says, read; empty when there is none
+    [[nodiscard]] static std::optional<std::filesystem::path> sourceOf(const bar::Plan& plan);
+    [[nodiscard]] bool barHidesTaskbar() const;
+    [[nodiscard]] std::optional<bool> originalAutoHide();
+    void giveTaskbarBack(const domain::Rice& rice);
     void setVideoPlan(const std::optional<std::string>& plan);
     // The rice's video wallpapers, their files copied into the store; nullopt when it plays none.
     [[nodiscard]] Result<std::optional<std::string>> videoPlanFor(const domain::Rice& rice,
@@ -268,7 +279,7 @@ private:
     ipc::Json m_rotation = ipc::Json::object();           // mirrors meta "wallpaper_rotation"
     std::mt19937 m_random{std::random_device{}()};        // shuffled slideshows (operation lock)
     std::optional<std::string> m_barPlan;                 // mirrors meta "bar_plan"
-    bool m_startWinKey = false;                           // settings.toml [start] win_key
+    bool m_startWinKey = true;                            // settings.toml [start] win_key
     std::string m_startLanguage = "en";                   // the words of our Start menu
     bool m_barOff = false;                                // mirrors meta "bar_off"
     std::atomic<bool> m_barRetry{false};                  // see takeBarRetry()

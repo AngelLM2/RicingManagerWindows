@@ -18,6 +18,7 @@
 #include <cwctype>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <thread>
 
 namespace rmw::platform
@@ -199,6 +200,24 @@ void openInBackground(std::wstring target, std::string who, std::wstring argumen
 {
     inBackground(std::move(who), [target = std::move(target), arguments = std::move(arguments)] {
         return shellOpen(target, arguments);
+    });
+}
+
+void findAppInBackground(std::wstring identity, std::function<void(std::string id)> found)
+{
+    inBackground("apps", [identity = std::move(identity), found = std::move(found)]() -> Result<void> {
+        const std::wstring wanted = comparableAppId(identity);
+        std::string id;
+        auto apps = enumerate();
+        if (apps && !wanted.empty())
+        {
+            const auto app = std::ranges::find_if(*apps, [&](const InstalledApp& one) {
+                return comparableAppId(utf8To16Lossy(one.id)) == wanted;
+            });
+            id = app != apps->end() ? app->id : std::string();
+        }
+        found(std::move(id));
+        return {};
     });
 }
 

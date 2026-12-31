@@ -152,6 +152,30 @@ inline constexpr auto kBarBackgroundNames = std::to_array<EnumName<BarBackground
     {BarBackground::Kind::Mica, "mica"},
 });
 
+inline constexpr auto kDeskAnchorNames = std::to_array<EnumName<DeskAnchor>>({
+    {DeskAnchor::TopLeft, "top-left"},
+    {DeskAnchor::Top, "top"},
+    {DeskAnchor::TopRight, "top-right"},
+    {DeskAnchor::Left, "left"},
+    {DeskAnchor::Center, "center"},
+    {DeskAnchor::Right, "right"},
+    {DeskAnchor::BottomLeft, "bottom-left"},
+    {DeskAnchor::Bottom, "bottom"},
+    {DeskAnchor::BottomRight, "bottom-right"},
+});
+
+inline constexpr auto kDeskSizeNames = std::to_array<EnumName<DeskSize>>({
+    {DeskSize::Small, "small"},
+    {DeskSize::Medium, "medium"},
+    {DeskSize::Large, "large"},
+});
+
+inline constexpr auto kDeskStyleNames = std::to_array<EnumName<DeskStyle>>({
+    {DeskStyle::Glass, "glass"},
+    {DeskStyle::Solid, "solid"},
+    {DeskStyle::Clear, "clear"},
+});
+
 struct CursorRoleNames
 {
     CursorRole role;

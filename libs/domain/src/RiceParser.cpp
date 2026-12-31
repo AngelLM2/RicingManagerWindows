@@ -108,6 +108,15 @@ public:
             readPlugins(*plugins); // before [[bar]], which checks widget plugins against it
         }
         readBars(t);
+        readDeskWidgets(t);
+        if (const auto* pet = t.table("pet"))
+        {
+            readPet(*pet);
+        }
+        if (const auto* island = t.table("island"))
+        {
+            readIsland(*island);
+        }
         t.reportUnknownKeys();
     }
 
@@ -918,6 +927,149 @@ private:
         BarConfig bar;
         BarTableReader(m_diagnostics, &m_rice).read(table, path, bar, false);
         m_rice.bars.push_back(std::move(bar));
+    }
+
+    // `key`, one of `known`; an error that lists them otherwise.
+    std::optional<std::string> readOneOf(TableReader& t, std::string_view key, std::span<const std::string_view> known)
+    {
+        auto text = t.string(key);
+        if (!text)
+        {
+            return std::nullopt;
+        }
+        if (std::ranges::find(known, std::string_view(*text)) != known.end())
+        {
+            return text;
+        }
+        std::string list;
+        for (const std::string_view name : known)
+        {
+            list += (list.empty() ? "" : ", ") + std::string(name);
+        }
+        t.error(key, std::format("unknown '{}' (known: {})", *text, list));
+        return std::nullopt;
+    }
+
+    void readMonitor(TableReader& t, MonitorSelector& monitor)
+    {
+        if (const auto text = t.string("monitor"))
+        {
+            if (auto selector = MonitorSelector::parse(*text))
+            {
+                monitor = std::move(*selector);
+            }
+            else
+            {
+                t.error("monitor", selector.error().message());
+            }
+        }
+    }
+
+    void readDeskWidgets(TableReader& root)
+    {
+        const toml::node* node = root.get("widget");
+        if (node == nullptr)
+        {
+            return;
+        }
+        if (node->is_table())
+        {
+            root.error("widget", "write [[widget]] (double brackets): the desktop can have several widgets");
+            return;
+        }
+        const auto* widgets = root.array("widget", limits::kRiceMaxWidgets);
+        if (widgets == nullptr)
+        {
+            return;
+        }
+        std::size_t index = 0;
+        for (const auto& element : *widgets)
+        {
+            const std::string path = indexPath("widget", index++);
+            if (const auto* table = element.as_table())
+            {
+                readDeskWidget(*table, path);
+            }
+            else
+            {
+                errorAt(m_diagnostics, element, path, "expected a table ([[widget]])");
+            }
+        }
+    }
+
+    void readDeskWidget(const toml::table& table, const std::string& path)
+    {
+        TableReader t(table, path, m_diagnostics);
+        DeskWidget widget;
+        if (auto kind = readOneOf(t, "kind", deskWidgetKinds()))
+        {
+            widget.kind = std::move(*kind);
+        }
+        else if (!t.raw().contains("kind"))
+        {
+            t.missing("kind");
+        }
+        readMonitor(t, widget.monitor);
+        widget.anchor = t.enumeration<DeskAnchor>("anchor", kDeskAnchorNames).value_or(widget.anchor);
+        constexpr std::int64_t kFar = 10'000;
+        widget.x = readUnsigned<std::int32_t>(t, "x", -kFar, kFar).value_or(widget.x);
+        widget.y = readUnsigned<std::int32_t>(t, "y", -kFar, kFar).value_or(widget.y);
+        widget.size = t.enumeration<DeskSize>("size", kDeskSizeNames).value_or(widget.size);
+        widget.style = t.enumeration<DeskStyle>("style", kDeskStyleNames).value_or(widget.style);
+        widget.tint = readColorRef(t, "tint");
+        widget.foreground = readColorRef(t, "foreground");
+        widget.accent = readColorRef(t, "accent");
+        if (const auto* settings = t.table("settings"))
+        {
+            std::size_t budget = limits::kConfigValueMaxElements;
+            if (auto value = toValue(*settings, t.pathOf("settings"), m_diagnostics, budget))
+            {
+                widget.settings = std::move(*value);
+            }
+        }
+        t.reportUnknownKeys();
+        m_rice.widgets.push_back(std::move(widget));
+    }
+
+    void readPet(const toml::table& table)
+    {
+        TableReader t(table, "pet", m_diagnostics);
+        PetConfig pet;
+        pet.kind = readOneOf(t, "kind", petKinds()).value_or(pet.kind);
+        pet.coat = readOneOf(t, "coat", petCoats()).value_or(std::string());
+        pet.color = readColorRef(t, "color");
+        t.reportUnknownKeys();
+        m_rice.pet = std::move(pet);
+    }
+
+    void readIsland(const toml::table& table)
+    {
+        TableReader t(table, "island", m_diagnostics);
+        IslandConfig island;
+        readMonitor(t, island.monitor);
+        if (const auto* shows = t.array("shows", islandTabs().size()))
+        {
+            std::size_t index = 0;
+            for (const auto& node : *shows)
+            {
+                const std::string path = indexPath(t.pathOf("shows"), index++);
+                const auto* name = node.as_string();
+                const auto known = islandTabs();
+                if (name == nullptr || std::ranges::find(known, std::string_view(name->get())) == known.end())
+                {
+                    errorAt(m_diagnostics, node, path, "expected music, volume, timer, tasks or files");
+                }
+                else if (std::ranges::find(island.shows, name->get()) == island.shows.end())
+                {
+                    island.shows.push_back(name->get());
+                }
+            }
+        }
+        island.tint = readColorRef(t, "tint");
+        island.foreground = readColorRef(t, "foreground");
+        island.accent = readColorRef(t, "accent");
+        t.reportUnknownKeys();
+        m_rice.island = std::move(island);
     }
 
     void readPlugins(const toml::table& table)

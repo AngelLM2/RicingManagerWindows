@@ -1,7 +1,11 @@
 #include "BarApp.hpp"
 
+#include "Backdrop.hpp"
 #include "EmbeddedUi.hpp"
+#include "Personal.hpp"
 #include "PopupMenu.hpp"
+#include "Prompt.hpp"
+#include "RiceEdits.hpp"
 #include "Tooltip.hpp"
 #include "TrayHost.hpp"
 #include "WindowList.hpp"
@@ -244,22 +248,6 @@ void settle(const slint::ComponentHandle<slint::interpreter::ComponentInstance>&
     });
 }
 
-// Onest, for every bar and menu: the first window Slint gives us takes it for all.
-void useBarFont(slint::Window& window)
-{
-    static bool done = false;
-    if (done)
-    {
-        return;
-    }
-    done = true;
-    const auto font = barFont();
-    if (const auto problem = window.window_handle().register_font_from_data(font.data(), font.size()))
-    {
-        log::warn("bar: the font does not load ({}); Windows' is used", std::string_view(*problem));
-    }
-}
-
 } // namespace
 
 struct BarApp::Access
@@ -287,6 +275,10 @@ struct BarApp::Access
             const auto* area = reinterpret_cast<const wchar_t*>(lParam); // NOLINT(performance-no-int-to-ptr)
             const bool themeChanged =
                 message == WM_SETTINGCHANGE && area != nullptr && lstrcmpiW(area, L"ImmersiveColorSet") == 0;
+            if (message == WM_SETTINGCHANGE && wParam == SPI_SETDESKWALLPAPER)
+            {
+                Backdrop::instance().refresh();
+            }
             if (themeChanged)
             {
                 SetTimer(window, kRecolorTimer, kRecolorDelayMs, nullptr);
@@ -359,6 +351,23 @@ BarApp::BarApp(Win32Platform& loop, std::filesystem::path planFile, std::wstring
                                                     shown->window->lookAgain();
                                                 }
                                             });
+    // <data>\bar\bars.json -> <data>\widgets.json
+    Personal::instance().open(m_planFile.parent_path().parent_path() / L"widgets.json");
+    setItemEditor([this](const slint::ComponentHandle<slint::interpreter::ComponentInstance>& instance, std::size_t zone,
+                         std::size_t index, ItemEdit how) {
+        const auto shown = std::ranges::find_if(
+            m_bars, [&](const auto& bar) { return bar->instance.operator->() == instance.operator->(); });
+        if (shown != m_bars.end())
+        {
+            editBar((*shown)->index, [zone, index, how = std::move(how)](domain::BarConfig& bar) {
+                auto& items = zone == 0 ? bar.left : zone == 1 ? bar.center : bar.right;
+                if (index < items.size())
+                {
+                    how(items[index]);
+                }
+            });
+        }
+    });
     // The workspaces widget (M13) finds its monitor through its bar's window.
     setBarWindowLookup([this](const slint::interpreter::ComponentInstance* instance) -> void* {
         for (const auto& shown : m_bars)
@@ -412,10 +421,16 @@ BarApp::~BarApp()
         m_loop->unwatch(m_planWatch);
         FindCloseChangeNotification(m_planWatch);
     }
+    m_desk.reset();
     clear(); // every app bar removed, every strip given back
     setBarWindowLookup({});
     forgetSpace();
     PopupMenu::instance().shutdown();
+    Prompt::instance().shutdown();
+    Backdrop::instance().shutdown();
+    Personal::instance().shutdown();
+    setItemEditor({});
+    finishRiceEdits();
     Tooltip::instance().shutdown();
     TrayHost::instance().shutdown(); // apps keep their icons in Explorer's tray
     m_native.show();
@@ -625,6 +640,10 @@ std::unique_ptr<slint::platform::WindowAdapter> BarApp::createAdapter()
     if (menuWantsWindow())
     {
         return makeMenuWindow();
+    }
+    if (Desk::wantsWindow())
+    {
+        return Desk::makeWindow();
     }
     if (!m_pending)
     {
@@ -897,7 +916,7 @@ void BarApp::barMenu(const Shown& shown)
     });
 }
 
-std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config, const bar::GeneratedBar& generated,
+std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
                                                const slint::interpreter::ComponentDefinition& definition, void* monitor,
                                                std::unique_ptr<AppBarSpace> space, bool replaces)
 {
@@ -937,7 +956,7 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config, 
         }
     });
     created->setSpaceChanged([this] { writeSpace(); });
-    auto shown = std::make_unique<Shown>(Shown{instance, {}, created, config, 0, {}});
+    auto shown = std::make_unique<Shown>(Shown{instance, {}, created, config, 0, 0, {}});
     while (std::ranges::any_of(m_bars, [&](const auto& other) { return other->number == shown->number; }))
     {
         ++shown->number;
@@ -969,9 +988,14 @@ bool BarApp::rebuild(bool everything)
         log::error("bar: {}", plan.error().toString());
         return leave();
     }
-    if (plan->bars.empty())
+    if (bar::isEmpty(*plan))
     {
+        m_desk.reset();
         return leave();
+    }
+    if (plan->barsOff)
+    {
+        plan->bars.clear(); // switched off: the rest stays
     }
     const std::vector<Screen> monitors = screens();
     if (monitors.empty())
@@ -1003,6 +1027,7 @@ bool BarApp::rebuild(bool everything)
     struct Wanted
     {
         const domain::BarConfig* config = nullptr;
+        std::size_t index = 0; // in the plan
         const Screen* screen = nullptr;
         std::string made;
     };
@@ -1024,7 +1049,7 @@ bool BarApp::rebuild(bool everything)
             if (owners[i] == 0)
             {
                 const auto& at = monitors[i].facts;
-                wanted.push_back({&config, &monitors[i],
+                wanted.push_back({&config, static_cast<std::size_t>(&config - plan->bars.data()), &monitors[i],
                                   std::format("{}|{}|{},{},{},{}|{}|{}", text, at.identityKey, at.left, at.top, at.right,
                                               at.bottom, monitors[i].dpi, plan->start.language)});
             }
@@ -1039,6 +1064,7 @@ bool BarApp::rebuild(bool everything)
         if (same != old.end())
         {
             next[i] = std::move(*same);
+            next[i]->index = wanted[i].index;
         }
     }
     // The new ones are compiled while the old ones still show, and take their places.
@@ -1137,7 +1163,7 @@ bool BarApp::rebuild(bool everything)
         {
             before->providers.clear(); // what it shows stands still until the new one covers it
         }
-        auto shown = makeBar(config, generated, *definition, wanted[i].screen->handle,
+        auto shown = makeBar(config, *definition, wanted[i].screen->handle,
                              before ? before->window->handOverSpace() : nullptr, before != nullptr);
         if (!shown)
         {
@@ -1145,6 +1171,7 @@ bool BarApp::rebuild(bool everything)
             continue;
         }
         shown->made = wanted[i].made;
+        shown->index = wanted[i].index;
         Shown& fresh = *shown;
         m_bars.push_back(std::move(shown)); // before its widgets: they look their bar up
         ++made;
@@ -1196,7 +1223,7 @@ bool BarApp::rebuild(bool everything)
 
     // Ricing Manager's Start (M11): made when the plan asks for it (again when it changes), in the
     // first bar's colors; the Win key opens it too when the user wants that.
-    if (plan->start.ours)
+    if (plan->start.ours && !m_bars.empty())
     {
         if (!m_start || plan->start != m_startPlan || iconsChanged)
         {
@@ -1246,12 +1273,66 @@ bool BarApp::rebuild(bool everything)
         });
     }
     sendInstances();
+    m_plan = std::move(*plan);
+    showDesk(monitors, everything);
     writeSpace(); // every new bar in (each told of its own as it was placed, before it was listed)
     dressPanels();
     // Ready before the first right click.
     slint::Timer::single_shot(std::chrono::seconds(4), [] { PopupMenu::instance().warmUp(); });
     log::info("bar: {} bar window(s) shown, {} of them new", m_bars.size(), made);
     return true;
+}
+
+void BarApp::showDesk(const std::vector<Screen>& monitors, bool again)
+{
+    if (m_plan.widgets.empty() && !m_desk)
+    {
+        return;
+    }
+    if (!m_desk)
+    {
+        m_desk = std::make_unique<Desk>(Desk::Host{
+            .edit = [this](std::vector<domain::DeskWidget> shown, std::function<void(std::vector<domain::DeskWidget>&)> how) {
+                editRice(m_plan.riceFolder,
+                         [shown = std::move(shown), how = std::move(how),
+                          theirs = m_plan.sources.widgets == utf16To8Lossy(m_plan.riceFolder.native())](domain::Rice& rice) {
+                             if (!theirs || rice.widgets.size() != shown.size())
+                             {
+                                 rice.widgets = shown; // they came with another rice: this one takes them over
+                             }
+                             how(rice.widgets);
+                         });
+                m_plan.sources.widgets = utf16To8Lossy(m_plan.riceFolder.native());
+            },
+            .addMore = {},
+        });
+    }
+    std::vector<DeskScreen> screens;
+    for (const Screen& screen : monitors)
+    {
+        MONITORINFO info{};
+        info.cbSize = sizeof(info);
+        GetMonitorInfoW(static_cast<HMONITOR>(screen.handle), &info);
+        screens.push_back({screen.facts, {info.rcWork.left, info.rcWork.top, info.rcWork.right, info.rcWork.bottom},
+                           screen.dpi / 96.0});
+    }
+    m_desk->show(m_plan, std::move(screens), again);
+}
+
+void BarApp::editBar(std::size_t index, std::function<void(domain::BarConfig&)> how)
+{
+    const bool theirs = m_plan.sources.bars == utf16To8Lossy(m_plan.riceFolder.native());
+    editRice(m_plan.riceFolder, [shown = m_plan.bars, index, theirs, how = std::move(how)](domain::Rice& rice) {
+        if (!theirs || rice.bars.size() != shown.size())
+        {
+            rice.bars = shown; // they came with another rice: this one takes them over
+        }
+        if (index < rice.bars.size())
+        {
+            ownZones(rice.bars[index], shown[index]);
+            how(rice.bars[index]);
+        }
+    });
 }
 
 void BarApp::sendInstances()

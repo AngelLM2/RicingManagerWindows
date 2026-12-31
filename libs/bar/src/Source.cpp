@@ -108,7 +108,7 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
                 common += " on: root.bar-on; size: root.bar-size;";
             }
             zones[zone] += std::format("            {} {{{}{} }}\n", component, common, bindings);
-            generated.slots.push_back({prefix, &item, &*kind});
+            generated.slots.push_back({prefix, &item, &*kind, zone, static_cast<std::size_t>(&item - items[zone]->data())});
         }
     }
 

@@ -4,6 +4,7 @@
 #include "rmw/domain/Rice.hpp"
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,24 +49,50 @@ struct PlanAppIcon
     friend bool operator==(const PlanAppIcon&, const PlanAppIcon&) = default;
 };
 
+// Which rice each part on the screen came from (its folder, as text; "": none). A rice changes what it mentions:
+// the widgets of the one before stay when the new one has none.
+struct PlanSources
+{
+    std::string bars;
+    std::string widgets;
+    std::string pet;
+    std::string island;
+
+    friend bool operator==(const PlanSources&, const PlanSources&) = default;
+};
+
 struct Plan
 {
     std::string riceName;
+    std::filesystem::path riceFolder; // where its rice.toml is: what is edited on the screen is written there
     StartPlan start;
     std::vector<domain::BarConfig> bars; // every ColorRef holds a Color (or nothing)
+    bool barsOff = false;                // the user switched the bars off; the rest stays
+    std::vector<domain::DeskWidget> widgets;
+    std::optional<domain::PetConfig> pet;
+    std::optional<domain::IslandConfig> island;
+    // The rice's palette, "accent" first: what a color on the screen is chosen from.
+    std::vector<domain::PaletteEntry> palette;
+    PlanSources sources;
     std::vector<PlanPlugin> plugins;
     std::vector<PlanAppIcon> appIcons;
 };
 
 // Resolves palette references. The rice parser checked the rice's own; a name only a skin uses and
-// the rice does not define is left out (the bar's default color shows).
-[[nodiscard]] Result<Plan> planFromRice(const domain::Rice& rice);
+// the rice does not define is left out (the bar's default color shows). "palette.accent" always is a color: the
+// palette's, or the rice's accent, or `accent` (Windows').
+[[nodiscard]] Result<Plan> planFromRice(const domain::Rice& rice, std::optional<domain::Color> accent = std::nullopt);
 // The rice's [icons.apps], its files in `riceFolder` (the parser checked their paths).
 void addAppIcons(Plan& plan, const domain::Rice& rice, const std::filesystem::path& riceFolder);
 
 [[nodiscard]] std::string toJson(const Plan& plan);
 [[nodiscard]] Result<Plan> planFromJson(std::string_view text);
 
+// What the screen shows once `next`, the plan of the rice in `folder`, comes after `before`: its parts, and the
+// parts it does not have as they were, unless they were its own (it had them, and has them no more).
+[[nodiscard]] Plan after(const Plan& before, Plan next, const std::filesystem::path& folder);
+// Nothing to put on the screen: no process is needed for it.
+[[nodiscard]] bool isEmpty(const Plan& plan) noexcept;
 // Some bar wants Windows' own taskbar out of the way.
 [[nodiscard]] bool hidesNativeTaskbar(const Plan& plan) noexcept;
 

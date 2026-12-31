@@ -44,6 +44,14 @@ void setStartOpener(std::function<bool()> opener);
 void setPortuguese(bool on) noexcept;
 [[nodiscard]] bool portuguese() noexcept;
 
+// Changes a widget's settings where they come from, in the rice's file (a dock's pinned apps): `zone` and `index`
+// are its bar::Slot's. Set by BarApp.
+using ItemEdit = std::function<void(domain::BarItem&)>;
+void setItemEditor(std::function<void(const Instance&, std::size_t zone, std::size_t index, ItemEdit)> editor);
+void editItem(const Instance& instance, std::size_t zone, std::size_t index, ItemEdit how);
+// Gives a widget's setting that value, among the ones it has.
+void setSetting(domain::BarItem& item, std::string_view key, domain::Value value);
+
 // nullptr for a widget that needs nothing.
 [[nodiscard]] std::unique_ptr<Provider> makeProvider(const bar::Slot& slot, const Instance& instance);
 
@@ -52,6 +60,9 @@ void setPortuguese(bool on) noexcept;
 [[nodiscard]] std::string settingString(const domain::BarItem& item, std::string_view key,
                                         std::string_view fallback);
 [[nodiscard]] bool settingBool(const domain::BarItem& item, std::string_view key, bool fallback);
+
+// Onest, for everything this process draws: the first window Slint gives us takes it for all.
+void useBarFont(slint::Window& window);
 
 // Icon pixels (rmw::providers::iconPixels) as a Slint image; empty pixels give an empty image.
 [[nodiscard]] slint::Image imageFromPixels(const providers::IconPixels& pixels);

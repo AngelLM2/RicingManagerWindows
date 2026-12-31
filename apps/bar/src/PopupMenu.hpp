@@ -37,6 +37,9 @@ public:
     // is closing. `owner`: whose menu it is, for forget().
     void show(const slint::interpreter::ComponentInstance& bar, void* barWindow, std::vector<PopupRow> rows,
               std::function<void(std::string_view id)> chosen, const void* owner = nullptr);
+    // From anything else, in these colors.
+    void show(const PanelLook& look, const PanelAnchor& anchor, void* barWindow, std::vector<PopupRow> rows,
+              std::function<void(std::string_view id)> chosen, const void* owner);
     // `owner` goes: nothing of its menu is called anymore.
     void forget(const void* owner);
     void warmUp();

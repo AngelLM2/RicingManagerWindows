@@ -865,7 +865,9 @@ void SettingsApp::refreshStatus()
                 refreshRices(); // which one is applied, and its name as its rice.toml says
             }
         }
-        api.set_can_undo(!json::stringOr(rice, "previous", "").empty());
+        // What there is to undo is the last change, of whatever it was: the first rice has none before it.
+        const Json done = json::memberOr(m_status, "history", Json::array());
+        api.set_can_undo((done.is_array() && !done.empty()) || !json::stringOr(rice, "previous", "").empty());
         api.set_safe_mode(json::memberOr(m_status, "safeMode", Json()).is_string());
         if (const Page page = api.get_page(); isEditorPage(page))
         {
@@ -1962,7 +1964,7 @@ void SettingsApp::showEdited()
 
     // Start (M11).
     const auto& start = rice.start;
-    api.set_start_ours(start && start->menu == domain::StartMenuKind::Ours);
+    api.set_start_ours(domain::opensOurStart(rice));
     api.set_start_layout(start && start->layout ? static_cast<int>(*start->layout) + 1 : 0);
     api.set_start_recommended(start && start->recommendations ? (*start->recommendations ? 1 : 2) : 0);
     std::vector<AppChoice> startPinned;
@@ -4254,7 +4256,12 @@ void SettingsApp::bind()
         }
         const auto& api = m_ui->global<Api>();
         auto start = rice->start.value_or(domain::StartConfig{});
-        start.menu = api.get_start_ours() ? std::optional(domain::StartMenuKind::Ours) : std::nullopt;
+        // Written only when it is not what the rice's bars mean by themselves.
+        domain::Rice plain = *rice;
+        plain.start.reset();
+        start.menu = api.get_start_ours() == domain::opensOurStart(plain) ? std::nullopt
+                     : api.get_start_ours()                               ? std::optional(domain::StartMenuKind::Ours)
+                                                                          : std::optional(domain::StartMenuKind::Windows);
         const int layout = api.get_start_layout();
         start.layout = layout <= 0 ? std::nullopt : std::optional(static_cast<domain::StartLayout>(std::clamp(layout, 1, 3) - 1));
         const int recommended = api.get_start_recommended();

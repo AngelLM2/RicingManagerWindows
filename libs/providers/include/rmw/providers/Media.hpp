@@ -19,7 +19,7 @@ struct MediaState
     std::string artist;
     std::string album;
     std::string app; // the player's app id ("Spotify.exe", a Store app's AppUserModelID)
-    // With MediaDetails::Full only:
+    // With MediaDetails::Full or Large only:
     std::shared_ptr<const IconPixels> cover; // small; null when the player gives none
     double positionSeconds = 0.0;            // at `at`; it goes on while `playing`
     double lengthSeconds = 0.0;              // 0: the player does not say
@@ -32,6 +32,7 @@ enum class MediaDetails : std::uint8_t
 {
     Words, // what plays, and whether it does
     Full,  // the cover and how far it is, too
+    Large, // the same, with a cover for a widget of the desktop
 };
 
 // What Windows is playing (what shows in the volume flyout's media controls), through the system

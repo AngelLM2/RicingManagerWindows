@@ -47,6 +47,8 @@ struct Slot
     std::string prefix; // "w3"
     const domain::BarItem* item = nullptr;
     const WidgetKind* kind = nullptr;
+    std::size_t zone = 0;  // of the bar's: 0 left, 1 center, 2 right
+    std::size_t index = 0; // among the zone's items, the unknown ones too
 };
 
 struct GeneratedBar

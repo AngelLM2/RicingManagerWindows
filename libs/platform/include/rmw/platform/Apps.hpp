@@ -2,6 +2,7 @@
 
 #include "rmw/base/Error.hpp"
 
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -33,6 +34,9 @@ void launchAppInBackground(std::string id, std::string who);
 // AppUserModelID, or its program's path); found among installedApps(), or its program run as it is. On a thread
 // of its own, like launchAppInBackground().
 void launchAnotherInBackground(std::wstring identity, std::string who);
+
+// The id installedApps() has for the app `identity` names, or "": told to `found` on a thread of its own.
+void findAppInBackground(std::wstring identity, std::function<void(std::string id)> found);
 
 // Opens one of Windows' own pages, folders or programs ("ms-settings:", "taskmgr.exe") on a thread of its own:
 // ShellExecute may take seconds, and a UI thread that waits is taken for hung.

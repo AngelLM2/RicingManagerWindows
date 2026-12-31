@@ -131,6 +131,9 @@ public:
     [[nodiscard]] bool isWindowsFile(std::string_view file) override;
 };
 
+// The next picture of the slideshow Windows plays by itself; NotFound when it plays none.
+[[nodiscard]] Result<void> advanceDesktopSlideshow();
+
 // The identity key of ADR-0004 from EDID fields (pure, testable). `serialIsUnique` says whether
 // no other connected monitor has the same manufacturer/product/serial; `targetId` is the
 // display target (the "UID<n>" of the monitor's device instance), used when the serial cannot

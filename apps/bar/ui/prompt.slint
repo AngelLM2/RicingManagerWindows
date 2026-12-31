@@ -1,0 +1,160 @@
+// A small form over the desktop: a task, a countdown's day, the city (Prompt.cpp). Compiled after base.slint.
+
+component RmwPromptField inherits Rectangle {
+    in property <string> label;
+    in property <string> placeholder;
+    in-out property <string> value <=> input.text;
+    in property <color> foreground;
+    in property <color> accent;
+    callback accepted();
+    callback edited();
+    public function take() { input.focus(); input.select-all(); }
+    height: 62px;
+    Text {
+        x: 2px;
+        y: 0px;
+        height: 18px;
+        text: root.label;
+        color: root.foreground.with-alpha(66%);
+        font-size: 12px;
+        font-weight: 600;
+    }
+    Rectangle {
+        y: 22px;
+        height: 40px;
+        border-radius: 11px;
+        background: root.foreground.with-alpha(8%);
+        border-width: 1.5px;
+        border-color: input.has-focus ? root.accent : root.foreground.with-alpha(12%);
+        animate border-color { duration: 120ms; }
+        clip: true;
+        Text {
+            visible: input.text == "";
+            x: 13px;
+            text: root.placeholder;
+            color: root.foreground.with-alpha(45%);
+            font-size: 14px;
+        }
+        input := TextInput {
+            x: 13px;
+            width: parent.width - 26px;
+            height: 100%;
+            color: root.foreground;
+            selection-background-color: root.accent;
+            selection-foreground-color: #000000;
+            text-cursor-width: 1.5px;
+            font-size: 14px;
+            single-line: true;
+            vertical-alignment: center;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            accepted => { root.accepted(); }
+            edited => { root.edited(); }
+        }
+    }
+}
+
+export component RmwPrompt inherits Window {
+    background: root.tint;
+    no-frame: true;
+    default-font-family: "Onest";
+    in property <color> tint: #202020;
+    in property <color> foreground: #ffffff;
+    in property <color> accent: #60cdff;
+    in property <color> on: #000000;
+    in property <length> radius: 16px;
+    in property <string> heading;
+    in property <string> icon;
+    in property <string> save;
+    in property <string> note;      // what is wrong, or what it is doing
+    in property <bool> trouble;     // the note is of something wrong
+    in property <string> label-1;
+    in property <string> label-2;   // "": one field
+    in property <string> placeholder-1;
+    in property <string> placeholder-2;
+    in-out property <string> value-1;
+    in-out property <string> value-2;
+    in property <[string]> choices; // under the first field: a click fills it in
+    callback accepted();
+    callback chosen(int);
+    callback dismiss();
+    out property <length> want-width: 340px;
+    out property <length> want-height: column.preferred-height;
+    public function start() { first.take(); }
+    forward-focus: first;
+
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(12%);
+    }
+    column := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: root.want-width;
+        height: self.preferred-height;
+        padding: 18px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 10px;
+            height: 24px;
+            VerticalLayout { alignment: center; RmwIcon { name: root.icon; size: 19px; colorize: root.accent; } }
+            Text { text: root.heading; color: root.foreground; font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        }
+        first := RmwPromptField {
+            label: root.label-1;
+            placeholder: root.placeholder-1;
+            value <=> root.value-1;
+            foreground: root.foreground;
+            accent: root.accent;
+            accepted => { if (root.label-2 != "") { second.take(); } else { root.accepted(); } }
+        }
+        for choice[i] in root.choices: Rectangle {
+            height: 34px;
+            border-radius: 9px;
+            background: root.foreground.with-alpha(pick.has-hover ? 12% : 5%);
+            Text { x: 12px; width: parent.width - 24px; text: choice; color: root.foreground; font-size: 13px; font-weight: 500; overflow: elide; vertical-alignment: center; }
+            pick := TouchArea { clicked => { root.chosen(i); } }
+        }
+        second := RmwPromptField {
+            visible: root.label-2 != "";
+            height: root.label-2 != "" ? 62px : 0px;
+            label: root.label-2;
+            placeholder: root.placeholder-2;
+            value <=> root.value-2;
+            foreground: root.foreground;
+            accent: root.accent;
+            accepted => { root.accepted(); }
+        }
+        if root.note != "": Text {
+            text: root.note;
+            color: root.trouble ? #ff7a87 : root.foreground.with-alpha(66%);
+            font-size: 12.5px;
+            font-weight: 500;
+            wrap: word-wrap;
+        }
+        Rectangle {
+            height: 40px;
+            border-radius: 11px;
+            background: root.accent.mix(done.pressed ? black : done.has-hover ? white : root.accent, 88%);
+            animate background { duration: 120ms; }
+            accessible-role: button;
+            accessible-label: root.save;
+            accessible-action-default => { root.accepted(); }
+            Text { text: root.save; color: root.on; font-size: 14px; font-weight: 700; }
+            done := TouchArea { clicked => { root.accepted(); } }
+        }
+    }
+    FocusScope {
+        x: 0px;
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+}

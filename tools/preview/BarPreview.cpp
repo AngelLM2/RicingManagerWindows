@@ -7,6 +7,7 @@
 // Writes <out-prefix>-<scene>.ppm; without scenes, all of them. Build: see README.md.
 #define SLINT_FEATURE_INTERPRETER
 #include "EmbeddedUi.hpp"
+#include "Glass.hpp"
 #include "Panel.hpp"
 #include "Surface.hpp"
 #include "WidgetKinds.hpp"
@@ -202,6 +203,19 @@ int px(double length)
     return static_cast<int>(std::lround(length * g_scale));
 }
 
+void registerFont() // once for every window, as rmw-bar does
+{
+    static bool registered = false;
+    if (const auto font = rmw::barapp::barFont(); !std::exchange(registered, true))
+    {
+        if (const auto problem =
+                Platform::last->window().window_handle().register_font_from_data(font.data(), font.size()))
+        {
+            std::cerr << "font: " << std::string(*problem) << "\n";
+        }
+    }
+}
+
 Instance make(const std::string& source)
 {
     slint::interpreter::ComponentCompiler compiler;
@@ -215,15 +229,7 @@ Instance make(const std::string& source)
         std::exit(1);
     }
     auto made = definition->create();
-    static bool registered = false; // once for every window, as rmw-bar does
-    if (const auto font = rmw::barapp::barFont(); !std::exchange(registered, true))
-    {
-        if (const auto problem =
-                Platform::last->window().window_handle().register_font_from_data(font.data(), font.size()))
-        {
-            std::cerr << "font: " << std::string(*problem) << "\n";
-        }
-    }
+    registerFont();
     return made;
 }
 
@@ -483,7 +489,7 @@ Placed putBar(Canvas& canvas, const BarCase& c, DrawnBar& bar, const std::functi
     if (length == 0)
     {
         bar.adapter->resize(1200, static_cast<float>(c.thickness), drawnScale);
-        pass(400);
+        pass(48);
         length = std::ceil(number(bar.instance, "content-length"));
     }
     Placed at;
@@ -492,7 +498,7 @@ Placed putBar(Canvas& canvas, const BarCase& c, DrawnBar& bar, const std::functi
     at.x = upright ? c.margin : (screenWidth - length) / 2;
     at.y = c.position == Bottom ? screenHeight - c.margin - c.thickness : upright ? 0 : c.margin;
     bar.adapter->resize(static_cast<float>(at.width), static_cast<float>(at.height), drawnScale);
-    pass(400);
+    pass(48);
     if (before)
     {
         before(bar);
@@ -546,7 +552,7 @@ void drawStart(Canvas& canvas, const Look& look, double x, double y, bool power)
     set(start, "power-open", Value(power));
     start->show();
     adapter.resize(640, 700, g_scale * static_cast<float>(factor()));
-    pass(200);
+    pass(48);
     putPanel(canvas, adapter, x, y, 640, 700, 16);
 }
 
@@ -570,7 +576,7 @@ void drawTray(Canvas& canvas, const Look& look, double middle, double bottom)
     const double width = number(panel, "want-width");
     const double height = number(panel, "want-height");
     adapter.resize(static_cast<float>(width), static_cast<float>(height), g_scale * static_cast<float>(factor()));
-    pass(300);
+    pass(48);
     putPanel(canvas, adapter, middle - (width / 2), bottom - height, width, height, 14);
 }
 
@@ -607,7 +613,7 @@ void drawPopup(Canvas& canvas, const Look& look, double x, double bottom, const 
     const double width = number(menu, "want-width");
     const double height = number(menu, "want-height");
     adapter.resize(static_cast<float>(width), static_cast<float>(height), g_scale * static_cast<float>(factor()));
-    pass(200);
+    pass(48);
     putPanel(canvas, adapter, x, bottom - height, width, height, 13);
 }
 
@@ -624,6 +630,211 @@ void drawTip(Canvas& canvas, const Look& look, double middle, double bottom, con
     adapter.resize(static_cast<float>(width), static_cast<float>(height), g_scale * static_cast<float>(factor()));
     pass(50);
     putPanel(canvas, adapter, middle - (width / 2), bottom - height, width, height, 9, 0.30, 10);
+}
+
+// ---- the desktop --------------------------------------------------------------------------------------
+
+struct Desk
+{
+    const char* kind;
+    int size;
+    double x, y;
+    std::string style = "glass";
+    std::string face;
+};
+
+rmw::barapp::SmallPicture smallOf(Canvas& canvas)
+{
+    rmw::barapp::SmallPicture small;
+    constexpr int kStep = 8;
+    small.width = canvas.width() / kStep;
+    small.height = canvas.height() / kStep;
+    for (int y = 0; y < small.height; ++y)
+    {
+        for (int x = 0; x < small.width; ++x)
+        {
+            for (const double c : canvas.at((x * kStep) + (kStep / 2), (y * kStep) + (kStep / 2)))
+            {
+                small.rgb.push_back(static_cast<std::uint8_t>(std::clamp(c, 0.0, 255.0)));
+            }
+        }
+    }
+    return small;
+}
+
+slint::Image roundPicture(int width, int height, double radius, std::uint32_t from, std::uint32_t to)
+{
+    slint::SharedPixelBuffer<slint::Rgba8Pixel> out(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
+    for (int y = 0; y < height; ++y)
+    {
+        for (int x = 0; x < width; ++x)
+        {
+            const double t = ((static_cast<double>(x) / width) + (static_cast<double>(y) / height)) / 2.0;
+            const double wave = 0.5 + (0.5 * std::sin((t * 9.0) + (std::sin(x * 0.02) * 1.5)));
+            const auto channel = [&](unsigned shift) {
+                const double a = (from >> shift) & 0xFFU;
+                const double b = (to >> shift) & 0xFFU;
+                return static_cast<std::uint8_t>(a + ((b - a) * std::clamp((t * 0.7) + (wave * 0.3), 0.0, 1.0)));
+            };
+            out.begin()[(y * width) + x] = {channel(16), channel(8), channel(0),
+                                            static_cast<std::uint8_t>(std::lround(rmw::barapp::roundedCover(x, y, width, height, radius) * 255))};
+        }
+    }
+    return slint::Image(out);
+}
+
+void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::barapp::GlassPicture& glass)
+{
+    static const auto definition = [] {
+        slint::interpreter::ComponentCompiler compiler;
+        auto made = compiler.build_from_source(rmw::barapp::uiSource("desk"), "desk.slint");
+        for (const auto& d : compiler.diagnostics())
+        {
+            std::cerr << d.line << ":" << d.column << ": " << std::string(d.message) << "\n";
+        }
+        return made;
+    }();
+    if (!definition)
+    {
+        std::exit(1);
+    }
+    auto card = definition->create();
+    registerFont();
+    Adapter& adapter = *Platform::last;
+    const double width = desk.size == 0 ? 156 : 328;
+    const double height = desk.size == 2 ? 328 : 156;
+    const bool clear = desk.style == "clear";
+    const auto drawn = static_cast<float>(g_scale * static_cast<float>(factor()));
+    const rmw::barapp::GlassRect part{desk.x * g_scale / canvas.width(), desk.y * g_scale / canvas.height(),
+                                      (desk.x + width) * g_scale / canvas.width(), (desk.y + height) * g_scale / canvas.height()};
+    set(card, "kind", text(desk.kind));
+    set(card, "size", Value(double(desk.size)));
+    set(card, "clear", Value(clear));
+    set(card, "glass", Value(glass.behind(part, static_cast<int>(width * drawn), static_cast<int>(height * drawn))));
+    set(card, "has-glass", Value(desk.style == "glass"));
+    set(card, "tint", brush(look.tint));
+    set(card, "tint-share", Value(0.5));
+    set(card, "ink", brush(look.ink));
+    set(card, "accent", brush(look.accent));
+    set(card, "on", brush(look.on));
+    const std::string kind = desk.kind;
+    const auto drawnPx = [&](double length) { return static_cast<int>(std::lround(length * drawn)); };
+    if (kind == "clock")
+    {
+        set(card, "clock", Value(Struct{{"hours", text("23")}, {"minutes", text("47")}, {"day", text("quinta-feira")}, {"date", text("31 de dezembro")},
+                                        {"face", text(desk.face)}, {"hour-turn", Value((11 + (47 / 60.0)) / 12)}, {"minute-turn", Value(47 / 60.0)}}));
+        set(card, "digits", modelOf({text("2"), text("3"), text("4"), text("7")}));
+    }
+    if (kind == "calendar")
+    {
+        std::vector<Value> days;
+        for (int i = 0; i < 42; ++i)
+        {
+            const int day = i - 1;
+            days.emplace_back(Struct{{"text", text(std::to_string(day < 1 ? 30 + day : day > 31 ? day - 31 : day))},
+                                     {"today", Value(day == 31)},
+                                     {"faint", Value(day < 1 || day > 31)}});
+        }
+        std::vector<Value> names;
+        for (const char* name : {"D", "S", "T", "Q", "Q", "S", "S"})
+        {
+            names.push_back(text(name));
+        }
+        set(card, "calendar", Value(Struct{{"month", text("dezembro")}, {"year", text("2026")}, {"weekday", text("quinta")}, {"day", text("31")},
+                                           {"names", modelOf(std::move(names))}, {"days", modelOf(std::move(days))}}));
+    }
+    if (kind == "music")
+    {
+        const double side = desk.size == 0 ? 70 : desk.size == 1 ? 124 : 178;
+        set(card, "music", Value(Struct{{"title", text("Chuva em Shibuya")}, {"artist", text("Noites de Neon")}, {"has-cover", Value(true)},
+                                        {"cover", Value(roundPicture(drawnPx(side), drawnPx(side), 18 * drawn, 0xFF7AB8, 0x5B3FD6))},
+                                        {"playing", Value(true)}, {"progress", Value(0.42)}, {"empty", text("")}}));
+    }
+    if (kind == "photos")
+    {
+        set(card, "photo", Value(roundPicture(drawnPx(width), drawnPx(height), 0, 0x3FA7D6, 0xF6C177)));
+        set(card, "caption", text("Praia do Rosa, julho"));
+    }
+    if (kind == "weather")
+    {
+        std::vector<Value> hours;
+        const char* times[] = {"0h", "3h", "6h", "9h", "12h", "15h"};
+        const char* icons[] = {"moon", "cloud", "partly", "sun", "sun", "rain"};
+        const char* degrees[] = {"19°", "18°", "18°", "23°", "27°", "25°"};
+        for (int i = 0; i < 6; ++i)
+        {
+            hours.emplace_back(Struct{{"time", text(times[i])}, {"icon", text(icons[i])}, {"degrees", text(degrees[i])}});
+        }
+        set(card, "weather", Value(Struct{{"city", text("Florianópolis")}, {"degrees", text("21°")}, {"words", text("Parcialmente nublado")},
+                                          {"icon", text("partly")}, {"range", text("27° / 18°")}, {"hours", modelOf(std::move(hours))}, {"empty", text("")}}));
+    }
+    if (kind == "countdown")
+    {
+        set(card, "count", Value(Struct{{"title", text("Viagem")}, {"days", text("42")}, {"unit", text("dias")}, {"date", text("11 de fevereiro")}, {"part", Value(0.62)}}));
+    }
+    if (kind == "habits")
+    {
+        std::vector<Value> habits;
+        const char* names[] = {"Ler 10 páginas", "Alongar", "Dormir cedo", "Caminhar", "Estudar", "Violão"};
+        for (int i = 0; i < 6; ++i)
+        {
+            std::vector<Value> week;
+            for (int d = 0; d < 7; ++d)
+            {
+                week.push_back(Value((d + i) % 3 != 0));
+            }
+            habits.emplace_back(Struct{{"name", text(names[i])}, {"done", Value((6 + i) % 3 != 0)}, {"streak", text("")}, {"week", modelOf(std::move(week))}});
+        }
+        set(card, "habits", modelOf(std::move(habits)));
+        set(card, "heading", text("Hábitos"));
+    }
+    if (kind == "tasks")
+    {
+        std::vector<Value> tasks;
+        const char* names[] = {"Mandar o relatório", "Comprar café", "Ligar para a Ana", "Fechar a mala", "Pagar a conta de luz", "Regar as plantas"};
+        for (int i = 0; i < 6; ++i)
+        {
+            tasks.emplace_back(Struct{{"text", text(names[i])}, {"done", Value(i == 1)}});
+        }
+        set(card, "tasks", modelOf(std::move(tasks)));
+        set(card, "heading", text("Tarefas"));
+        set(card, "left", text("5"));
+    }
+    if (kind == "water")
+    {
+        set(card, "glasses", Value(5.0));
+        set(card, "goal", Value(8.0));
+        set(card, "words", text("copos hoje"));
+    }
+    if (kind == "system")
+    {
+        set(card, "meters", modelOf({Value(Struct{{"icon", text("cpu")}, {"name", text("CPU")}, {"value", text("18%")}, {"part", Value(0.18)}}),
+                                     Value(Struct{{"icon", text("memory")}, {"name", text("Memória")}, {"value", text("61%")}, {"part", Value(0.61)}}),
+                                     Value(Struct{{"icon", text("shelf")}, {"name", text("Disco")}, {"value", text("74%")}, {"part", Value(0.74)}}),
+                                     Value(Struct{{"icon", text("battery")}, {"name", text("Bateria")}, {"value", text("82%")}, {"part", Value(0.82)}})}));
+    }
+    if (kind == "note")
+    {
+        set(card, "text", text("Um passo de cada vez. O resto é música de fundo."));
+    }
+    if (kind == "eyes")
+    {
+        set(card, "look-x", Value(0.7));
+        set(card, "look-y", Value(-0.5));
+    }
+    card->show();
+    adapter.resize(static_cast<float>(width), static_cast<float>(height), drawn);
+    pass(16); // what is set before it shows is there at once
+    if (!clear)
+    {
+        putPanel(canvas, adapter, desk.x, desk.y, width, height, 26, 0.34, 18);
+        return;
+    }
+    rmw::barapp::Surface surface;
+    surface.resize(static_cast<std::uint32_t>(px(width)), static_cast<std::uint32_t>(px(height)), factor());
+    surface.paint([&](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) { adapter.draw(buffer, stride); }, true,
+                  [&](bool white) { set(card, "matte", brush(white ? 0xFFFFFF : 0)); });
+    canvas.put(surface.pixels(), static_cast<int>(surface.width()), static_cast<int>(surface.height()), px(desk.x), px(desk.y));
 }
 
 } // namespace
@@ -711,6 +922,26 @@ int main(int argc, char** argv)
         drawTip(canvas, kDiva, 830, at.y - 10, "Chuva em Shibuya - YouTube\nMais uma janela");
         canvas.save(file);
     });
+
+    const auto deskScene = [&](const std::string& name, const Look& look, std::vector<Desk> desks) {
+        scenes.emplace_back(name, [&, look, desks](const std::string& file) {
+            Canvas canvas = desktop(1420, 760);
+            const rmw::barapp::GlassPicture glass(smallOf(canvas), 5.0);
+            for (const Desk& desk : desks)
+            {
+                drawDesk(canvas, desk, look, glass);
+            }
+            canvas.save(file);
+        });
+    };
+    deskScene("desk1", kDiva, {{"clock", 1, 30, 30, "glass", "digital"}, {"clock", 0, 374, 30, "glass", "digital"}, {"clock", 0, 546, 30, "glass", "dots"},
+                               {"clock", 1, 718, 30, "glass", "dots"}, {"clock", 1, 1062, 30, "glass", "analog"}, {"calendar", 1, 30, 202}, {"calendar", 0, 374, 202},
+                               {"music", 0, 546, 202}, {"music", 1, 718, 202}, {"weather", 1, 1062, 202}, {"habits", 1, 30, 374}, {"tasks", 1, 374, 374},
+                               {"water", 0, 718, 374}, {"system", 0, 890, 374}, {"countdown", 1, 1062, 374}, {"system", 1, 30, 546}, {"note", 1, 374, 546},
+                               {"eyes", 0, 718, 546}, {"countdown", 0, 890, 546}, {"photos", 1, 1062, 546}});
+    deskScene("desk2", kSakura, {{"clock", 2, 30, 30, "glass", "digital"}, {"calendar", 2, 374, 30}, {"music", 2, 718, 30}, {"weather", 2, 1062, 30},
+                                 {"clock", 1, 30, 374, "clear", "digital"}, {"weather", 0, 374, 374}, {"clock", 0, 546, 374, "solid", "analog"}, {"habits", 2, 718, 374},
+                                 {"tasks", 2, 1062, 374}, {"water", 1, 30, 546}, {"eyes", 1, 374, 546}});
 
     std::vector<std::string> wanted(argv + std::min(argc, 3), argv + argc);
     for (const auto& [name, draw] : scenes)
