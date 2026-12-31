@@ -117,6 +117,9 @@ public:
     // The next page of the slideshow the core turns on one monitor ("monitor:<key>").
     [[nodiscard]] Result<void> turnPage(const std::string& field);
     [[nodiscard]] Result<std::vector<std::string>> monitorKeys();
+    // Those of the monitors there are that were never there while a look was applied get its picture: only
+    // they do, what the others show may be the person's own by now.
+    void dressMonitors(const std::vector<std::string>& keys);
 
     // ---- any thread ----
     [[nodiscard]] std::optional<domain::AppearanceSchedule> schedule() const;
@@ -253,6 +256,8 @@ private:
     [[nodiscard]] engine::IModuleRunner& runner() noexcept;
     void setSchedule(std::optional<domain::AppearanceSchedule> schedule);
     void setRotation(const ipc::Json& plan);
+    // The monitors the look's pictures were given to, as they are now.
+    void rememberMonitors();
     // `newBars`: other bars, meant to be seen (the off switch goes); not when only the Win key or the
     // language of the same bars changed.
     void writeBarPlan(const std::optional<std::string>& plan, bool newBars);

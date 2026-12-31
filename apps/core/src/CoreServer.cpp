@@ -37,10 +37,12 @@
 
 #include <objbase.h>
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <format>
 #include <future>
+#include <iterator>
 
 namespace rmw::core
 {
@@ -73,6 +75,8 @@ constexpr std::string_view kRotationMeta = "wallpaper_rotation";
 // The slideshow plan of an apply that is running: it keeps its pages from the apply's clean-up
 // and becomes the plan only once the apply worked (a crash in between leaves no plan behind).
 constexpr std::string_view kRotationPendingMeta = "wallpaper_rotation_pending";
+// The monitors that were there when a look gave them their pictures: another one gets its own when it comes.
+constexpr std::string_view kDressedMonitorsMeta = "wallpaper_monitors";
 constexpr std::string_view kBarPlanMeta = "bar_plan";
 constexpr std::string_view kWindowLookMeta = "window_look";     // the applied rice's [windows] (M14)
 constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated changed Shell Icons (M14)
@@ -2235,6 +2239,106 @@ Result<std::vector<std::string>> CoreServer::monitorKeys()
     return keys;
 }
 
+void CoreServer::rememberMonitors()
+{
+    const auto monitors = m_logic->topology.monitors();
+    if (!monitors)
+    {
+        return;
+    }
+    Json keys = Json::array();
+    for (const auto& monitor : *monitors)
+    {
+        keys.push_back(monitor.identityKey);
+    }
+    if (auto saved = m_state->setMeta(kDressedMonitorsMeta, json::dump(keys)); !saved)
+    {
+        log::warn("cannot save the monitors: {}", saved.error().toString());
+    }
+}
+
+void CoreServer::dressMonitors(const std::vector<std::string>& keys)
+{
+    const std::scoped_lock lock(m_operation);
+    const auto live = liveRice();
+    const auto off = partsOff();
+    const auto saved = m_state->meta(kDressedMonitorsMeta);
+    const auto managed = m_state->appliedModules();
+    if (!live || !saved || !*saved || !managed || std::ranges::find(off, "wallpaper") != off.end() ||
+        std::ranges::find(*managed, "wallpaper") == managed->end())
+    {
+        return; // no look, or its pictures are not on: nothing to give
+    }
+    auto known = json::parse(**saved);
+    if (!known || !known->is_array())
+    {
+        return;
+    }
+    std::vector<std::string> fresh;
+    std::ranges::copy_if(keys, std::back_inserter(fresh), [&](const std::string& key) {
+        return std::find(known->begin(), known->end(), Json(key)) == known->end();
+    });
+    if (fresh.empty())
+    {
+        return;
+    }
+    const OperationMark mark(*this);
+    auto loaded = loadRice(Json{{"path", utf8Path(*live)}});
+    const auto monitors = m_logic->topology.monitors();
+    if (!loaded || !loaded->rice || !loaded->rice->wallpaper || !monitors)
+    {
+        return;
+    }
+    const domain::Rice& rice = *loaded->rice;
+    engine::StoreAssetSink assets(*m_store, loaded->folder);
+    // A slideshow the core turns: its pages for the new one too, before what is not in use is cleaned up.
+    if (const auto pages = modules::wallpaperRotation(*rice.wallpaper, *monitors, assets))
+    {
+        Json turning = rotation();
+        for (const std::string& key : fresh)
+        {
+            const std::string field = std::string(modules::kMonitorFieldPrefix) + key;
+            if (const auto page = pages->find(field); page != pages->end())
+            {
+                turning[field] = *page;
+            }
+        }
+        if (turning != rotation())
+        {
+            setRotation(turning);
+        }
+    }
+    const auto desired = m_logic->wallpaper.desiredFromRice(rice, assets);
+    if (!desired)
+    {
+        log::warn("a new monitor: {}", desired.error().toString());
+        return;
+    }
+    Json fields = Json::object();
+    for (const std::string& key : fresh)
+    {
+        const std::string field = std::string(modules::kMonitorFieldPrefix) + key;
+        if (const auto wanted = desired->find(field); wanted != desired->end())
+        {
+            fields[field] = *wanted;
+        }
+        known->push_back(key);
+    }
+    if (!fields.empty())
+    {
+        log::info("{} new monitor(s) get the look's picture", fields.size());
+        if (auto applied = m_engine->applyFields("wallpaper", fields, "New monitor"); !applied)
+        {
+            log::warn("a new monitor: {}", applied.error().toString());
+            return;
+        }
+    }
+    if (auto kept = m_state->setMeta(kDressedMonitorsMeta, json::dump(*known)); !kept)
+    {
+        log::warn("cannot save the monitors: {}", kept.error().toString());
+    }
+}
+
 Result<Json> CoreServer::dispatch(const ipc::Request& request)
 {
     const std::string& method = request.method;
@@ -2630,6 +2734,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         if (pictures)
         {
             setRotation(*rotationPlan);
+            rememberMonitors();
         }
         dropPending();
     }

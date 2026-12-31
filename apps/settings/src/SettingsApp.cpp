@@ -5456,9 +5456,44 @@ void SettingsApp::bind()
         const std::string plugin = text(id);
         auto& requirements = rice->pluginRequirements;
         std::erase_if(requirements, [&](const auto& r) { return r.id == plugin; });
+        // A widget is used by being on the bar: next to the clock, from where it can be dragged anywhere; no
+        // longer used, it leaves it (the rice would warn of a widget nobody has).
+        const auto isIt = [&](const domain::BarItem& item) { return item.id == plugin; };
+        const bool widget = std::ranges::any_of(m_plugins, [&](const Json& entry) {
+            const auto kinds = json::memberOr(entry, "kinds", Json::array());
+            return json::stringOr(entry, "id", "") == plugin &&
+                   std::ranges::find(kinds, Json("bar.widget")) != kinds.end();
+        });
         if (use)
         {
             requirements.push_back({plugin, {}});
+            const bool there = std::ranges::any_of(rice->bars, [&](const domain::BarConfig& bar) {
+                const domain::BarConfig shown = domain::withStyle(bar);
+                return std::ranges::any_of(shown.left, isIt) || std::ranges::any_of(shown.center, isIt) ||
+                       std::ranges::any_of(shown.right, isIt);
+            });
+            if (widget && !there && !rice->bars.empty())
+            {
+                domain::BarConfig& bar = rice->bars.front();
+                const bool ends = !domain::withStyle(bar).right.empty();
+                settings::addItem(bar, ends ? settings::Zone::Right : settings::Zone::Center, plugin);
+                auto& items = ends ? bar.right : bar.center;
+                if (const auto clock = std::ranges::find(items, "clock", &domain::BarItem::id);
+                    clock != items.end())
+                {
+                    std::rotate(clock, std::prev(items.end()),
+                                items.end()); // from the end to before the clock
+                }
+            }
+        }
+        else if (widget)
+        {
+            for (domain::BarConfig& bar : rice->bars)
+            {
+                std::erase_if(bar.left, isIt);
+                std::erase_if(bar.center, isIt);
+                std::erase_if(bar.right, isIt);
+            }
         }
         saveEdited();
         refreshPlugins();

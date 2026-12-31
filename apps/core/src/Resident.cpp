@@ -595,6 +595,10 @@ void Resident::onDisplaySettled()
 
 void Resident::onMonitors(std::vector<std::string> keys)
 {
+    if (!safe())
+    {
+        m_work->push([this, keys] { m_core->dressMonitors(keys); });
+    }
     if (!m_monitorsKnown)
     {
         m_monitors = std::move(keys);
