@@ -2337,7 +2337,7 @@ msgid "Pet"
 msgstr "Pet"
 
 msgid "App windows"
-msgstr "Janelas dos apps"
+msgstr "Janelas"
 
 msgid "Switched off: {}"
 msgstr "Desligado: {}"
@@ -2434,3 +2434,6 @@ msgstr "Já existe um com esse nome."
 
 msgid "Windows refused the change."
 msgstr "O Windows recusou a mudança."
+
+msgid "Lockscreen"
+msgstr "Bloqueio"

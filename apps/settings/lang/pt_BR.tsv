@@ -775,7 +775,7 @@ Show the island	Mostrar a ilha
 Delete {}	Apagar {}
 Choose the rice	Escolha o rice
 Pet	Pet
-App windows	Janelas dos apps
+App windows	Janelas
 Switched off: {}	Desligado: {}
 Switched on: {}	Ligado: {}
 Use Windows' taskbar	Usar a barra do Windows
@@ -808,3 +808,4 @@ It is larger than what is allowed.	É maior do que o permitido.
 This Windows does not have it.	Este Windows não tem isso.
 There is one with that name already.	Já existe um com esse nome.
 Windows refused the change.	O Windows recusou a mudança.
+Lockscreen	Bloqueio
