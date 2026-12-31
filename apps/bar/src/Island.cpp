@@ -1,6 +1,7 @@
 #include "Island.hpp"
 
 #include "AppFaces.hpp"
+#include "Backdrop.hpp"
 #include "EmbeddedUi.hpp"
 #include "Glass.hpp"
 #include "Personal.hpp"
@@ -34,7 +35,6 @@
 #include <cwctype>
 #include <filesystem>
 #include <format>
-#include <random>
 #include <utility>
 
 namespace rmw::barapp
@@ -50,9 +50,17 @@ using SteadyClock = std::chrono::steady_clock;
 constexpr double kGap = 7.0;   // from the edge, or the bar over it; logical pixels
 constexpr double kStrip = 5.0; // what is left of it behind the edge
 constexpr double kStripWide = 116.0;
-constexpr double kCorner = 26.0; // open
-constexpr double kCoverSide = 118.0;
+constexpr double kCorner = 26.0;      // open
+constexpr double kNotchCorner = 13.0; // a cut-out, closed
+constexpr double kEars = 9.0;         // where it runs into the edge
+constexpr double kOpenEars = 14.0;
+constexpr double kStripEars = 4.0;
+constexpr double kCoverSide = 124.0;
 constexpr double kSmallCover = 22.0;
+constexpr domain::Color kEdge{0x07, 0x06, 0x0A, 255}; // a cut-out's: the edge of the screen itself
+constexpr domain::Color kLight{0xF6, 0xF5, 0xFA, 255};
+constexpr domain::Color kBlack{0, 0, 0, 255};
+constexpr domain::Color kWhite{255, 255, 255, 255};
 constexpr double kAppSide = 24.0;
 constexpr double kFileSide = 48.0;
 constexpr std::size_t kMaxFiles = 24;
@@ -111,6 +119,44 @@ const domain::Color* fixedColor(const std::optional<domain::ColorRef>& ref)
 slint::Color colorOf(const domain::Color& color)
 {
     return slint::Color::from_rgb_uint8(color.r, color.g, color.b);
+}
+
+domain::Color plainOf(const slint::Color& color)
+{
+    return {color.red(), color.green(), color.blue(), 255};
+}
+
+// What of a cover catches the eye, and its color on the whole.
+struct CoverColors
+{
+    domain::Color tone;
+    domain::Color whole;
+};
+
+std::optional<CoverColors> colorsOfCover(const providers::IconPixels& cover)
+{
+    const providers::IconPixels small = providers::shrinkPixels(cover, 48);
+    SmallPicture picture{small.width, small.height, {}};
+    picture.rgb.reserve(small.rgba.size() / 4 * 3);
+    std::array<double, 3> sum{};
+    for (std::size_t i = 0; i + 3 < small.rgba.size(); i += 4)
+    {
+        for (std::size_t c = 0; c < 3; ++c)
+        {
+            picture.rgb.push_back(small.rgba[i + c]);
+            sum[c] += small.rgba[i + c];
+        }
+    }
+    const auto colors = colorsOf(picture, 1);
+    if (colors.empty())
+    {
+        return std::nullopt;
+    }
+    const double count = std::max<double>(1.0, static_cast<double>(picture.rgb.size() / 3));
+    const auto channel = [&](std::size_t c) {
+        return static_cast<std::uint8_t>(std::clamp(std::lround(sum[c] / count), 0L, 255L));
+    };
+    return CoverColors{colors.front(), {channel(0), channel(1), channel(2), 255}};
 }
 
 std::vector<std::wstring> filesOf(IDataObject* data)
@@ -318,6 +364,11 @@ Island::~Island()
     {
         WindowTracker::instance().unsubscribe(m_faces);
     }
+    if (m_backdrop != 0)
+    {
+        Backdrop::instance().unsubscribe(m_backdrop);
+    }
+    m_singer.reset();
     if (m_target != nullptr)
     {
         RevokeDragDrop(static_cast<HWND>(m_window->hwnd()));
@@ -491,17 +542,27 @@ bool Island::ensure()
 
     const bool pt = portuguese();
     instance->set_property(
-        "words", Value(Struct{{"tasks-empty", text(pt ? "Nada por fazer. Toque em + para anotar algo."
-                                                      : "Nothing to do. Click + to write something down.")},
-                              {"files-empty",
-                               text(pt ? "Arraste arquivos para c\u00E1 e pegue de volta quando precisar"
-                                       : "Drag files here, and take them back when you need them")},
-                              {"files-drop", text(pt ? "Solte aqui" : "Drop here")},
-                              {"start", text(pt ? "Come\u00E7ar" : "Start")},
-                              {"pause", text(pt ? "Pausar" : "Pause")},
-                              {"again", text(pt ? "De novo" : "Again")},
-                              {"over", text(pt ? "Acabou o tempo!" : "Time is up!")},
-                              {"all", text(pt ? "Tudo" : "Everything")}}));
+        "words",
+        Value(Struct{
+            {"tasks-empty", text(pt ? "Nada por fazer. Toque em + para anotar algo."
+                                    : "Nothing to do. Click + to write something down.")},
+            {"files-empty", text(pt ? "Arraste arquivos para c\u00E1 e pegue de volta quando precisar"
+                                    : "Drag files here, and take them back when you need them")},
+            {"files-drop", text(pt ? "Solte aqui" : "Drop here")},
+            {"start", text(pt ? "Come\u00E7ar" : "Start")},
+            {"pause", text(pt ? "Pausar" : "Pause")},
+            {"again", text(pt ? "De novo" : "Again")},
+            {"over", text(pt ? "Acabou o tempo!" : "Time is up!")},
+            {"all", text(pt ? "Tudo" : "Everything")},
+            {"lyrics", text(pt ? "Letra da m\u00FAsica" : "The song's words")},
+            {"lyrics-why", text(pt ? "A letra vem de um site aberto, o lrclib.net. S\u00F3 o nome da "
+                                     "m\u00FAsica e o do artista saem do seu PC."
+                                   : "The words come from an open site, lrclib.net. Only the song's name and "
+                                     "the artist's leave your PC.")},
+            {"lyrics-on", text(pt ? "Mostrar a letra" : "Show the words")}}));
+    m_levelRows =
+        std::make_shared<slint::VectorModel<Value>>(std::vector<Value>(m_levels.size(), Value(0.0)));
+    instance->set_property("levels", Value(std::shared_ptr<slint::Model<Value>>(m_levelRows)));
 
     // Files dragged from anywhere are left on it.
     m_ole = SUCCEEDED(OleInitialize(nullptr));
@@ -523,6 +584,11 @@ bool Island::ensure()
         tellFiles();
         tellClock();
     });
+    m_singer = std::make_unique<Singer>([this] {
+        tellMusic();
+        settle(); // the page is longer with words
+    });
+    m_backdrop = Backdrop::instance().subscribe([this] { shine(); });
     m_faces = WindowTracker::instance().subscribe([this] {
         if (m_open && m_tab == "volume")
         {
@@ -567,12 +633,14 @@ void Island::show(const domain::IslandConfig& config, const Place& place)
         m_tab = known.empty() ? std::string() : std::string(known.front());
     }
     instance->set_property("tab", text(m_tab));
+    instance->set_property("notch", Value(place.notch));
+    instance->set_property("face", Value(characterShown()));
     dress();
     const auto width = instance->get_property("want-width");
     const auto height = instance->get_property("want-height");
     m_window->placeAt(place.middle, place.line, place.scale,
-                      width ? width->to_number().value_or(476.0) : 476.0,
-                      height ? height->to_number().value_or(200.0) : 200.0);
+                      width ? width->to_number().value_or(500.0) : 500.0,
+                      height ? height->to_number().value_or(276.0) : 276.0);
     m_coverOf.reset(); // made for another scale, maybe
     played(m_music);
     tellClock();
@@ -589,15 +657,24 @@ void Island::show(const domain::IslandConfig& config, const Place& place)
 void Island::dress()
 {
     m_look = m_host.look();
-    if (const auto* tint = fixedColor(m_config.tint))
+    const auto* tint = fixedColor(m_config.tint);
+    const auto* foreground = fixedColor(m_config.foreground);
+    const auto* accent = fixedColor(m_config.accent);
+    if (tint != nullptr)
     {
         m_look.tint = colorOf(*tint);
     }
-    if (const auto* foreground = fixedColor(m_config.foreground))
+    else if (m_place.notch)
+    {
+        m_look.tint = colorOf(kEdge);
+        m_look.foreground = colorOf(kLight);
+        m_look.accent = colorOf(standingOut(plainOf(m_look.accent), kEdge, kWhite, 5.0));
+    }
+    if (foreground != nullptr)
     {
         m_look.foreground = colorOf(*foreground);
     }
-    if (const auto* accent = fixedColor(m_config.accent))
+    if (accent != nullptr)
     {
         m_look.accent = colorOf(*accent);
     }
@@ -605,8 +682,38 @@ void Island::dress()
     instance->set_property("tint", Value(slint::Brush(m_look.tint)));
     instance->set_property("foreground", Value(slint::Brush(m_look.foreground)));
     instance->set_property("accent", Value(slint::Brush(m_look.accent)));
-    const domain::Color on = inkOver({m_look.accent.red(), m_look.accent.green(), m_look.accent.blue(), 255});
-    instance->set_property("on", Value(slint::Brush(colorOf(on))));
+    instance->set_property("on", Value(slint::Brush(colorOf(inkOver(plainOf(m_look.accent))))));
+    shine();
+}
+
+void Island::shine()
+{
+    if (m_place.monitor == nullptr)
+    {
+        return;
+    }
+    const domain::Color ground = plainOf(m_look.tint);
+    const bool dark = luminanceOf(ground) < 0.3;
+    const bool cover = m_tone && !m_music.title.empty();
+    // Of what plays: its cover's color, as light (or as dark) as it takes to be seen there.
+    const domain::Color tone = cover ? standingOut(*m_tone, ground, dark ? kWhite : kBlack, dark ? 6.0 : 3.4)
+                                     : plainOf(m_look.accent);
+    // Under the black: the cover's light, or the wallpaper's, dark enough to be read on.
+    domain::Color glow = ground;
+    if (m_place.notch && fixedColor(m_config.tint) == nullptr)
+    {
+        const auto half = static_cast<std::int32_t>(std::lround(250.0 * m_place.scale));
+        const auto tall = static_cast<std::int32_t>(std::lround(200.0 * m_place.scale));
+        const auto behind =
+            cover ? std::optional(blend(*m_whole, *m_tone, 0.5))
+                  : Backdrop::instance().colorBehind(
+                        {m_place.middle - half, m_place.line, m_place.middle + half, m_place.line + tall});
+        glow = behind ? standingOut(*behind, kLight, kBlack, 10.5) : ground;
+    }
+    auto& instance = *m_instance;
+    instance->set_property("tone", Value(slint::Brush(colorOf(tone))));
+    instance->set_property("tone-on", Value(slint::Brush(colorOf(inkOver(tone)))));
+    instance->set_property("glow", Value(slint::Brush(colorOf(glow))));
 }
 
 std::vector<std::string_view> Island::tabs() const
@@ -634,7 +741,7 @@ bool Island::covered() const
         return static_cast<LONG>(std::lround(length * m_place.scale));
     };
     const RECT pill{m_place.middle - pixels(100.0), m_place.line, m_place.middle + pixels(100.0),
-                    m_place.line + pixels(kGap + 30.0)};
+                    m_place.line + pixels((m_place.notch ? 0.0 : kGap) + 30.0)};
     for (HWND hwnd = GetTopWindow(nullptr); hwnd != nullptr; hwnd = GetWindow(hwnd, GW_HWNDNEXT))
     {
         if (IsWindowVisible(hwnd) == FALSE || IsIconic(hwnd) != FALSE)
@@ -685,7 +792,8 @@ void Island::beat()
     {
         return;
     }
-    m_window->showUp(!fullscreenOn(m_place.monitor));
+    m_away = fullscreenOn(m_place.monitor);
+    m_window->showUp(!m_away);
     if (m_clock == Clock::Running && SteadyClock::now() >= m_ends)
     {
         ring();
@@ -726,27 +834,41 @@ void Island::settle()
     const double width = length("rest-width");
     const double height = length("rest-height");
     IslandWindow::Shape shape;
+    const bool strip = m_tucked && !m_filesOver;
     if (m_open)
     {
-        shape = {length("want-width"), length("want-height"), kCorner, kGap, 1.0};
+        shape = {
+            length("want-width"),           length("page-height"), kCorner, m_place.notch ? 0.0 : kGap, 1.0,
+            m_place.notch ? kOpenEars : 0.0};
     }
-    else if (m_tucked && !m_filesOver)
+    else if (m_place.notch)
     {
-        shape = {std::min(width, kStripWide), height, height / 2.0, kStrip - height, 0.0};
+        shape = strip ? IslandWindow::Shape{std::min(width, kStripWide),
+                                            height,
+                                            kNotchCorner,
+                                            kStrip - height,
+                                            0.0,
+                                            kStripEars}
+                      : IslandWindow::Shape{width, height, kNotchCorner, 0.0, 0.0, kEars};
     }
     else
     {
-        shape = {width, height, height / 2.0, kGap, 0.0};
+        shape = strip ? IslandWindow::Shape{std::min(width, kStripWide), height, height / 2.0,
+                                            kStrip - height, 0.0}
+                      : IslandWindow::Shape{width, height, height / 2.0, kGap, 0.0};
     }
     m_window->shapeTo(shape);
 
-    const bool eyes = !m_open && rest.empty() && !m_tucked;
-    const bool dances = !m_open && rest == "music" && !m_tucked;
+    // What moves by itself does so only where it is seen.
+    const bool eyes = !m_open && rest.empty() && !strip && !m_away && characterShown();
+    const bool dances = plays && !m_away && (m_open ? m_tab == "music" : rest == "music" && !strip);
     if (eyes || dances)
     {
-        if (!m_restless.running())
+        const std::chrono::milliseconds pace = dances ? 45ms : 90ms;
+        if (!m_restless.running() || m_pace != pace)
         {
-            m_restless.start(slint::TimerMode::Repeated, 90ms, [this] { restless(); });
+            m_pace = pace;
+            m_restless.start(slint::TimerMode::Repeated, pace, [this] { restless(); });
         }
     }
     else
@@ -764,6 +886,7 @@ void Island::settle()
     {
         m_mixer->watch(mixes);
     }
+    m_singer->follow(m_music, m_open && m_tab == "music" && !m_away); // last: it may come back here
 }
 
 void Island::open(std::string_view tab)
@@ -841,18 +964,33 @@ void Island::leaving()
     });
 }
 
+void Island::dance()
+{
+    // As loud as it is, the middle ones higher, and no two of them together.
+    constexpr std::array<double, 5> kHeights = {0.62, 0.92, 1.0, 0.84, 0.58};
+    constexpr std::array<double, 5> kPaces = {7.1, 9.7, 8.3, 11.2, 6.4}; // radians a second
+    const double heard = m_loudness.now().value_or(0.85);
+    m_loud += (heard - m_loud) * (heard > m_loud ? 0.65 : 0.22); // up at once, down little by little
+    const double now = std::chrono::duration<double>(SteadyClock::now().time_since_epoch()).count();
+    for (std::size_t i = 0; i < m_levels.size(); ++i)
+    {
+        const double swing = 0.5 + (0.5 * std::sin((now * kPaces[i]) + (static_cast<double>(i) * 1.7)));
+        const double level =
+            std::clamp(m_loud * m_loud * m_loud * kHeights[i] * (0.3 + (0.85 * swing)), 0.0, 1.0);
+        if (std::abs(level - m_levels[i]) > 0.02)
+        {
+            m_levels[i] = level;
+            m_levelRows->set_row_data(i, Value(level));
+        }
+    }
+}
+
 void Island::restless()
 {
     auto& instance = *m_instance;
-    if (m_music.playing && m_clock != Clock::Running && m_clock != Clock::Held)
+    if (m_pace < 90ms)
     {
-        static std::minstd_rand random(2026);
-        std::vector<Value> levels;
-        for (int i = 0; i < 4; ++i)
-        {
-            levels.emplace_back(0.25 + ((static_cast<double>(random() % 1000) / 1000.0) * 0.75));
-        }
-        instance->set_property("levels", modelOf(std::move(levels)));
+        dance();
         return;
     }
     // The eyes follow the mouse, and blink now and then.
@@ -863,7 +1001,7 @@ void Island::restless()
         m_mouseX = mouse.x;
         m_mouseY = mouse.y;
         const double dx = mouse.x - m_place.middle;
-        const double dy = mouse.y - m_place.line - (kGap * m_place.scale);
+        const double dy = mouse.y - m_place.line - ((m_place.notch ? 0.0 : kGap) * m_place.scale);
         const double away = std::hypot(dx, dy) + (120.0 * m_place.scale);
         instance->set_property("look-x", Value(std::round(dx / away * 40.0) / 10.0));
         instance->set_property("look-y", Value(std::round(dy / away * 40.0) / 10.0));
@@ -945,17 +1083,25 @@ void Island::played(const providers::MediaState& state)
         m_coverSide = side;
         m_cover = {};
         m_smallCover = {};
+        m_tone.reset();
+        m_whole.reset();
         if (state.cover)
         {
+            if (const auto colors = colorsOfCover(*state.cover))
+            {
+                m_tone = colors->tone;
+                m_whole = colors->whole;
+            }
             auto cover = cropped(*state.cover, side, side);
             roundCorners(cover, 18.0 * drawn);
             m_cover = imageFromPixels(cover);
             const int less = static_cast<int>(std::lround(kSmallCover * drawn));
             auto tiny = cropped(*state.cover, less, less);
-            roundCorners(tiny, 7.0 * drawn);
+            roundCorners(tiny, 6.0 * drawn);
             m_smallCover = imageFromPixels(tiny);
         }
     }
+    shine();
     tellMusic();
     if (begins && !state.title.empty())
     {
@@ -967,16 +1113,23 @@ void Island::played(const providers::MediaState& state)
 
 void Island::tellMusic()
 {
-    double position = m_music.positionSeconds;
-    if (m_music.playing)
-    {
-        const std::chrono::duration<double> since = std::chrono::system_clock::now() - m_music.at;
-        position += std::max(0.0, since.count());
-    }
+    const double position = positionNow(m_music);
     const bool measured = m_music.lengthSeconds > 0.0;
-    position = std::clamp(position, 0.0, std::max(m_music.lengthSeconds, 0.0));
     const bool pt = portuguese();
     const bool nothing = m_music.title.empty();
+    // The words, or why there are none.
+    const std::string_view state = m_singer->state();
+    const std::string_view lyrics = nothing          ? ""
+                                    : state == "on"  ? "on"
+                                    : state == "off" ? (m_asks ? "ask" : "off")
+                                                     : "say";
+    const std::string line =
+        state == "on"        ? m_singer->line()
+        : state == "looking" ? (pt ? "Procurando a letra..." : "Looking for the words...")
+        : state == "away"
+            ? (pt ? "Sem internet agora. Tento de novo daqui a pouco."
+                  : "No internet now. Trying again in a while.")
+            : (pt ? "Esta m\u00FAsica n\u00E3o tem letra por l\u00E1" : "Nobody wrote this one's words down");
     auto& instance = *m_instance;
     instance->set_property(
         "music",
@@ -991,7 +1144,11 @@ void Island::tellMusic()
                      {"progress", Value(measured ? position / m_music.lengthSeconds : 0.0)},
                      {"past", text(measured ? lengthText(position) : std::string())},
                      {"whole", text(measured ? lengthText(m_music.lengthSeconds) : std::string())},
-                     {"empty", text(pt ? "Nada tocando" : "Nothing playing")}}));
+                     {"empty", text(pt ? "Nada tocando" : "Nothing playing")},
+                     {"lyrics", text(lyrics)},
+                     {"line", text(line)},
+                     {"next", text(m_singer->next())},
+                     {"turn", Value(static_cast<double>(m_singer->turn()))}}));
     instance->set_property("rest-text", text(nothing ? m_music.artist : m_music.title));
 }
 
@@ -1106,6 +1263,23 @@ void Island::act(std::string_view what)
     else if (what == "previous")
     {
         m_player->previous();
+    }
+    else if (what == "lyrics")
+    {
+        // On: turned off, and nothing more is asked for. Off: what it means first.
+        const bool on = Personal::instance().data().lyrics;
+        m_asks = !on && !m_asks;
+        if (on)
+        {
+            Personal::instance().change([](PersonalData& data) { data.lyrics = false; });
+        }
+        tellMusic();
+    }
+    else if (what == "lyrics-on")
+    {
+        m_asks = false;
+        Personal::instance().change([](PersonalData& data) { data.lyrics = true; });
+        tellMusic();
     }
     else if (what == "start")
     {

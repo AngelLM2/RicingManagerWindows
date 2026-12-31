@@ -1,13 +1,17 @@
 #pragma once
 
 #include "IslandWindow.hpp"
+#include "Lyrics.hpp"
 #include "PanelLook.hpp"
 #include "Widgets.hpp"
 
+#include "rmw/domain/Color.hpp"
 #include "rmw/domain/Rice.hpp"
+#include "rmw/providers/Loudness.hpp"
 #include "rmw/providers/Media.hpp"
 #include "rmw/providers/Mixer.hpp"
 
+#include <array>
 #include <chrono>
 #include <functional>
 #include <map>
@@ -35,6 +39,7 @@ public:
         std::int32_t middle = 0;
         std::int32_t line = 0;
         double scale = 1.0;
+        bool notch = false; // at the screen's own edge, and cut out of it
 
         friend bool operator==(const Place&, const Place&) = default;
     };
@@ -84,7 +89,9 @@ private:
     void hovered(bool over);
     void leaving();
     void beat();     // every second
-    void restless(); // the eyes, and the bars of the music
+    void restless(); // the eyes, or the bars of the music
+    void dance();
+    void shine(); // the colors of what plays, or of the wallpaper
     [[nodiscard]] bool covered() const;
     [[nodiscard]] std::vector<std::string_view> tabs() const;
     void menu();
@@ -117,12 +124,14 @@ private:
 
     bool m_open = false;
     bool m_tucked = false;
+    bool m_away = false; // something fills the screen
     bool m_filesOver = false;
     bool m_dragging = false; // a file of the shelf, away from it
     std::string m_tab;
     std::chrono::steady_clock::time_point m_news; // it shows itself until then
     slint::Timer m_beat;
     slint::Timer m_restless;
+    std::chrono::milliseconds m_pace{0}; // of m_restless
     slint::Timer m_hover;
     slint::Timer m_leave;
     long m_mouseX = 0;
@@ -134,6 +143,15 @@ private:
     slint::Image m_smallCover;
     std::shared_ptr<const providers::IconPixels> m_coverOf;
     int m_coverSide = 0;
+    std::optional<domain::Color> m_tone; // what of the cover catches the eye, and what it is on the whole
+    std::optional<domain::Color> m_whole;
+    std::unique_ptr<Singer> m_singer; // the song's words
+    bool m_asks = false;              // whether to turn them on
+    providers::Loudness m_loudness;
+    double m_loud = 0.0;
+    std::array<double, 5> m_levels{};
+    std::shared_ptr<slint::VectorModel<slint::interpreter::Value>> m_levelRows;
+    std::size_t m_backdrop = 0; // its subscription
 
     std::vector<providers::MixerApp> m_apps; // in the order they came
     providers::MixerState m_mix;

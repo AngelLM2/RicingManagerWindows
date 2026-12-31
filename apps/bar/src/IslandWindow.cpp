@@ -196,7 +196,7 @@ void IslandWindow::release() noexcept
 
 void IslandWindow::shapeTo(const Shape& shape)
 {
-    const Values to = {shape.width, shape.height, shape.radius, shape.top, shape.open};
+    const Values to = {shape.width, shape.height, shape.radius, shape.top, shape.open, shape.ears};
     if (m_shaped && to == m_to)
     {
         return;
@@ -348,8 +348,10 @@ void IslandWindow::present()
     shape.left = (wide - shape.width) / 2.0;
     shape.height = std::max(0.0, m_now[1] * m_scale);
     shape.radius = std::max(0.0, m_now[2] * m_scale);
-    shape.shadow =
-        kShade * std::clamp((m_now[1] + m_now[3]) / 16.0, 0.0, 1.0); // none for what is behind the edge
+    shape.ears = std::max(0.0, m_now[5] * m_scale);
+    // None for what is behind the edge; and a cut-out has one only once it opens.
+    shape.shadow = kShade * std::clamp((m_now[1] + m_now[3]) / 16.0, 0.0, 1.0) *
+                   (m_now[5] > 0.0 ? std::clamp(m_now[4], 0.0, 1.0) : 1.0);
     shape.spread = m_margin * 0.8;
     const auto top = static_cast<std::int32_t>(std::lround(m_now[3] * m_scale));
     m_card.compose(std::span(static_cast<std::uint32_t*>(m_bits), std::size_t{m_outerWidth} * m_outerHeight),

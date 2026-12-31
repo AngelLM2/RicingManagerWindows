@@ -271,6 +271,17 @@ domain::Color inkOver(const domain::Color& ground) noexcept
     return contrastOf(light, ground) >= contrastOf(dark, ground) * 0.85 ? light : dark;
 }
 
+domain::Color standingOut(domain::Color color, const domain::Color& from, const domain::Color& to,
+                          double contrast) noexcept
+{
+    const domain::Color was = color;
+    for (int step = 1; step <= 20 && contrastOf(color, from) < contrast; ++step)
+    {
+        color = blend(was, to, step * 0.05);
+    }
+    return color;
+}
+
 std::vector<domain::Color> colorsOf(const SmallPicture& picture, std::size_t count)
 {
     if (picture.empty() || count == 0)

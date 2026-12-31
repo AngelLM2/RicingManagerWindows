@@ -113,7 +113,8 @@ std::string personalToJson(const PersonalData& data)
          {"photos", data.photos},
          {"water", {{"day", data.waterDay}, {"glasses", data.water}, {"goal", data.waterGoal}}},
          {"shelf", data.shelf},
-         {"timerMinutes", data.timerMinutes}});
+         {"timerMinutes", data.timerMinutes},
+         {"lyrics", data.lyrics}});
 }
 
 PersonalData personalFromJson(std::string_view text)
@@ -175,6 +176,7 @@ PersonalData personalFromJson(std::string_view text)
     data.shelf = textsOr(root, "shelf", kMaxFiles, 1'000);
     data.timerMinutes =
         static_cast<int>(std::clamp<std::int64_t>(json::intOr(root, "timerMinutes", 25), 1, 600));
+    data.lyrics = json::boolOr(root, "lyrics", false);
     return data;
 }
 

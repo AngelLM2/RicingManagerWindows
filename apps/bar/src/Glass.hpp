@@ -71,6 +71,10 @@ private:
 // The color that is read over `ground`: a very dark or a very light shade of it.
 [[nodiscard]] domain::Color inkOver(const domain::Color& ground) noexcept;
 
+// The color, moved towards `to` only as far as it takes to stand out that much from `from`.
+[[nodiscard]] domain::Color standingOut(domain::Color color, const domain::Color& from,
+                                        const domain::Color& to, double contrast) noexcept;
+
 // The colors a picture is made of, the ones that catch the eye first: at most `count`, no two alike. What the
 // person chooses the bar's and the widgets' colors from.
 [[nodiscard]] std::vector<domain::Color> colorsOf(const SmallPicture& picture, std::size_t count);

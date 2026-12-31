@@ -19,6 +19,10 @@ export struct RmwIslandMusic {
     past: string,  // "1:24"
     whole: string,
     empty: string,
+    lyrics: string,    // "off", "ask" (what turning them on means), "say" (why there are none), "on"
+    line: string,      // what is being sung, or what there is to say
+    next: string,      // and what comes after it
+    turn: int,         // another number with each line: it slides in
 }
 
 export struct RmwIslandApp {
@@ -44,6 +48,9 @@ export struct RmwIslandWords {
     again: string,
     over: string,   // the time is up
     all: string,    // the volume of everything
+    lyrics: string,       // the button that asks for a song's words
+    lyrics-why: string,   // where they come from, and what leaves the PC
+    lyrics-on: string,
 }
 
 component RmwIslandSlider inherits Rectangle {
@@ -95,18 +102,19 @@ component RmwIslandSlider inherits Rectangle {
     }
 }
 
-// Four bars that dance to what plays.
+// Five bars that dance to what plays: as loud as it is.
 component RmwIslandBars inherits Rectangle {
     in property <[float]> levels;
     in property <color> accent;
-    width: 18px;
-    height: 16px;
+    in property <float> room: 1.0; // larger, on the open page
+    width: 22px * root.room;
+    height: 16px * root.room;
     for level[i] in root.levels: Rectangle {
-        x: i * 5px;
+        x: i * 4.75px * root.room;
         y: (parent.height - self.height) / 2;
-        width: 3px;
-        height: max(3px, parent.height * level);
-        border-radius: 1.5px;
+        width: 2.75px * root.room;
+        height: max(3px * root.room, parent.height * level);
+        border-radius: self.width / 2;
         background: root.accent;
     }
 }
@@ -135,56 +143,113 @@ component RmwIslandEyes inherits Rectangle {
     }
 }
 
+// What is being sung, and under it what comes after: each line comes up from below.
+component RmwIslandLine inherits Rectangle {
+    in property <string> line;
+    in property <string> next;
+    in property <int> turn;
+    in property <color> ink;
+    property <bool> here: true;
+    property <float> part: root.here ? 1 : 0;
+    animate part { duration: root.here ? 380ms : 0ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    changed turn => { root.here = false; again.running = true; }
+    again := Timer { interval: 1ms; running: false; triggered => { self.running = false; root.here = true; } }
+    RmwDeskText { y: 2px + (1 - root.part) * 18px; width: parent.width; height: 28px; ink: root.ink.with-alpha(root.part); text: root.line; font-size: 19px; font-weight: 700; horizontal-alignment: center; }
+    RmwDeskText { y: 32px + (1 - root.part) * 12px; width: parent.width; height: 22px; ink: root.ink.with-alpha(0.42 * root.part); text: root.next; font-size: 14px; font-weight: 600; horizontal-alignment: center; }
+}
+
 component RmwIslandMusicTab inherits Rectangle {
     in property <RmwIslandMusic> music;
+    in property <RmwIslandWords> words;
+    in property <[float]> levels;
     in property <color> ink;
     in property <color> accent;
     in property <color> on;
     callback act(string);
-    property <length> side: 118px;
+    property <length> side: 124px;
+    property <length> beside: root.side + 20px;
+    property <length> wide: root.width - root.beside;
     Rectangle {
         x: 0px;
         y: 0px;
         width: root.side;
         height: root.side;
         border-radius: 18px;
-        background: root.accent.mix(root.ink, 0.86);
-        if !root.music.has-cover: RmwIcon { name: "music"; size: 48px; colorize: root.on; }
+        background: root.ink.with-alpha(8%);
+        if !root.music.has-cover: RmwIcon { name: "music"; size: 46px; colorize: root.ink.with-alpha(52%); }
         if root.music.has-cover: Image {
             width: self.source.width * 1phx;
             height: self.source.height * 1phx;
             source: root.music.cover;
         }
     }
-    property <length> beside: root.side + 18px;
-    property <length> wide: root.width - root.beside;
-    RmwDeskText { x: root.beside; y: 1px; width: root.wide; height: 24px; ink: root.ink; text: root.music.title != "" ? root.music.title : root.music.empty; font-size: 17px; font-weight: 700; }
-    RmwDeskText { x: root.beside; y: 25px; width: root.wide; height: 20px; ink: root.ink.with-alpha(64%); text: root.music.artist; font-size: 13px; font-weight: 500; }
+    RmwDeskText { x: root.beside; y: 2px; width: root.wide - (root.music.playing ? 34px : 0px); height: 26px; ink: root.ink; text: root.music.title != "" ? root.music.title : root.music.empty; font-size: 19px; font-weight: 700; }
+    RmwDeskText { x: root.beside; y: 28px; width: root.wide; height: 20px; ink: root.ink.with-alpha(62%); text: root.music.artist; font-size: 13.5px; font-weight: 500; }
+    if root.music.playing: RmwIslandBars { x: root.width - self.width; y: 7px; levels: root.levels; accent: root.accent; }
     Rectangle {
         x: root.beside;
-        y: 54px;
+        y: 60px;
         width: root.wide;
         height: 5px;
         border-radius: 2.5px;
-        background: root.ink.with-alpha(14%);
+        background: root.ink.with-alpha(15%);
         Rectangle {
             x: 0px;
-            width: parent.width * clamp(root.music.progress, 0, 1);
+            width: max(root.music.progress > 0 ? 5px : 0px, parent.width * clamp(root.music.progress, 0, 1));
             border-radius: 2.5px;
             background: root.accent;
+            animate width { duration: 900ms; easing: linear; }
         }
     }
-    RmwDeskText { x: root.beside; y: 61px; width: 60px; height: 16px; ink: root.ink.with-alpha(56%); text: root.music.past; font-size: 11px; font-weight: 600; }
-    RmwDeskText { x: root.width - 60px; y: 61px; width: 60px; height: 16px; ink: root.ink.with-alpha(56%); text: root.music.whole; font-size: 11px; font-weight: 600; horizontal-alignment: right; }
+    RmwDeskText { x: root.beside; y: 68px; width: 60px; height: 16px; ink: root.ink.with-alpha(54%); text: root.music.past; font-size: 11px; font-weight: 600; }
+    RmwDeskText { x: root.width - 60px; y: 68px; width: 60px; height: 16px; ink: root.ink.with-alpha(54%); text: root.music.whole; font-size: 11px; font-weight: 600; horizontal-alignment: right; }
     HorizontalLayout {
         x: root.beside + (root.wide - self.width) / 2;
-        y: 78px;
+        y: 84px;
         width: self.preferred-width;
-        height: 40px;
+        height: 42px;
         spacing: 14px;
-        VerticalLayout { alignment: center; RmwDeskButton { icon: "previous"; ink: root.ink; ground: transparent; side: 34px; clicked => { root.act("previous"); } } }
-        RmwDeskButton { icon: root.music.playing ? "pause" : "play"; ink: root.on; ground: root.accent; side: 40px; clicked => { root.act("toggle"); } }
-        VerticalLayout { alignment: center; RmwDeskButton { icon: "next"; ink: root.ink; ground: transparent; side: 34px; clicked => { root.act("next"); } } }
+        VerticalLayout { alignment: center; RmwDeskButton { icon: "previous"; ink: root.ink; ground: transparent; side: 36px; clicked => { root.act("previous"); } } }
+        RmwDeskButton { icon: root.music.playing ? "pause" : "play"; ink: root.on; ground: root.accent; side: 42px; clicked => { root.act("toggle"); } }
+        VerticalLayout { alignment: center; RmwDeskButton { icon: "next"; ink: root.ink; ground: transparent; side: 36px; clicked => { root.act("next"); } } }
+    }
+    // The words: asked for here, shown as they are sung.
+    if root.music.title != "": Rectangle {
+        x: root.width - 36px;
+        y: 87px;
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+        background: words.has-hover ? root.ink.with-alpha(10%) : root.music.lyrics == "on" ? root.accent.with-alpha(18%) : transparent;
+        animate background { duration: 140ms; }
+        accessible-role: button;
+        accessible-label: root.words.lyrics;
+        accessible-action-default => { root.act("lyrics"); }
+        RmwIcon { name: "text"; size: 18px; colorize: root.music.lyrics == "on" ? root.accent : root.ink.with-alpha(70%); }
+        words := TouchArea { mouse-cursor: pointer; clicked => { root.act("lyrics"); } }
+    }
+    if root.music.lyrics == "on" || root.music.lyrics == "say": Rectangle {
+        y: 138px;
+        width: root.width;
+        height: 58px;
+        clip: true;
+        if root.music.lyrics == "on": RmwIslandLine { width: 100%; height: 100%; line: root.music.line; next: root.music.next; turn: root.music.turn; ink: root.ink; }
+        if root.music.lyrics != "on": RmwDeskText { width: parent.width; height: parent.height; ink: root.ink.with-alpha(50%); text: root.music.line; font-size: 13.5px; font-weight: 600; horizontal-alignment: center; }
+    }
+    if root.music.lyrics == "ask": Rectangle {
+        y: 138px;
+        width: root.width;
+        height: 58px;
+        Text { x: 0px; width: root.width - 130px; height: 100%; text: root.words.lyrics-why; color: root.ink.with-alpha(70%); font-size: 12.5px; font-weight: 500; wrap: word-wrap; vertical-alignment: center; }
+        Rectangle {
+            x: root.width - self.width;
+            width: 116px;
+            height: 36px;
+            border-radius: 18px;
+            background: turn-on.pressed ? root.accent.darker(12%) : root.accent;
+            Text { text: root.words.lyrics-on; color: root.on; font-size: 13px; font-weight: 700; }
+            turn-on := TouchArea { mouse-cursor: pointer; clicked => { root.act("lyrics-on"); } }
+        }
     }
 }
 
@@ -387,6 +452,11 @@ export component RmwIsland inherits Window {
     in property <color> foreground: #f3f2f8;
     in property <color> accent: #7c6cf0;
     in property <color> on: #ffffff;
+    in property <bool> notch;      // cut out of the screen's edge: black there, with the light of what plays below
+    in property <color> glow: root.tint;
+    in property <color> tone: root.accent; // of what plays: its cover's
+    in property <color> tone-on: root.on;
+    in property <bool> face: true; // the app's own, with nothing else to show
     in property <float> open;      // 0 the pill .. 1 all of it
     in property <string> rest;     // the pill: "" the eyes, "music", "timer", "drop"
     in property <string> rest-text;
@@ -423,16 +493,28 @@ export component RmwIsland inherits Window {
     callback drag-file(int);
     callback remove-file(int);
 
-    out property <length> want-width: 476px;
-    out property <length> want-height: 200px;
+    property <bool> sings: root.tab == "music" && root.music.lyrics != "" && root.music.lyrics != "off";
+    out property <length> want-width: 500px;
+    // The room of its longest page; how much of it shows is the page's.
+    out property <length> want-height: 276px;
+    out property <length> page-height: root.sings ? 274px : 206px;
     // How wide the pill is with what it shows.
-    out property <length> rest-width: root.rest == "" ? 68px : root.rest == "timer" ? 112px : root.rest == "drop" ? 190px
-        : min(270px, 34px + 18px + 30px + title.preferred-width);
-    out property <length> rest-height: root.rest == "" ? 26px : 34px;
+    out property <length> rest-width: root.rest == "" ? (!root.face ? 128px : root.notch ? 96px : 68px) : root.rest == "timer" ? 118px : root.rest == "drop" ? 194px
+        : min(300px, 38px + 14px + 40px + title.preferred-width);
+    out property <length> rest-height: root.rest != "" ? 34px : root.notch ? (root.face ? 30px : 24px) : 26px;
 
     width: root.want-width;
     height: root.want-height;
+    property <color> shine: root.glow;
+    animate shine { duration: 600ms; easing: ease-out; }
     background: root.tint;
+    // Black where it leaves the edge, and under that the light of what plays (or of the wallpaper).
+    if root.notch: Rectangle {
+        y: 0px;
+        width: parent.width;
+        height: root.page-height;
+        background: @linear-gradient(180deg, root.tint 0%, root.tint 18%, root.shine 100%);
+    }
 
     // ---- closed
     if root.open < 0.5: Rectangle {
@@ -441,19 +523,19 @@ export component RmwIsland inherits Window {
         width: root.rest-width;
         height: root.rest-height;
         opacity: clamp(1 - root.open * 3, 0, 1);
-        if root.rest == "": RmwIslandEyes { look-x: root.look-x; look-y: root.look-y; shut: root.shut; }
+        if root.rest == "" && root.face: RmwIslandEyes { look-x: root.look-x; look-y: root.look-y; shut: root.shut; }
         if root.rest == "music": Rectangle {
             Rectangle {
-                x: 6px;
+                x: root.notch ? 9px : 6px;
                 width: 22px;
                 height: 22px;
-                border-radius: 7px;
-                background: root.accent;
-                if !root.music.has-cover: RmwIcon { name: "music"; size: 13px; colorize: root.on; }
+                border-radius: 6px;
+                background: root.music.has-cover ? transparent : root.tone;
+                if !root.music.has-cover: RmwIcon { name: "music"; size: 13px; colorize: root.tone-on; }
                 if root.music.has-cover: Image { width: self.source.width * 1phx; height: self.source.height * 1phx; source: root.music.small; }
             }
-            RmwDeskText { x: 36px; width: parent.width - 36px - 34px; ink: root.foreground; text: root.rest-text; font-size: 12.5px; font-weight: 600; }
-            RmwIslandBars { x: parent.width - 30px; levels: root.levels; accent: root.accent; }
+            RmwDeskText { x: 40px; width: parent.width - 40px - 42px; ink: root.foreground; text: root.rest-text; font-size: 13px; font-weight: 600; horizontal-alignment: center; }
+            RmwIslandBars { x: parent.width - 34px; levels: root.levels; accent: root.tone; }
         }
         if root.rest == "timer": Rectangle {
             RmwIcon { x: 11px; name: "timer"; size: 17px; colorize: root.accent; }
@@ -464,7 +546,7 @@ export component RmwIsland inherits Window {
             RmwDeskText { x: 36px; width: parent.width - 46px; ink: root.foreground; text: root.words.files-drop; font-size: 13px; font-weight: 700; }
         }
     }
-    title := Text { visible: false; text: root.rest-text; font-size: 12.5px; font-weight: 600; }
+    title := Text { visible: false; text: root.rest-text; font-size: 13px; font-weight: 600; }
 
     // ---- open
     if root.open >= 0.35: Rectangle {
@@ -494,8 +576,8 @@ export component RmwIsland inherits Window {
             x: 20px;
             y: 62px;
             width: root.width - 40px;
-            height: root.height - 62px - 18px;
-            if root.tab == "music": RmwIslandMusicTab { width: 100%; height: 100%; music: root.music; ink: root.foreground; accent: root.accent; on: root.on; act(what) => { root.act(what); } }
+            height: root.page-height - 62px - 18px;
+            if root.tab == "music": RmwIslandMusicTab { width: 100%; height: 100%; music: root.music; words: root.words; levels: root.levels; ink: root.foreground; accent: root.tone; on: root.tone-on; act(what) => { root.act(what); } }
             if root.tab == "volume": Flickable {
                 content-height: max(self.height, 34px * (root.apps.length + 1));
                 RmwIslandVolumeRow { y: 0px; width: parent.width; name: root.words.all; icon: "volume"; level: root.level; muted: root.muted; ink: root.foreground; accent: root.accent; moved(v) => { root.set-level(-1, v); } mute => { root.mute(-1); } }

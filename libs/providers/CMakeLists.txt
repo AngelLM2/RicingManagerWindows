@@ -6,6 +6,7 @@ find_package(wil CONFIG REQUIRED)
 
 rmw_add_library(providers
     SOURCES
+        src/Loudness.cpp
         src/Media.cpp
         src/Mixer.cpp
         src/System.cpp

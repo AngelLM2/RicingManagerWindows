@@ -206,7 +206,31 @@ void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::
     const double top = shape.top + atY;
     const double radius = std::min({shape.radius, shape.width / 2.0, shape.height / 2.0});
     const double middleX = left + (shape.width / 2.0);
-    const double middleY = top + (shape.height / 2.0);
+    // A cut-out goes on over the edge: only its lower corners are round.
+    const double over = shape.ears > 0.0 ? (radius * 2.0) + 2.0 : 0.0;
+    const double middleY = top + ((shape.height - over) / 2.0);
+    const double halfHeight = (shape.height + over) / 2.0;
+    const double right = left + shape.width;
+    const double ears = std::min(shape.ears, std::max(0.0, (top + shape.height - shape.edge) * 0.8));
+    const auto distance = [&](double x, double y) {
+        const double dx = std::abs(x - middleX) - ((shape.width / 2.0) - radius);
+        const double dy = std::abs(y - middleY) - (halfHeight - radius);
+        const double body = dx > 0.0 && dy > 0.0 ? std::hypot(dx, dy) - radius : std::max(dx, dy) - radius;
+        if (shape.ears <= 0.0)
+        {
+            return body;
+        }
+        double away = std::max(body, shape.edge - y);
+        const double beside = x < left ? left - x : x - right; // from its side
+        const double down = y - shape.edge;
+        if (beside > 0.0 && beside < ears + 1.0 && down > -1.0 && down < ears + 1.0)
+        {
+            // The corner between the edge and its side, filled up to a quarter of a circle.
+            const double ear = ears - std::hypot(std::max(0.0, ears - beside), std::max(0.0, ears - down));
+            away = std::min(away, std::max(ear, shape.edge - y));
+        }
+        return away;
+    };
     std::vector<float> shadowX;
     std::vector<float> shadowY;
     if (shape.shadow > 0.0 && shape.spread > 0.0)
@@ -219,16 +243,13 @@ void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::
     for (std::uint32_t y = 0; y < height; ++y)
     {
         const std::span row = out.subspan(std::size_t{y} * width, width);
-        const double dy = std::abs(y + 0.5 - middleY) - ((shape.height / 2.0) - radius);
         const float shade = shadowY.empty() ? 0.0F : shadowY[y] * static_cast<float>(shape.shadow * 255.0);
         const std::int64_t fromY = std::clamp<std::int64_t>(std::int64_t{y} - atY, 0, m_height - 1);
         for (std::uint32_t x = 0; x < width; ++x)
         {
             const std::uint32_t under =
                 shadowX.empty() ? 0 : static_cast<std::uint32_t>((shadowX[x] * shade) + 0.5F);
-            const double dx = std::abs(x + 0.5 - middleX) - ((shape.width / 2.0) - radius);
-            const double away =
-                dx > 0.0 && dy > 0.0 ? std::hypot(dx, dy) - radius : std::max(dx, dy) - radius;
+            const double away = distance(x + 0.5, y + 0.5);
             // Wider than what is drawn for a moment (it swings): its edge goes on.
             const std::int64_t fromX = std::clamp<std::int64_t>(std::int64_t{x} - atX, 0, m_width - 1);
             if (away >= 0.5 || shape.width <= 0.0 || shape.height <= 0.0)

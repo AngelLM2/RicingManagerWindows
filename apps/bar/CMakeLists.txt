@@ -23,8 +23,11 @@ add_library(rmw_bar_ui STATIC
     src/DeskWindow.cpp
     src/DockWidget.cpp
     src/GhostWindow.cpp
+    src/Http.cpp
     src/Island.cpp
     src/IslandWindow.cpp
+    src/Lyrics.cpp
+    src/LyricsClient.cpp
     src/MediaWidget.cpp
     src/MenuWindow.cpp
     src/Offscreen.cpp

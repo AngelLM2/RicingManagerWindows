@@ -83,6 +83,9 @@ public:
         double radius = 0.0;
         double shadow = 0.0; // how dark, 0..1
         double spread = 0.0; // how far it falls, pixels
+        double ears =
+            0.0; // cut out of the edge over it: how round it runs into that; 0: round at the top too
+        double edge = 0.0; // where that edge is, in what it is composed on
 
         friend bool operator==(const Shape&, const Shape&) = default;
     };

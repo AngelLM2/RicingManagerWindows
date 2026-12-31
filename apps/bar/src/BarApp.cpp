@@ -1135,6 +1135,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     }
     const bool iconsChanged = useAppIcons(plan.appIcons);
     setPortuguese(plan.start.language == "pt-BR");
+    setCharacter(!plan.isOff("character"));
     Backdrop::instance().refresh(); // a look's wallpaper is on before its plan is written
 
     // The plugins' widgets. Loaded again, what a bar shows of the old ones is no more: every bar is made
@@ -1177,10 +1178,10 @@ void BarApp::present(bar::Plan plan, bool everything)
             if (owners[i] == 0)
             {
                 const auto& at = monitors[i].facts;
-                wanted.push_back(
-                    {&config, static_cast<std::size_t>(&config - plan.bars.data()), &monitors[i],
-                     std::format("{}|{}|{},{},{},{}|{}|{}", text, at.identityKey, at.left, at.top, at.right,
-                                 at.bottom, monitors[i].dpi, plan.start.language)});
+                wanted.push_back({&config, static_cast<std::size_t>(&config - plan.bars.data()), &monitors[i],
+                                  std::format("{}|{}|{},{},{},{}|{}|{}|{}", text, at.identityKey, at.left,
+                                              at.top, at.right, at.bottom, monitors[i].dpi,
+                                              plan.start.language, characterShown())});
             }
         }
     }
@@ -1844,6 +1845,8 @@ std::optional<Island::Place> BarApp::islandPlace() const
             place.line = std::max(place.line, shown->window->rect().bottom);
         }
     }
+    // Cut out of the edge only where there is one: under a bar it is a pill.
+    place.notch = m_plan.island->shape == domain::IslandShape::Notch && place.line <= info.rcMonitor.top;
     return place;
 }
 

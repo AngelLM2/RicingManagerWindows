@@ -28,6 +28,7 @@ public:
         double radius = 0.0;
         double top = 0.0;  // from the line it hangs from; less than 0: behind it
         double open = 0.0; // 0..1, for what is drawn in it
+        double ears = 0.0; // cut out of the edge: how round it runs into it
 
         friend bool operator==(const Shape&, const Shape&) = default;
     };
@@ -67,7 +68,7 @@ public:
 
 private:
     struct Access;
-    using Values = std::array<double, 5>; // a Shape's
+    using Values = std::array<double, 6>; // a Shape's
 
     std::intptr_t handle(unsigned message, std::uintptr_t wParam, std::intptr_t lParam);
     void frame();

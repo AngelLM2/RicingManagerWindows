@@ -1099,6 +1099,9 @@ struct IslandState
     std::string tab = "music";
     bool empty = false;
     bool over = false;
+    bool notch = false;
+    bool face = true;
+    std::string lyrics = "off";
 };
 
 slint::Image coverOf(double side, double radius)
@@ -1138,7 +1141,22 @@ void drawIsland(Canvas& canvas, const Look& look, double middle, double top, con
     set(island, "open", Value(state.open));
     set(island, "rest", text(state.rest));
     set(island, "rest-text", text("Sunset Lover"));
-    set(island, "levels", modelOf({Value(0.5), Value(1.0), Value(0.35), Value(0.7)}));
+    set(island, "levels", modelOf({Value(0.5), Value(1.0), Value(0.35), Value(0.75), Value(0.45)}));
+    set(island, "notch", Value(state.notch));
+    set(island, "face", Value(state.face));
+    if (state.notch)
+    {
+        // As Island::dress() has it: the edge's black, and the light of the cover below.
+        const bool plays = state.tab == "music" && !state.empty;
+        set(island, "tint", brush(0x07060A));
+        set(island, "foreground", brush(0xF6F5FA));
+        set(island, "glow", brush(plays ? 0x5A2434 : 0x1A1F38));
+        if (!state.empty)
+        {
+            set(island, "tone", brush(0xFF7E8A));
+            set(island, "tone-on", brush(0x2A0A10));
+        }
+    }
     set(island, "look-x", Value(1.6));
     set(island, "look-y", Value(1.2));
     set(island, "tab", text(state.tab));
@@ -1151,25 +1169,34 @@ void drawIsland(Canvas& canvas, const Look& look, double middle, double top, con
                  tab("timer", "timer", "Timer"), tab("tasks", "tasks", "Tarefas"),
                  tab("files", "shelf", "Arquivos")}));
     set(island, "words",
-        Value(Struct{{"tasks-empty", text("Nada por fazer. Toque em + para anotar algo.")},
-                     {"files-empty", text("Arraste arquivos para cá e pegue de volta quando precisar")},
-                     {"files-drop", text("Solte aqui")},
-                     {"start", text("Começar")},
-                     {"pause", text("Pausar")},
-                     {"again", text("De novo")},
-                     {"over", text("Acabou o tempo!")},
-                     {"all", text("Tudo")}}));
+        Value(Struct{
+            {"tasks-empty", text("Nada por fazer. Toque em + para anotar algo.")},
+            {"files-empty", text("Arraste arquivos para cá e pegue de volta quando precisar")},
+            {"files-drop", text("Solte aqui")},
+            {"start", text("Começar")},
+            {"pause", text("Pausar")},
+            {"again", text("De novo")},
+            {"over", text("Acabou o tempo!")},
+            {"all", text("Tudo")},
+            {"lyrics", text("Letra")},
+            {"lyrics-why", text("A letra vem de um site aberto, o lrclib.net. Só o nome da música e o do "
+                                "artista saem do seu PC.")},
+            {"lyrics-on", text("Mostrar a letra")}}));
     set(island, "music",
         Value(Struct{{"title", text(state.empty ? "" : "Sunset Lover")},
                      {"artist", text(state.empty ? "Toque algo e ele aparece aqui" : "Petit Biscuit")},
                      {"has-cover", Value(!state.empty)},
-                     {"cover", Value(state.empty ? slint::Image() : coverOf(118, 18))},
-                     {"small", Value(state.empty ? slint::Image() : coverOf(22, 7))},
+                     {"cover", Value(state.empty ? slint::Image() : coverOf(124, 18))},
+                     {"small", Value(state.empty ? slint::Image() : coverOf(22, 6))},
                      {"playing", Value(true)},
                      {"progress", Value(0.42)},
-                     {"past", text("1:39")},
-                     {"whole", text("3:57")},
-                     {"empty", text("Nada tocando")}}));
+                     {"past", text(state.empty ? "" : "1:39")},
+                     {"whole", text(state.empty ? "" : "3:57")},
+                     {"empty", text("Nada tocando")},
+                     {"lyrics", text(state.lyrics)},
+                     {"line", text("a frase que toca agora")},
+                     {"next", text("e a que vem depois dela")},
+                     {"turn", Value(3.0)}}));
     set(island, "level", Value(0.62));
     std::vector<Value> apps;
     for (const auto& [index, level, muted] :
@@ -1210,9 +1237,10 @@ void drawIsland(Canvas& canvas, const Look& look, double middle, double top, con
     island->show();
     const double wide = number(island, "want-width");
     const double tall = number(island, "want-height");
+    const double page = number(island, "page-height");
     adapter.resize(static_cast<float>(wide), static_cast<float>(tall),
                    g_scale * static_cast<float>(factor()));
-    pass(260);
+    pass(700);
     const double restWide = number(island, "rest-width");
     const double restTall = number(island, "rest-height");
     rmw::barapp::CropFrame frame;
@@ -1221,17 +1249,20 @@ void drawIsland(Canvas& canvas, const Look& look, double middle, double top, con
     frame.painted({0, 0, static_cast<std::uint32_t>(px(wide)) * factor(),
                    static_cast<std::uint32_t>(px(tall)) * factor()});
     const double width = restWide + ((wide - restWide) * state.open);
-    const double height = restTall + ((tall - restTall) * state.open);
+    const double height = restTall + ((page - restTall) * state.open);
     rmw::barapp::CropFrame::Shape shape;
     shape.left = (wide - width) / 2 * g_scale;
     shape.width = width * g_scale;
     shape.height = height * g_scale;
-    shape.radius = ((restTall / 2) + ((26 - (restTall / 2)) * state.open)) * g_scale;
-    shape.shadow = 0.4;
+    const double closed = state.notch ? 13 : restTall / 2;
+    shape.radius = (closed + ((26 - closed) * state.open)) * g_scale;
+    shape.shadow = state.notch ? 0.42 * state.open : 0.4;
+    shape.ears = state.notch ? (9 + (5 * state.open)) * g_scale : 0.0;
     shape.spread = 22 * g_scale;
     const int margin = px(26);
     std::vector<std::uint32_t> pixels(static_cast<std::size_t>(px(wide) + (2 * margin)) *
                                       static_cast<std::size_t>(px(tall) + (2 * margin)));
+    shape.edge = margin;
     frame.compose(pixels, static_cast<std::uint32_t>(px(wide) + (2 * margin)),
                   static_cast<std::uint32_t>(px(tall) + (2 * margin)), margin, margin, shape);
     canvas.put(pixels, px(wide) + (2 * margin), px(tall) + (2 * margin), px(middle - (wide / 2)) - margin,
@@ -1262,6 +1293,26 @@ int main(int argc, char** argv)
             canvas.save(file);
         });
     }
+    scenes.emplace_back("recorte", [&](const std::string& file) {
+        Canvas canvas = desktop(1366, 640);
+        const auto cut = [](double open, const char* rest, const char* tab, const char* lyrics,
+                            bool empty = false, bool face = true) {
+            IslandState state{open, rest, tab, empty, false};
+            state.notch = true;
+            state.lyrics = lyrics;
+            state.face = face;
+            return state;
+        };
+        drawIsland(canvas, kDiva, 160, 0, cut(0.0, "music", "music", "off"));
+        drawIsland(canvas, kDiva, 420, 0, cut(0.0, "", "music", "off"));
+        drawIsland(canvas, kDiva, 640, 0, cut(0.0, "", "music", "off", false, false));
+        drawIsland(canvas, kDiva, 860, 0, cut(0.0, "timer", "music", "off"));
+        drawIsland(canvas, kDiva, 270, 70, cut(1.0, "", "music", "on"));
+        drawIsland(canvas, kDiva, 820, 70, cut(1.0, "", "music", "off"));
+        drawIsland(canvas, kDiva, 270, 365, cut(1.0, "", "music", "ask"));
+        drawIsland(canvas, kDiva, 820, 300, cut(1.0, "", "volume", "off"));
+        canvas.save(file);
+    });
     scenes.emplace_back("ilha", [&](const std::string& file) {
         Canvas canvas = desktop(1040, 1000);
         drawIsland(canvas, kDiva, 160, 10, {0.0, "", "music", false, false});

@@ -160,6 +160,7 @@ std::string longDate()
 }
 
 bool g_portuguese = false;           // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
+bool g_character = true;             // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 std::function<bool()> g_startOpener; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 std::function<void(const Instance&, std::size_t, std::size_t, ItemEdit)> g_itemEditor;
@@ -169,6 +170,13 @@ class StartProvider final : public Provider
 public:
     StartProvider(const bar::Slot& slot, const Instance& instance)
     {
+        // The app's face, unless the look or the person would rather have something else there.
+        std::string icon = settingString(*slot.item, "icon", "");
+        if (icon.empty() || icon == "face")
+        {
+            icon = characterShown() ? "" : "tiles";
+        }
+        instance->set_property(slot.prefix + "-icon", Value(slint::SharedString(icon)));
         instance->set_callback(slot.prefix + "-clicked", [](std::span<const Value>) {
             if (g_startOpener && g_startOpener())
             {
@@ -292,6 +300,16 @@ void setPortuguese(bool on) noexcept
 bool portuguese() noexcept
 {
     return g_portuguese;
+}
+
+void setCharacter(bool shown) noexcept
+{
+    g_character = shown;
+}
+
+bool characterShown() noexcept
+{
+    return g_character;
 }
 
 void setStartOpener(std::function<bool()> opener)

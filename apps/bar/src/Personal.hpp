@@ -52,6 +52,7 @@ struct PersonalData
     int waterGoal = 8;
     std::vector<std::string> shelf; // files left in the island
     int timerMinutes = 25;
+    bool lyrics = false; // the words of what plays may be asked for (Lyrics.hpp)
 };
 
 // <data>\widgets.json, read once and written a moment after each change. UI thread.
