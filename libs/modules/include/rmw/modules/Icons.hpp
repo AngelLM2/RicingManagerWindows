@@ -10,6 +10,8 @@
 //       {"type": "expand"|"string", "data": "C:\x.ico,0"} or null (absent)
 //   "recycle-bin-now"   the Recycle Bin's icon now (the key's default value), same shape
 //   "folder:<name>"     a user folder's icon (desktop.ini): "C:\x.ico,0", {"data": "C:\x.ico,0"} or null
+//   "place:<name>"      the same folder in Explorer's side pane and in Windows 10's This PC (its CLSID's
+//                       DefaultIcon, as the desktop icons'): {"type", "data"} or null
 //   "apps"              the user's shortcuts (Start, desktop, taskbar). From a rice:
 //                       {"byProgram": {"firefox.exe": "C:\x.ico,0"}}; captured:
 //                       {"byShortcut": {"<.lnk path>": {"program": "firefox.exe", "icon": ""}}}

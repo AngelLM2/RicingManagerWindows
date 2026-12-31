@@ -211,9 +211,9 @@ TEST_F(IconsTest, APackDrawsWhatTheRiceHasNoFileFor)
     m_rice.palette = parsed->palette;
     const auto drawn = desired();
     ASSERT_TRUE(drawn.has_value()) << drawn.error().toString();
-    for (const char* field :
-         {"this-pc", "recycle-bin", "recycle-bin-full", "network", "user-files", "control-panel",
-          "recycle-bin-now", "folder:documents", "folder:videos", "drives"})
+    for (const char* field : {"this-pc", "recycle-bin", "recycle-bin-full", "network", "user-files",
+                              "control-panel", "recycle-bin-now", "folder:documents", "folder:videos",
+                              "place:documents", "place:videos", "drives"})
     {
         EXPECT_TRUE(drawn->contains(field)) << field;
     }
@@ -281,6 +281,30 @@ TEST(IconsSystem, TheDisksWearItAndGiveItBack)
     EXPECT_FALSE(
         registry.values.contains({R"(Software\Classes\Applications\Explorer.exe\Drives\C\DefaultIcon)", ""}));
     EXPECT_FALSE(system.apply({{"drives", {{"each", {{"..", nullptr}}}}}}).has_value());
+}
+
+TEST(IconsSystem, TheFoldersOfThisPcWearItAndGiveItBack)
+{
+    FakeRegistry registry;
+    FakeIcons icons;
+    const std::string place =
+        R"(Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{3dfdf296-dbec-4fb4-81d1-6a3438bcf4de}\DefaultIcon)";
+    IconsSystem system(registry, icons);
+    const auto before = system.capture();
+    ASSERT_TRUE(before.has_value());
+    EXPECT_EQ(before->state["place:music"], nullptr);
+
+    const Json worn = {{"place:music", {{"type", "expand"}, {"data", R"(C:\store\m.ico,0)"}}}};
+    ASSERT_TRUE(system.apply(worn));
+    EXPECT_EQ(registry.values.at({place, ""}).text, R"(C:\store\m.ico,0)");
+    const auto after = system.capture();
+    ASSERT_TRUE(after.has_value());
+    EXPECT_TRUE(
+        IconsLogic().fieldEquivalent("place:music", worn["place:music"], after->state["place:music"]));
+
+    ASSERT_TRUE(system.apply(before->state));
+    EXPECT_FALSE(registry.values.contains({place, ""}));
+    EXPECT_FALSE(system.apply({{"place:music", 3}}).has_value());
 }
 
 TEST(IconsSystem, DesktopFoldersAndShortcuts)

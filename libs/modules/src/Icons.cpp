@@ -21,6 +21,7 @@ constexpr std::string_view kFolderPrefix = "folder:";
 constexpr std::string_view kTypePrefix = "type:";
 constexpr std::string_view kRecycleBinNow = "recycle-bin-now";
 constexpr std::string_view kDrives = "drives";
+constexpr std::string_view kPlacePrefix = "place:";
 constexpr std::string_view kDrivesKey = R"(Software\Classes\Applications\Explorer.exe\Drives)";
 
 struct DesktopEntry
@@ -39,6 +40,18 @@ constexpr std::array<DesktopEntry, domain::kDesktopIconCount> kDesktop = {{
     {domain::DesktopIcon::UserFiles, "{59031a47-3f72-44a7-89c5-5595fe6b30ee}", ""},
     {domain::DesktopIcon::ControlPanel, "{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}", ""},
 }};
+
+// The same folders as places of This PC (Windows 10) and of Explorer's side pane: they do not look at
+// desktop.ini. Order matches the UserFolder enumerators.
+constexpr std::array<std::string_view, domain::kUserFolderCount> kPlaces = {
+    "{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}", "{d3162b92-9365-467a-956b-92703aca08af}",
+    "{088e3905-0323-4b02-9826-5d99428e115f}", "{24ad3ad4-a569-4530-98e1-ab02f9417aa8}",
+    "{3dfdf296-dbec-4fb4-81d1-6a3438bcf4de}", "{f86fa3ab-70d2-4fc7-9c99-fcbf05467f3a}"};
+
+std::string placeField(std::size_t folder)
+{
+    return std::string(kPlacePrefix) + std::string(domain::riceName(static_cast<domain::UserFolder>(folder)));
+}
 
 std::string clsidKey(std::string_view clsid)
 {
@@ -311,6 +324,7 @@ Result<Json> IconsLogic::desiredFromRice(const domain::Rice& rice, engine::IAsse
                 return std::unexpected(std::move(stored.error()));
             }
             desired[std::string(kFolderPrefix) + std::string(domain::riceName(folder))] = *stored;
+            desired[placeField(i)] = Json{{"type", "expand"}, {"data", *stored}};
         }
         auto drive = storeDrawn(assets, *config.pack, colors, domain::IconSubject::Drive);
         if (!drive)
@@ -341,6 +355,7 @@ Result<Json> IconsLogic::desiredFromRice(const domain::Rice& rice, engine::IAsse
             return std::unexpected(std::move(stored.error()));
         }
         desired[std::string(kFolderPrefix) + std::string(domain::riceName(folder))] = *stored;
+        desired[placeField(static_cast<std::size_t>(folder))] = Json{{"type", "expand"}, {"data", *stored}};
     }
     if (!config.apps.empty())
     {
@@ -512,6 +527,12 @@ Result<engine::CaptureResult> IconsSystem::capture()
             return std::unexpected(std::move(icon.error()));
         }
         result.state[std::string(kFolderPrefix) + std::string(name)] = *icon ? Json(**icon) : Json(nullptr);
+        auto place = m_registry.read(defaultIconKey(kPlaces[i]), "");
+        if (!place)
+        {
+            return std::unexpected(std::move(place.error()));
+        }
+        result.state[placeField(i)] = stringField(*place);
     }
     Json drives = Json::object();
     for (const std::string& letter : m_icons.disks())
@@ -625,6 +646,15 @@ Result<void> IconsSystem::apply(const Json& desired)
             if (auto set = m_icons.setFolderIcon(name, icon); !set)
             {
                 return set;
+            }
+            changed = true;
+        }
+        if (const auto place = desired.find(placeField(i)); place != desired.end())
+        {
+            if (auto written = writeStringField(m_registry, m_icons, defaultIconKey(kPlaces[i]), "", *place);
+                !written)
+            {
+                return written;
             }
             changed = true;
         }
@@ -763,6 +793,14 @@ Result<void> IconsSystem::apply(const Json& desired)
         {
             [[maybe_unused]] auto icon = m_registry.removeKeyIfEmpty(defaultIconKey(entry.clsid));
             [[maybe_unused]] auto clsid = m_registry.removeKeyIfEmpty(clsidKey(entry.clsid));
+        }
+    }
+    for (std::size_t i = 0; i < kPlaces.size(); ++i)
+    {
+        if (const auto value = desired.find(placeField(i)); value != desired.end() && value->is_null())
+        {
+            [[maybe_unused]] auto icon = m_registry.removeKeyIfEmpty(defaultIconKey(kPlaces[i]));
+            [[maybe_unused]] auto clsid = m_registry.removeKeyIfEmpty(clsidKey(kPlaces[i]));
         }
     }
     for (const auto& [field, value] : desired.items())
