@@ -145,9 +145,11 @@ void DeskWindow::settle()
     {
         return;
     }
+    // Right after what is over the icons now. While the desktop is shown (Win+D) that is the last of the
+    // windows that stay over all the others: HWND_TOP would say the same, but from a program that is not in
+    // front Windows takes it for "under the one that is", and that is the desktop.
     const HWND above = GetWindow(icons, GW_HWNDPREV);
-    const bool front = above == nullptr || (GetWindowLongPtrW(above, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
-    SetWindowPos(hwnd, front ? HWND_TOP : above, 0, 0, 0, 0,
+    SetWindowPos(hwnd, above != nullptr ? above : HWND_TOP, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
 }
 

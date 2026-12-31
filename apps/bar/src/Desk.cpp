@@ -135,8 +135,7 @@ std::string Desk::keyOf(const domain::DeskWidget& widget, std::size_t screen) co
     bar::Plan alone;
     alone.widgets.push_back(widget);
     const DeskScreen& at = m_screens[screen];
-    return std::format("{}|{}|{},{},{},{}|{}|{}", bar::toJson(alone), at.facts.identityKey, at.work.left,
-                       at.work.top, at.work.right, at.work.bottom, at.scale, m_language);
+    return std::format("{}|{}|{}|{}", bar::toJson(alone), at.facts.identityKey, at.scale, m_language);
 }
 
 std::size_t Desk::indexOf(const Card* card) const
@@ -226,8 +225,17 @@ void Desk::show(const bar::Plan& plan, std::vector<DeskScreen> screens, bool aga
         });
         if (same != old.end())
         {
-            (*same)->screen = screen;
-            (*same)->index = index;
+            Card& card = **same;
+            card.screen = screen;
+            card.index = index;
+            // The room may be another now (a bar came, went or moved): it moves along, as it is. Made again,
+            // all of them went and came back when the bar alone was switched off.
+            if (const bar::Rect at = bar::deskRect(widget, m_screens[screen].work, m_screens[screen].scale);
+                at != card.window->rect())
+            {
+                place(card, at);
+            }
+            dress(card); // the look's accent, and what is behind it
             m_cards.push_back(std::move(*same));
             continue;
         }
