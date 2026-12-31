@@ -1,18 +1,150 @@
 import { Api, SoundRow } from "../api.slint";
 import {
-    Button, Hint, IconButton, Icons, Metrics, ScrollView, Section, SettingRow, Switch, Theme,
+    Button, Grid, Hint, Icon, IconButton, Icons, Metrics, Pressable, ScrollView, Section, SettingRow, Switch, Theme,
 } from "../common.slint";
 import { EditingBanner } from "editing.slint";
 import { Words } from "../words.slint";
+
+// A piece of a pack's little drawing.
+struct Piece {
+    x: length,
+    y: length,
+    w: length,
+    h: length,
+    round: length,
+    tone: int,          // 0 accent, 1 accent2, 2 accent3, 3 quiet, 4 from one accent to another, 5 a shine over it
+}
+
+// One of the packs of sounds we make, or Windows' own (below 0): a click chooses it, the button plays three of its sounds.
+component PackCard inherits Rectangle {
+    in property <int> kind;     // as in Api.sound-pack
+    in property <string> note;
+    property <bool> on: Api.sound-pack == root.kind && (root.kind >= 0 || !Api.sounds-silence);
+    property <bool> playing: root.kind >= 0 && Api.sound-playing == "pack-" + root.kind;
+    property <[Piece]> pieces:
+        // Chimes that hang.
+        root.kind == 0 ? [
+            { x: 4px, y: 0px, w: 10px, h: 34px, round: 5px, tone: 0 }, { x: 23px, y: 0px, w: 10px, h: 46px, round: 5px, tone: 1 },
+            { x: 42px, y: 0px, w: 10px, h: 52px, round: 5px, tone: 0 }, { x: 61px, y: 0px, w: 10px, h: 41px, round: 5px, tone: 1 },
+            { x: 80px, y: 0px, w: 10px, h: 27px, round: 5px, tone: 0 },
+        ]
+        // A marimba's bars.
+        : root.kind == 1 ? [
+            { x: 0px, y: 25px, w: 94px, h: 3px, round: 1px, tone: 3 },
+            { x: 2px, y: 0px, w: 14px, h: 52px, round: 4px, tone: 2 }, { x: 21px, y: 4px, w: 14px, h: 44px, round: 4px, tone: 2 },
+            { x: 40px, y: 8px, w: 14px, h: 36px, round: 4px, tone: 2 }, { x: 59px, y: 11px, w: 14px, h: 30px, round: 4px, tone: 2 },
+            { x: 78px, y: 14px, w: 14px, h: 24px, round: 4px, tone: 2 },
+        ]
+        // Bubbles.
+        : root.kind == 2 ? [
+            { x: 6px, y: 22px, w: 30px, h: 30px, round: 15px, tone: 0 }, { x: 40px, y: 4px, w: 20px, h: 20px, round: 10px, tone: 1 },
+            { x: 62px, y: 30px, w: 16px, h: 16px, round: 8px, tone: 0 }, { x: 76px, y: 10px, w: 11px, h: 11px, round: 5.5px, tone: 1 },
+            { x: 44px, y: 42px, w: 9px, h: 9px, round: 4.5px, tone: 1 },
+        ]
+        // Notes of an old game, in steps.
+        : root.kind == 3 ? [
+            { x: 0px, y: 40px, w: 12px, h: 12px, round: 0px, tone: 2 }, { x: 14px, y: 27px, w: 12px, h: 12px, round: 0px, tone: 0 },
+            { x: 28px, y: 14px, w: 12px, h: 12px, round: 0px, tone: 1 }, { x: 42px, y: 0px, w: 12px, h: 12px, round: 0px, tone: 2 },
+            { x: 56px, y: 14px, w: 12px, h: 12px, round: 0px, tone: 0 }, { x: 70px, y: 0px, w: 26px, h: 12px, round: 0px, tone: 1 },
+        ]
+        // Felt, in quiet layers.
+        : root.kind == 4 ? [
+            { x: 22px, y: 4px, w: 52px, h: 12px, round: 6px, tone: 1 }, { x: 10px, y: 20px, w: 76px, h: 12px, round: 6px, tone: 3 },
+            { x: 0px, y: 36px, w: 96px, h: 12px, round: 6px, tone: 1 },
+        ]
+        // A glossy ball, with its bubbles.
+        : root.kind == 5 ? [
+            { x: 2px, y: 0px, w: 52px, h: 52px, round: 26px, tone: 4 }, { x: 11px, y: 4px, w: 34px, h: 19px, round: 9.5px, tone: 5 },
+            { x: 60px, y: 30px, w: 14px, h: 14px, round: 7px, tone: 1 }, { x: 68px, y: 14px, w: 8px, h: 8px, round: 4px, tone: 0 },
+        ]
+        : [];
+
+    choose := Pressable {
+        width: root.width;
+        height: root.height;
+        label: Words.sound-pack(root.kind) + ". " + root.note;
+        background: self.has-hover ? Theme.line : Theme.panel;
+        animate background { duration: Theme.quick; }
+        border-radius: 18px;
+        ring-radius: 18px;
+        border-width: root.on ? 2px : 0px;
+        border-color: Theme.accent;
+        accessible-item-selected: root.on;
+        clicked => {
+            Api.sounds-pack(root.kind);
+        }
+
+        Rectangle {
+            x: 20px;
+            y: 22px;
+            width: 96px;
+            height: 52px;
+
+            for piece in root.pieces: Rectangle {
+                x: piece.x;
+                y: piece.y;
+                width: piece.w;
+                height: piece.h;
+                border-radius: piece.round;
+                background: piece.tone == 0 ? Theme.accent : piece.tone == 1 ? Theme.accent2 : piece.tone == 2 ? Theme.accent3
+                    : piece.tone == 3 ? Theme.dim.with-alpha(45%)
+                    : piece.tone == 4 ? @linear-gradient(160deg, Theme.accent2 0%, Theme.accent 100%)
+                    : (Theme.look.dark ? Theme.ink : Theme.bg).with-alpha(45%);
+            }
+
+            if root.kind < 0: Icon {
+                x: 0px;
+                size: 34px;
+                source: Icons.volume;
+                color: Theme.dim;
+            }
+        }
+
+        Text {
+            x: 20px;
+            y: 88px;
+            width: parent.width - 40px;
+            text: Words.sound-pack(root.kind);
+            color: Theme.ink;
+            font-size: 15px;
+            font-weight: 600;
+            overflow: elide;
+            accessible-role: AccessibleRole.none;
+        }
+
+        Hint {
+            x: 20px;
+            y: 110px;
+            width: parent.width - 40px;
+            height: 36px;
+            text: root.note;
+            overflow: elide;
+            accessible-role: AccessibleRole.none;
+        }
+    }
+
+    // Beside the card's own button, not inside it: the keyboard and Narrator find both.
+    if root.kind >= 0: IconButton {
+        x: parent.width - self.width - 12px;
+        y: 12px;
+        size: 40px;
+        tone: root.playing ? Theme.accent : Theme.dim;
+        icon: root.playing ? Icons.pause : Icons.play;
+        label: root.playing ? @tr("Stop {}", Words.sound-pack(root.kind)) : @tr("Hear {}", Words.sound-pack(root.kind));
+        clicked => {
+            Api.pack-play(root.kind);
+        }
+    }
+}
 
 // One of Windows' sound events: play it, what it plays, and changing it.
 component EventRow inherits Rectangle {
     in property <SoundRow> sound;
     in property <int> index;
     property <bool> own: root.sound.file != "";
-    property <bool> mute: root.sound.silent || (!root.own && Api.sounds-silence);
-    // It was asked to play: its wave lights up for a moment.
-    property <bool> playing;
+    property <bool> mute: root.sound.heard == 2 || root.sound.heard == 4;
+    // Its wave is lit for as long as it is heard.
+    property <bool> playing: Api.sound-playing == root.sound.event;
     height: 62px;
     border-radius: 14px;
     vertical-stretch: 0;
@@ -21,14 +153,6 @@ component EventRow inherits Rectangle {
 
     hover := TouchArea { }
 
-    Timer {
-        interval: 1500ms;
-        running: root.playing;
-        triggered => {
-            root.playing = false;
-        }
-    }
-
     HorizontalLayout {
         padding-left: 10px;
         padding-right: 10px;
@@ -36,15 +160,24 @@ component EventRow inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
-            IconButton {
+            if !root.mute: IconButton {
                 size: 40px;
-                tone: root.own ? Theme.accent : Theme.dim;
-                icon: root.mute ? Icons.minus : root.playing ? Icons.pause : Icons.play;
-                label: @tr("Play {}", Words.sound-event(root.sound.event));
-                enabled: root.own;
+                tone: root.playing || root.sound.heard < 2 ? Theme.accent : Theme.dim;
+                icon: root.playing ? Icons.pause : Icons.play;
+                label: root.playing ? @tr("Stop {}", Words.sound-event(root.sound.event)) : @tr("Play {}", Words.sound-event(root.sound.event));
                 clicked => {
-                    root.playing = true;
                     Api.sound-play(root.sound.event);
+                }
+            }
+
+            // Nothing to hear: no button, and the words beside it say why.
+            if root.mute: Rectangle {
+                width: 40px;
+                height: 40px;
+                Icon {
+                    size: 18px;
+                    source: Icons.minus;
+                    color: Theme.dim.with-alpha(60%);
                 }
             }
         }
@@ -62,9 +195,11 @@ component EventRow inherits Rectangle {
 
             Hint {
                 text: root.sound.silent ? @tr("Silent") : root.own ? root.sound.file
-                    : Api.sounds-silence ? @tr("Silent (everything else)") : @tr("Windows' sound");
+                    : root.sound.heard == 1 ? Words.sound-pack(Api.sound-pack)
+                    : root.sound.heard == 2 ? @tr("Silent (everything else)")
+                    : root.sound.heard == 4 ? @tr("Windows has no sound for this") : @tr("Windows' sound");
                 overflow: elide;
-                wrap: no-wrap;
+                wrap: root.sound.heard == 4 ? word-wrap : no-wrap;
             }
         }
 
@@ -78,7 +213,7 @@ component EventRow inherits Rectangle {
                 height: root.mute ? 4px
                     : 4px + 26px * abs(sin((n * 21 + root.index * 57) * 1deg)) * (1 - n / max(1, min(60, wave.bars))) + 5px * abs(sin((n * 97 + root.index * 31) * 1deg));
                 border-radius: 2px;
-                background: root.playing ? Theme.accent : root.mute ? Theme.line : root.own ? Theme.dim : Theme.line;
+                background: root.playing ? Theme.accent : root.mute || root.sound.heard == 3 ? Theme.line : Theme.dim;
                 animate background { duration: Theme.quick; }
             }
         }
@@ -119,7 +254,7 @@ component EventRow inherits Rectangle {
     }
 }
 
-// The rice's sounds (M14): a .wav for each of Windows' sound events, or silence.
+// The rice's sounds (M14): a pack of ours, and a .wav for each of Windows' sound events, or silence.
 export component SoundsPage inherits ScrollView {
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
@@ -127,6 +262,36 @@ export component SoundsPage inherits ScrollView {
         alignment: start;
 
         EditingBanner { }
+
+        if Api.editing: packs := Grid {
+            item-min: 190px;
+            most: 4;
+            item-height: 154px;
+            count: 7;
+            // As in SoundPack.
+            property <[string]> notes: [
+                @tr("Struck glass and small bells"), @tr("Warm and dry, like a marimba"), @tr("Water and bubbles"),
+                @tr("The beeps of old games"), @tr("A piano in felt, very quiet"), @tr("Bright, glossy and airy"),
+            ];
+
+            for note[i] in packs.notes: PackCard {
+                x: packs.at-x(i);
+                y: packs.at-y(i);
+                width: packs.item-width;
+                height: packs.item-height;
+                kind: i;
+                note: note;
+            }
+
+            PackCard {
+                x: packs.at-x(6);
+                y: packs.at-y(6);
+                width: packs.item-width;
+                height: packs.item-height;
+                kind: -1;
+                note: @tr("The ones it came with");
+            }
+        }
 
         if Api.editing: VerticalLayout {
             spacing: 4px;
@@ -137,7 +302,8 @@ export component SoundsPage inherits ScrollView {
         }
 
         if Api.editing: Section {
-            SettingRow {
+            // With a pack no event above is without a sound.
+            if Api.sound-pack < 0: SettingRow {
                 label: @tr("Silence for the events above that have no sound of their own");
                 description: @tr("Off: those keep the sounds Windows has.");
                 VerticalLayout {

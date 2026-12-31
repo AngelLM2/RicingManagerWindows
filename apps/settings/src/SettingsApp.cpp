@@ -17,9 +17,12 @@
 #include "rmw/domain/PluginApi.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
+#include "rmw/domain/SoundArt.hpp"
+#include "rmw/domain/SoundFiles.hpp"
 #include "rmw/json/Json.hpp"
 #include "rmw/package/Package.hpp"
 #include "rmw/platform/FileSystem.hpp"
+#include "rmw/platform/Win32Ports.hpp"
 #include "rmw/platform/WindowsVersion.hpp"
 #include "rmw/plugins/HostPlan.hpp"
 #include "rmw/plugins/PluginFiles.hpp"
@@ -711,6 +714,7 @@ void SettingsApp::run()
     slint::run_event_loop();
     m_outside.stop();
     m_refresh.stop();
+    stopSound();
     flushEdits();
 }
 
@@ -2149,6 +2153,62 @@ void SettingsApp::pointersEdited()
     });
 }
 
+void SettingsApp::playSound(std::vector<std::byte> wave, const std::string& what)
+{
+    stopSound();
+    const auto format = domain::validateWaveFile(wave);
+    if (!format)
+    {
+        failed(format.error());
+        return;
+    }
+    m_sound = std::move(wave);
+    if (PlaySoundW(reinterpret_cast<LPCWSTR>(m_sound.data()), nullptr,
+                   SND_MEMORY | SND_ASYNC | SND_NODEFAULT) == FALSE)
+    {
+        refused("no-sound");
+        return;
+    }
+    m_ui->global<Api>().set_sound_playing(shared(what));
+    // Its button and its wave stay lit for as long as it lasts, as the file says.
+    const double seconds = std::clamp(format->seconds(), 0.2, 600.0);
+    m_soundOver.start(slint::TimerMode::SingleShot,
+                      std::chrono::milliseconds(static_cast<std::int64_t>(seconds * 1000.0)),
+                      [this] { m_ui->global<Api>().set_sound_playing(slint::SharedString()); });
+}
+
+void SettingsApp::stopSound()
+{
+    // Before its bytes go: Windows reads them until then.
+    PlaySoundW(nullptr, nullptr, 0);
+    m_soundOver.stop();
+    m_ui->global<Api>().set_sound_playing(slint::SharedString());
+}
+
+const std::array<fs::path, domain::kSoundEventCount>& SettingsApp::windowsSounds()
+{
+    if (!m_windowsSounds)
+    {
+        auto& files = m_windowsSounds.emplace();
+        platform::Win32Registry registry;
+        for (std::size_t i = 0; i < files.size(); ++i)
+        {
+            const std::string file = settings::windowsSound(registry, static_cast<domain::SoundEvent>(i));
+            if (file.empty())
+            {
+                continue;
+            }
+            auto path = platform::expandEnvironment(file);
+            std::error_code ec;
+            if (path && fs::is_regular_file(*path, ec))
+            {
+                files[i] = std::move(*path);
+            }
+        }
+    }
+    return *m_windowsSounds;
+}
+
 void SettingsApp::askApplied(const fs::path& folder)
 {
     call("rice.applied", Json::object(), [this, folder](Reply reply) {
@@ -2350,17 +2410,23 @@ void SettingsApp::showEdited()
     for (std::size_t i = 0; i < domain::kSoundEventCount; ++i)
     {
         const auto event = static_cast<domain::SoundEvent>(i);
-        const domain::SoundAssignment* set = nullptr;
-        if (rice.sounds)
-        {
-            const auto found = std::ranges::find(rice.sounds->events, event, &domain::SoundAssignment::event);
-            set = found == rice.sounds->events.end() ? nullptr : &*found;
-        }
-        sounds.push_back({shared(domain::riceName(event)), shared(set != nullptr ? set->file : std::string()),
-                          set != nullptr && set->file.empty()});
+        const domain::HeardSound heard = domain::heardSound(rice.sounds, event);
+        SoundRow row{};
+        row.event = shared(domain::riceName(event));
+        row.file = shared(heard.file);
+        row.silent = rice.sounds && std::ranges::any_of(rice.sounds->events, [&](const auto& set) {
+                         return set.event == event && set.file.empty();
+                     });
+        row.heard = heard.from == domain::HeardSound::From::File      ? 0
+                    : heard.from == domain::HeardSound::From::Pack    ? 1
+                    : heard.from == domain::HeardSound::From::Silence ? 2
+                    : !windowsSounds()[i].empty()                     ? 3
+                                                                      : 4;
+        sounds.push_back(std::move(row));
     }
     api.set_sound_rows(modelOf(std::move(sounds)));
     api.set_sounds_silence(rice.sounds && rice.sounds->scheme == domain::SoundScheme::None);
+    api.set_sound_pack(rice.sounds && rice.sounds->pack ? static_cast<int>(*rice.sounds->pack) : -1);
 
     // Other apps' windows (M14).
     const auto& look = rice.windows;
@@ -4860,7 +4926,8 @@ void SettingsApp::bind()
     // Nothing left of [sounds]: the rice leaves the sounds alone.
     const auto tidySounds = [this] {
         domain::Rice* rice = edited();
-        if (rice != nullptr && rice->sounds && !rice->sounds->scheme && rice->sounds->events.empty())
+        if (rice != nullptr && rice->sounds && !rice->sounds->scheme && !rice->sounds->pack &&
+            rice->sounds->events.empty())
         {
             rice->sounds.reset();
         }
@@ -4899,13 +4966,76 @@ void SettingsApp::bind()
         tidySounds();
         saveEdited();
     });
-    api.on_sound_play([this, soundOf](const slint::SharedString& name) {
-        const domain::SoundAssignment* sound = soundOf(name, false);
-        if (sound != nullptr && !sound->file.empty() && m_edit)
+    // What the person would hear: the rice's file, or the pack's sound, or Windows' own.
+    api.on_sound_play([this](const slint::SharedString& name) {
+        const domain::Rice* rice = edited();
+        const auto event = domain::soundEventFromRiceName(text(name));
+        if (rice == nullptr || !event)
         {
-            const fs::path file = settings::assetPath(m_edit->folder, sound->file);
-            PlaySoundW(file.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+            return;
         }
+        if (m_ui->global<Api>().get_sound_playing() == name)
+        {
+            stopSound(); // pressed again
+            return;
+        }
+        const domain::HeardSound heard = domain::heardSound(rice->sounds, *event);
+        if (heard.from == domain::HeardSound::From::Silence)
+        {
+            return;
+        }
+        if (heard.from == domain::HeardSound::From::Pack)
+        {
+            playSound(domain::soundArt(heard.pack, *event), text(name));
+            return;
+        }
+        const fs::path file = heard.from == domain::HeardSound::From::File
+                                  ? settings::assetPath(m_edit->folder, heard.file)
+                                  : windowsSounds()[static_cast<std::size_t>(*event)];
+        if (file.empty())
+        {
+            return; // Windows has none: the row says so
+        }
+        auto bytes = platform::readFileLimited(file, limits::kSoundMaxBytes);
+        if (!bytes)
+        {
+            failed(bytes.error());
+            return;
+        }
+        playSound(std::move(*bytes), text(name));
+    });
+    api.on_pack_play([this](int pack) {
+        const auto packs = domain::soundPacks();
+        if (pack < 0 || pack >= static_cast<int>(packs.size()))
+        {
+            return;
+        }
+        const std::string what = std::format("pack-{}", pack);
+        if (text(m_ui->global<Api>().get_sound_playing()) == what)
+        {
+            stopSound();
+            return;
+        }
+        playSound(domain::soundPackSample(packs[static_cast<std::size_t>(pack)]), what);
+    });
+    // A pack, or none: a rice that was silent sounds again either way.
+    api.on_sounds_pack([this, tidySounds](int pack) {
+        domain::Rice* rice = edited();
+        if (rice == nullptr)
+        {
+            return;
+        }
+        if (!rice->sounds)
+        {
+            rice->sounds.emplace();
+        }
+        const auto packs = domain::soundPacks();
+        rice->sounds->pack = pack >= 0 && pack < static_cast<int>(packs.size())
+                                 ? std::optional(packs[static_cast<std::size_t>(pack)])
+                                 : std::nullopt;
+        rice->sounds->scheme.reset();
+        tidySounds();
+        saveEdited();
     });
     api.on_sounds_edited([this, tidySounds] {
         domain::Rice* rice = edited();

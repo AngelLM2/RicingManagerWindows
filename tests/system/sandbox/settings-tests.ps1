@@ -395,6 +395,10 @@ Check 'settings:import-and-share' ((Find-Named $window 'Import a .rice…') -ne 
 [void](Go $window 'Plugins')
 Start-Sleep -Milliseconds 500
 Check 'settings:install-from-file' ((Find-Named $window 'Install from a file…') -ne $null) ''
+# The packs of sounds: each one is chosen and heard from its card.
+[void](Go $window 'Sounds')
+Start-Sleep -Milliseconds 700
+Check 'settings:sound-packs' ((Find-Named $window 'Hear Glass') -ne $null -and (Find-Named $window 'Glass. Struck glass and small bells') -ne $null) ''
 # M11: Start in the editor's Taskbar page (with a rice to edit), the Win key in Settings.
 [void](Go $window 'General')
 Start-Sleep -Milliseconds 500

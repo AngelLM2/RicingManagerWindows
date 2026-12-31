@@ -312,6 +312,7 @@ export struct SoundRow {
     event: string,      // its name in [sounds.events]
     file: string,       // the .wav in the rice, or ""
     silent: bool,       // set to no sound
+    heard: int,         // what plays: 0 its file, 1 the pack's, 2 nothing, 3 Windows' own, 4 Windows has none
 }
 
 // An icon of the edited rice (M14): a desktop icon, a user folder or a program.
@@ -527,6 +528,11 @@ export global Api {
     callback sound-clear(string /* event */);
     callback sound-play(string /* event */);
     callback sounds-edited();
+    // The sounds we make: -1 none, any other one of the packs, as in SoundPack.
+    in property <int> sound-pack: -1;
+    callback sounds-pack(int /* pack */);
+    callback pack-play(int /* pack */);         // three of its sounds
+    in property <string> sound-playing;         // what is heard now: an event, "pack-0".., or ""
 
     // ---- other apps' windows (M14) ---------------------------------------------------------
     in-out property <int> windows-corners;     // 0 leave, 1 round, 2 small, 3 square
