@@ -7,9 +7,10 @@
 #include "rmw/video/Particles.hpp"
 #include "rmw/video/Playback.hpp"
 
+#include <wincodec.h>
+
 #include <d2d1_1helper.h>
 #include <d2d1effects.h>
-#include <wincodec.h>
 
 #include <algorithm>
 #include <array>
@@ -17,6 +18,7 @@
 #include <format>
 #include <map>
 #include <numbers>
+#include <span>
 #include <vector>
 
 namespace rmw::wallpaper
@@ -24,8 +26,8 @@ namespace rmw::wallpaper
 namespace
 {
 
-using platform::hresultError;
 using domain::ParticleKind;
+using platform::hresultError;
 
 constexpr float kParallaxRoom = 0.05F; // of the monitor, both sides together, at parallax 1
 constexpr float kZoomRoom = 0.12F;     // at zoom 1
@@ -54,7 +56,8 @@ D2D1_COLOR_F colorF(domain::Color color, float alpha = 1.0F) noexcept
 domain::Color mix(domain::Color a, domain::Color b, float t) noexcept
 {
     const auto channel = [t](std::uint8_t x, std::uint8_t y) {
-        return static_cast<std::uint8_t>(std::lround((static_cast<float>(x) * (1.0F - t)) + (static_cast<float>(y) * t)));
+        return static_cast<std::uint8_t>(
+            std::lround((static_cast<float>(x) * (1.0F - t)) + (static_cast<float>(y) * t)));
     };
     return {channel(a.r, b.r), channel(a.g, b.g), channel(a.b, b.b), a.a};
 }
@@ -79,11 +82,13 @@ WICBitmapTransformOptions transformOf(UINT orientation) noexcept
     case 4:
         return WICBitmapTransformFlipVertical;
     case 5:
-        return static_cast<WICBitmapTransformOptions>(WICBitmapTransformRotate90 | WICBitmapTransformFlipHorizontal);
+        return static_cast<WICBitmapTransformOptions>(WICBitmapTransformRotate90 |
+                                                      WICBitmapTransformFlipHorizontal);
     case 6:
         return WICBitmapTransformRotate90;
     case 7:
-        return static_cast<WICBitmapTransformOptions>(WICBitmapTransformRotate270 | WICBitmapTransformFlipHorizontal);
+        return static_cast<WICBitmapTransformOptions>(WICBitmapTransformRotate270 |
+                                                      WICBitmapTransformFlipHorizontal);
     case 8:
         return WICBitmapTransformRotate270;
     default:
@@ -137,8 +142,8 @@ struct Composer::Parts
     {
         video::ParticleField field;
         std::vector<wil::com_ptr_nothrow<ID2D1Bitmap1>> sprites; // one per variant
-        wil::com_ptr_nothrow<ID2D1SolidColorBrush> brush;      // rain
-        float side = 0.0F;                                     // a sprite's bitmap, pixels
+        wil::com_ptr_nothrow<ID2D1SolidColorBrush> brush;        // rain
+        float side = 0.0F;                                       // a sprite's bitmap, pixels
     };
     std::vector<Layer> layers;
 
@@ -148,28 +153,30 @@ struct Composer::Parts
         wil::com_ptr_nothrow<ID2D1Effect> last;
         if (effects.blur > 0.0)
         {
-            if (auto made = check(context->CreateEffect(CLSID_D2D1GaussianBlur, blur.put()), "create the blur");
+            if (auto made =
+                    check(context->CreateEffect(CLSID_D2D1GaussianBlur, blur.put()), "create the blur");
                 !made)
             {
                 return std::unexpected(std::move(made.error()));
             }
-            blur->SetValue(D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION, static_cast<float>(effects.blur) * unit);
+            blur->SetValue(D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION,
+                           static_cast<float>(effects.blur) * unit);
             blur->SetValue(D2D1_GAUSSIANBLUR_PROP_BORDER_MODE, D2D1_BORDER_MODE_HARD);
             blur->SetValue(D2D1_GAUSSIANBLUR_PROP_OPTIMIZATION, D2D1_GAUSSIANBLUR_OPTIMIZATION_BALANCED);
             last = blur;
         }
         if (!effects.keepsColors())
         {
-            if (auto made =
-                    check(context->CreateEffect(CLSID_D2D1ColorMatrix, colors.put()), "create the color effect");
+            if (auto made = check(context->CreateEffect(CLSID_D2D1ColorMatrix, colors.put()),
+                                  "create the color effect");
                 !made)
             {
                 return std::unexpected(std::move(made.error()));
             }
             const auto m = video::colorMatrix(effects);
             const D2D1_MATRIX_5X4_F matrix =
-                D2D1::Matrix5x4F(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12],
-                                 m[13], m[14], m[15], m[16], m[17], m[18], m[19]);
+                D2D1::Matrix5x4F(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11],
+                                 m[12], m[13], m[14], m[15], m[16], m[17], m[18], m[19]);
             colors->SetValue(D2D1_COLORMATRIX_PROP_COLOR_MATRIX, matrix);
             colors->SetValue(D2D1_COLORMATRIX_PROP_CLAMP_OUTPUT, TRUE);
             if (last)
@@ -221,13 +228,15 @@ Result<void> Composer::build()
                                   D2D1::GradientStop(0.45F, D2D1::ColorF(0, 0.0F)),
                                   D2D1::GradientStop(1.0F, D2D1::ColorF(0, strength))};
         wil::com_ptr_nothrow<ID2D1GradientStopCollection> collection;
-        p.context->CreateGradientStopCollection(stops.data(), static_cast<UINT32>(stops.size()), collection.put());
+        p.context->CreateGradientStopCollection(stops.data(), static_cast<UINT32>(stops.size()),
+                                                collection.put());
         const auto w = static_cast<float>(m_options.width);
         const auto h = static_cast<float>(m_options.height);
         if (collection)
         {
             p.context->CreateRadialGradientBrush(
-                D2D1::RadialGradientBrushProperties(D2D1::Point2F(w / 2, h / 2), D2D1::Point2F(), w * 0.75F, h * 0.75F),
+                D2D1::RadialGradientBrushProperties(D2D1::Point2F(w / 2, h / 2), D2D1::Point2F(), w * 0.75F,
+                                                    h * 0.75F),
                 collection.get(), p.vignette.put());
         }
     }
@@ -252,7 +261,8 @@ Result<void> Composer::build()
 Result<void> Composer::buildBase()
 {
     Parts& p = *m_parts;
-    const D2D1_SIZE_U size = D2D1::SizeU(static_cast<UINT32>(m_frameWidth), static_cast<UINT32>(m_frameHeight));
+    const D2D1_SIZE_U size =
+        D2D1::SizeU(static_cast<UINT32>(m_frameWidth), static_cast<UINT32>(m_frameHeight));
     wil::com_ptr_nothrow<ID2D1Bitmap1> placed;
     if (auto made = check(p.context->CreateBitmap(size, nullptr, 0, targetProperties(), placed.put()),
                           "make room for the picture");
@@ -364,7 +374,8 @@ Result<void> Composer::buildBase()
 
     p.context->SetTarget(placed.get());
     p.context->BeginDraw();
-    p.context->Clear(colorF(m_options.source == video::Source::Color ? m_options.color : m_options.background));
+    p.context->Clear(
+        colorF(m_options.source == video::Source::Color ? m_options.color : m_options.background));
     if (picture)
     {
         const D2D1_SIZE_U pictureSize = picture->GetPixelSize();
@@ -387,11 +398,11 @@ Result<void> Composer::buildBase()
         else
         {
             const auto placement =
-                video::place(m_options.fit, static_cast<int>(pictureSize.width), static_cast<int>(pictureSize.height),
-                             m_frameWidth, m_frameHeight);
+                video::place(m_options.fit, static_cast<int>(pictureSize.width),
+                             static_cast<int>(pictureSize.height), m_frameWidth, m_frameHeight);
             const auto rect = [](const video::Rect& r) {
-                return D2D1::RectF(static_cast<float>(r.left), static_cast<float>(r.top), static_cast<float>(r.right),
-                                   static_cast<float>(r.bottom));
+                return D2D1::RectF(static_cast<float>(r.left), static_cast<float>(r.top),
+                                   static_cast<float>(r.right), static_cast<float>(r.bottom));
             };
             const D2D1_RECT_F source = rect(placement.source);
             p.context->DrawBitmap(picture.get(), rect(placement.target), 1.0F,
@@ -456,7 +467,8 @@ Result<ID3D11Texture2D*> Composer::frames()
     desc.SampleDesc = {1, 0};
     desc.Usage = D3D11_USAGE_DEFAULT;
     desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-    if (auto made = check(g.device->CreateTexture2D(&desc, nullptr, p.frameTexture.put()), "make room for the frames");
+    if (auto made = check(g.device->CreateTexture2D(&desc, nullptr, p.frameTexture.put()),
+                          "make room for the frames");
         !made)
     {
         return std::unexpected(std::move(made.error()));
@@ -487,7 +499,8 @@ Result<void> Composer::buildSprites()
     std::uint32_t seed = 1;
     for (const auto& layer : m_options.particles)
     {
-        Parts::Layer built{video::ParticleField(layer, m_options.width, m_options.height, seed), {}, {}, 0.0F};
+        Parts::Layer built{
+            video::ParticleField(layer, m_options.width, m_options.height, seed), {}, {}, 0.0F};
         seed = (seed * 7919U) + 17U;
         const float largest = std::max(built.field.largest(), 1.0F);
         if (layer.kind == ParticleKind::Rain)
@@ -502,8 +515,8 @@ Result<void> Composer::buildSprites()
         {
             wil::com_ptr_nothrow<ID2D1Bitmap1> sprite;
             const auto side = static_cast<UINT32>(built.side);
-            if (auto made = check(p.context->CreateBitmap(D2D1::SizeU(side, side), nullptr, 0, targetProperties(),
-                                                          sprite.put()),
+            if (auto made = check(p.context->CreateBitmap(D2D1::SizeU(side, side), nullptr, 0,
+                                                          targetProperties(), sprite.put()),
                                   "make a particle");
                 !made)
             {
@@ -536,7 +549,8 @@ void Composer::drawShape(const video::Particles& layer, int variant, float c, fl
         return brush;
     };
     // A soft round light: `alphas` at 0, the middle and the edge.
-    const auto light = [&](domain::Color color, float radius, std::array<float, 3> alphas, float middle = 0.35F) {
+    const auto light = [&](domain::Color color, float radius, std::array<float, 3> alphas,
+                           float middle = 0.35F) {
         const std::array stops = {D2D1::GradientStop(0.0F, colorF(color, alphas[0])),
                                   D2D1::GradientStop(middle, colorF(color, alphas[1])),
                                   D2D1::GradientStop(1.0F, colorF(color, alphas[2]))};
@@ -615,9 +629,9 @@ void Composer::drawShape(const video::Particles& layer, int variant, float c, fl
         dc.CreateGradientStopCollection(stops.data(), static_cast<UINT32>(stops.size()), collection.put());
         if (collection)
         {
-            dc.CreateRadialGradientBrush(D2D1::RadialGradientBrushProperties(D2D1::Point2F(c, c + (r * 0.3F)),
-                                                                             D2D1::Point2F(), r, r),
-                                         collection.get(), brush.put());
+            dc.CreateRadialGradientBrush(
+                D2D1::RadialGradientBrushProperties(D2D1::Point2F(c, c + (r * 0.3F)), D2D1::Point2F(), r, r),
+                collection.get(), brush.put());
         }
         if (shape && brush)
         {
@@ -626,20 +640,23 @@ void Composer::drawShape(const video::Particles& layer, int variant, float c, fl
         break;
     }
     case ParticleKind::Fireflies:
-        dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c, c), r * 0.6F, r * 0.6F), solid(mix(color, kWhite, 0.5F)).get());
+        dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c, c), r * 0.6F, r * 0.6F),
+                       solid(mix(color, kWhite, 0.5F)).get());
         break;
     case ParticleKind::Magic:
         if (auto shape = star(1.0F))
         {
             dc.FillGeometry(shape.get(), solid(color, 0.9F).get());
         }
-        dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c, c), r * 0.45F, r * 0.45F), solid(mix(color, kWhite, 0.6F)).get());
+        dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c, c), r * 0.45F, r * 0.45F),
+                       solid(mix(color, kWhite, 0.6F)).get());
         break;
     case ParticleKind::Notes: {
         const auto brush = solid(color);
         const auto head = [&](float x, float y) {
             dc.SetTransform(D2D1::Matrix3x2F::Rotation(-20.0F, D2D1::Point2F(c + (x * r), c + (y * r))));
-            dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c + (x * r), c + (y * r)), r * 0.3F, r * 0.22F), brush.get());
+            dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c + (x * r), c + (y * r)), r * 0.3F, r * 0.22F),
+                           brush.get());
             dc.SetTransform(D2D1::Matrix3x2F::Identity());
         };
         const auto stem = [&](float x, float top, float bottom) {
@@ -673,8 +690,10 @@ void Composer::drawShape(const video::Particles& layer, int variant, float c, fl
             const float y = -0.85F + (0.3F * static_cast<float>(i));
             auto flag = path([y](ID2D1GeometrySink& s, auto at) {
                 s.BeginFigure(at(0.2F, y), D2D1_FIGURE_BEGIN_FILLED);
-                s.AddBezier(D2D1::BezierSegment(at(0.55F, y + 0.15F), at(0.75F, y + 0.4F), at(0.5F, y + 0.75F)));
-                s.AddBezier(D2D1::BezierSegment(at(0.6F, y + 0.45F), at(0.45F, y + 0.3F), at(0.2F, y + 0.25F)));
+                s.AddBezier(
+                    D2D1::BezierSegment(at(0.55F, y + 0.15F), at(0.75F, y + 0.4F), at(0.5F, y + 0.75F)));
+                s.AddBezier(
+                    D2D1::BezierSegment(at(0.6F, y + 0.45F), at(0.45F, y + 0.3F), at(0.2F, y + 0.25F)));
                 s.EndFigure(D2D1_FIGURE_END_CLOSED);
             });
             if (flag)
@@ -700,12 +719,54 @@ void Composer::drawShape(const video::Particles& layer, int variant, float c, fl
         break;
     }
     case ParticleKind::Bubbles: {
-        const float stroke = std::max(1.0F, r * 0.09F);
-        dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c, c), r, r), solid(color, 0.15F).get());
-        dc.DrawEllipse(D2D1::Ellipse(D2D1::Point2F(c, c), r - (stroke / 2), r - (stroke / 2)), solid(color, 0.85F).get(),
-                       stroke);
-        dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c - (r * 0.35F), c - (r * 0.4F)), r * 0.22F, r * 0.14F),
-                       solid(kWhite, 0.8F).get());
+        // A soap skin: clear in the middle, its colors along the edge, a window's light above and its echo
+        // below.
+        const D2D1_ELLIPSE whole = D2D1::Ellipse(D2D1::Point2F(c, c), r, r);
+        const auto gradient = [&](std::span<const D2D1_GRADIENT_STOP> stops) {
+            wil::com_ptr_nothrow<ID2D1GradientStopCollection> collection;
+            dc.CreateGradientStopCollection(stops.data(), static_cast<UINT32>(stops.size()),
+                                            collection.put());
+            return collection;
+        };
+        const std::array body = {
+            D2D1::GradientStop(0.0F, colorF(color, 0.04F)), D2D1::GradientStop(0.70F, colorF(color, 0.10F)),
+            D2D1::GradientStop(0.93F, colorF(color, 0.34F)), D2D1::GradientStop(1.0F, colorF(color, 0.10F))};
+        if (const auto stops = gradient(body))
+        {
+            wil::com_ptr_nothrow<ID2D1RadialGradientBrush> brush;
+            dc.CreateRadialGradientBrush(
+                D2D1::RadialGradientBrushProperties(D2D1::Point2F(c, c), D2D1::Point2F(), r, r), stops.get(),
+                brush.put());
+            if (brush)
+            {
+                dc.FillEllipse(whole, brush.get());
+            }
+        }
+        const std::array skin = {
+            D2D1::GradientStop(0.0F, colorF(mix(color, {120, 240, 255, 255}, 0.75F), 0.95F)),
+            D2D1::GradientStop(0.30F, colorF(mix(color, {255, 150, 220, 255}, 0.70F), 0.80F)),
+            D2D1::GradientStop(0.55F, colorF(mix(color, {255, 240, 150, 255}, 0.60F), 0.70F)),
+            D2D1::GradientStop(0.78F, colorF(mix(color, {150, 255, 190, 255}, 0.70F), 0.85F)),
+            D2D1::GradientStop(1.0F, colorF(mix(color, {130, 190, 255, 255}, 0.75F), 0.95F))};
+        if (const auto stops = gradient(skin))
+        {
+            wil::com_ptr_nothrow<ID2D1LinearGradientBrush> brush;
+            dc.CreateLinearGradientBrush(
+                D2D1::LinearGradientBrushProperties(D2D1::Point2F(c - r, c - r), D2D1::Point2F(c + r, c + r)),
+                stops.get(), brush.put());
+            if (brush)
+            {
+                const float stroke = std::max(1.0F, r * 0.07F);
+                dc.DrawEllipse(D2D1::Ellipse(D2D1::Point2F(c, c), r - (stroke / 2), r - (stroke / 2)),
+                               brush.get(), stroke);
+            }
+        }
+        dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c - (r * 0.05F), c - (r * 0.62F)), r * 0.44F, r * 0.17F),
+                       solid(kWhite, 0.55F).get());
+        dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c - (r * 0.56F), c - (r * 0.30F)), r * 0.09F, r * 0.09F),
+                       solid(kWhite, 0.95F).get());
+        dc.FillEllipse(D2D1::Ellipse(D2D1::Point2F(c + (r * 0.44F), c + (r * 0.56F)), r * 0.13F, r * 0.08F),
+                       solid(kWhite, 0.45F).get());
         break;
     }
     case ParticleKind::Rain:
@@ -715,8 +776,9 @@ void Composer::drawShape(const video::Particles& layer, int variant, float c, fl
 
 bool Composer::animated() const noexcept
 {
-    return m_options.effects.moves() ||
-           std::ranges::any_of(m_parts->layers, [](const Parts::Layer& layer) { return !layer.field.still(); });
+    return m_options.effects.moves() || std::ranges::any_of(m_parts->layers, [](const Parts::Layer& layer) {
+               return !layer.field.still();
+           });
 }
 
 bool Composer::settled() const noexcept
@@ -748,8 +810,10 @@ void Composer::advance(double seconds)
         {
             const float halfWidth = static_cast<float>(m_options.width) / 2.0F;
             const float halfHeight = static_cast<float>(m_options.height) / 2.0F;
-            m_targetX = std::clamp((static_cast<float>(cursor.x - m_options.left) - halfWidth) / halfWidth, -1.0F, 1.0F);
-            m_targetY = std::clamp((static_cast<float>(cursor.y - m_options.top) - halfHeight) / halfHeight, -1.0F, 1.0F);
+            m_targetX = std::clamp((static_cast<float>(cursor.x - m_options.left) - halfWidth) / halfWidth,
+                                   -1.0F, 1.0F);
+            m_targetY = std::clamp((static_cast<float>(cursor.y - m_options.top) - halfHeight) / halfHeight,
+                                   -1.0F, 1.0F);
         }
         const float ease = std::min(1.0F, static_cast<float>(seconds) * kParallaxEase);
         m_parallaxX += (m_targetX - m_parallaxX) * ease;
@@ -765,9 +829,9 @@ long Composer::draw(ID3D11Texture2D* target)
     {
         wil::com_ptr_nothrow<IDXGISurface> surface;
         RETURN_IF_FAILED(target->QueryInterface(IID_PPV_ARGS(surface.put())));
-        const auto properties = D2D1::BitmapProperties1(
-            D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
-            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE));
+        const auto properties =
+            D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
+                                    D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE));
         RETURN_IF_FAILED(p.context->CreateBitmapFromDxgiSurface(surface.get(), &properties, bitmap.put()));
     }
     const auto w = static_cast<float>(m_options.width);
@@ -780,11 +844,12 @@ long Composer::draw(ID3D11Texture2D* target)
     float panY = 0.0F;
     if (e.zoom > 0.0)
     {
-        const auto amplitude = static_cast<float>(kZoomRoom * e.zoom *
-                                                  (0.5 - (0.5 * std::cos(kTau * m_time / kZoomPeriod))));
+        const auto amplitude =
+            static_cast<float>(kZoomRoom * e.zoom * (0.5 - (0.5 * std::cos(kTau * m_time / kZoomPeriod))));
         zoom += amplitude;
         panX = amplitude / 2.0F * w * 0.6F * static_cast<float>(std::sin(kTau * m_time / kPanPeriodX));
-        panY = amplitude / 2.0F * h * 0.6F * static_cast<float>(std::sin((kTau * m_time / kPanPeriodY) + 1.3));
+        panY =
+            amplitude / 2.0F * h * 0.6F * static_cast<float>(std::sin((kTau * m_time / kPanPeriodY) + 1.3));
     }
     // Away from the mouse, a little: depth.
     const float lean = kParallaxRoom / 2.0F * static_cast<float>(e.parallax);
@@ -796,7 +861,8 @@ long Composer::draw(ID3D11Texture2D* target)
     const D2D1_MATRIX_3X2_F placed =
         D2D1::Matrix3x2F::Translation(-static_cast<float>(m_frameWidth) / 2.0F,
                                       -static_cast<float>(m_frameHeight) / 2.0F) *
-        D2D1::Matrix3x2F::Scale(scale, scale) * D2D1::Matrix3x2F::Translation((w / 2.0F) + offsetX, (h / 2.0F) + offsetY);
+        D2D1::Matrix3x2F::Scale(scale, scale) *
+        D2D1::Matrix3x2F::Translation((w / 2.0F) + offsetX, (h / 2.0F) + offsetY);
 
     ID2D1DeviceContext& dc = *p.context;
     dc.SetTarget(bitmap.get());
@@ -834,8 +900,8 @@ long Composer::draw(ID3D11Texture2D* target)
                 const float dx = std::cos(radians) * s.size / 2.0F;
                 const float dy = std::sin(radians) * s.size / 2.0F;
                 layer.brush->SetOpacity(s.opacity);
-                dc.DrawLine(D2D1::Point2F(s.x - dx, s.y - dy), D2D1::Point2F(s.x + dx, s.y + dy), layer.brush.get(),
-                            std::max(1.0F, s.size / 24.0F));
+                dc.DrawLine(D2D1::Point2F(s.x - dx, s.y - dy), D2D1::Point2F(s.x + dx, s.y + dy),
+                            layer.brush.get(), std::max(1.0F, s.size / 24.0F));
             }
             continue;
         }
