@@ -557,7 +557,10 @@ public:
                 find();
             }
         });
-        m_timer.start(slint::TimerMode::Repeated, 300s, [this] { next(); });
+        m_timer.start(slint::TimerMode::Repeated, 300s, [this] {
+            m_unreadable = 0;
+            next();
+        });
     }
     ~PhotosFeed() override { Personal::instance().unsubscribe(m_subscription); }
     PhotosFeed(const PhotosFeed&) = delete;
@@ -634,9 +637,16 @@ private:
                 m_loading = false;
                 if (picture.empty())
                 {
-                    std::erase(m_files, file); // not a picture after all
+                    // Not a picture after all, or one Windows has no codec for (a phone's .heic): the next,
+                    // now. A folder of nothing but those is not read whole at once.
+                    std::erase(m_files, file);
+                    if (++m_unreadable < kUnreadableInARow)
+                    {
+                        next();
+                    }
                     return;
                 }
+                m_unreadable = 0;
                 set("photo", Value(imageFromPixels(picture)));
             });
     }
@@ -702,12 +712,29 @@ private:
     std::vector<std::string> m_photos;
     std::vector<std::wstring> m_files;
     std::wstring m_last;
+    static constexpr int kUnreadableInARow = 12;
+    int m_unreadable = 0;
     bool m_loading = false;
     std::size_t m_subscription = 0;
     slint::Timer m_timer;
 };
 
 // ---- the weather ------------------------------------------------------------------------------------------
+
+// The last weather that came. Every widget is made anew when the look or the bar changes: the next one shows
+// this at once, and does not ask again for what it was told a moment ago. (Of the interface's thread.)
+struct LastWeather
+{
+    std::string name;
+    bool fahrenheit = false;
+    WeatherNow now;
+    std::chrono::steady_clock::time_point at;
+};
+std::optional<LastWeather>& lastWeather()
+{
+    static std::optional<LastWeather> last;
+    return last;
+}
 
 class WeatherFeed final : public DeskFeed
 {
@@ -720,15 +747,12 @@ public:
         m_fahrenheit = GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_IMEASURE, measure.data(),
                                        static_cast<int>(measure.size())) > 0 &&
                        measure[0] == L'1';
-        show();
-        look();
+        begin();
         m_subscription = Personal::instance().subscribe([this] {
             const auto& place = Personal::instance().data().place;
             if (place && place->name != m_name)
             {
-                m_now = {};
-                show();
-                look();
+                begin();
             }
         });
         m_timer.start(slint::TimerMode::Repeated, 1800s, [this] { look(); });
@@ -810,6 +834,28 @@ private:
         }
     }
 
+    // A place: what is known of it already, and what is not, asked for.
+    void begin()
+    {
+        const auto& place = Personal::instance().data().place;
+        m_name = place ? place->name : std::string();
+        m_now = {};
+        m_failed = 0;
+        bool fresh = false;
+        if (const auto& last = lastWeather();
+            last && last->name == m_name && last->fahrenheit == m_fahrenheit)
+        {
+            m_now = last->now;
+            m_at = last->at;
+            fresh = std::chrono::steady_clock::now() - m_at < 10min;
+        }
+        show();
+        if (!fresh)
+        {
+            look();
+        }
+    }
+
     void look()
     {
         const auto& place = Personal::instance().data().place;
@@ -817,27 +863,57 @@ private:
         {
             return;
         }
-        m_name = place->name;
-        askWeather(*place, m_fahrenheit, [alive = std::weak_ptr<int>(m_alive), this](WeatherNow now) {
-            if (alive.expired())
-            {
-                return;
-            }
-            if (now.known)
-            {
-                m_now = std::move(now);
-            }
-            else if (!m_now.known)
-            {
-                m_retry.start(slint::TimerMode::SingleShot, 60s, [this] { look(); });
-            }
-            show();
-        });
+        askWeather(*place, m_fahrenheit,
+                   [alive = std::weak_ptr<int>(m_alive), this, name = place->name,
+                    fahrenheit = m_fahrenheit](WeatherNow now) {
+                       const auto at = std::chrono::steady_clock::now();
+                       if (now.known)
+                       {
+                           lastWeather() = LastWeather{name, fahrenheit, now, at};
+                       }
+                       if (alive.expired() || name != m_name)
+                       {
+                           return;
+                       }
+                       if (now.known)
+                       {
+                           m_now = std::move(now);
+                           m_at = at;
+                           m_failed = 0;
+                       }
+                       else
+                       {
+                           // One lost answer is common (a network waking up); a dead line is not worth a
+                           // hammer.
+                           constexpr std::array kAgain = {5s, 20s, 60s, 300s};
+                           m_retry.start(slint::TimerMode::SingleShot,
+                                         kAgain[std::min(m_failed, kAgain.size() - 1)], [this] { look(); });
+                           ++m_failed;
+                       }
+                       show();
+                   });
+    }
+
+    [[nodiscard]] std::string whileEmpty(bool pt) const
+    {
+        if (m_name.empty())
+        {
+            return pt ? "Toque para escolher a cidade" : "Click to choose the city";
+        }
+        if (m_failed == 0)
+        {
+            return pt ? "Vendo como est\u00E1 o tempo..." : "Looking at the weather...";
+        }
+        return pt ? "Sem not\u00EDcias do tempo" : "No word of the weather";
     }
 
     void show()
     {
         const bool pt = portuguese();
+        if (m_now.known && std::chrono::steady_clock::now() - m_at > 3h)
+        {
+            m_now = {}; // the PC slept, or there is no internet: that is not the weather of now
+        }
         const auto degrees = [](double value) { return std::format("{}\u00B0", std::lround(value)); };
         std::vector<Value> hours;
         for (const WeatherHour& hour : m_now.hours)
@@ -848,23 +924,22 @@ private:
         }
         const std::string city = m_name.substr(0, m_name.find(','));
         set("weather",
-            Value(Struct{
-                {"city", text(city)},
-                {"degrees", text(m_now.known ? degrees(m_now.degrees) : std::string())},
-                {"words", text(weatherWords(m_now.code, m_now.day, pt))},
-                {"icon", text(weatherIcon(m_now.code, m_now.day))},
-                {"range",
-                 text(m_now.known ? degrees(m_now.highest) + " / " + degrees(m_now.lowest) : std::string())},
-                {"hours", modelOf(std::move(hours))},
-                {"empty",
-                 text(m_name.empty() ? (pt ? "Toque para escolher a cidade" : "Click to choose the city")
-                                     : (pt ? "Sem not\u00EDcias do tempo" : "No word of the weather"))}}));
+            Value(Struct{{"city", text(city)},
+                         {"degrees", text(m_now.known ? degrees(m_now.degrees) : std::string())},
+                         {"words", text(weatherWords(m_now.code, m_now.day, pt))},
+                         {"icon", text(weatherIcon(m_now.code, m_now.day))},
+                         {"range", text(m_now.known ? degrees(m_now.highest) + " / " + degrees(m_now.lowest)
+                                                    : std::string())},
+                         {"hours", modelOf(std::move(hours))},
+                         {"empty", text(whileEmpty(pt))}}));
     }
 
     std::shared_ptr<int> m_alive;
     bool m_fahrenheit = false;
     std::string m_name;
     WeatherNow m_now;
+    std::chrono::steady_clock::time_point m_at; // when that came
+    std::size_t m_failed = 0;                   // answers that did not come, one after the other
     std::vector<WeatherPlace> m_found;
     std::size_t m_subscription = 0;
     slint::Timer m_retry;
