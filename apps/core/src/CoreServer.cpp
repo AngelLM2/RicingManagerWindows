@@ -177,7 +177,6 @@ void writeStartupAttempts(const std::filesystem::path& file, int attempts)
     }
 }
 
-// Windows' accent color (DWM keeps it as ABGR), for particles in "palette.accent".
 // A picture's name in the store, in small letters: Windows may write the rest of its path in another way.
 std::string storedName(std::string_view path)
 {
@@ -197,6 +196,7 @@ std::string lockFileOn(const Json& state)
                                                      : storedName(json::stringOr(picture, "file", ""));
 }
 
+// Windows' accent color (DWM keeps it as ABGR), for particles in "palette.accent".
 domain::Color systemAccent()
 {
     DWORD value = 0;

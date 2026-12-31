@@ -34,6 +34,6 @@ Personalização do Windows por usuário, com rices compartilháveis, restauraç
 | [04](04-mvp.md) · [05](05-roadmap-e-escalabilidade.md) | MVP e roadmap original |
 | [06](06-seguranca-memoria-e-estabilidade.md) · [07](07-interface-ui.md) · [08](08-engenharia-build-testes-ci.md) | segurança, interface e engenharia |
 | [09](09-pesquisa-tecnica.md) · [10](10-modo-avancado-e-integracoes.md) · [11](11-pacote-inicial.md) · [12](12-plugins.md) | pesquisa, integrações, pacote e plugins |
-| [13](13-plano-de-execucao.md) · [14](14-plano-v1.1.md) · [15](15-plano-v1.7.md) · [16](16-plano-v1.8.md) · [17](17-plano-v1.9.md) · [18](18-plano-v2-visual.md) | execução e planos de versões posteriores |
+| [13](13-plano-de-execucao.md) · [14](14-plano-v1.1.md) · [15](15-plano-v1.7.md) · [16](16-plano-v1.8.md) · [17](17-plano-v1.9.md) · [18](18-plano-v2-visual.md) · [19](19-plano-looks.md) · [20](20-plano-perto.md) · [21](21-plano-do-seu-jeito.md) | execução e planos de versões posteriores |
 
 Resultados e contagens em documentos históricos são registros da época, não garantias de uma execução atual. Para conferir o estado de uma alteração, execute os testes indicados e consulte os resultados produzidos na sua máquina.

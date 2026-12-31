@@ -25,6 +25,10 @@
 
 ![Os gatos / The cats](docs/images/gatos.webp)
 
+**v3.2.0 — do seu jeito.** As janelas ficam onde você deixar: puxe a borda entre duas, solte uma ao lado da outra, escolha entre onze formatos ou desenhe o seu. A barra estica pelas pontas, anda pela borda da tela, e cada ícone vai para onde você quiser. Pacotes de ícones e de sons feitos por código, widgets na foto da tela de bloqueio, um look Frutiger Aero, e as versões novas chegam sozinhas.
+
+**v3.2.0 — your way.** Windows stay where you leave them: pull the edge between two, drop one beside another, choose among eleven arrangements or draw your own. The bar is pulled by its ends, goes along the edge of the screen, and each icon goes where you want it. Packs of icons and sounds made by code, widgets in the lock screen's picture, a Frutiger Aero look, and new versions come by themselves.
+
 **v3.1.0 — bem perto.** Seis cenários pintados por código (um lago ao luar, uma cidade na chuva, a primeira neve, uma colina no verão, o último trem, uma floresta), cada um com um gato. No topo da tela, um recorte com a música que toca, as barrinhas no ritmo e, se você quiser, a letra. Widgets de vidro, cristal, fumê, metal ou pérola, com fotos em polaroid, hábitos em corações e a água do dia num coração. A janela veste o look, e o novo look chega crescendo a partir do mouse. O personagem é opcional.
 
 **v3.1.0 — up close.** Six sceneries painted by code (a lake by moonlight, a city in the rain, the first snow, a hill in summer, the last train, a wood), a cat in each. At the top of the screen, a cut-out with the music that plays, bars that follow it and, if you want, the words. Widgets of glass, crystal, smoke, metal or pearl, with photos as prints, habits as hearts and the day's water in one. The window wears the look, and a new look comes in growing from the mouse. The character is optional.
@@ -55,8 +59,9 @@ Planejamento completo: [docs/README.md](docs/README.md).
 
 ### Instalar
 
-Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Funciona no Windows 11 e no Windows 10 (versão 2004 ou mais nova, 64 bits); no 10, os cantos, as bordas e o Mica das janelas dos outros apps ficam de fora, porque só o 11 os desenha. Ele já traz quinze **looks oficiais** (o formato se chama `rice`), com arte original feita por código (nada baixado):
+Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Funciona no Windows 11 e no Windows 10 (versão 2004 ou mais nova, 64 bits); no 10, os cantos, as bordas e o Mica das janelas dos outros apps ficam de fora, porque só o 11 os desenha. Ele já traz dezesseis **looks oficiais** (o formato se chama `rice`), com arte original feita por código (nada baixado):
 
+- **Aero Morning:** Frutiger Aero: vidro com brilho, um lago limpo com torres de vidro ao fundo, orvalho na grama e bolhas subindo, com ícones e sons no mesmo clima.
 - **Moonlit Lake:** um lago ao luar, um lampião na ponta do píer e vaga-lumes; vidro, corações de cursor e uma gata siamesa.
 - **Neon Rain:** uma cidade na chuva, vista de um terraço, com letreiros de neon; fumê, cursores de neon e um gato preto.
 - **First Snow:** uma cabana sob a aurora boreal, com neve caindo; cristal, cursores de gelo e um gato branco.
@@ -321,8 +326,9 @@ Browse the [English documentation](docs/en/README.md); the original planning his
 
 ### Install
 
-Get `RicingManager-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It runs on Windows 11 and on Windows 10 (version 2004 or newer, 64-bit); on 10, the corners, borders and Mica of other apps' windows stay out, because only 11 draws them. It brings fifteen **official looks** (the format is called `rice`), with original art made by code (nothing downloaded):
+Get `RicingManager-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It runs on Windows 11 and on Windows 10 (version 2004 or newer, 64-bit); on 10, the corners, borders and Mica of other apps' windows stay out, because only 11 draws them. It brings sixteen **official looks** (the format is called `rice`), with original art made by code (nothing downloaded):
 
+- **Aero Morning:** Frutiger Aero: glossy glass, a clean lake with glass towers across it, dew on the grass and bubbles rising, with icons and sounds to match.
 - **Moonlit Lake:** a lake by moonlight, a lantern at the end of the pier and fireflies; glass, hearts for pointers and a siamese cat.
 - **Neon Rain:** a city in the rain seen from a roof, with neon signs; smoke, neon pointers and a black cat.
 - **First Snow:** a cabin under the northern lights, with snow falling; crystal, pointers of ice and a white cat.

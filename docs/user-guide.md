@@ -45,7 +45,7 @@ it as you set it, and a restore keeps it.
 
 | Page | What it does |
 |---|---|
-| **Home** | The applied rice, your rices as large cards, what the bar and the widgets are made of (glass, crystal, smoke, metal, pearl, a plain color), how one look gives way to another, a switch for each part (*What is on*), Undo, the history |
+| **Home** | The applied rice, your rices as large cards, what the bar and the widgets are made of (glass, crystal, smoke, metal, pearl, glossy Aero glass, a plain color), how one look gives way to another, a switch for each part (*What is on*), Undo, the history |
 | **Rices** (Home → *Manage rices*) | Apply, edit, duplicate, share (**Share…** makes a `.rice` file), import (**Import a .rice…**), save your current look as a rice |
 | **Colors** | Light/dark (or on a schedule), accent color, transparency |
 | **Wallpaper** | Per monitor: a picture, a slideshow folder, a video or a color; how it fits; when videos pause |
@@ -64,12 +64,13 @@ and island follow each change by themselves.
 
 ## On the screen itself
 
-- **Right click on the bar → Customize.** The bar's pieces can be dragged to another place, or out of the bar to
-  take them off; new ones are dragged from the panel. Pull the bar's inner edge to make it thicker, or carry the
-  bar itself to another side of the screen. Styles and colors are chosen by looking. **Undo** goes back one step at
+- **Right click on the bar → Customize.** The bar's pieces, and each app of its dock, can be dragged to another
+  place (beside the clock, between two others...), or out of the bar to take them off; new ones are dragged from the
+  panel. Pull the bar's inner edge to make it thicker and its ends to make it longer or shorter; carry the bar along
+  its edge, a little away from it, or to another side of the screen. Styles and colors are chosen by looking. **Undo** goes back one step at
   a time.
 - **Widgets:** drag one anywhere (they line up with each other); a right click changes its size, what it is made of
-  (glass, crystal, smoke, metal, pearl, a plain color or nothing) and what it shows, or takes it off. Photos without a
+  (glass, crystal, smoke, metal, pearl, Aero, a plain color or nothing) and what it shows, or takes it off. Photos without a
   card are prints left on the desktop: a click brings another one. What you write in them is yours: it stays in
   `%LOCALAPPDATA%\RicingManagerWindows\widgets.json` and never goes along with a rice you share.
 - **The pet** walks along the bar's edge, sits, washes a paw and naps. It climbs on a menu that opens over it. A click
@@ -155,6 +156,9 @@ it cannot be shared or packed.
   Your own shortcuts to it take the icon (in your Start menu, on your desktop and pinned to the
   taskbar), and Ricing Manager's bar, dock and Start show it too. **File types** work the same way
   (`txt`): their files show the icon. Only `.ico` files, checked first.
+  At the top, six **packs** draw all of them at once, in the look's colors: Aero, Soft, Line, Paper, Neon and Pixel,
+  for the desktop, your folders and the PC's disks, with nothing to download. An `.ico` of your own still counts for
+  its icon. (`[icons] pack = "soft"`, with `color` and `second` for colors of your own.)
 - **Every folder and drive (advanced):** a rice can also change the icon of every folder and every
   drive, for every user of the PC. Turn on **Folder and drive icons for the whole PC** in
   **Settings** first; Windows then asks for administrator each time a rice changes them or you
@@ -187,7 +191,7 @@ the clock, media, volume, network, battery and more (plugins add widgets). In **
 a ready bar gives all of it at once: **Windows** (apps in the middle), **Dock** (floating, icons
 that grow under the mouse), **Island** (a pill at the top), **Thin** or **Side**; your colors and
 pinned apps stay when you try another. A dock shows the apps you pin (**Pin an app…**, or right
-click an open one → **Pin to the bar**; drag them to change their order) and every app with a window open; a bar can be **auto** long, as long as what it shows, and it grows and shrinks
+click an open one → **Pin to the bar**; drag any icon to change their order) and every app with a window open; a bar can be **auto** long, as long as what it shows, and it grows and shrinks
 smoothly as apps come and go. Each window shows its app's icon in its own colors, and a highlight slides to
 the one in front; point at one to read the window's title. The volume and the battery are only their drawing:
 point at one for the number, or turn the wheel over the volume to change it. The arrow opens a panel with the apps running in the
@@ -210,13 +214,21 @@ for that rice, and **Settings** gives Windows the key alone. With **Windows'** S
 ## Tiling: windows side by side
 
 In **Windows**, turn on **Organize the windows**. Every app window then takes a place beside the
-others, with a small gap; turning it off puts every window back where it was. Dialogs, windows of a
+others, with a small gap; turning it off puts every window back where it was. Choose the arrangement you
+like: halves, all the same size, a main one (at the side, in the middle or on top), columns, rows, an
+accordion that opens the window you are in, one at a time, or **My own**, where you draw the places: pull a
+line to change the sizes, cut a place in two or take it out.
+
+It is yours on the screen too: pull the edge between two windows and both change, live; drag a window by its
+title over another and a sheet shows where it will land — on one side of it, or in the middle to trade places.
+What you change stays when windows open and close, until you choose another arrangement, and a minimized
+window comes back to its place. Dialogs, windows of a
 fixed size and the apps you list under **Apps** float; apps running as administrator are left alone.
 An app that will not get smaller than a size of its own (Discord, Spotify...) gets that room and the
 others share the rest; when they cannot all fit, none goes off the screen. A window in full screen (a
 browser's F11, a video, a game) is left alone. With **Animations** on (and Windows' own animation
-effects), windows slide to their places: a workspace that comes in, a window that opens, two that trade
-places.
+effects), windows slide to their places: a workspace that comes in, two that trade places, the ones that
+make room for a window that opens. The new one appears in its place at once.
 
 Workspaces:
 
