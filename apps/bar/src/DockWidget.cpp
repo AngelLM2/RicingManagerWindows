@@ -35,7 +35,8 @@ constexpr std::size_t kMaxMenuWindows = 8;
 
 std::wstring lower(std::wstring text)
 {
-    std::ranges::transform(text, text.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    std::ranges::transform(text, text.begin(),
+                           [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
     return text;
 }
 
@@ -98,6 +99,16 @@ public:
             }
             return Value();
         });
+        instance->set_callback(m_prefix + "-carried", [this](std::span<const Value> arguments) {
+            const auto app = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
+            const auto place = arguments.size() == 2 ? arguments[1].to_number() : std::nullopt;
+            if (app && place && *app >= 0 && *place >= 0 && *app < static_cast<double>(m_groups.size()) &&
+                *place < static_cast<double>(m_pinned.size()))
+            {
+                move(m_groups[static_cast<std::size_t>(*app)].pinnedId, static_cast<std::size_t>(*place));
+            }
+            return Value();
+        });
         m_subscription = m_tracker->subscribe([this] { update(); });
         update();
     }
@@ -116,13 +127,13 @@ public:
 private:
     struct Pinned
     {
-        std::string id;      // as `rmw apps` gives it (what is opened)
-        std::wstring match;  // platform::comparableAppId
+        std::string id;     // as `rmw apps` gives it (what is opened)
+        std::wstring match; // platform::comparableAppId
         std::shared_ptr<const AppFace> face;
     };
     struct Group
     {
-        std::string pinnedId; // empty: not pinned
+        std::string pinnedId;  // empty: not pinned
         std::wstring identity; // to compare
         std::wstring raw;      // as its windows say it
         std::vector<void*> windows;
@@ -133,6 +144,26 @@ private:
     {
         const std::wstring wide = utf8To16Lossy(id);
         m_pinned.push_back({id, platform::comparableAppId(wide), AppFaces::instance().of(wide, nullptr)});
+    }
+
+    // A pinned app let go at another place of the dock.
+    void move(const std::string& id, std::size_t place)
+    {
+        const auto from = std::ranges::find(m_pinned, id, &Pinned::id);
+        if (from == m_pinned.end() || id.empty())
+        {
+            return;
+        }
+        const auto to = m_pinned.begin() + static_cast<std::ptrdiff_t>(place);
+        if (from < to)
+        {
+            std::rotate(from, from + 1, to + 1);
+        }
+        else
+        {
+            std::rotate(to, from, from + 1);
+        }
+        keepPins();
     }
 
     void open(const Group& group)
@@ -332,9 +363,8 @@ private:
         for (const auto& entry : m_tracker->windows())
         {
             const std::wstring identity = lower(entry.identity);
-            auto group = std::ranges::find_if(groups, [&](const Group& g) {
-                return !identity.empty() && g.identity == identity;
-            });
+            auto group = std::ranges::find_if(
+                groups, [&](const Group& g) { return !identity.empty() && g.identity == identity; });
             if (group == groups.end())
             {
                 groups.push_back({{}, identity, {}, {}, {}});
@@ -344,14 +374,14 @@ private:
             group->windows.push_back(entry.window);
         }
 
+        std::vector<Group> listed; // the ones with a face: what a row's number says
         std::vector<std::wstring> keys;
         std::vector<Value> rows;
         void* front = m_tracker->foreground();
         const int side = AppFaces::sideIn(*shown);
         int current = -1;
-        for (std::size_t i = 0; i < groups.size(); ++i)
+        for (Group& group : groups)
         {
-            Group& group = groups[i];
             const WindowTracker::Entry* first =
                 group.windows.empty() ? nullptr : m_tracker->find(group.windows.front());
             const auto pinned = std::ranges::find(m_pinned, group.pinnedId, &Pinned::id);
@@ -372,10 +402,10 @@ private:
             const bool active = std::ranges::find(group.windows, front) != group.windows.end();
             if (active)
             {
-                current = static_cast<int>(i);
+                current = static_cast<int>(rows.size());
             }
             slint::interpreter::Struct item{
-                {"id", Value(static_cast<double>(i))},
+                {"id", Value(static_cast<double>(rows.size()))},
                 {"running", Value(!group.windows.empty())},
                 {"active", Value(active)},
                 {"attention", Value(std::ranges::any_of(group.windows,
@@ -389,12 +419,14 @@ private:
             item.set_field("name", Value(slint::SharedString(group.name)));
             rows.emplace_back(item);
             // What names an icon from one update to the next: its pin, its app, or (no app known) its window.
-            keys.push_back(!group.pinnedId.empty() ? L"pin:" + utf8To16Lossy(group.pinnedId)
-                           : !group.identity.empty()
-                               ? L"app:" + group.identity
-                               : std::format(L"window:{}", reinterpret_cast<std::uintptr_t>(group.windows.front())));
+            keys.push_back(
+                !group.pinnedId.empty() ? L"pin:" + utf8To16Lossy(group.pinnedId)
+                : !group.identity.empty()
+                    ? L"app:" + group.identity
+                    : std::format(L"window:{}", reinterpret_cast<std::uintptr_t>(group.windows.front())));
+            listed.push_back(std::move(group));
         }
-        m_groups = std::move(groups);
+        m_groups = std::move(listed);
         const bool fresh = m_model == nullptr;
         if (fresh)
         {
@@ -406,6 +438,9 @@ private:
             (*shown)->set_property(m_prefix + "-apps", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
         }
         (*shown)->set_property(m_prefix + "-current", Value(static_cast<double>(current)));
+        (*shown)->set_property(m_prefix + "-pins",
+                               Value(static_cast<double>(std::ranges::count_if(
+                                   m_groups, [](const Group& g) { return !g.pinnedId.empty(); }))));
         if (!m_hovered.empty() && std::ranges::find(m_keys, m_hovered) == m_keys.end())
         {
             m_hovered.clear(); // it went away under the mouse: its tip would stay for ever
@@ -421,7 +456,7 @@ private:
     bool m_color = true;    // the apps' own icons
     std::wstring m_hovered; // its key
     std::vector<Pinned> m_pinned;
-    std::vector<Group> m_groups; // what the shown icons are, in order
+    std::vector<Group> m_groups;                        // what the shown icons are, in order
     std::shared_ptr<slint::VectorModel<Value>> m_model; // one for good: its rows change in place
     std::vector<std::wstring> m_keys;
     std::shared_ptr<int> m_alive = std::make_shared<int>(0); // what comes back from other threads asks for it

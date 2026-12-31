@@ -72,10 +72,10 @@ void useBarFont(slint::Window& window);
 // order of `rows`). A row that stays keeps its item, and with it a hover or an animation going on, and
 // gets the new data; one that comes is inserted where it goes (and grows in, v1.8); one that goes is
 // removed. Replacing the whole model made every button pop up again at every title change. When those that
-// stay changed order, the rows are all made again.
+// stay changed order, each row gets what is there now.
 template <typename Key>
-void syncRows(slint::VectorModel<slint::interpreter::Value>& model, std::vector<Key>& keys, std::vector<Key> next,
-              const std::vector<slint::interpreter::Value>& rows)
+void syncRows(slint::VectorModel<slint::interpreter::Value>& model, std::vector<Key>& keys,
+              std::vector<Key> next, const std::vector<slint::interpreter::Value>& rows)
 {
     for (std::size_t i = keys.size(); i-- > 0;)
     {
@@ -93,19 +93,7 @@ void syncRows(slint::VectorModel<slint::interpreter::Value>& model, std::vector<
             staying.push_back(key);
         }
     }
-    if (staying != keys)
-    {
-        for (std::size_t i = model.row_count(); i-- > 0;)
-        {
-            model.erase(i);
-        }
-        for (const auto& row : rows)
-        {
-            model.push_back(row);
-        }
-        keys = std::move(next);
-        return;
-    }
+    keys = std::move(staying);
     for (std::size_t j = 0; j < next.size() && j < rows.size(); ++j)
     {
         if (j < keys.size() && keys[j] == next[j])

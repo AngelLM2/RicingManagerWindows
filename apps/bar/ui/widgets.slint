@@ -72,10 +72,21 @@ component RmwTile inherits Rectangle {
     in property <length> size;
     in property <length> item-radius;
     in property <bool> vertical;
+    in property <bool> movable;    // it can be carried to another place of the list
+    in property <bool> parting;    // one of them is being carried
+    in property <length> aside;    // so far this one moves, to make room for it
     callback clicked();
     callback middle();
     callback context();
     callback hovered(bool);
+    callback carry(length, length); // where the pointer is, from the tile's beginning, and how far it was taken
+    callback carry-end(bool);       // let go (false: taken away from it)
+
+    property <bool> carried;
+    property <bool> taken;          // this press became a carry: letting go is not a click
+    property <length> along: root.vertical ? touch.mouse-y - touch.pressed-y : touch.mouse-x - touch.pressed-x;
+    property <length> shift: root.carried ? root.along : root.aside;
+    animate shift { duration: root.parting && !root.carried ? 160ms : 0ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
     // A new one grows in; the name unfolds. Born a moment after it is made: set at once (init), there was nothing
     // to grow from, and the dock jumped to its new length.
@@ -103,6 +114,8 @@ component RmwTile inherits Rectangle {
     accessible-action-default => { root.clicked(); }
 
     Rectangle {
+        x: (parent.width - self.width) / 2 + (root.vertical ? 0px : root.shift);
+        y: (parent.height - self.height) / 2 + (root.vertical ? root.shift : 0px);
         width: root.vertical ? root.size : parent.width;
         height: root.size;
         border-radius: root.item-radius;
@@ -172,16 +185,31 @@ component RmwTile inherits Rectangle {
     in property <bool> lifts; // the dock's: the icon answers the mouse
     property <bool> lifted: root.lifts && touch.has-hover;
     touch := TouchArea {
-        clicked => { root.clicked(); }
-        pointer-event(event) => {
-            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
-                root.context();
+        clicked => { if (!root.taken) { root.clicked(); } }
+        moved => {
+            if (root.movable && !root.taken && self.pressed && abs(root.along) > 6px) {
+                root.taken = true;
+                root.carried = true;
+                root.hovered(false);
             }
-            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.middle) {
+            if (root.carried) {
+                root.carry(root.vertical ? self.mouse-y : self.mouse-x, root.along);
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.taken = false;
+            }
+            if (root.carried && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel)) {
+                root.carried = false;
+                root.carry-end(event.kind == PointerEventKind.up);
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
+                root.context();
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.middle) {
                 root.middle();
             }
         }
-        changed has-hover => { root.hovered(self.has-hover); }
+        changed has-hover => { if (!root.carried) { root.hovered(self.has-hover); } }
     }
 }
 
@@ -194,11 +222,12 @@ component RmwActive inherits Rectangle {
     in property <color> accent;
     in property <length> size;
     in property <length> item-radius;
+    in property <bool> held; // its app is under the pointer, carried: with it, not after it
     height: root.size;
     border-radius: root.item-radius;
     background: root.filled ? root.accent : root.foreground.with-alpha(13%);
     opacity: root.shown ? 1 : 0;
-    animate x, y, width { duration: 240ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate x, y, width { duration: root.held ? 0ms : 240ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     animate opacity { duration: 160ms; easing: ease-out; }
     if !root.filled: Rectangle {
         x: root.vertical ? 1px : (root.size - self.width) / 2;
@@ -365,10 +394,25 @@ export component RmwDock inherits Rectangle {
     in property <int> current: -1;
     in property <bool> labels: true;
     in property <bool> filled;
+    in property <int> pins;       // the first ones, pinned: carried along the dock to the order the person wants
     callback open(int);
     callback hover(int, bool);
     callback context(int);
     callback middle(int);
+    callback carried(int, int);   // the app, and its new place
+    property <int> held: -1;      // the place of the one that is carried
+    property <length> hand;       // where the pointer is, along the dock
+    property <length> along;      // how far it was taken
+    property <int> goal: root.held < 0 ? -1 : root.place-at(root.hand);
+    property <length> gap: root.step + (root.held == root.current ? root.words : 0px);
+    property <int> length: root.apps.length;
+    changed length => { root.held = -1; } // an app came or went meanwhile: nobody stays aside
+    pure function place-at(x: length) -> int {
+        return clamp(floor((root.current >= 0 && x > root.current * root.step + root.size / 2 ? max(root.current * root.step + root.size / 2, x - root.words) : x) / root.step), 0, root.pins - 1);
+    }
+    pure function aside(i: int) -> length {
+        return root.held < 0 || i == root.held ? 0px : i > root.held && i <= root.goal ? -root.gap : i < root.held && i >= root.goal ? root.gap : 0px;
+    }
     property <length> step: root.size + 6px;
     property <int> at;
     property <int> now: root.current >= 0 ? root.current : root.at;
@@ -387,7 +431,8 @@ export component RmwDock inherits Rectangle {
         accessible-role: none;
     }
     RmwActive {
-        x: root.now * root.step;
+        x: root.now * root.step + (root.held >= 0 && root.held == root.now ? root.along : root.aside(root.now));
+        held: root.held >= 0 && root.held == root.now;
         width: min(root.size + root.words, max(root.size, root.width - (root.apps.length - 1) * root.step));
         shown: root.current >= 0;
         filled: root.filled;
@@ -398,7 +443,12 @@ export component RmwDock inherits Rectangle {
     }
     row := HorizontalLayout {
         spacing: 6px;
-        for app in root.apps: RmwTile {
+        for app[i] in root.apps: RmwTile {
+            movable: i < root.pins && root.pins > 1;
+            parting: root.held >= 0;
+            aside: root.aside(i);
+            carry(place, far) => { root.held = i; root.hand = self.x + place; root.along = far; }
+            carry-end(let-go) => { if (let-go && root.goal >= 0 && root.goal != i) { root.carried(app.id, root.goal); } root.held = -1; }
             name: app.name;
             line: app.line;
             icon: app.icon;
@@ -435,18 +485,32 @@ export component RmwDockColumn inherits Rectangle {
     in property <int> current: -1;
     in property <bool> labels;
     in property <bool> filled;
+    in property <int> pins;
     callback open(int);
     callback hover(int, bool);
     callback context(int);
     callback middle(int);
+    callback carried(int, int);
+    property <int> held: -1;
+    property <length> hand;
+    property <length> along;
+    property <int> goal: root.held < 0 ? -1 : clamp(floor(root.hand / root.step), 0, root.pins - 1);
+    property <int> length: root.apps.length;
+    changed length => { root.held = -1; }
+    pure function aside(i: int) -> length {
+        return root.held < 0 || i == root.held ? 0px : i > root.held && i <= root.goal ? -root.step : i < root.held && i >= root.goal ? root.step : 0px;
+    }
+    property <length> step: root.size + 6px;
     property <int> at;
+    property <int> now: root.current >= 0 ? root.current : root.at;
     changed current => { if (root.current >= 0) { root.at = root.current; } }
     min-height: column.min-height;
     preferred-height: column.preferred-height;
     max-height: column.preferred-height;
     RmwActive {
         vertical: true;
-        y: (root.current >= 0 ? root.current : root.at) * (root.size + 6px);
+        held: root.held >= 0 && root.held == root.now;
+        y: root.now * root.step + (root.held >= 0 && root.held == root.now ? root.along : root.aside(root.now));
         width: root.size;
         shown: root.current >= 0;
         filled: root.filled;
@@ -457,8 +521,13 @@ export component RmwDockColumn inherits Rectangle {
     }
     column := VerticalLayout {
         spacing: 6px;
-        for app in root.apps: RmwTile {
+        for app[i] in root.apps: RmwTile {
             vertical: true;
+            movable: i < root.pins && root.pins > 1;
+            parting: root.held >= 0;
+            aside: root.aside(i);
+            carry(place, far) => { root.held = i; root.hand = self.y + place; root.along = far; }
+            carry-end(let-go) => { if (let-go && root.goal >= 0 && root.goal != i) { root.carried(app.id, root.goal); } root.held = -1; }
             name: app.name;
             line: app.line;
             icon: app.icon;

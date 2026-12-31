@@ -159,8 +159,8 @@ A rice can hide Windows' taskbar and show its own bars, with Start, your windows
 the clock, media, volume, network, battery and more (plugins add widgets). In **On the screen → Bar**,
 a ready bar gives all of it at once: **Windows** (apps in the middle), **Dock** (floating, icons
 that grow under the mouse), **Island** (a pill at the top), **Thin** or **Side**; your colors and
-pinned apps stay when you try another. A dock shows the apps you pin (**Pin an app…**) and every
-app with a window open; a bar can be **auto** long, as long as what it shows, and it grows and shrinks
+pinned apps stay when you try another. A dock shows the apps you pin (**Pin an app…**, or right
+click an open one → **Pin to the bar**; drag them to change their order) and every app with a window open; a bar can be **auto** long, as long as what it shows, and it grows and shrinks
 smoothly as apps come and go. Each window shows its app's icon in its own colors, and a highlight slides to
 the one in front; point at one to read the window's title. The arrow opens a panel with the apps running in the
 background, with their names; click and right-click work as in Windows' own. The apps you open from the bar (its

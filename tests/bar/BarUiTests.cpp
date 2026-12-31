@@ -287,6 +287,92 @@ TEST(BarSurface, DockSpacerSeparatorAndTextDrawAndAutoLengthFollowsThem)
     }
 }
 
+TEST(BarSurface, APinnedAppIsCarriedToAnotherPlaceOfTheDock)
+{
+    rmw::domain::BarConfig config;
+    config.length = {true, 100.0, true};
+    config.center = {{"dock", {}}};
+    const auto generated =
+        rmw::bar::generateBarSource(config, rmw::barapp::builtinKinds(), rmw::barapp::builtinSources());
+    auto instance = compile(generated.source);
+    auto apps = std::make_shared<slint::VectorModel<Value>>();
+    for (int i = 0; i < 4; ++i)
+    {
+        apps->push_back(Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(i))},
+                                                         {"name", Value(slint::SharedString("An app"))},
+                                                         {"line", Value(slint::SharedString("web"))},
+                                                         {"icon", Value(slint::Image())},
+                                                         {"count", Value(1.0)}}));
+    }
+    ASSERT_TRUE(instance->set_property("w0-apps", Value(std::shared_ptr<slint::Model<Value>>(apps))));
+    ASSERT_TRUE(instance->set_property("w0-current", Value(-1.0)));
+    ASSERT_TRUE(instance->set_property("w0-pins", Value(3.0))); // the fourth is only running
+    std::vector<int> opened;
+    std::vector<std::pair<int, int>> carried;
+    const auto number = [](const Value& value) { return static_cast<int>(value.to_number().value_or(-1.0)); };
+    ASSERT_TRUE(instance->set_callback("w0-open", [&](std::span<const Value> arguments) {
+        opened.push_back(number(arguments[0]));
+        return Value();
+    }));
+    ASSERT_TRUE(instance->set_callback("w0-carried", [&](std::span<const Value> arguments) {
+        carried.emplace_back(number(arguments[0]), number(arguments[1]));
+        return Value();
+    }));
+    instance->show();
+    HeadlessPlatform::last->resize(700, 48);
+    Surface surface;
+    const auto draw = [&] { HeadlessPlatform::last->draw(surface, false, matteOf(instance)); };
+    draw();
+    auto& window = HeadlessPlatform::last->window();
+    const auto at = [](float x) { return slint::LogicalPosition({x, 24.0F}); };
+    constexpr auto kLeft = slint::PointerEventButton::Left;
+    // Where each one is: what a click there opens.
+    std::array<float, 4> first{};
+    std::array<float, 4> last{};
+    for (float x = 2.0F; x < 700.0F; x += 4.0F)
+    {
+        opened.clear();
+        window.dispatch_pointer_move_event(at(x));
+        window.dispatch_pointer_press_event(at(x), kLeft);
+        window.dispatch_pointer_release_event(at(x), kLeft);
+        if (!opened.empty())
+        {
+            const auto app = static_cast<std::size_t>(opened.front());
+            ASSERT_LT(app, first.size());
+            first[app] = first[app] == 0.0F ? x : first[app];
+            last[app] = x;
+        }
+    }
+    const auto middle = [&](std::size_t app) { return (first[app] + last[app]) / 2.0F; };
+    ASSERT_GT(middle(0), 0.0F);
+    ASSERT_GT(middle(3), middle(2));
+    const auto drag = [&](float from, float to) {
+        opened.clear();
+        carried.clear();
+        window.dispatch_pointer_move_event(at(from));
+        window.dispatch_pointer_press_event(at(from), kLeft);
+        for (int step = 1; step <= 5; ++step)
+        {
+            window.dispatch_pointer_move_event(at(from + (to - from) * static_cast<float>(step) / 5.0F));
+            draw();
+        }
+        window.dispatch_pointer_release_event(at(to), kLeft);
+        draw();
+    };
+    drag(middle(0), middle(2));
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{0, 2}}));
+    EXPECT_TRUE(opened.empty()) << "a drag is not a click";
+    drag(middle(2), middle(0));
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{2, 0}}));
+    drag(middle(1), 690.0F);
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{1, 2}})) << "no farther than the pinned ones";
+    drag(middle(3), middle(0));
+    EXPECT_TRUE(carried.empty()) << "one that is not pinned has no place of its own";
+    drag(middle(1), middle(1) + 2.0F);
+    EXPECT_TRUE(carried.empty());
+    EXPECT_EQ(opened, std::vector<int>{1}) << "a hand that trembles still clicks";
+}
+
 TEST(BarSurface, TheAppInFrontHasItsNameAndTheOthersTheirIconAlone)
 {
     // The owner: a window's name was its path. The tile holds the app's name, and only the one in front.
