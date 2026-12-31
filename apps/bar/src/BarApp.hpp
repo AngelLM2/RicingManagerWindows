@@ -176,7 +176,6 @@ private:
     std::unique_ptr<Customizer> m_customizer;
     std::size_t m_customIndex = 0; // the bar it works on: in the plan, and on which monitor
     void* m_customMonitor = nullptr;
-    std::chrono::steady_clock::time_point m_edited; // the last change made on the screen
     std::optional<Pending> m_pending;
     BarWindow* m_created = nullptr; // the window Slint just took (it owns it)
     platform::NativeTaskbarHider m_native;

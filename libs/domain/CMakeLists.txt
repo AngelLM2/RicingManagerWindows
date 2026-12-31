@@ -17,6 +17,7 @@ rmw_add_library(domain
         src/PluginApi.cpp
         src/PluginManifest.cpp
         src/Rice.cpp
+        src/RiceMerge.cpp
         src/RiceParser.cpp
         src/RiceWriter.cpp
         src/SemVer.cpp

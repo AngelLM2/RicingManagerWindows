@@ -1,6 +1,9 @@
 #include "RiceEdits.hpp"
 
+#include "rmw/bar/Echo.hpp"
+#include "rmw/base/Limits.hpp"
 #include "rmw/base/Log.hpp"
+#include "rmw/platform/FileSystem.hpp"
 #include "rmw/settings/Model.hpp"
 
 #include <algorithm>
@@ -29,12 +32,22 @@ struct Edits
     std::condition_variable idle;
     std::deque<Edit> waiting;
     bool running = false;
+    bar::Echoes echoes; // of the rice in `echoing`
+    std::filesystem::path echoing;
 };
 
 Edits& edits()
 {
     static Edits all;
     return all;
+}
+
+// The mark of the rice's text as it is now; "" when it cannot be read.
+std::string stampIn(const std::filesystem::path& folder)
+{
+    const auto bytes = platform::readFileLimited(folder / L"rice.toml", limits::kManifestMaxBytes);
+    return bytes ? bar::stampOf({reinterpret_cast<const char*>(bytes->data()), bytes->size()})
+                 : std::string();
 }
 
 void apply(const Edit& edit)
@@ -69,13 +82,22 @@ void run()
             next = std::move(all.waiting.front());
             all.waiting.pop_front();
         }
+        std::string before;
+        std::string with;
         try
         {
+            before = stampIn(next.folder);
             apply(next);
+            with = stampIn(next.folder);
         }
         catch (const std::exception& e)
         {
             log::warn("rice: {}", e.what());
+        }
+        const std::scoped_lock lock(all.mutex);
+        if (next.folder == all.echoing)
+        {
+            all.echoes.written(before, with, std::chrono::steady_clock::now());
         }
     }
 }
@@ -91,6 +113,12 @@ void editRice(std::filesystem::path folder, std::function<void(domain::Rice&)> h
     }
     Edits& all = edits();
     const std::scoped_lock lock(all.mutex);
+    if (folder != all.echoing)
+    {
+        all.echoes = {};
+        all.echoing = folder;
+    }
+    all.echoes.asked(std::chrono::steady_clock::now());
     all.waiting.push_back({std::move(folder), std::move(how)});
     if (all.running)
     {
@@ -105,6 +133,24 @@ void editRice(std::filesystem::path folder, std::function<void(domain::Rice&)> h
     {
         log::warn("rice: no thread to write the change: {}", e.what());
     }
+}
+
+bool olderThanEdits(const std::filesystem::path& folder, std::string_view stamp)
+{
+    Edits& all = edits();
+    const std::scoped_lock lock(all.mutex);
+    return folder == all.echoing && all.echoes.isOld(stamp, std::chrono::steady_clock::now());
+}
+
+std::chrono::milliseconds editsSettleIn()
+{
+    Edits& all = edits();
+    const std::scoped_lock lock(all.mutex);
+    const auto until = all.echoes.until();
+    return until ? std::max(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                *until - std::chrono::steady_clock::now()),
+                            std::chrono::milliseconds(0))
+                 : std::chrono::milliseconds(0);
 }
 
 void finishRiceEdits()

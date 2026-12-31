@@ -1,3 +1,4 @@
+#include "rmw/domain/RiceMerge.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
 #include "rmw/domain/Settings.hpp"
@@ -293,6 +294,39 @@ TEST(RiceWriter, QuotesWhatTomlNeedsQuoted)
     EXPECT_EQ(tomlValue(Value{1.0}), "1.0");
     EXPECT_EQ(tomlValue(Value{std::int64_t{1}}), "1");
     EXPECT_EQ(tomlValue(Value{Value::Table{}}), "{}");
+}
+
+// The settings window writes the rice it has open; meanwhile something of it was changed on the screen.
+TEST(RiceMerge, WhatWasChangedInTwoPlacesStaysInBoth)
+{
+    const auto read = [](std::string_view text) {
+        Diagnostics diagnostics;
+        auto rice = parseRice(text, diagnostics);
+        EXPECT_TRUE(rice.has_value()) << (rice ? "" : rice.error().toString());
+        return rice ? *rice : Rice{};
+    };
+    const Rice base = read("schema = 1\n[meta]\nname = \"x\"\n[pet]\nkind = \"cat\"\n"
+                           "[[widget]]\nkind = \"clock\"\nx = 10\ny = 10\n"
+                           "[[widget]]\nkind = \"water\"\nx = 50\ny = 50\n");
+    Rice ours = base;
+    ours.widgets[0].style = DeskStyle::Clear;
+    ours.widgets[1].x = 60;
+    Rice theirs = base;
+    theirs.widgets[0].x = 400;
+    theirs.widgets[1].x = 70;
+    theirs.pet.reset();
+    const Rice both = mergedRice(base, ours, theirs);
+    ASSERT_EQ(both.widgets.size(), 2u);
+    EXPECT_EQ(both.widgets[0].x, 400) << "dragged on the screen";
+    EXPECT_EQ(both.widgets[0].style, DeskStyle::Clear) << "chosen in the window";
+    EXPECT_EQ(both.widgets[1].x, 60) << "both moved it: the one that writes";
+    EXPECT_FALSE(both.pet.has_value());
+    // One was taken off on the screen: theirs, while ours touched none.
+    theirs = base;
+    theirs.widgets.erase(theirs.widgets.begin());
+    EXPECT_EQ(mergedRice(base, base, theirs).widgets.size(), 1u);
+    EXPECT_EQ(writeRice(mergedRice(base, ours, base)), writeRice(ours));
+    EXPECT_EQ(writeRice(mergedRice(base, base, theirs)), writeRice(theirs));
 }
 
 } // namespace

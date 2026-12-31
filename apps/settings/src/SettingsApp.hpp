@@ -211,6 +211,7 @@ private:
         std::filesystem::path folder;
         settings::LoadedRice loaded;
         std::filesystem::file_time_type written; // its rice.toml, as last read or saved here
+        domain::Rice base;                       // what that said
     };
 
     std::filesystem::path m_dataDirectory;

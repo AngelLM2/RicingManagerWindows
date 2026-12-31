@@ -2008,7 +2008,8 @@ void SettingsApp::startEditing(const fs::path& folder, std::optional<Page> page)
         failed(loaded.error());
         return;
     }
-    m_edit = Edit{folder, std::move(*loaded), writtenAt(folder)};
+    const auto written = writtenAt(folder);
+    m_edit = Edit{folder, *loaded, written, loaded->rice};
     const auto& api = m_ui->global<Api>();
     // As it is on the disk is how it was applied, until the core says otherwise: changed and not applied
     // before this window opened, or by another program, it said "applied" of what nobody had seen.
@@ -2055,6 +2056,7 @@ void SettingsApp::readOutside()
     {
         return; // half written, or by hand and not finished: the next change of it is looked at again
     }
+    m_edit->base = reread->rice;
     if (domain::writeRice(reread->rice) == domain::writeRice(m_edit->loaded.rice))
     {
         m_edit->loaded = std::move(*reread);
@@ -3145,6 +3147,15 @@ void SettingsApp::saveEdited(bool show)
         return;
     }
     Edit& edit = *m_edit;
+    if (writtenAt(edit.folder) != edit.written)
+    {
+        // Changed on the screen since we read it (a widget dragged there): that stays. Written whole from
+        // here, the widget went back.
+        if (const auto theirs = settings::loadRice(edit.folder))
+        {
+            edit.loaded.rice = domain::mergedRice(edit.base, edit.loaded.rice, theirs->rice);
+        }
+    }
     if (auto saved = settings::saveRice(edit.folder, edit.loaded.rice); !saved)
     {
         // Not written (it would not read back, or the disk said no): the pages go back to what the
@@ -3154,12 +3165,14 @@ void SettingsApp::saveEdited(bool show)
         if (auto reread = settings::loadRice(edit.folder))
         {
             edit.loaded = std::move(*reread);
+            edit.base = edit.loaded.rice;
         }
         showEdited();
         return;
     }
     m_edit->loaded.handWritten = false;
     m_edit->written = writtenAt(m_edit->folder); // ours: not a change from outside
+    m_edit->base = m_edit->loaded.rice;
     // What the saved file says now (warnings).
     if (auto reread = settings::loadRice(m_edit->folder))
     {

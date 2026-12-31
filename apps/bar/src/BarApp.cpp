@@ -55,9 +55,8 @@ constexpr UINT_PTR kRebuildTimer = 1;
 constexpr UINT_PTR kRecolorTimer = 2;
 constexpr UINT kRecolorDelayMs = 250; // Windows says it several times
 constexpr UINT kNoMonitorRetryMs = 3000;
-constexpr UINT kRebuildDelayMs = 1500;     // displays and Explorer settle first (docs/03 §9)
-constexpr UINT kReloadDelayMs = 150;       // a saved plugin file: editors write in bursts
-constexpr long long kEditSettlesMs = 1500; // a change made on the screen: written, read by the core, planned
+constexpr UINT kRebuildDelayMs = 1500; // displays and Explorer settle first (docs/03 §9)
+constexpr UINT kReloadDelayMs = 150;   // a saved plugin file: editors write in bursts
 constexpr std::size_t kMaxDevWatches = 16;
 
 // The rice says that the screen has no such part, or no longer says so (domain::Rice::none).
@@ -601,15 +600,9 @@ bool BarApp::start()
             // that fell in between was lost.
             if (planVersion() != m_planVersion)
             {
-                // Something was changed here a moment ago: this plan may still be the one before it, and the
-                // last of them is what counts.
-                const auto since = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                       std::chrono::steady_clock::now() - m_edited)
-                                       .count();
-                const auto delay = std::max<long long>(kReloadDelayMs, kEditSettlesMs - since);
                 if (m_events != nullptr)
                 {
-                    SetTimer(static_cast<HWND>(m_events), kRebuildTimer, static_cast<UINT>(delay), nullptr);
+                    SetTimer(static_cast<HWND>(m_events), kRebuildTimer, kReloadDelayMs, nullptr);
                 }
             }
         });
@@ -1178,6 +1171,15 @@ bool BarApp::rebuild(bool everything)
         m_island.reset();
         return leave();
     }
+    if (olderThanEdits(plan->riceFolder, plan->riceStamp))
+    {
+        // It tells of the rice before the last change made here: a widget moved twice in a row went back to
+        // its first place until the next plan came. The screen stays as it is, and that one is waited for.
+        SetTimer(static_cast<HWND>(m_events), kRebuildTimer,
+                 static_cast<UINT>(editsSettleIn().count()) + kReloadDelayMs, nullptr);
+        present(bar::Plan(m_plan), everything);
+        return true;
+    }
     if (plan->barsOff || plan->isOff("bar"))
     {
         plan->bars.clear(); // switched off: the rest stays
@@ -1524,7 +1526,6 @@ void BarApp::makeDesk()
                     sayNone(rice, "widgets", rice.widgets.empty() && !theirs);
                 });
                 m_plan.sources.widgets = utf16To8Lossy(m_plan.riceFolder.native());
-                m_edited = std::chrono::steady_clock::now();
             },
         .addMore = [this] { customize(Customizer::Tab::Desk); },
     });
@@ -1602,7 +1603,6 @@ void BarApp::editBar(std::size_t index,
             how(rice.bars[index], palette);
         }
     });
-    m_edited = std::chrono::steady_clock::now();
 }
 
 // ---- changed on the screen
@@ -1760,7 +1760,6 @@ PetGround BarApp::petGround() const
 
 void BarApp::pinApps(const std::vector<std::string>& pinned)
 {
-    m_edited = std::chrono::steady_clock::now();
     m_plan.start.pinned = pinned;
     m_startPlan.pinned =
         pinned; // the menu shows them already: it is not made again for the plan that says so
@@ -1826,7 +1825,6 @@ void BarApp::changePet(std::optional<domain::PetConfig> pet)
         rice.pet = pet;
         sayNone(rice, "pet", !pet && !theirs);
     });
-    m_edited = std::chrono::steady_clock::now();
     if (pet && m_plan.isOff("pet"))
     {
         switchPart("pet", true); // chosen: it is meant to be seen
@@ -1843,7 +1841,6 @@ void BarApp::changeIsland(std::optional<domain::IslandConfig> island)
         rice.island = island;
         sayNone(rice, "island", !island && !theirs);
     });
-    m_edited = std::chrono::steady_clock::now();
     if (island && m_plan.isOff("island"))
     {
         switchPart("island", true);

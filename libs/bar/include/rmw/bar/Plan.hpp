@@ -80,6 +80,7 @@ struct Plan
 {
     std::string riceName;
     std::filesystem::path riceFolder; // where its rice.toml is: what is edited on the screen is written there
+    std::string riceStamp;            // which text of that file it was made from (Echo.hpp); "": not said
     StartPlan start;
     std::vector<domain::BarConfig> bars; // every ColorRef holds a Color (or nothing)
     bool barsOff = false;                // the user switched the bars off; the rest stays

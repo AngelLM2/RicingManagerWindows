@@ -120,6 +120,8 @@ private:
         std::uint64_t revision = 0;
         int side = 0;
         slint::Image image;
+        slint::Image shape; // of an icon in one tone
+        providers::IconTone tone = providers::IconTone::Colored;
     };
     // The icons of one place, in order. The rows are changed in place (syncRows): the buttons stay (and so
     // does the mouse's hover on one of them) when an app only changes its icon or tip.
@@ -156,12 +158,19 @@ private:
             }
             else
             {
-                cached = {view.revision, side, imageFromPixels(providers::fitPixels(view.pixels, side))};
+                const providers::IconPixels fitted = providers::fitPixels(view.pixels, side);
+                cached = {view.revision, side, imageFromPixels(fitted), {}, providers::toneOf(fitted)};
+                if (cached.tone != providers::IconTone::Colored)
+                {
+                    cached.shape = imageFromPixels(providers::shapeOf(fitted, cached.tone));
+                }
             }
             auto& numbers = onBar ? inBar : inPanel;
             (onBar ? barRows : panelRows)
                 .emplace_back(slint::interpreter::Struct{{"id", Value(static_cast<double>(numbers.size()))},
                                                          {"icon", Value(cached.image)},
+                                                         {"shape", Value(cached.shape)},
+                                                         {"tone", Value(static_cast<double>(cached.tone))},
                                                          {"name", Value(slint::SharedString(nameOf(view)))}});
             numbers.push_back(view.icon.number);
         }

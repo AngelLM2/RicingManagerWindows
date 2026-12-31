@@ -882,6 +882,8 @@ export component RmwMedia inherits Rectangle {
 export struct RmwTrayItem {
     id: int,
     icon: image,
+    shape: image, // an icon in one tone alone: its shape
+    tone: int,    // 0 colors, 1 light, 2 dark (providers::IconTone)
     name: string,
 }
 
@@ -915,9 +917,13 @@ export component RmwTrayButton inherits Rectangle {
         background: root.foreground.with-alpha(touch.pressed ? 22% : touch.has-hover ? 16% : root.grounded ? 7% : 0%);
         animate background { duration: 120ms; easing: ease-out; }
     }
+    // White on a light bar, or black on a dark one, it could not be seen: it is drawn in the ink of the words.
+    property <bool> dark-ink: 0.2126 * root.foreground.red + 0.7152 * root.foreground.green + 0.0722 * root.foreground.blue < 128;
+    property <bool> inked: root.item.tone == (root.dark-ink ? 1 : 2);
     // Made for the size it is drawn at (TrayWidget.cpp): Slint scales pictures by the nearest pixel.
     Image {
-        source: root.item.icon;
+        source: root.inked ? root.item.shape : root.item.icon;
+        colorize: root.inked ? root.foreground : transparent;
         width: root.item.icon.width * 1phx;
         height: root.item.icon.height * 1phx;
     }

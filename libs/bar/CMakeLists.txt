@@ -6,6 +6,7 @@ rmw_add_library(bar
     SOURCES
         src/Bridge.cpp
         src/Desk.cpp
+        src/Echo.cpp
         src/Edit.cpp
         src/Geometry.cpp
         src/Lock.cpp

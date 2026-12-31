@@ -8,6 +8,7 @@ rmw_add_library(providers
     SOURCES
         src/Loudness.cpp
         src/Media.cpp
+        src/MediaTime.cpp
         src/Mixer.cpp
         src/System.cpp
         src/Volume.cpp

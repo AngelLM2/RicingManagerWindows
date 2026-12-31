@@ -29,7 +29,7 @@ struct MediaWatcher::Shared
     std::function<void(const MediaState&)> listener;
     MediaDetails details = MediaDetails::Words;
     std::atomic<std::uint64_t> turns{0}; // refreshes begun
-    MediaState last; // what was told: a change of the time alone keeps the rest
+    MediaState last;                     // what was told: a change of the time alone keeps the rest
     GlobalSystemMediaTransportControlsSessionManager manager{nullptr};
     GlobalSystemMediaTransportControlsSession session{nullptr};
     GlobalSystemMediaTransportControlsSessionManager::CurrentSessionChanged_revoker sessionChanged;
@@ -94,7 +94,7 @@ void background(std::function<void()> work)
     }
 }
 
-void publish(const std::shared_ptr<Shared>& shared, const MediaState& state)
+void publish(const std::shared_ptr<Shared>& shared, MediaState state)
 {
     std::function<void(const MediaState&)> listener;
     {
@@ -104,6 +104,7 @@ void publish(const std::shared_ptr<Shared>& shared, const MediaState& state)
             return;
         }
         listener = shared->listener;
+        state = goingOn(shared->last, std::move(state), std::chrono::system_clock::now());
         shared->last = state;
     }
     if (listener)
@@ -140,8 +141,8 @@ std::shared_ptr<const IconPixels> coverOf(
         transform.ScaledWidth(std::clamp(static_cast<std::uint32_t>(width * scale), 1U, 4 * side));
         transform.ScaledHeight(std::clamp(static_cast<std::uint32_t>(height * scale), 1U, 4 * side));
         const auto data = decoder
-                              .GetPixelDataAsync(BitmapPixelFormat::Rgba8, BitmapAlphaMode::Straight, transform,
-                                                 ExifOrientationMode::IgnoreExifOrientation,
+                              .GetPixelDataAsync(BitmapPixelFormat::Rgba8, BitmapAlphaMode::Straight,
+                                                 transform, ExifOrientationMode::IgnoreExifOrientation,
                                                  ColorManagementMode::DoNotColorManage)
                               .get()
                               .DetachPixelData();
@@ -166,13 +167,18 @@ void readTimeline(const GlobalSystemMediaTransportControlsSession& session, Medi
     {
         return;
     }
-    const auto seconds = [](winrt::Windows::Foundation::TimeSpan span) { return std::chrono::duration<double>(span).count(); };
+    const auto seconds = [](winrt::Windows::Foundation::TimeSpan span) {
+        return std::chrono::duration<double>(span).count();
+    };
     state.lengthSeconds = std::max(0.0, seconds(timeline.EndTime()) - seconds(timeline.StartTime()));
     state.positionSeconds = std::max(0.0, seconds(timeline.Position()) - seconds(timeline.StartTime()));
     const auto now = std::chrono::system_clock::now();
     const auto at = winrt::clock::to_sys(timeline.LastUpdatedTime());
     // Some players never say when: as if it were now.
-    state.at = at > now || now - at > std::chrono::hours(24) ? now : std::chrono::time_point_cast<std::chrono::system_clock::duration>(at);
+    const bool told = at <= now && now - at <= std::chrono::hours(24);
+    state.at = told ? std::chrono::time_point_cast<std::chrono::system_clock::duration>(at) : now;
+    state.saidSeconds = state.positionSeconds;
+    state.saidAt = told ? state.at : std::chrono::system_clock::time_point{};
 }
 
 // Pool thread.
@@ -228,7 +234,8 @@ void refreshTimeline(const std::shared_ptr<Shared>& shared)
 }
 
 // The one Windows would control; where it names none (seen on Windows 10), one that plays, or any.
-GlobalSystemMediaTransportControlsSession sessionOf(const GlobalSystemMediaTransportControlsSessionManager& manager)
+GlobalSystemMediaTransportControlsSession sessionOf(
+    const GlobalSystemMediaTransportControlsSessionManager& manager)
 {
     if (auto current = manager.GetCurrentSession())
     {

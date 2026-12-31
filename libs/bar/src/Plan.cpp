@@ -641,6 +641,7 @@ std::string toJson(const Plan& plan)
     return json::dumpPretty({{"version", kPlanVersion},
                              {"rice", plan.riceName},
                              {"riceFolder", utf16To8Lossy(plan.riceFolder.native())},
+                             {"riceStamp", plan.riceStamp},
                              {"barsOff", plan.barsOff},
                              {"widgets", widgetsJson(plan.widgets)},
                              {"pet", std::move(pet)},
@@ -714,6 +715,7 @@ Result<Plan> planFromJson(std::string_view text)
     const Json sources = json::memberOr(root, "sources", Json::object());
     plan.sources = {json::stringOr(sources, "bars", ""), json::stringOr(sources, "widgets", ""),
                     json::stringOr(sources, "pet", ""), json::stringOr(sources, "island", "")};
+    plan.riceStamp = json::stringOr(root, "riceStamp", "");
     if (auto folder = utf8To16(json::stringOr(root, "riceFolder", "")); folder && !folder->empty())
     {
         plan.riceFolder = std::filesystem::path(std::move(*folder));

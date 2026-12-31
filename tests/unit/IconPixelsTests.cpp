@@ -1,3 +1,4 @@
+#include "rmw/providers/Media.hpp"
 #include "rmw/providers/Windows.hpp"
 
 #include <gtest/gtest.h>
@@ -87,6 +88,66 @@ TEST(IconPixels, APictureFitsTheExactSizeItIsDrawnAt)
     EXPECT_TRUE(fitPixels({}, 16).empty());
     // Not square: its longer side is what was asked for.
     EXPECT_EQ(fitPixels(solid(10, 5, 1, 2, 3, 255), 32).height, 16);
+}
+
+TEST(IconPixels, AnIconInOneToneIsKnownByIt)
+{
+    using rmw::providers::IconTone;
+    using rmw::providers::shapeOf;
+    using rmw::providers::toneOf;
+    EXPECT_EQ(toneOf(solid(4, 4, 255, 255, 255, 255)), IconTone::Light);
+    EXPECT_EQ(toneOf(solid(4, 4, 30, 32, 36, 255)), IconTone::Dark);
+    EXPECT_EQ(toneOf(solid(4, 4, 255, 120, 0, 255)), IconTone::Colored);
+    EXPECT_EQ(toneOf(solid(4, 4, 130, 130, 130, 255)), IconTone::Colored) << "seen on both";
+    EXPECT_EQ(toneOf(solid(4, 4, 255, 255, 255, 0)), IconTone::Colored) << "nothing is seen of it";
+    // A dark square with two light eyes is seen on any ground.
+    IconPixels eyes = solid(4, 4, 0, 0, 0, 255);
+    for (const std::size_t at : {std::size_t{5}, std::size_t{6}})
+    {
+        eyes.rgba[at * 4] = eyes.rgba[(at * 4) + 1] = eyes.rgba[(at * 4) + 2] = 255;
+    }
+    EXPECT_EQ(toneOf(eyes), IconTone::Colored);
+    // Its shape: as strong as it was in its tone, whatever the color it is drawn in.
+    IconPixels two = solid(2, 1, 255, 255, 255, 255);
+    two.rgba[4] = two.rgba[5] = two.rgba[6] = 170;
+    const IconPixels shape = shapeOf(two, IconTone::Light);
+    EXPECT_EQ(shape.rgba[3], 255);
+    EXPECT_NEAR(shape.rgba[7], 170, 1);
+    EXPECT_EQ(shape.rgba[4], 0);
+    EXPECT_EQ(shapeOf(eyes, IconTone::Colored), eyes);
+}
+
+TEST(MediaTime, ASongNeverGoesBackByItself)
+{
+    using namespace std::chrono_literals;
+    using rmw::providers::goingOn;
+    using rmw::providers::MediaState;
+    const std::chrono::system_clock::time_point start{std::chrono::hours(500'000)};
+    MediaState said;
+    said.session = said.playing = true;
+    said.title = "Amazing Grace";
+    said.lengthSeconds = 200.0;
+    said.positionSeconds = said.saidSeconds = 10.0;
+    said.at = start; // a player that does not say when: `saidAt` is empty, and `at` is when we asked
+    // Its cover comes a while later: the same words, asked again.
+    MediaState again = said;
+    again.at = start + 30s;
+    const MediaState later = goingOn(said, again, start + 30s);
+    EXPECT_DOUBLE_EQ(later.positionSeconds, 40.0);
+    // Paused, it stays there; and goes on from there.
+    MediaState paused = said;
+    paused.playing = false;
+    paused.at = start + 50s;
+    const MediaState still = goingOn(later, paused, start + 50s);
+    EXPECT_DOUBLE_EQ(still.positionSeconds, 60.0);
+    again.at = start + 90s;
+    EXPECT_DOUBLE_EQ(goingOn(still, again, start + 90s).positionSeconds, 60.0);
+    // The player says another place, or it is another song: that is where it is.
+    again.positionSeconds = again.saidSeconds = 5.0;
+    EXPECT_DOUBLE_EQ(goingOn(still, again, start + 90s).positionSeconds, 5.0);
+    MediaState other = said;
+    other.title = "Another";
+    EXPECT_DOUBLE_EQ(goingOn(still, other, start + 90s).positionSeconds, 10.0);
 }
 
 } // namespace

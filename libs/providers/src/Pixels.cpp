@@ -238,4 +238,75 @@ IconPixels fitPixels(const IconPixels& pixels, int side)
     return out;
 }
 
+namespace
+{
+
+double brightnessOf(const std::uint8_t* pixel) noexcept
+{
+    return (0.2126 * pixel[0]) + (0.7152 * pixel[1]) + (0.0722 * pixel[2]);
+}
+
+} // namespace
+
+IconTone toneOf(const IconPixels& pixels)
+{
+    constexpr int kGray = 36; // that far apart, its channels are still a gray (icons are often warm or cold)
+    constexpr double kLight = 160; // of 255
+    constexpr double kDark = 84;
+    constexpr double kNearly = 0.94; // of what is seen of it
+    double all = 0.0;
+    double light = 0.0;
+    double dark = 0.0;
+    for (std::size_t i = 0; i + 3 < pixels.rgba.size(); i += 4)
+    {
+        const std::uint8_t* const pixel = &pixels.rgba[i];
+        const double seen = pixel[3] / 255.0;
+        if (pixel[3] < 24)
+        {
+            continue;
+        }
+        all += seen;
+        const auto [least, most] = std::minmax({pixel[0], pixel[1], pixel[2]});
+        if (most - least > kGray)
+        {
+            continue;
+        }
+        const double brightness = brightnessOf(pixel);
+        light += brightness >= kLight ? seen : 0.0;
+        dark += brightness <= kDark ? seen : 0.0;
+    }
+    if (all <= 0.0)
+    {
+        return IconTone::Colored;
+    }
+    return light >= all * kNearly  ? IconTone::Light
+           : dark >= all * kNearly ? IconTone::Dark
+                                   : IconTone::Colored;
+}
+
+IconPixels shapeOf(const IconPixels& pixels, IconTone tone)
+{
+    IconPixels shape = pixels;
+    if (tone == IconTone::Colored)
+    {
+        return shape;
+    }
+    const auto strength = [tone](const std::uint8_t* pixel) {
+        const double brightness = brightnessOf(pixel);
+        return tone == IconTone::Light ? brightness : 255.0 - brightness;
+    };
+    double most = 1.0;
+    for (std::size_t i = 0; i + 3 < pixels.rgba.size(); i += 4)
+    {
+        most = pixels.rgba[i + 3] >= 24 ? std::max(most, strength(&pixels.rgba[i])) : most;
+    }
+    for (std::size_t i = 0; i + 3 < shape.rgba.size(); i += 4)
+    {
+        const double share = std::clamp(strength(&pixels.rgba[i]) / most, 0.0, 1.0);
+        shape.rgba[i + 3] = static_cast<std::uint8_t>(std::lround(pixels.rgba[i + 3] * share));
+        shape.rgba[i] = shape.rgba[i + 1] = shape.rgba[i + 2] = 0;
+    }
+    return shape;
+}
+
 } // namespace rmw::providers

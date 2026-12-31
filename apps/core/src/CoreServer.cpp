@@ -258,6 +258,7 @@ struct LoadedRice
     std::filesystem::path folder;
     domain::Diagnostics diagnostics;
     Result<domain::Rice> rice = fail(ErrorCode::Unknown, "not loaded");
+    std::string stamp; // of the very text it was read from (bar::Echoes)
 };
 
 // Reads <folder>\rice.toml (untrusted) with the manifest size limit.
@@ -287,6 +288,7 @@ Result<LoadedRice> loadRice(const Json& params)
     }
     const std::string_view text(reinterpret_cast<const char*>(bytes->data()), bytes->size());
     loaded.rice = domain::parseRice(text, loaded.diagnostics);
+    loaded.stamp = bar::stampOf(text);
     return loaded;
 }
 
@@ -1197,6 +1199,7 @@ Result<void> CoreServer::reloadBars()
     }
     m_plugins->setRicePlugins(RicePlugins::of(*loaded->rice)); // its plugin settings may have changed too
     bar::addAppIcons(*plan, *loaded->rice, loaded->folder);
+    plan->riceStamp = loaded->stamp;
     const bool hid = barHidesTaskbar();
     const bar::Plan next = bar::after(shownPlan(), std::move(*plan), *source);
     // Bars that were switched off stay off when they change; the first ones of a rice are meant to be seen.
@@ -3196,6 +3199,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
             if (auto plan = m_plugins->barPlan(whole))
             {
                 bar::addAppIcons(*plan, whole, loaded->folder);
+                plan->riceStamp = loaded->stamp;
                 bar::Plan next = bar::after(shownPlan(), std::move(*plan), loaded->folder);
                 next.lock = lock;
                 writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt

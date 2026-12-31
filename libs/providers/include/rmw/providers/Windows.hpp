@@ -1,8 +1,8 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 #include <map>
+#include <string>
 #include <vector>
 
 // The windows a taskbar shows: the Alt+Tab rules (visible, unowned or app windows, not tool
@@ -50,6 +50,18 @@ struct IconPixels
 // shrinkPixels() when it is larger; a smaller one is enlarged, pixel by pixel when `side` is a multiple of it
 // (what was drawn for 16 px stays as crisp at 32), smoothly otherwise.
 [[nodiscard]] IconPixels fitPixels(const IconPixels& pixels, int side);
+
+// Some icons are a shape in one tone alone: white, for a dark taskbar, or black, for a light one (Windows'
+// own volume, network and USB, among others). On a ground of the same tone nobody sees them.
+enum class IconTone : std::uint8_t
+{
+    Colored, // colors, or light and dark together: seen on any ground
+    Light,
+    Dark,
+};
+[[nodiscard]] IconTone toneOf(const IconPixels& pixels);
+// That shape alone, to be drawn in any one color: black, and where the icon was fainter in its tone, clearer.
+[[nodiscard]] IconPixels shapeOf(const IconPixels& pixels, IconTone tone);
 
 // Draws an HICON at `size` x `size` pixels; 0 takes the icon's own size (at most 64). Icons without
 // an alpha channel take it from their mask. Any thread: an HICON is usable from any process of the

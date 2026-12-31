@@ -1,3 +1,4 @@
+#include "rmw/bar/Echo.hpp"
 #include "rmw/bar/Edit.hpp"
 #include "rmw/bar/Geometry.hpp"
 #include "rmw/bar/Plan.hpp"
@@ -7,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -240,6 +242,54 @@ TEST(BarStretch, WhatWasPulledIsWhereTheBarGoes)
     moved.place = 80.0;
     writeChange(raw, shown, moved, std::vector<std::string>{"place"}, palette);
     EXPECT_DOUBLE_EQ(raw.place, 80.0);
+}
+
+TEST(BarEchoes, APlanFromBeforeTheLastChangeIsPassedOver)
+{
+    using namespace std::chrono_literals;
+    const Echoes::TimePoint start{};
+    Echoes echoes;
+    EXPECT_FALSE(echoes.isOld("0", start)) << "nothing was changed here";
+    // Moved, written; moved again, on its way. The plan of the first one comes.
+    echoes.asked(start);
+    echoes.written("0", "1", start + 50ms);
+    echoes.asked(start + 900ms);
+    EXPECT_TRUE(echoes.isOld("1", start + 1000ms));
+    echoes.written("1", "2", start + 1050ms);
+    EXPECT_TRUE(echoes.isOld("1", start + 1500ms)) << "read late: it tells of the first move";
+    EXPECT_TRUE(echoes.isOld("0", start + 1500ms)) << "or for another reason, of none";
+    EXPECT_FALSE(echoes.isOld("2", start + 1900ms)) << "here it is";
+    // From there on, what the file says is what there is: undone, put back by hand.
+    EXPECT_FALSE(echoes.isOld("1", start + 2000ms));
+    EXPECT_FALSE(echoes.until().has_value());
+}
+
+TEST(BarEchoes, NothingIsWaitedForTooLong)
+{
+    using namespace std::chrono_literals;
+    const Echoes::TimePoint start{};
+    Echoes echoes;
+    echoes.asked(start);
+    echoes.written("0", "1", start);
+    EXPECT_TRUE(echoes.isOld("0", start + 1s));
+    EXPECT_EQ(echoes.until(), std::optional(start + Echoes::kPatience));
+    EXPECT_FALSE(echoes.isOld("0", start + Echoes::kPatience + 1ms)) << "the core never took it";
+    // Changed elsewhere after us: that is newer.
+    echoes.asked(start);
+    echoes.written("0", "1", start);
+    EXPECT_FALSE(echoes.isOld("theirs", start + 1s));
+    // There and back again: a plan of then says the same as the file does now.
+    echoes.asked(start);
+    echoes.written("0", "1", start);
+    echoes.asked(start);
+    echoes.written("1", "0", start);
+    EXPECT_FALSE(echoes.isOld("0", start + 1s));
+    // Not written, and a plan that does not say what it was made from.
+    echoes.asked(start);
+    EXPECT_FALSE(echoes.isOld("", start));
+    echoes.written("0", "0", start);
+    EXPECT_FALSE(echoes.isOld("0", start));
+    EXPECT_NE(stampOf("[bar]"), stampOf("[bar] "));
 }
 
 } // namespace

@@ -24,9 +24,18 @@ struct MediaState
     double positionSeconds = 0.0;            // at `at`; it goes on while `playing`
     double lengthSeconds = 0.0;              // 0: the player does not say
     std::chrono::system_clock::time_point at;
+    // The player's last word on it, as it gave it (when: the epoch, if it did not say).
+    double saidSeconds = 0.0;
+    std::chrono::system_clock::time_point saidAt;
 
     friend bool operator==(const MediaState&, const MediaState&) = default;
 };
+
+// `next`, told after `before`: when the player has said nothing new of where the song is (it was only paused,
+// or its cover came), it goes on from where it was. Taken as it is, it went back to the last place it had
+// said.
+[[nodiscard]] MediaState goingOn(const MediaState& before, MediaState next,
+                                 std::chrono::system_clock::time_point now);
 
 enum class MediaDetails : std::uint8_t
 {
