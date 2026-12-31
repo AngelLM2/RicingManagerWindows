@@ -184,6 +184,7 @@ private:
     std::map<std::string, CachedValues, std::less<>> m_pluginValues;
     std::vector<std::pair<std::filesystem::path, void*>> m_devWatches; // folder, change notification
     std::size_t m_windowSubscription = 0;
+    std::size_t m_glassSubscription = 0; // Backdrop's, for the bars with frosted glass
     std::unique_ptr<StartMenu> m_start;
     bar::StartPlan m_startPlan;
     std::map<std::wstring, std::wstring> m_appIconFiles; // the rice's program icons, checked

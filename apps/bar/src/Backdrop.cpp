@@ -356,6 +356,21 @@ slint::Image Backdrop::behind(const bar::Rect& part, int width, int height) cons
     return view != nullptr ? view->glass.behind(shareOf(part, view->screen), width, height) : slint::Image();
 }
 
+std::vector<std::uint32_t> Backdrop::pixelsBehind(const bar::Rect& part) const
+{
+    std::vector<std::uint32_t> out;
+    const auto picture = behind(part, part.width(), part.height()).to_rgb8();
+    if (picture)
+    {
+        out.reserve(static_cast<std::size_t>(picture->width()) * picture->height());
+        for (const slint::Rgb8Pixel& pixel : *picture)
+        {
+            out.push_back(0xFF000000U | (std::uint32_t{pixel.r} << 16U) | (std::uint32_t{pixel.g} << 8U) | pixel.b);
+        }
+    }
+    return out;
+}
+
 std::optional<domain::Color> Backdrop::colorBehind(const bar::Rect& part) const
 {
     const View* view = viewOf(part);

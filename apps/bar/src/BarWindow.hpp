@@ -73,6 +73,11 @@ public:
     // The monitor's scale, before the bar is placed: its widgets draw their icons for it.
     void learnScale();
     void setMatte(Surface::Matte matte) { m_matte = std::move(matte); }
+    // Frosted glass for a bar Windows does not blur behind (blursBehind): the pixels for that part of the screen, row
+    // by row, 0xFFRRGGBB; empty while nobody knows them.
+    using Glass = std::function<std::vector<std::uint32_t>(const bar::Rect& part)>;
+    void setGlass(Glass glass);
+    void glassChanged(); // the wallpaper did
     // How long the bar wants to be, in logical pixels (length = "auto", M10).
     void setContentLength(std::function<double()> length) { m_contentLength = std::move(length); }
     // What it holds of the screen (an app bar, a strip): `window` 0 when nothing. Whoever is told of
@@ -181,6 +186,9 @@ private:
         slint::platform::SoftwareRenderer::RepaintBufferType::NewBuffer};
     Surface m_surface;
     Surface::Matte m_matte;
+    Glass m_glass;
+    std::vector<std::uint32_t> m_glassPixels; // behind m_glassRect
+    bar::Rect m_glassRect;
     bar::Rect m_rect;   // where the bar is when shown
     bar::Rect m_screen; // the monitor's full rectangle (auto-hide hides past its edge)
     std::unique_ptr<AppBarSpace> m_space; // null once another bar has it

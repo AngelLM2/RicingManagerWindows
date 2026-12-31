@@ -154,7 +154,7 @@ slint::Brush backgroundOf(const domain::BarConfig& bar, bool light)
     opacity = background.opacity.value_or(opacity);
     const bool wantsBlur = background.kind == domain::BarBackground::Kind::Acrylic ||
                            background.kind == domain::BarBackground::Kind::Mica;
-    if (wantsBlur && !blursBehind(bar, platform::isWindows11()))
+    if (wantsBlur && !blursBehind(bar, platform::isWindows11()) && !Backdrop::instance().ready())
     {
         opacity = 1.0 - ((1.0 - opacity) * 0.5); // what is behind shows sharp: half as much of it
     }
@@ -448,6 +448,10 @@ BarApp::~BarApp()
     {
         m_loop->unwatch(m_planWatch);
         FindCloseChangeNotification(m_planWatch);
+    }
+    if (m_glassSubscription != 0)
+    {
+        Backdrop::instance().unsubscribe(m_glassSubscription);
     }
     m_customizer.reset();
     m_island.reset();
@@ -1012,6 +1016,22 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
         ++shown->number;
     }
     created->setOnContext([this, raw = shown.get()](std::int32_t, std::int32_t) { barMenu(*raw); });
+    const auto ground = config.background.kind;
+    if ((ground == domain::BarBackground::Kind::Acrylic || ground == domain::BarBackground::Kind::Mica) &&
+        !blursBehind(config, platform::isWindows11()))
+    {
+        if (m_glassSubscription == 0)
+        {
+            m_glassSubscription = Backdrop::instance().subscribe([this] {
+                for (const auto& one : m_bars)
+                {
+                    wearColors(*one, systemLight()); // how much of what is behind shows
+                    one->window->glassChanged();
+                }
+            });
+        }
+        created->setGlass([](const bar::Rect& part) { return Backdrop::instance().pixelsBehind(part); });
+    }
     wearColors(*shown, systemLight());
     return shown;
 }

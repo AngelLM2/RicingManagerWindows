@@ -150,6 +150,7 @@ private:
 
     std::unique_ptr<GhostWindow> m_ghost;
     std::unique_ptr<GhostWindow> m_hint;
+    std::size_t m_colors = 0; // Backdrop's subscription
     slint::Timer m_retake; // what a bar just made shows comes a moment later (icons, names)
     std::shared_ptr<int> m_alive = std::make_shared<int>(0);
 };

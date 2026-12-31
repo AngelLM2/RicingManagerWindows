@@ -311,6 +311,13 @@ void Customizer::open(Tab tab)
         m_undo.clear();
         takeUp();
         picture();
+        // The colors of the wallpaper come a moment later the first time.
+        m_colors = Backdrop::instance().subscribe([this] {
+            if (m_open && !m_sliding)
+            {
+                tell();
+            }
+        });
     }
     const bool bar = m_target.has_value();
     auto& instance = *m_instance;
@@ -375,6 +382,8 @@ void Customizer::close()
         m_window->hide();
     }
     PopupMenu::instance().forget(this);
+    Backdrop::instance().unsubscribe(m_colors);
+    m_retake.stop();
     m_held.reset();
     m_gap.reset();
     m_hold = Hold::Nothing;

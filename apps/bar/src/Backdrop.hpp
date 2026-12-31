@@ -6,6 +6,7 @@
 
 #include <slint.h>
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
@@ -34,6 +35,8 @@ public:
     [[nodiscard]] bool ready() const noexcept { return !m_views.empty(); }
     // What is behind that part of the screen, `width` x `height` pixels; an empty picture when nobody knows.
     [[nodiscard]] slint::Image behind(const bar::Rect& part, int width, int height) const;
+    // The same, a pixel for each of the screen's, 0xFFRRGGBB: for a window drawn by hand (the bar).
+    [[nodiscard]] std::vector<std::uint32_t> pixelsBehind(const bar::Rect& part) const;
     [[nodiscard]] std::optional<domain::Color> colorBehind(const bar::Rect& part) const;
     // The colors of the main monitor's wallpaper, to choose from.
     [[nodiscard]] const std::vector<domain::Color>& colors() const noexcept { return m_colors; }
