@@ -302,6 +302,10 @@ TEST(BarSurface, APinnedAppIsCarriedToAnotherPlaceOfTheDock)
                                                          {"name", Value(slint::SharedString("An app"))},
                                                          {"line", Value(slint::SharedString("web"))},
                                                          {"icon", Value(slint::Image())},
+                                                         {"mask", Value(false)},
+                                                         {"running", Value(true)},
+                                                         {"active", Value(false)},
+                                                         {"attention", Value(false)},
                                                          {"count", Value(1.0)}}));
     }
     ASSERT_TRUE(instance->set_property("w0-apps", Value(std::shared_ptr<slint::Model<Value>>(apps))));
