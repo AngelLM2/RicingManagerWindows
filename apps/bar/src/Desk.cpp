@@ -182,7 +182,8 @@ void Desk::show(const bar::Plan& plan, std::vector<DeskScreen> screens, bool aga
     m_screens = std::move(screens);
     m_language = plan.start.language;
     const auto accent = std::ranges::find(plan.palette, "accent", &domain::PaletteEntry::name);
-    m_accent = accent != plan.palette.end() ? std::optional(accent->color) : std::nullopt;
+    const auto accentBefore =
+        std::exchange(m_accent, accent != plan.palette.end() ? std::optional(accent->color) : std::nullopt);
     m_absent.clear();
     if (m_screens.empty())
     {
@@ -230,12 +231,16 @@ void Desk::show(const bar::Plan& plan, std::vector<DeskScreen> screens, bool aga
             card.index = index;
             // The room may be another now (a bar came, went or moved): it moves along, as it is. Made again,
             // all of them went and came back when the bar alone was switched off.
-            if (const bar::Rect at = bar::deskRect(widget, m_screens[screen].work, m_screens[screen].scale);
-                at != card.window->rect())
+            const bar::Rect at = bar::deskRect(widget, m_screens[screen].work, m_screens[screen].scale);
+            const bool moves = at != card.window->rect();
+            if (moves)
             {
                 place(card, at);
             }
-            dress(card); // the look's accent, and what is behind it
+            if (moves || accentBefore != m_accent)
+            {
+                dress(card); // what is behind it now, and the look's accent
+            }
             m_cards.push_back(std::move(*same));
             continue;
         }
@@ -247,11 +252,12 @@ void Desk::show(const bar::Plan& plan, std::vector<DeskScreen> screens, bool aga
             ++made;
         }
     }
+    const auto gone = std::ranges::count_if(old, [](const auto& card) { return card != nullptr; });
     for (auto& card : old)
     {
         drop(std::move(card));
     }
-    if (made > 0 || !old.empty())
+    if (made > 0 || gone > 0)
     {
         log::info("desk: {} widget(s), {} of them new", m_cards.size(), made);
     }

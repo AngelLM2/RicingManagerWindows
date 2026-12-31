@@ -298,6 +298,10 @@ struct BarApp::Access
             {
                 Backdrop::instance().refresh();
             }
+            if (message == WM_SETTINGCHANGE && wParam == SPI_SETWORKAREA)
+            {
+                self->roomChanged();
+            }
             if (themeChanged)
             {
                 SetTimer(window, kRecolorTimer, kRecolorDelayMs, nullptr);
@@ -1047,7 +1051,10 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
             (*strong)->set_property("bar-matte", Value(slint::Brush(matte)));
         }
     });
-    created->setSpaceChanged([this] { writeSpace(); });
+    created->setSpaceChanged([this] {
+        writeSpace();
+        roomChanged();
+    });
     auto shown = std::make_unique<Shown>(Shown{instance, {}, created, config, {}, 0, 0, {}});
     while (std::ranges::any_of(m_bars, [&](const auto& other) { return other->number == shown->number; }))
     {
@@ -1412,6 +1419,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     slint::Timer::single_shot(std::chrono::seconds(9), [] { giveBackMemory(); });
     showPet();
     showIsland();
+    roomChanged();
     if (m_customizer)
     {
         m_customizer->barChanged();
@@ -1773,12 +1781,33 @@ void BarApp::changeIsland(std::optional<domain::IslandConfig> island)
     });
 }
 
-void BarApp::showIsland()
+void BarApp::roomChanged()
 {
-    if (!m_plan.island || m_plan.isOff("island"))
+    m_roomSoon.start(slint::TimerMode::SingleShot, std::chrono::milliseconds(120), [this] { settleRoom(); });
+    m_roomLater.start(slint::TimerMode::SingleShot, std::chrono::milliseconds(1200),
+                      [this] { settleRoom(); });
+}
+
+void BarApp::settleRoom()
+{
+    if (m_desk)
     {
-        m_island.reset();
-        return;
+        showDesk(screens(), false); // the widgets that are where they should be stay so
+    }
+    if (m_island)
+    {
+        if (const auto place = islandPlace(); place && *place != m_islandAt)
+        {
+            showIsland();
+        }
+    }
+}
+
+std::optional<Island::Place> BarApp::islandPlace() const
+{
+    if (!m_plan.island)
+    {
+        return std::nullopt;
     }
     // Its monitor: the main one, or the one the rice says.
     const std::vector<Screen> monitors = screens();
@@ -1799,8 +1828,7 @@ void BarApp::showIsland()
     }
     if (on == nullptr)
     {
-        m_island.reset(); // its monitor is not there now
-        return;
+        return std::nullopt;
     }
     MONITORINFO info{};
     info.cbSize = sizeof(info);
@@ -1816,6 +1844,23 @@ void BarApp::showIsland()
             place.line = std::max(place.line, shown->window->rect().bottom);
         }
     }
+    return place;
+}
+
+void BarApp::showIsland()
+{
+    if (!m_plan.island || m_plan.isOff("island"))
+    {
+        m_island.reset();
+        return;
+    }
+    const auto place = islandPlace();
+    if (!place)
+    {
+        m_island.reset(); // its monitor is not there now
+        return;
+    }
+    m_islandAt = *place;
     if (!m_island)
     {
         m_island = std::make_unique<Island>(Island::Host{
@@ -1830,7 +1875,7 @@ void BarApp::showIsland()
             .customize = [this] { customize(Customizer::Tab::Friends); },
         });
     }
-    m_island->show(*m_plan.island, place);
+    m_island->show(*m_plan.island, *place);
 }
 
 void BarApp::petMenu()

@@ -129,6 +129,12 @@ private:
     void petMenu();
     void changePet(std::optional<domain::PetConfig> pet);
     void showIsland();
+    // Where it goes now; nothing: its monitor is not there.
+    [[nodiscard]] std::optional<Island::Place> islandPlace() const;
+    // A bar came, went or changed: Explorer works out the free part of the screen a moment later, and what
+    // stands on it goes along (the island hung where the bar of the look before had been).
+    void roomChanged();
+    void settleRoom();
     void changeIsland(std::optional<domain::IslandConfig> island);
     [[nodiscard]] PetGround petGround() const;
     // <data>\bar\space.json: what the bars hold of the screen now, for the core to give back if this
@@ -161,6 +167,9 @@ private:
     std::unique_ptr<PetWindow> m_pet;
     domain::PetConfig m_petShown;
     std::unique_ptr<Island> m_island;
+    Island::Place m_islandAt;
+    slint::Timer m_roomSoon; // the free part of the screen, looked at again
+    slint::Timer m_roomLater;
     std::unique_ptr<Customizer> m_customizer;
     std::size_t m_customIndex = 0; // the bar it works on: in the plan, and on which monitor
     void* m_customMonitor = nullptr;

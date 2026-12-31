@@ -527,11 +527,16 @@ Start-Sleep -Seconds 3
 Check 'screen:what-changed-stays' (@(Bar-Rects)[0].Top -lt $screen.Top + 80 -and @(Ours 'Widget').Count -eq 3) "bar=$((Bar-Rects) -join ' ') widgets=$(@(Ours 'Widget').Count)"
 
 # ---- 7. each part by itself, off and on -----------------------------------------------------------------------------
+$islandUnderBar = @(Ours 'Island')[0]
 $r = Invoke-Rmw @('part', 'bar', 'off', '--wait')
 $gone = Wait-Until { @(Bar-Rects).Count -eq 0 -and (Native-Visible) } 12
 Check 'part:bar-off' ($r.code -eq 0 -and $gone) "$($r.output) bars=$((Bar-Rects) -join ' ') windows-taskbar=$(Native-Visible)"
 Check 'part:windows-taskbar-as-before' (Wait-Until { (Native-Hides) -eq $hidBefore } 8) "hides=$(Native-Hides), before the look $hidBefore"
 Check 'part:the-rest-stays' (@(Ours 'Widget').Count -eq 3 -and @(Ours 'Pet').Count -eq 1 -and @(Ours 'Island').Count -eq 1) "widgets=$(@(Ours 'Widget').Count) pet=$(@(Ours 'Pet').Count) island=$(@(Ours 'Island').Count)"
+# The bar was at the top: the island and the widgets go up to where it had been (Windows gives that room back a moment
+# after the bar is gone; the island hung in the air).
+$up = Wait-Until { $now = @(Ours 'Island')[0]; $now -and $islandUnderBar -and $now.Top -le $islandUnderBar.Top - 60 } 5
+Check 'part:the-island-goes-up' $up "from $islandUnderBar to $(@(Ours 'Island')[0])"
 Check 'part:listed-off' ((Invoke-Rmw @('part')).output -match '(?m)^bar\s+off') ''
 Shot 'screen-11-without-the-bar'
 $r = Invoke-Rmw @('apply', $rice, '--wait')

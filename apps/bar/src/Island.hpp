@@ -35,6 +35,8 @@ public:
         std::int32_t middle = 0;
         std::int32_t line = 0;
         double scale = 1.0;
+
+        friend bool operator==(const Place&, const Place&) = default;
     };
     struct Host
     {
