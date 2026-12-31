@@ -81,9 +81,12 @@ Dependem de uma decisão do dono ou de ver no Windows:
 
 ## Placar no Windows
 
-Windows Server 2025 x64 (o mesmo sistema do 24H2): unidade 495 de 495, barra 63 de 63, janelas lado a lado 92 de 92, a
-janela do app 54 de 55. Windows 11 25H2 ARM (emulando x64): sistema 129 de 131, instalador 51 de 53, bandeja 46 de 46,
-quebra 77 de 77, pacotes 35 de 35, plugins 41 de 43. Restauração fiel: 40 de 41 nos dois.
+Com as barras novas ([ADR-0028](adr/0028-as-barras-da-proposta.md)), em 2026-12-30.
+
+Windows Server 2025 x64 (o mesmo sistema do 24H2): unidade 502 de 502, barra 64 de 64, bandeja 51 de 51, sistema 131 de
+131, janelas lado a lado 92 de 92, quebra 77 de 77, a janela do app 54 de 55. Windows 11 25H2 ARM (emulando x64): sistema
+130 de 131, instalador 51 de 53, bandeja 51 de 51, pacotes 35 de 35, plugins 41 de 43. Restauração fiel: 40 de 41 nos
+dois.
 
 Fora o item 5 acima, o que falhou é da máquina: sem placa de vídeo, com internet (uma bateria esperava sem), emulação
 mais lenta e com mais memória, e avisos do Windows por cima da tela.
@@ -91,7 +94,7 @@ mais lenta e com mais memória, e avisos do Windows por cima da tela.
 | Medida (release, x64) | Valor |
 |---|---|
 | Janela do app: abrir / memória depois de todas as páginas | 0,1 s / 19,5 MB |
-| Barra: memória / CPU parada | 17,6 MB / 0,2% |
+| Barra: memória / CPU parada | 17,5 MB / 0,2% |
 
 AddressSanitizer: 494 de 495, nenhum erro de memória; o que falha é tempo (a trava de 50 ms do plugin chega antes da de
 16 MB).
