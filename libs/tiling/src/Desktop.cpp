@@ -210,6 +210,17 @@ Change Desktop::setWorkspaceCount(int count)
     return difference(before, shownWindows());
 }
 
+void Desktop::straighten() noexcept
+{
+    for (Screen& screen : m_screens)
+    {
+        for (Workspace& workspace : screen.workspaces)
+        {
+            workspace.straighten();
+        }
+    }
+}
+
 void Desktop::setLayout(LayoutKind layout)
 {
     m_layout = layout;

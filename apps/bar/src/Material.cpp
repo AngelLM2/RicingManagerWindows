@@ -135,8 +135,8 @@ void lay(std::span<float> rgb, int width, int height, const Finish& finish, cons
     // The gloss ends in a line, a little lower in the middle; a tall one has it only at its head.
     const double glossy = std::min(height * 0.48, 36.0 * scale);
     const domain::Color bright = blend(color, {226, 252, 255, 255}, 0.62);
-    const std::array<double, 3> lit{static_cast<double>(bright.r), static_cast<double>(bright.g),
-                                    static_cast<double>(bright.b)};
+    const std::array<double, 3> gathered{static_cast<double>(bright.r), static_cast<double>(bright.g),
+                                         static_cast<double>(bright.b)};
     const bool metal = finish.material == Material::Metal;
     const bool pearl = finish.material == Material::Pearl;
     // The gleam across crystal, and the shimmer's two waves: looked up, not worked out for every pixel.
@@ -210,7 +210,7 @@ void lay(std::span<float> rgb, int width, int height, const Finish& finish, cons
                 const double foot = 0.42 * std::exp(-up * up * 1.6) * (0.45 + (0.55 * (1.0 - (u * u))));
                 for (std::size_t c = 0; c < 3; ++c)
                 {
-                    base[c] += (lit[c] - base[c]) * foot;
+                    base[c] += (gathered[c] - base[c]) * foot;
                 }
             }
             if (light.gleam > 0.0)

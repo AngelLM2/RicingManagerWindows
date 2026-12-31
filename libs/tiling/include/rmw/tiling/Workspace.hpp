@@ -93,7 +93,16 @@ private:
     // The layout as the person changed it, for as many windows as are tiled; in `m_changedArea`.
     std::optional<domain::SplitNode> m_changed;
     Rect m_changedArea;
-    std::vector<std::pair<WindowId, std::size_t>> m_steppedOut; // and where they were
+    // One that stepped out, and how things were: the same again when it comes back and nobody else came or
+    // went.
+    struct SteppedOut
+    {
+        WindowId window = 0;
+        std::size_t at = 0;
+        std::optional<domain::SplitNode> changed;
+        std::vector<WindowId> tiled;
+    };
+    std::vector<SteppedOut> m_steppedOut;
 
     std::vector<WindowId> m_windows; // oldest first
     std::vector<WindowId> m_floating;

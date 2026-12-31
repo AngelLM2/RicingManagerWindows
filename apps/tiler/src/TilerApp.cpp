@@ -582,6 +582,10 @@ void TilerApp::applyPlan(tiling::Plan plan)
     {
         m_desktop->setLayout(now.layout);
     }
+    else if (old->settings.own != now.own || old->settings.masterPercent != now.masterPercent)
+    {
+        m_desktop->straighten(); // what was just chosen is what one sees, not what was pulled before
+    }
     m_bordered.reset(); // the color may have changed: paint it again
     updateBorder(foreground());
     scheduleLayout();
@@ -771,6 +775,10 @@ void TilerApp::adopt(Window window)
         log::info("tiler: window {:#x} ({}, {}) joins workspace {}{}", id, facts.app, facts.windowClass,
                   added->workspace + 1, floating ? " (floating)" : "");
     }
+    if (const auto joined = m_desktop->find(id); m_hand && joined == m_hand->place)
+    {
+        m_hand->before.add(id, floating); // while an edge is held: there is room for this one too
+    }
     change.focus.reset(); // a window that opens has the focus it has
     apply(std::move(change));
     scheduleLayout();
@@ -823,9 +831,11 @@ void TilerApp::forget(Window window, bool gone)
     m_touched.erase(id);
     if (m_hand && m_hand->window == id)
     {
-        m_hand.reset();
-        m_hint.hide();
-        KillTimer(static_cast<HWND>(m_window), kHandTimer);
+        letGoOfHand();
+    }
+    else if (m_hand)
+    {
+        m_hand->before.remove(id, !gone);
     }
     if (gone)
     {
@@ -956,6 +966,11 @@ void TilerApp::layout()
     std::vector<Animator::Move> moves;
     for (std::size_t m = 0; m < m_desktop->monitorCount(); ++m)
     {
+        if (m_hand && m_hand->pulled && m == m_hand->place.monitor)
+        {
+            continue; // they follow the edge the person holds (followHand); the layout comes when it is let
+                      // go of
+        }
         const tiling::Rect& area = m_desktop->area(m);
         for (const auto& [id, slot] : m_desktop->activeWorkspace(m).placements(area, options(m)))
         {
@@ -1118,6 +1133,10 @@ void TilerApp::settle()
 {
     // Apps that answer late, or change their size when their DPI changes: placed once more. One that is
     // in its place but larger keeps a size of its own: the others make room for it.
+    if (m_hand && m_hand->pulled)
+    {
+        return; // looked at when the edge is let go of
+    }
     std::vector<tiling::WindowId> gone;
     for (const auto& [id, rect] : m_targets)
     {
@@ -1299,10 +1318,14 @@ void TilerApp::onMoved(Window window)
         before = from->second;
         m_dragFrom.erase(from);
     }
-    const auto landing = landingNow();
-    m_hand.reset();
-    m_hint.hide();
-    KillTimer(static_cast<HWND>(m_window), kHandTimer);
+    // It went somewhere: not one that Esc put back, nor one whose edge was only clicked, however far the
+    // cursor is.
+    const tiling::Rect after = frameOf(window);
+    const bool moved = before && (std::abs(after.left - before->left) > kSlideMin ||
+                                  std::abs(after.top - before->top) > kSlideMin);
+    const bool held = m_hand && m_hand->window == id;
+    const auto landing = moved && held && !m_hand->pulled ? landingNow() : std::nullopt;
+    letGoOfHand();
     const auto place = m_desktop->find(id);
     if (!place || m_desktop->workspace(*place).floating(id))
     {
@@ -1310,17 +1333,22 @@ void TilerApp::onMoved(Window window)
     }
     // Its size changed: an edge was pulled, not the window (the cursor may well be over the neighbour, which
     // a move would swap it with). Those beside it have followed already; the arrangement stays that way.
-    if (const tiling::Rect after = frameOf(window); before && tiling::resized(*before, after, kPulled))
+    if (before && tiling::resized(*before, after, kPulled))
     {
         m_desktop->workspace(*place).resize(id, *before, after, m_desktop->area(place->monitor),
                                             options(place->monitor));
         scheduleLayout();
         return;
     }
-    if (landing && landing->monitor != place->monitor)
+    // (One that was maximized, or on a workspace where nothing is placed, was not in our hand: it goes with
+    // the cursor all the same.)
+    const std::size_t monitor = landing          ? landing->monitor
+                                : moved && !held ? monitorIndex(m_monitors, nullptr)
+                                                 : place->monitor;
+    if (monitor != place->monitor && monitor < m_desktop->monitorCount())
     {
         m_minimums.erase(id); // in pixels of the scale it had
-        tiling::Change change = m_desktop->moveToMonitor(id, landing->monitor);
+        tiling::Change change = m_desktop->moveToMonitor(id, monitor);
         change.focus.reset();
         apply(std::move(change));
     }
@@ -1345,10 +1373,16 @@ void TilerApp::onMoved(Window window)
     publish();
 }
 
-void TilerApp::takeInHand(tiling::WindowId id, Window window)
+void TilerApp::letGoOfHand()
 {
     m_hand.reset();
     m_hint.hide();
+    KillTimer(static_cast<HWND>(m_window), kHandTimer);
+}
+
+void TilerApp::takeInHand(tiling::WindowId id, Window window)
+{
+    letGoOfHand();
     const auto place = m_desktop->find(id);
     if (!place || !m_desktop->shown(id) || m_desktop->workspace(*place).floating(id) ||
         m_desktop->workspace(*place).layout() == tiling::LayoutKind::Floating ||
@@ -1364,10 +1398,9 @@ void TilerApp::followHand()
 {
     const auto from = m_hand ? m_dragFrom.find(m_hand->window) : m_dragFrom.end();
     if (!m_hand || from == m_dragFrom.end() || !m_desktop ||
-        m_hand->place.monitor >= m_desktop->monitorCount())
+        m_hand->place.monitor >= m_desktop->monitorCount() || !m_desktop->shown(m_hand->window))
     {
-        KillTimer(static_cast<HWND>(m_window), kHandTimer);
-        m_hint.hide();
+        letGoOfHand(); // (its workspace may have left the screen meanwhile)
         return;
     }
     const tiling::Rect now = frameOf(windowOf(m_hand->window));
@@ -1426,7 +1459,7 @@ void TilerApp::followHand()
 
 std::optional<TilerApp::Landing> TilerApp::landingNow() const
 {
-    if (!m_hand || !m_desktop || !m_plan)
+    if (!m_hand || !m_desktop || !m_plan || !m_desktop->shown(m_hand->window))
     {
         return std::nullopt;
     }

@@ -485,9 +485,14 @@ void Customizer::takeUp()
         {
             if (one.item.id != "dock" || dock != one.dock)
             {
-                while (widget < items.size() && items[widget].id != one.item.id)
+                const auto bare = [](const domain::BarItem& item) {
+                    domain::BarConfig alone;
+                    alone.center = {item};
+                    return bar::tilesOf(alone)[1].empty(); // a dock of its own app, unpinned since
+                };
+                while (widget < items.size() && (items[widget].id != one.item.id || bare(items[widget])))
                 {
-                    ++widget; // a dock that shows nothing has no tile
+                    ++widget;
                 }
                 dock = one.item.id == "dock" ? std::optional(one.dock) : std::nullopt;
                 ++widget;
@@ -1020,10 +1025,13 @@ void Customizer::stretch(std::int32_t x, std::int32_t y)
                             : position == domain::BarPosition::Left ? x - m_pressX
                                                                     : m_pressX - x) /
                            scale;
-        const double gap =
-            std::clamp(m_before.margin[side] + (std::abs(off) < 6.0 ? 0.0 : off), 0.0, kFarthest);
         config.margin = m_before.margin;
-        config.margin[side] = gap < 4.0 ? 0U : static_cast<std::uint32_t>(std::lround(gap));
+        if (std::abs(off) >= 6.0) // only along the edge: as far from it as it was
+        {
+            const double before = m_before.margin[side];
+            const double gap = std::clamp(before + off, 0.0, std::max(kFarthest, before));
+            config.margin[side] = gap < 4.0 ? 0U : static_cast<std::uint32_t>(std::lround(gap));
+        }
     }
     else
     {
@@ -1069,12 +1077,12 @@ void Customizer::drop(std::int32_t x, std::int32_t y)
         if (gap)
         {
             auto& zone = m_zones[gap->zone];
-            const auto there =
-                zone.insert(zone.begin() + static_cast<std::ptrdiff_t>(std::min(gap->index, zone.size())),
-                            std::move(piece));
+            zone.insert(zone.begin() + static_cast<std::ptrdiff_t>(std::min(gap->index, zone.size())),
+                        std::move(piece));
             if (const auto bar = gathered(); zoneOf(bar, gap->zone).size() > limits::kBarMaxItemsPerZone)
             {
-                zone.erase(there);
+                takeUp(); // no room for one more there: back where it was
+                return;
             }
         }
         commitZones();
@@ -1182,6 +1190,11 @@ void Customizer::pieceMenu(std::size_t zone, std::size_t index)
                 Piece piece = std::move(m_zones[zone][index]);
                 m_zones[zone].erase(m_zones[zone].begin() + static_cast<std::ptrdiff_t>(index));
                 m_zones[to].push_back(std::move(piece));
+                if (const auto bar = gathered(); zoneOf(bar, to).size() > limits::kBarMaxItemsPerZone)
+                {
+                    takeUp();
+                    return;
+                }
             }
             else
             {
@@ -1273,7 +1286,7 @@ void Customizer::commitZones()
     }
     if (keys.empty())
     {
-        lay(false); // back where it was
+        takeUp(); // nothing of the bar changes: its pieces as they are on it
         return;
     }
     commit(config, std::move(keys));
@@ -1304,7 +1317,7 @@ void Customizer::add(std::string_view id)
     piece.item.id = std::string(id);
     piece.rest = id == "dock"; // the open apps
     auto& items = m_zones[zone];
-    if (items.size() >= limits::kBarMaxItemsPerZone)
+    if (const auto bar = gathered(); zoneOf(bar, zone).size() >= limits::kBarMaxItemsPerZone)
     {
         return;
     }

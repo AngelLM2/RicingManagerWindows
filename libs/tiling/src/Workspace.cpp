@@ -26,11 +26,15 @@ void Workspace::add(WindowId window, bool floating)
         }
         // It only stepped out: into the place it had, the others in theirs. (The places stay as they are;
         // who is in which changes.)
-        const auto was = std::ranges::find(m_steppedOut, window, &std::pair<WindowId, std::size_t>::first);
+        const auto was = std::ranges::find(m_steppedOut, window, &SteppedOut::window);
         if (was != m_steppedOut.end())
         {
-            const auto to = static_cast<std::ptrdiff_t>(std::min(was->second, m_windows.size() - 1));
+            const auto to = static_cast<std::ptrdiff_t>(std::min(was->at, m_windows.size() - 1));
             std::rotate(m_windows.begin() + to, m_windows.end() - 1, m_windows.end());
+            if (was->changed && was->tiled == tiled())
+            {
+                m_changed = std::move(was->changed); // as the person had arranged them
+            }
             m_steppedOut.erase(was);
         }
     }
@@ -39,14 +43,15 @@ void Workspace::add(WindowId window, bool floating)
 
 bool Workspace::remove(WindowId window, bool comesBack)
 {
-    std::erase_if(m_steppedOut, [window](const auto& out) { return out.first == window; });
+    std::erase_if(m_steppedOut, [window](const auto& out) { return out.window == window; });
     const auto at = std::ranges::find(m_windows, window);
     const bool removed = at != m_windows.end();
     if (removed)
     {
         if (comesBack)
         {
-            m_steppedOut.emplace_back(window, static_cast<std::size_t>(at - m_windows.begin()));
+            m_steppedOut.push_back(
+                {window, static_cast<std::size_t>(at - m_windows.begin()), m_changed, tiled()});
             if (m_steppedOut.size() > kMostSteppedOut)
             {
                 m_steppedOut.erase(m_steppedOut.begin());

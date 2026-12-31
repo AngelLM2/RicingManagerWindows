@@ -59,6 +59,8 @@ public:
     [[nodiscard]] int workspaceCount() const noexcept { return m_count; }
     // Fewer workspaces: the windows of the ones gone join the last one left.
     Change setWorkspaceCount(int count);
+    // What the person pulled and dropped is undone, on every workspace: each keeps its layout.
+    void straighten() noexcept;
     // Every workspace takes this layout.
     void setLayout(LayoutKind layout);
 

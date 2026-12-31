@@ -117,6 +117,7 @@ private:
         tiling::Rect at;                        // the place it gets
     };
     [[nodiscard]] std::optional<Landing> landingNow() const;
+    void letGoOfHand();
     // Nobody we know has the keyboard (the window that had it went away): the last one in focus here gets it.
     void checkFocus();
     void focusToward(tiling::Direction direction);

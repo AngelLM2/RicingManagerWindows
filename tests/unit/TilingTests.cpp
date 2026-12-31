@@ -417,6 +417,15 @@ TEST(TilingWorkspace, AMinimizedWindowComesBackToItsPlace)
     EXPECT_TRUE(workspace.remove(1, true));
     workspace.add(1);
     EXPECT_EQ(workspace.tiled(), (std::vector<WindowId>{1, 2, 3}));
+    // What the person arranged is there again too.
+    ASSERT_TRUE(workspace.resize(1, {0, 0, 640, 1040}, {0, 0, 900, 1040}, kArea, kNoGaps));
+    ASSERT_TRUE(workspace.dock(3, 2, Direction::Down, kArea, kNoGaps));
+    const auto arranged = workspace.placements(kArea, kNoGaps);
+    EXPECT_TRUE(workspace.remove(1, true));
+    EXPECT_NE(workspace.placements(kArea, kNoGaps).size(), arranged.size());
+    workspace.add(1);
+    EXPECT_EQ(workspace.placements(kArea, kNoGaps), arranged);
+    workspace.straighten();
     EXPECT_TRUE(workspace.remove(2)); // closed: a new one comes last
     workspace.add(2);
     EXPECT_EQ(workspace.tiled(), (std::vector<WindowId>{1, 3, 2}));
