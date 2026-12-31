@@ -34,7 +34,8 @@ set_target_properties(rmw_settings PROPERTIES
     SLINT_TRANSLATION_DOMAIN "rmw-settings"
     SLINT_NO_DEFAULT_TRANSLATION_CONTEXT ON
 )
-slint_target_sources(rmw_settings ui/app.slint)
+# In parts, compiled side by side: as one file it alone took longer than everything else.
+slint_target_sources(rmw_settings ui/app.slint COMPILATION_UNITS 4)
 target_include_directories(rmw_settings PRIVATE "${PROJECT_SOURCE_DIR}/apps/bar/src")
 target_link_libraries(rmw_settings PRIVATE
     rmw::bar
