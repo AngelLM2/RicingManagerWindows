@@ -270,7 +270,10 @@ scheme = "none"                     # silêncio nos eventos que o rice não dá 
 notification = "assets/sounds/pop.wav"
 mail         = ""
 
-[icons]                             # M14: área de trabalho (this-pc, recycle-bin, recycle-bin-full,
+[icons]                             # 3.2: pack = "aero" | "soft" | "line" | "paper" | "neon" | "pixel": todos desenhados
+                                    # pelo app, na cor do look (color, second); um .ico daqui para baixo vale por cima
+# pack = "soft"
+                                    # M14: área de trabalho (this-pc, recycle-bin, recycle-bin-full,
 this-pc     = "assets/icons/pc.ico" #      network, user-files, control-panel); só .ico
 recycle-bin = "assets/icons/bin.ico"
 [icons.folders]                     # desktop | documents | downloads | pictures | music | videos
@@ -317,7 +320,8 @@ monitor    = "all"                  # mesmos seletores do wallpaper
 position   = "top"                  # top | bottom | left | right
 mode       = "reserve"              # reserve (empurra as janelas) | float (flutuante)
 thickness  = 36                     # px lógicos (escala com o DPI)
-length     = "100%"                 # % ou px; centralizada quando < 100%; "auto": do tamanho do que mostra (M10)
+length     = "100%"                 # % ou px; "auto": do tamanho do que mostra (M10)
+place      = 50                     # 3.2: onde ela fica na borda, quando é menor: 0 no começo, 50 no meio, 100 no fim
 margin     = [8, 8, 0, 8]           # cima, direita, baixo, esquerda
 radius     = 12
 background = { kind = "acrylic", tint = "palette.base", opacity = 0.75 }  # solid | transparent | acrylic | mica |
@@ -326,6 +330,7 @@ hide_native_taskbar = true
 left   = ["start", "workspaces", "windows"]
 center = ["clock"]
 right  = ["io.github.fulano.now-playing", "tray", "volume", "battery"]
+# 3.2: um app sozinho em qualquer lugar é uma dock só dele: { id = "dock", pinned = ["..."], others = false }
 
 [[widget]]                          # v3: na área de trabalho, desenhado pelo rmw-bar (até 32)
 kind     = "clock"                  # clock | calendar | music | photos | weather | countdown | habits | tasks |
