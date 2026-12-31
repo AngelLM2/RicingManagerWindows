@@ -9,11 +9,12 @@
 //   vertical     a bar at a side of the screen
 // Its icons and highlights are base.slint's.
 
-// ---- Start: the app's face -----------------------------------------------------------------------
+// ---- Start ---------------------------------------------------------------------------------------
 
-// Its eyes open wide under the pointer and shut when pressed (ADR-0027). Lengths in 1/96 of the tile, as
-// the logo's.
+// The app's face, whose eyes open wide under the pointer and shut when pressed (ADR-0027); lengths in 1/96 of the
+// tile, as the logo's. Or, for who would rather not have it there, four tiles that spread a little; or a line icon.
 export component RmwStart inherits Rectangle {
+    in property <string> icon;     // "": the face, "tiles", or an icon's name
     in property <color> foreground;
     in property <color> on;
     in property <bool> vertical;
@@ -27,7 +28,7 @@ export component RmwStart inherits Rectangle {
     min-width: root.vertical ? 0px : root.size;
     min-height: root.vertical ? root.size : 0px;
 
-    Rectangle {
+    if root.icon == "": Rectangle {
         width: 96 * root.unit;
         height: 66 * root.unit;
         border-radius: 18 * root.unit;
@@ -44,6 +45,28 @@ export component RmwStart inherits Rectangle {
             background: white;
             animate height { duration: 90ms; easing: ease-out; }
         }
+    }
+    if root.icon != "": Rectangle {
+        width: root.size;
+        height: root.size;
+        border-radius: root.item-radius;
+        background: touch.has-hover ? root.foreground.with-alpha(touch.pressed ? 16% : 10%) : transparent;
+        animate background { duration: 140ms; easing: ease-out; }
+        if root.icon == "tiles": Rectangle {
+            property <length> apart: (touch.pressed ? 2.4 : touch.has-hover ? 6.4 : 4.6) * root.unit;
+            animate apart { duration: 170ms; easing: cubic-bezier(0.34, 1.4, 0.64, 1); }
+            width: 52 * root.unit;
+            height: 52 * root.unit;
+            for i in 4: Rectangle {
+                width: (parent.width - parent.apart) / 2 - 1.2 * root.unit;
+                height: self.width;
+                x: mod(i, 2) == 0 ? 0px : parent.width - self.width;
+                y: i < 2 ? 0px : parent.height - self.height;
+                border-radius: 5.5 * root.unit;
+                background: root.foreground;
+            }
+        }
+        if root.icon != "tiles": RmwIcon { name: root.icon; size: root.size * 0.58; colorize: root.foreground; }
     }
     touch := TouchArea {
         clicked => { root.clicked(); }

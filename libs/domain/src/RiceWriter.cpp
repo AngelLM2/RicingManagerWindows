@@ -672,6 +672,10 @@ void writeIsland(Writer& w, const IslandConfig& island)
     {
         w.string("monitor", island.monitor.toString());
     }
+    if (island.shape != IslandShape::Notch)
+    {
+        w.string("shape", enumToName<IslandShape>(kIslandShapeNames, island.shape));
+    }
     if (!island.shows.empty())
     {
         std::string list;

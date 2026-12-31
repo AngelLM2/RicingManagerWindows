@@ -1084,6 +1084,7 @@ private:
         TableReader t(table, "island", m_diagnostics);
         IslandConfig island;
         readMonitor(t, island.monitor);
+        island.shape = t.enumeration<IslandShape>("shape", kIslandShapeNames).value_or(island.shape);
         if (const auto* shows = t.array("shows", islandTabs().size()))
         {
             std::size_t index = 0;

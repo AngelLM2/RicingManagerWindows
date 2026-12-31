@@ -631,9 +631,16 @@ struct PetConfig
 
 // The island at the top of the screen: it opens under the mouse, with what is playing, the volume of each
 // app, a timer, the tasks of the day and a shelf for files.
+enum class IslandShape : std::uint8_t
+{
+    Notch, // cut out of the screen's upper edge
+    Pill,  // hanging a little under it
+};
+
 struct IslandConfig
 {
     MonitorSelector monitor{MonitorSelector::Kind::Primary, {}};
+    IslandShape shape = IslandShape::Notch;
     std::vector<std::string> shows; // of islandTabs(), in order; empty: all of them
     std::optional<ColorRef> tint;
     std::optional<ColorRef> foreground;
@@ -730,9 +737,11 @@ std::string_view toString(BarBackground::Kind value) noexcept;
 std::string_view toString(DeskAnchor value) noexcept;
 std::string_view toString(DeskSize value) noexcept;
 std::string_view toString(DeskStyle value) noexcept;
+std::string_view toString(IslandShape value) noexcept;
 std::optional<DeskAnchor> deskAnchorFromName(std::string_view name) noexcept;
 std::optional<DeskSize> deskSizeFromName(std::string_view name) noexcept;
 std::optional<DeskStyle> deskStyleFromName(std::string_view name) noexcept;
+std::optional<IslandShape> islandShapeFromName(std::string_view name) noexcept;
 std::string_view toString(SoundScheme value) noexcept;
 std::string_view toString(WindowCorners value) noexcept;
 std::string_view toString(WindowBackdrop value) noexcept;

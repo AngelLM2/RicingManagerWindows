@@ -185,6 +185,11 @@ inline constexpr auto kDeskSizeNames = std::to_array<EnumName<DeskSize>>({
     {DeskSize::Large, "large"},
 });
 
+inline constexpr auto kIslandShapeNames = std::to_array<EnumName<IslandShape>>({
+    {IslandShape::Notch, "notch"},
+    {IslandShape::Pill, "pill"},
+});
+
 inline constexpr auto kDeskStyleNames = std::to_array<EnumName<DeskStyle>>({
     {DeskStyle::Glass, "glass"},
     {DeskStyle::Solid, "solid"},

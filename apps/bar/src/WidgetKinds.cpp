@@ -20,6 +20,7 @@ constexpr std::array<bar::WidgetProperty, 6> kStatusProperties = {{{"text", "str
                                                                    {"level", "float"},
                                                                    {"charging", "bool"}}};
 constexpr std::array<bar::WidgetProperty, 1> kDesktopsProperties = {{{"desktops", "[RmwDesktopItem]"}}};
+constexpr std::array<bar::WidgetProperty, 1> kStartProperties = {{{"icon", "string"}}};
 constexpr std::array<std::string_view, 1> kClicked = {"clicked"};
 constexpr std::array<std::string_view, 2> kClockCallbacks = {"clicked", "hover(bool)"};
 constexpr std::array<std::string_view, 3> kStatusCallbacks = {"clicked", "scrolled(int)", "hover(bool)"};
@@ -67,7 +68,7 @@ constexpr bar::WidgetKind builtin(std::string_view id, std::string_view componen
 constexpr std::array<bar::WidgetKind, 17> kKinds = {
     builtin("tray", "RmwTray", kTrayProperties, kTrayCallbacks, "RmwTrayColumn"),
     builtin("media", "RmwMedia", kMediaProperties, kMediaCallbacks),
-    builtin("start", "RmwStart", {}, kClicked),
+    builtin("start", "RmwStart", kStartProperties, kClicked),
     builtin("clock", "RmwClock", kClockProperties, kClockCallbacks),
     builtin("windows", "RmwWindows", kWindowsProperties, kWindowsCallbacks, "RmwWindowsColumn"),
     builtin("cpu", "RmwStatus", kStatusProperties, kStatusCallbacks),

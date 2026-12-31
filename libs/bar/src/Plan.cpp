@@ -220,6 +220,12 @@ public:
             return bad("island", "invalid monitor or tabs");
         }
         out.monitor = std::move(*monitor);
+        const auto shape = domain::islandShapeFromName(json::stringOr(json, "shape", "notch"));
+        if (!shape)
+        {
+            return bad("island", "unknown shape");
+        }
+        out.shape = *shape;
         for (const auto& tab : shows)
         {
             if (!tab.is_string() ||
@@ -490,6 +496,7 @@ std::string toJson(const Plan& plan)
     if (plan.island)
     {
         island = {{"monitor", plan.island->monitor.toString()},
+                  {"shape", std::string(domain::toString(plan.island->shape))},
                   {"shows", plan.island->shows},
                   {"tint", colorJson(plan.island->tint)},
                   {"foreground", colorJson(plan.island->foreground)},
@@ -725,7 +732,7 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
 
 std::span<const std::string_view> planParts() noexcept
 {
-    static constexpr auto kParts = std::to_array<std::string_view>({"bar", "widgets", "pet", "island"});
+    static constexpr auto kParts = std::to_array<std::string_view>({"bar", "widgets", "pet", "island", "character"});
     return kParts;
 }
 

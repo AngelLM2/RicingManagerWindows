@@ -433,6 +433,11 @@ std::string_view toString(DeskSize value) noexcept
     return enumToName<DeskSize>(kDeskSizeNames, value);
 }
 
+std::string_view toString(IslandShape value) noexcept
+{
+    return enumToName<IslandShape>(kIslandShapeNames, value);
+}
+
 std::string_view toString(DeskStyle value) noexcept
 {
     return enumToName<DeskStyle>(kDeskStyleNames, value);
@@ -446,6 +451,11 @@ std::optional<DeskAnchor> deskAnchorFromName(std::string_view name) noexcept
 std::optional<DeskSize> deskSizeFromName(std::string_view name) noexcept
 {
     return enumFromName<DeskSize>(kDeskSizeNames, name);
+}
+
+std::optional<IslandShape> islandShapeFromName(std::string_view name) noexcept
+{
+    return enumFromName<IslandShape>(kIslandShapeNames, name);
 }
 
 std::optional<DeskStyle> deskStyleFromName(std::string_view name) noexcept
