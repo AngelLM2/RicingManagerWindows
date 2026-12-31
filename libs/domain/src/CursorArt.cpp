@@ -457,21 +457,21 @@ void drawRunningCat(Painter& painter, const Pen& pen, const CursorColors& colors
     Path tail = {{7.6, 17.0 + hop}};
     curve(tail, {4.0, 16.6 + hop}, {3.6, 12.4 + std::sin(step)}, {1.9, 9.4 + (2.0 * std::sin(step))});
     const Point head{23.0, 12.6 + (hop * 0.6)};
-    const Path near = {
+    const Path rightEar = {
         {head.x + 0.4, head.y - 3.2}, {head.x + 3.6, head.y - 7.6}, {head.x + 4.6, head.y - 1.8}};
-    const Path away = {
+    const Path leftEar = {
         {head.x - 4.3, head.y - 1.4}, {head.x - 3.6, head.y - 7.4}, {head.x - 0.2, head.y - 3.6}};
     pen.body(colors.fill, [&](Point p) {
         double least = std::min({segmentDistance(p, {9.6, 17.2 + hop}, {19.4, 16.6 + hop}) - 4.0,
-                                 distanceTo(p, head) - 5.0, polygonDistance(p, near) - 0.5,
-                                 polygonDistance(p, away) - 0.5, lineDistance(p, tail) - 1.4});
+                                 distanceTo(p, head) - 5.0, polygonDistance(p, rightEar) - 0.5,
+                                 polygonDistance(p, leftEar) - 0.5, lineDistance(p, tail) - 1.4});
         for (const auto& bones : legs)
         {
             least = std::min(least, lineDistance(p, bones) - 1.5);
         }
         return least;
     });
-    painter.paint(colors.accent, [&](Point p) { return polygonDistance(p, near) + 0.9; });
+    painter.paint(colors.accent, [&](Point p) { return polygonDistance(p, rightEar) + 0.9; });
     const Color stripe = mixed(colors.fill, colors.outline, 0.32);
     for (const double x : {10.4, 13.4, 16.2})
     {
