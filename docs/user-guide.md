@@ -66,8 +66,8 @@ and island follow each change by themselves.
 - **Widgets:** drag one anywhere (they line up with each other); a right click changes its size, its ground (glass,
   solid or none) and what it shows, or takes it off. What you write in them is yours: it stays in
   `%LOCALAPPDATA%\RicingManagerWindows\widgets.json` and never goes along with a rice you share.
-- **The pet** walks along the bar's edge, sits, washes a paw and naps. A click pets it, a drag carries it around, a
-  right click changes its coat, or how it is drawn.
+- **The pet** walks along the bar's edge, sits, washes a paw and naps. It climbs on a menu that opens over it. A click
+  pets it, a drag carries it around, a right click changes its coat, or how it is drawn.
 - **The island** is a small pill at the top of the screen. Under the mouse it opens: what is playing, the volume of
   each app, a timer, your tasks, and a shelf where files wait to be picked up somewhere else. It hides while a window
   is where it would be, or a game fills the screen.
