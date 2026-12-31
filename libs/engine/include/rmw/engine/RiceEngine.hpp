@@ -12,6 +12,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace rmw::engine
@@ -83,6 +84,12 @@ public:
     // Forgets an interrupted operation without undoing it (safe mode: the undo may be what crashes).
     // What it changed stays and counts as ours; "needs_restore" is cleared. True when there was one.
     [[nodiscard]] Result<bool> discardJournal();
+    // The core's own state (setCoreState) from before the operation recover() undid, once: its bars go on
+    // with the last of what is Windows', before the operation is written down.
+    [[nodiscard]] std::optional<Json> takeInterruptedCore()
+    {
+        return std::exchange(m_interruptedCore, std::nullopt);
+    }
 
     // Captures "my original Windows" once (first run). True when it was captured now. With a backup
     // file (setOriginalBackup), a state.db that lost its original gets it back from there instead.
@@ -138,6 +145,9 @@ public:
     // Fields of a module that Windows no longer shows as we set them: someone changed them by
     // other means (docs/03 §5.2). Read-only.
     [[nodiscard]] Result<std::vector<std::string>> driftedFields(std::string_view moduleId);
+    // What a restore could not bring back because it was not there (a monitor away from its desk): the fields
+    // of that module that are still ours and hold what Windows had before us.
+    [[nodiscard]] Result<Json> stillToComeBack(std::string_view moduleId);
     // The user wins: stop managing these fields (they are not restored or reapplied anymore).
     [[nodiscard]] Result<void> detach(std::string_view moduleId, const std::vector<std::string>& fields);
     // Explorer restarted or a monitor came back: set again only what is still ours and differs.
@@ -213,6 +223,7 @@ private:
     IModuleRunner& m_runner;
     std::function<void(std::string_view)> m_afterModule;
     std::filesystem::path m_originalBackup;
+    std::optional<Json> m_interruptedCore;
     std::function<Json()> m_coreState;
     std::string m_coreToCome; // the core state a restore under way brings back: its files stay
 };

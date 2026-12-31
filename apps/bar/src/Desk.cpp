@@ -232,7 +232,7 @@ void Desk::show(const bar::Plan& plan, std::vector<DeskScreen> screens, bool aga
             // The room may be another now (a bar came, went or moved): it moves along, as it is. Made again,
             // all of them went and came back when the bar alone was switched off.
             const bar::Rect at = bar::deskRect(widget, m_screens[screen].work, m_screens[screen].scale);
-            const bool moves = at != card.window->rect();
+            const bool moves = at != card.window->rect() && !card.window->inHand();
             if (moves)
             {
                 place(card, at);

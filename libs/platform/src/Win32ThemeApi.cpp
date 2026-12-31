@@ -337,6 +337,10 @@ public:
             return;
         }
         Win32WallpaperApi api;
+        if (const auto slideshow = api.slideshow(); !slideshow || slideshow->active)
+        {
+            return; // one began since (the look's own): its page is not ours to turn
+        }
         bool changed = false;
         const bool moved = (!m_everywhere.empty() && !sameText(pictureNamed(), m_everywhere)) ||
                            std::ranges::any_of(m_pictures, [&](const auto& picture) {

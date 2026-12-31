@@ -199,6 +199,7 @@ TEST_F(RiceEngineTest, CrashMidOperationIsUndoneOnTheNextStart)
     m_wallpaper.desired = wants({{"monitor:A", "new-a.jpg"}});
     m_wallpaper.crashApplyAt = 1;
     build();
+    m_engine->setCoreState([] { return Json{{"bars", "the look before's"}}; });
 
     EXPECT_THROW(
         { [[maybe_unused]] const auto ignored = m_engine->apply(m_rice, package()); }, std::runtime_error);
@@ -207,11 +208,17 @@ TEST_F(RiceEngineTest, CrashMidOperationIsUndoneOnTheNextStart)
 
     // "Next start": a fresh engine over the same state.db.
     m_engine.emplace(*m_state, *m_store, *m_catalog, *m_runner);
+    EXPECT_FALSE(m_engine->takeInterruptedCore().has_value());
     const auto recovered = m_engine->recover();
     ASSERT_TRUE(recovered.has_value()) << recovered.error().toString();
     EXPECT_TRUE(*recovered);
     EXPECT_EQ(m_appearance.fields()["dark"], false);
     EXPECT_FALSE(m_state->openJournal().value().has_value());
+    // What the core puts back with it (the new look's bars go on before the change is written down), once.
+    const auto core = m_engine->takeInterruptedCore();
+    ASSERT_TRUE(core.has_value());
+    EXPECT_EQ(*core, (Json{{"bars", "the look before's"}}));
+    EXPECT_FALSE(m_engine->takeInterruptedCore().has_value());
     EXPECT_FALSE(m_engine->recover().value()); // nothing left
 }
 
@@ -366,6 +373,7 @@ TEST_F(RiceEngineTest, AFieldWindowsDoesNotShowStaysOursUntilItComesBack)
     EXPECT_EQ(report->skipped[0].field, "monitor:A");
     // Ours still, with the original: when the monitor is back, the original goes on it.
     EXPECT_EQ(m_state->applied("wallpaper").value(), (Json{{"monitor:A", "orig-a.jpg"}}));
+    EXPECT_EQ(m_engine->stillToComeBack("wallpaper").value(), (Json{{"monitor:A", "orig-a.jpg"}}));
 
     m_wallpaper.unplugged.clear();
     const std::vector<std::string> onlyWallpaper{"wallpaper"};
@@ -505,6 +513,8 @@ TEST_F(RiceEngineTest, ThreeWayRestoreSkipsFieldsTheUserChangedUnlessForced)
     EXPECT_EQ(report->skipped[0].field, "accent");
     EXPECT_EQ(m_appearance.fields()["dark"], false);
     EXPECT_EQ(m_appearance.fields()["accent"], "#00ff00");
+    // Still written down as ours, with the look's value: not something that waits to come back.
+    EXPECT_TRUE(m_engine->stillToComeBack("appearance").value().empty());
 
     ASSERT_TRUE(m_engine->restoreOriginal({.force = true}).has_value());
     EXPECT_EQ(m_appearance.fields()["accent"], "#000000");

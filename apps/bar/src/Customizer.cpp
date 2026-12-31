@@ -605,7 +605,7 @@ void Customizer::lay(bool withGap)
         m_long = m_held ? std::max(m_long, needed) : needed;
         m_target->instance->set_property("edit-length", Value(m_long));
     }
-    const bar::StripLayout layout = bar::layoutStrip(room, follows ? m_long : lengthNow(), inset());
+    const bar::StripLayout layout = bar::layoutStrip(room, stripLong(), inset());
     std::size_t row = 0;
     for (std::size_t zone = 0; zone < m_zones.size(); ++zone)
     {
@@ -642,8 +642,15 @@ void Customizer::lay(bool withGap)
 double Customizer::along(std::int32_t x, std::int32_t y) const
 {
     const bar::Rect& rect = m_target->window->rect();
-    return (bar::isHorizontal(m_target->config.position) ? x - rect.left : y - rect.top) /
-           m_target->window->scale();
+    // On the strip of pieces, which is in the middle of the bar.
+    const double onBar = (bar::isHorizontal(m_target->config.position) ? x - rect.left : y - rect.top) /
+                         m_target->window->scale();
+    return onBar + ((stripLong() - lengthNow()) / 2.0);
+}
+
+double Customizer::stripLong() const
+{
+    return m_target->config.length.fit && m_long > 0.0 ? m_long : lengthNow();
 }
 
 bool Customizer::overBar(std::int32_t x, std::int32_t y, double around) const
@@ -655,7 +662,7 @@ bool Customizer::overBar(std::int32_t x, std::int32_t y, double around) const
 
 std::optional<std::pair<std::size_t, std::size_t>> Customizer::pieceAt(double at) const
 {
-    const bar::StripLayout layout = bar::layoutStrip(lengths(), lengthNow(), inset());
+    const bar::StripLayout layout = bar::layoutStrip(lengths(), stripLong(), inset());
     for (std::size_t zone = 0; zone < m_zones.size(); ++zone)
     {
         for (std::size_t i = 0; i < m_zones[zone].size(); ++i)
@@ -834,7 +841,7 @@ void Customizer::drag(std::int32_t x, std::int32_t y)
         const auto before = m_gap;
         m_gap =
             overBar(x, y, kPullOut)
-                ? std::optional(bar::dropPlace(lengths(), lengthNow(), inset(), m_held->length, along(x, y)))
+                ? std::optional(bar::dropPlace(lengths(), stripLong(), inset(), m_held->length, along(x, y)))
                 : std::nullopt;
         if (m_gap != before || std::exchange(m_lifted, false))
         {

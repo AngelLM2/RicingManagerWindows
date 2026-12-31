@@ -271,6 +271,7 @@ Result<void> RiceEngine::undoOpenJournalIfAny()
     {
         return propagate(recovered, "an earlier operation could not be undone");
     }
+    m_interruptedCore.reset(); // the operation that comes now says what goes on
     return {};
 }
 
@@ -348,6 +349,10 @@ Result<bool> RiceEngine::recover()
     if (auto closed = closeUndone(closing, beforeModules, label, notUndone, false); !closed)
     {
         return propagate(closed, "close the interrupted operation");
+    }
+    if (hasSnapshot && (*snapshot)->core.is_object() && !(*snapshot)->core.empty())
+    {
+        m_interruptedCore = (*snapshot)->core;
     }
     return true;
 }
@@ -751,6 +756,43 @@ Result<std::vector<std::string>> RiceEngine::driftedFields(std::string_view modu
         }
     }
     return drifted;
+}
+
+Result<Json> RiceEngine::stillToComeBack(std::string_view moduleId)
+{
+    const IModuleLogic* module = m_catalog.find(moduleId);
+    if (module == nullptr)
+    {
+        return fail(ErrorCode::NotFound, std::format("unknown module '{}'", moduleId));
+    }
+    auto applied = m_state.applied(moduleId);
+    if (!applied)
+    {
+        return propagate(applied);
+    }
+    auto base = originalSnapshot();
+    if (!base)
+    {
+        return propagate(base);
+    }
+    Json waiting = Json::object();
+    const Json* original = *base ? stateIn((*base)->modules, moduleId) : nullptr;
+    if (original == nullptr || !original->is_object())
+    {
+        return waiting;
+    }
+    Json asRestored = *original; // as a restore of the original asks for it
+    module->forOriginal(asRestored);
+    for (const auto& [field, ours] : applied->items())
+    {
+        const auto was = original->find(field);
+        const auto wanted = asRestored.find(field);
+        if ((was != original->end() && *was == ours) || (wanted != asRestored.end() && *wanted == ours))
+        {
+            waiting[field] = ours;
+        }
+    }
+    return waiting;
 }
 
 Result<void> RiceEngine::detach(std::string_view moduleId, const std::vector<std::string>& fields)

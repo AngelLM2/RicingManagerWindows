@@ -56,6 +56,8 @@ public:
     // Right over the desktop's icons, wherever Windows has them now. Nothing when it is there already.
     void settle();
     [[nodiscard]] const bar::Rect& rect() const noexcept { return m_rect; }
+    // The person has it in the hand: nobody else moves it.
+    [[nodiscard]] bool inHand() const noexcept { return m_pressed; }
     [[nodiscard]] double scale() const noexcept { return m_scale; }
     // How many pixels Slint draws for a logical one.
     [[nodiscard]] double drawnScale() const noexcept { return m_scale * m_factor; }
@@ -96,6 +98,7 @@ private:
     double m_target = 0.0;
     std::chrono::steady_clock::time_point m_moved;
 
+    bool m_settling = false; // the one change of its place among the windows that goes through
     bool m_pressed = false;
     bool m_dragging = false;
     std::int32_t m_pressX = 0; // of the screen

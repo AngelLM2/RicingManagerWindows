@@ -149,8 +149,10 @@ void DeskWindow::settle()
     // windows that stay over all the others: HWND_TOP would say the same, but from a program that is not in
     // front Windows takes it for "under the one that is", and that is the desktop.
     const HWND above = GetWindow(icons, GW_HWNDPREV);
+    m_settling = true;
     SetWindowPos(hwnd, above != nullptr ? above : HWND_TOP, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    m_settling = false;
 }
 
 DeskWindow::~DeskWindow()
@@ -444,9 +446,18 @@ std::intptr_t DeskWindow::handle(unsigned message, std::uintptr_t wParam, std::i
     switch (message)
     {
     case WM_WINDOWPOSCHANGING: {
-        // Always under every window: whatever Windows does with it.
+        // Under every window, whatever Windows does with it: it shows at the bottom, and from there on
+        // settle() alone moves it among them.
         auto* position = reinterpret_cast<WINDOWPOS*>(lParam); // NOLINT(performance-no-int-to-ptr)
-        if ((position->flags & SWP_NOZORDER) == 0)
+        if (m_settling || (position->flags & SWP_NOZORDER) != 0)
+        {
+            return 0;
+        }
+        if (IsWindowVisible(hwnd) != FALSE)
+        {
+            position->flags |= SWP_NOZORDER;
+        }
+        else
         {
             position->hwndInsertAfter = HWND_BOTTOM;
         }

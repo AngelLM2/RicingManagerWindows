@@ -617,6 +617,10 @@ Result<void> CoreServer::initialize()
     else if (*recovered)
     {
         log::warn("an interrupted operation was undone");
+        if (const auto core = m_engine->takeInterruptedCore())
+        {
+            bringBack(*core); // its bars and its video had gone on already
+        }
     }
     if (auto pending = m_state->meta(kRestorePendingMeta); recovered && pending && *pending)
     {
@@ -2304,13 +2308,11 @@ void CoreServer::rememberMonitors()
 Result<void> CoreServer::dressAgain(const std::vector<std::string>& keys)
 {
     const std::scoped_lock lock(m_operation);
-    if (!liveRice())
-    {
-        // The look is gone. What the person had changed under it is still written down as ours after a
-        // restore that kept their changes, for a later one that brings everything back.
-        return {};
-    }
-    auto ours = m_state->applied("wallpaper");
+    // With the look gone, only what a restore could not bring back while the monitor was away: its picture
+    // from before. (What the person had changed under the look is still written down as ours after a restore
+    // that kept their changes, for a later one that brings everything back: that stays as they have it.)
+    const bool live = liveRice().has_value();
+    auto ours = live ? m_state->applied("wallpaper") : m_engine->stillToComeBack("wallpaper");
     if (!ours)
     {
         return std::unexpected(std::move(ours.error()));
@@ -2334,7 +2336,17 @@ Result<void> CoreServer::dressAgain(const std::vector<std::string>& keys)
     {
         return std::unexpected(std::move(report.error()));
     }
-    log::info("{} monitor(s) that came back have the look's picture again", fields.size());
+    log::info("{} monitor(s) that came back have {} again", fields.size(),
+              live ? "the look's picture" : "their own picture");
+    if (!live)
+    {
+        std::vector<std::string> back;
+        for (const auto& [field, picture] : fields.items())
+        {
+            back.push_back(field);
+        }
+        return m_engine->detach("wallpaper", back); // restored now: not ours anymore
+    }
     return {};
 }
 
@@ -3226,8 +3238,12 @@ Result<Json> CoreServer::recoverInterrupted(const Json& params)
     }
     if (*done)
     {
-        // An undone apply may have left its slideshow plan waiting.
+        // An undone apply may have left its slideshow plan waiting, and its bars on.
         [[maybe_unused]] auto dropped = m_state->setMeta(kRotationPendingMeta, std::nullopt);
+        if (const auto core = m_engine->takeInterruptedCore())
+        {
+            bringBack(*core);
+        }
     }
     return Json{{"interrupted", *done},
                 {"discarded", discard && *done},

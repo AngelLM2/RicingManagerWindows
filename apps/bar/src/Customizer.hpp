@@ -122,6 +122,8 @@ private:
     [[nodiscard]] bar::ZoneLengths lengths() const;
     [[nodiscard]] double inset() const;
     [[nodiscard]] double lengthNow() const; // of the bar, logical pixels
+    [[nodiscard]] double stripLong()
+        const; // of the pieces on it: the bar gets there a moment later, if it can
     [[nodiscard]] domain::BarPosition nearestEdge(std::int32_t x, std::int32_t y) const;
     [[nodiscard]] bar::Rect stripAt(domain::BarPosition edge) const;
 
