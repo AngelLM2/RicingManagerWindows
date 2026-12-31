@@ -131,7 +131,8 @@ $residueKeys = @(
     'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID',
     'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers') # v1.7: Settings' recent pictures too
 # (Pre-High Contrast Scheme: Windows writes it on its own schedule; checked apart: never a theme of ours.)
-$volatile = 'InstalledWin32AppsRevision|TranscodedImageCache|TranscodedImageCount|LastUpdated|TaskbarStateLastRun|Pre-High Contrast Scheme'
+$volatile = 'InstalledWin32AppsRevision|TranscodedImageCache|TranscodedImageCount|LastUpdated|TaskbarStateLastRun|Pre-High Contrast Scheme|LatestConstraintIndexFolder'
+$windows11 = [Environment]::OSVersion.Version.Build -ge 22000 # Windows 10 and Server 2022 are not
 function High-Contrast-Not-Ours {
     "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes' -ErrorAction SilentlyContinue).'Pre-High Contrast Scheme')" -notlike '*\RicingManager*'
 }
@@ -411,11 +412,11 @@ Remove-Item $settings -ErrorAction SilentlyContinue
 $r = Invoke-Rmw @('status') # nothing to do: it stays in the tray all the same (the default since v1.1)
 Check 'resident:tray-by-default' ($r.output -match 'Resident \(tray icon\)') $r.output
 # Shown next to the clock, not behind the "^" (Windows 11 keeps that per icon).
-$promoted = Wait-Until {
+$promoted = -not $windows11 -or (Wait-Until {
     @(Get-ChildItem 'HKCU:\Control Panel\NotifyIconSettings' -ErrorAction SilentlyContinue | Where-Object {
         $v = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
         $v.ExecutablePath -like '*rmw-core.exe' -and $v.IsPromoted -eq 1 }).Count -gt 0
-} 20
+} 20)
 Check 'resident:tray-icon-promoted' $promoted ''
 New-Item -ItemType Directory -Force $config | Out-Null
 "[core]`nkeep_in_tray = false`n" | Out-File $settings -Encoding ascii

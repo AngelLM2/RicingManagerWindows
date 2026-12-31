@@ -73,6 +73,12 @@ TEST(Appearance, RiceBecomesFields)
               {"accentOnTaskbar", true},
               {"theme", "ricing-manager"}})); // the look goes through our managed theme
 
+    // How Windows 10 comes: light apps under a dark taskbar.
+    rice.appearance->mode = rmw::domain::ThemeMode::Mixed;
+    const auto mixed = AppearanceLogic().desiredFromRice(rice, assets);
+    EXPECT_EQ(mixed->at("appsLight"), true);
+    EXPECT_EQ(mixed->at("systemLight"), false);
+
     rice.appearance->mode = rmw::domain::ThemeMode::System;
     EXPECT_FALSE(AppearanceLogic().desiredFromRice(rice, assets)->contains("appsLight"));
     EXPECT_TRUE(AppearanceLogic().desiredFromRice(rmw::domain::Rice{}, assets)->empty());

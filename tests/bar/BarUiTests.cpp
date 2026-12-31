@@ -738,8 +738,8 @@ TEST(BarWindows10, NothingDrawsWithAFontOnlyWindows11Has)
 TEST(BarWindows10, VirtualDesktopsAreReadInBothPlaces)
 {
     const auto keys = rmw::providers::virtualDesktopKeys();
-    ASSERT_EQ(keys.size(), 2u);
-    EXPECT_NE(keys[1].find(L"SessionInfo"), std::wstring::npos);
+    EXPECT_TRUE(keys.list.ends_with(L"VirtualDesktops"));
+    EXPECT_NE(keys.session.find(L"SessionInfo"), std::wstring::npos);
     const auto desktops = rmw::providers::readVirtualDesktops();
     EXPECT_GE(desktops.count, 1);
     EXPECT_LT(desktops.current, desktops.count);

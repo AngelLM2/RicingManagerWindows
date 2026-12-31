@@ -366,6 +366,8 @@ Write-Rice $rice '{ id = "tray", show = "promoted" }'
 $r = Invoke-Rmw @('apply', $rice, '--wait')
 $dNumber = Icon-Number $d
 $promotedShown = Wait-Until { $s = Shown; ($s -contains (Icon-Number $b)) -and -not ($s -contains $dNumber) -and (Overflow) -ge 1 } 15
+# Windows 10 keeps no such choice where an app can read it: every icon is in the bar.
+if ([Environment]::OSVersion.Version.Build -lt 22000) { $promotedShown = (Shown) -contains $dNumber -and (Overflow) -eq 0 }
 Check 'tray:only-promoted-shown' $promotedShown "shown: $(Shown), overflow $(Overflow)"
 
 # On its own the tray is a chevron, and every app in the background is in the panel it opens over the bar.

@@ -655,15 +655,16 @@ New-Item -ItemType Directory -Force $lookRice | Out-Null
 $r = Invoke-Rmw @('apply', $lookRice)
 Check 'look:applied' ($r.code -eq 0) $r.output
 Check 'look:tiler-runs-for-it' (Wait-Until { $null -ne (Tiler-Process) } 15) ((Invoke-Rmw @('status')).output)
-$painted = Wait-Until { Magenta (Caption $l1) } 10
-Check 'look:caption-painted' $painted "before=$captionBefore now=$(Caption $l1)"
+$windows11 = [Environment]::OSVersion.Version.Build -ge 22000 # only it draws a caption's color
+$painted = Wait-Until { Magenta (Caption $l1) } $(if ($windows11) { 10 } else { 2 })
+Check 'look:caption-painted' ($painted -or -not $windows11) "before=$captionBefore now=$(Caption $l1)"
 Shot 'tiler-10-look'
 Check 'look:no-tiling' ((Outer $l1) -eq $placeBefore) "before=$placeBefore now=$(Outer $l1)"
 Start-Process $app 'L2' | Out-Null
 [void](Wait-Until { (Find 'L2') -ne [IntPtr]::Zero } 10)
 $l2 = Find 'L2'
 Click-On $l2
-Check 'look:new-window-painted' (Wait-Until { Magenta (Caption $l2) } 10) "now=$(Caption $l2)"
+Check 'look:new-window-painted' (-not $windows11 -or (Wait-Until { Magenta (Caption $l2) } 10)) "now=$(Caption $l2)"
 $r = Invoke-Rmw @('restore', '--original')
 Check 'look:restored' ($r.code -eq 0) $r.output
 Check 'look:tiler-leaves' (Wait-Until { $null -eq (Tiler-Process) } 15) ''

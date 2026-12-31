@@ -82,6 +82,23 @@ TEST(Export, RoundTripsThroughTheParser)
     EXPECT_FALSE(exported->notes.empty()); // the skipped .png
 }
 
+TEST(Export, LightAppsUnderADarkTaskbarStayThatWay)
+{
+    // Windows 10 comes so: "My look" was saved dark, and applying it turned every app dark.
+    const auto modeOf = [](bool apps, bool system) {
+        CapturedLook look;
+        look.appearance = {{"appsLight", apps}, {"systemLight", system}};
+        const auto exported = exportRice("Mine", look, extensionOf);
+        rmw::domain::Diagnostics diagnostics;
+        const auto rice = rmw::domain::parseRice(exported->toml, diagnostics);
+        return rice->appearance->mode;
+    };
+    EXPECT_EQ(modeOf(true, false), rmw::domain::ThemeMode::Mixed);
+    EXPECT_EQ(modeOf(true, true), rmw::domain::ThemeMode::Light);
+    EXPECT_EQ(modeOf(false, false), rmw::domain::ThemeMode::Dark);
+    EXPECT_EQ(modeOf(false, true), rmw::domain::ThemeMode::Dark);
+}
+
 TEST(Export, SlideshowAndSpan)
 {
     CapturedLook look;
