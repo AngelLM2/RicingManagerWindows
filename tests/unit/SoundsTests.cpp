@@ -3,15 +3,19 @@
 
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
+#include "rmw/domain/SoundArt.hpp"
 #include "rmw/domain/SoundFiles.hpp"
 #include "rmw/engine/ContentStore.hpp"
 #include "rmw/modules/Export.hpp"
 #include "rmw/modules/Sounds.hpp"
+#include "rmw/settings/Model.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cstring>
 #include <fstream>
+#include <iterator>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -85,6 +89,7 @@ TEST(SoundFiles, AcceptsWhatWindowsPlays)
     EXPECT_EQ(pcm->channels, 1);
     EXPECT_EQ(pcm->sampleRate, 8000u);
     EXPECT_EQ(pcm->dataBytes, 128u);
+    EXPECT_DOUBLE_EQ(pcm->seconds(), 0.008);
     EXPECT_TRUE(validateWaveFile(wave(3, 2, 48000, 32)).has_value()); // float stereo
     EXPECT_TRUE(validateWaveFile(wave(0xFFFE, 6, 96000, 24)).has_value());
 
@@ -217,6 +222,89 @@ TEST_F(SoundsTest, EventsAreValidatedAndStored)
     const auto refused = desired();
     ASSERT_FALSE(refused.has_value());
     EXPECT_NE(refused.error().message().find("broken.wav"), std::string::npos);
+}
+
+TEST_F(SoundsTest, APackIsMadeAndStored)
+{
+    m_rice.sounds = SoundsConfig{
+        std::nullopt, {{SoundEvent::Notification, "assets/sounds/pop.wav"}, {SoundEvent::Beep, ""}}, SoundPack::Wood};
+    const auto fields = desired();
+    ASSERT_TRUE(fields.has_value()) << fields.error().toString();
+    EXPECT_EQ(fields->size(), kSoundEventCount + 1) << "every event and the scheme's name";
+    EXPECT_EQ((*fields)["scheme"]["data"], ".Current");
+    EXPECT_EQ((*fields)["beep"]["data"], "") << "silent on purpose";
+    const auto bytesOf = [&](const char* event) {
+        const std::filesystem::path stored = (*fields)[event]["data"].get<std::string>();
+        EXPECT_EQ(stored.extension(), ".wav") << event;
+        std::ifstream in(stored, std::ios::binary);
+        const std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        std::vector<std::byte> bytes(content.size());
+        std::memcpy(bytes.data(), content.data(), content.size());
+        return bytes;
+    };
+    EXPECT_EQ(bytesOf("notification"), wave()) << "its own file";
+    EXPECT_EQ(bytesOf("mail"), soundArt(SoundPack::Wood, SoundEvent::Mail));
+    EXPECT_EQ(bytesOf("navigating"), soundArt(SoundPack::Wood, SoundEvent::Navigating));
+
+    // With "no sounds" too: only the events a pack does not know are silent.
+    m_rice.sounds->scheme = SoundScheme::None;
+    const auto both = desired();
+    ASSERT_TRUE(both.has_value());
+    EXPECT_EQ((*both)["others"], "silent");
+    EXPECT_EQ((*both)["mail"], (*fields)["mail"]);
+}
+
+TEST_F(SoundsTest, APackGoesOnAndWhatWasThereComesBack)
+{
+    FakeRegistry registry;
+    for (std::size_t i = 0; i < kSoundEventCount; i += 2)
+    {
+        registry.values[{std::string(R"(AppEvents\Schemes\)") +
+                             std::string(registryKey(static_cast<SoundEvent>(i))) + R"(\.Current)",
+                         ""}] = rmw::ports::RegistryValue::fromExpandString(R"(%SystemRoot%\media\chimes.wav)");
+    }
+    registry.values[{std::string(R"(AppEvents\Schemes)"), ""}] = rmw::ports::RegistryValue::fromString(".Default");
+    FakeShell shell;
+    SoundsSystem system(registry, shell);
+    const auto untouched = registry.values;
+    const auto before = system.capture();
+    ASSERT_TRUE(before.has_value());
+
+    m_rice.sounds = SoundsConfig{std::nullopt, {}, SoundPack::Aero};
+    const auto fields = desired();
+    ASSERT_TRUE(fields.has_value()) << fields.error().toString();
+    ASSERT_TRUE(system.apply(*fields));
+    const auto after = system.capture();
+    ASSERT_TRUE(after.has_value());
+    const SoundsLogic logic;
+    for (std::size_t i = 0; i < kSoundEventCount; ++i)
+    {
+        const std::string name(riceName(static_cast<SoundEvent>(i)));
+        EXPECT_TRUE(logic.fieldEquivalent(name, (*fields)[name], after->state[name])) << name;
+    }
+    ASSERT_TRUE(system.apply(before->state));
+    EXPECT_EQ(registry.values, untouched);
+}
+
+// What plays while a rice says nothing: Windows' own scheme, whatever is on now.
+TEST(WindowsSounds, AreTheOnesOfItsOwnScheme)
+{
+    const std::string mail = R"(AppEvents\Schemes\Apps\.Default\Notification.Mail\)";
+    const std::string beep = R"(AppEvents\Schemes\Apps\.Default\.Default\)";
+    FakeRegistry registry;
+    registry.values[{mail + ".Default", ""}] =
+        rmw::ports::RegistryValue::fromExpandString(R"(%SystemRoot%\media\Windows Notify Email.wav)");
+    registry.values[{mail + ".Current", ""}] = rmw::ports::RegistryValue::fromExpandString(R"(C:\store\ours.wav)");
+    registry.values[{beep + ".Default", ""}] = rmw::ports::RegistryValue::fromString("ding.wav");
+    registry.values[{std::string(R"(AppEvents\Schemes\Apps\Explorer\Navigating\.Default)"), ""}] =
+        rmw::ports::RegistryValue::fromString("");
+    using rmw::settings::windowsSound;
+    EXPECT_EQ(windowsSound(registry, SoundEvent::Mail), R"(%SystemRoot%\media\Windows Notify Email.wav)");
+    EXPECT_EQ(windowsSound(registry, SoundEvent::Beep), R"(%SystemRoot%\media\ding.wav)");
+    EXPECT_EQ(windowsSound(registry, SoundEvent::Navigating), "") << "Windows has none for it";
+    EXPECT_EQ(windowsSound(registry, SoundEvent::Question), "") << "nor does it say anything of this one";
+    registry.failReads = true;
+    EXPECT_EQ(windowsSound(registry, SoundEvent::Mail), "");
 }
 
 TEST(SoundsSystem, CapturesAndAppliesTheEvents)

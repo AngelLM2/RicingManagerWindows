@@ -263,6 +263,8 @@ busy   = "busy.ani"
 text   = "beam.cur"
 
 [sounds]                            # M14 (ADR-0021)
+# pack = "glass"                    # sons feitos pelo app, sem arquivos: glass | wood | drops | arcade | soft | aero;
+                                    # o arquivo de um evento vale por cima do pacote, e o pacote por cima do scheme
 scheme = "none"                     # silêncio nos eventos que o rice não dá (sem isso: os do Windows)
 [sounds.events]                     # .wav do rice; "" = sem som
 notification = "assets/sounds/pop.wav"

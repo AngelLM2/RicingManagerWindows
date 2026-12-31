@@ -638,6 +638,7 @@ private:
         TableReader t(table, "sounds", m_diagnostics);
         SoundsConfig config;
         config.scheme = t.enumeration<SoundScheme>("scheme", kSoundSchemeNames);
+        config.pack = t.enumeration<SoundPack>("pack", kSoundPackNames);
         if (const auto* events = t.table("events"))
         {
             TableReader e(*events, t.pathOf("events"), m_diagnostics);
@@ -668,9 +669,11 @@ private:
                 }
             }
         }
-        if (!config.scheme && config.events.empty())
+        if (!config.scheme && !config.pack && config.events.empty())
         {
-            t.warning("events", "nothing to change: say scheme = \"none\" or give [sounds.events]");
+            t.warning("events",
+                      "nothing to change: say pack = \"glass\" (or wood, drops, arcade, soft, aero), "
+                      "scheme = \"none\" or give [sounds.events]");
         }
         t.reportUnknownKeys();
         m_rice.sounds = std::move(config);

@@ -50,9 +50,9 @@ struct CapturedLook
 [[nodiscard]] std::string tomlString(std::string_view text);
 
 // What is on the screen that Windows knows nothing of goes along: the bars, the widgets, the pet, the island,
-// Start, the look of other apps' windows, drawn pointers, a live wallpaper. `exported`: the rice.toml above,
-// read back; `applied`: the rice applied now. Returns the files of the applied rice it needs, by their paths
-// in it (the same in the new one).
+// Start, the look of other apps' windows, drawn pointers, a pack of sounds, a live wallpaper. `exported`: the
+// rice.toml above, read back; `applied`: the rice applied now. Returns the files of the applied rice it
+// needs, by their paths in it (the same in the new one).
 [[nodiscard]] std::vector<std::string> addOwnLook(domain::Rice& exported, const domain::Rice& applied);
 
 } // namespace rmw::modules

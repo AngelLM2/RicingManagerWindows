@@ -320,6 +320,10 @@ void writeCursors(Writer& w, const CursorConfig& cursors)
 void writeSounds(Writer& w, const SoundsConfig& sounds)
 {
     w.header("sounds");
+    if (sounds.pack)
+    {
+        w.string("pack", enumToName<SoundPack>(kSoundPackNames, *sounds.pack));
+    }
     if (sounds.scheme)
     {
         w.string("scheme", enumToName<SoundScheme>(kSoundSchemeNames, *sounds.scheme));

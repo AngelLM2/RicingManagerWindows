@@ -30,4 +30,4 @@ rmw_add_library(domain
     PRIVATE_DEPS
         tomlplusplus::tomlplusplus
 )
-rmw_add_pixels(rmw_domain SOURCES src/CursorArt.cpp DEPS rmw::base)
+rmw_add_pixels(rmw_domain SOURCES src/CursorArt.cpp src/SoundArt.cpp DEPS rmw::base)

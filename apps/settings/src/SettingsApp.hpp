@@ -14,9 +14,11 @@
 
 #include <app.h>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstddef>
 #include <deque>
 #include <filesystem>
 #include <functional>
@@ -124,6 +126,11 @@ private:
     [[nodiscard]] std::string historyLabel(std::string_view label) const;
     // The pointers we draw, in the rice's colors, and the ready sets of colors.
     void showPointers(const domain::Rice& rice);
+    // A .wav is heard until it ends or another one is. `what`: whose button asked, for Api.sound-playing.
+    void playSound(std::vector<std::byte> wave, const std::string& what);
+    void stopSound();
+    // The files Windows itself has for its events; empty where it has none.
+    [[nodiscard]] const std::array<std::filesystem::path, domain::kSoundEventCount>& windowsSounds();
     // What of the edited rice is on the screen, which may not be what its file says now.
     void askApplied(const std::filesystem::path& folder);
     // Saved, and on the screen at once when the edited rice is the one that is on.
@@ -261,6 +268,9 @@ private:
         friend bool operator==(const PointersShown&, const PointersShown&) = default;
     };
     std::optional<PointersShown> m_pointersShown;
+    std::vector<std::byte> m_sound; // the .wav that plays: Windows reads it from here until it ends
+    slint::Timer m_soundOver;
+    std::optional<std::array<std::filesystem::path, domain::kSoundEventCount>> m_windowsSounds; // once asked
     slint::Timer m_barSave;        // the bar's settings are saved a moment after the last change
     slint::Timer m_try;            // a rice being tried: once a second
     std::int64_t m_tryHistory = 0; // the history entry its apply made (0: nothing is being tried)

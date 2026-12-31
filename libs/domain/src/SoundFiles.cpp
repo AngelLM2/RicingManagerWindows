@@ -98,6 +98,7 @@ Result<WaveFormat> validateWaveFile(std::span<const std::byte> bytes)
             format.encoding = u16(bytes, b);
             format.channels = u16(bytes, b + 2);
             format.sampleRate = u32(bytes, b + 4);
+            format.bytesPerSecond = u32(bytes, b + 8);
             const std::uint16_t blockAlign = u16(bytes, b + 12);
             format.bitsPerSample = u16(bytes, b + 14);
             if (!playable(format.encoding))

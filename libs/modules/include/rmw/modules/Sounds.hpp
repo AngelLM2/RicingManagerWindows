@@ -12,6 +12,7 @@
 //   "scheme"                               the scheme's name, same shape or null
 //   "others"                               every other event Windows knows ("Apps\<app>\<event>" -> the
 //                                          same shape), or "silent" from a rice's "no sounds" (all of them)
+// The sounds of a pack ([sounds] pack) are made here (domain::soundArt) and go to the store as files do.
 // Every file is checked by validateWaveFile() before it reaches the store: Windows plays them in
 // many processes.
 namespace rmw::modules

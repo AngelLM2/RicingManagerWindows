@@ -397,6 +397,39 @@ std::string_view toString(SoundScheme value) noexcept
     return enumToName<SoundScheme>(kSoundSchemeNames, value);
 }
 
+std::string_view toString(SoundPack value) noexcept
+{
+    return enumToName<SoundPack>(kSoundPackNames, value);
+}
+
+HeardSound heardSound(const std::optional<SoundsConfig>& sounds, SoundEvent event)
+{
+    HeardSound heard;
+    if (!sounds)
+    {
+        return heard;
+    }
+    // The last one said wins, as when they are applied one after the other.
+    const auto& events = sounds->events;
+    const auto own = std::find_if(events.rbegin(), events.rend(),
+                                  [&](const SoundAssignment& set) { return set.event == event; });
+    if (own != events.rend())
+    {
+        heard.from = own->file.empty() ? HeardSound::From::Silence : HeardSound::From::File;
+        heard.file = own->file;
+    }
+    else if (sounds->pack)
+    {
+        heard.from = HeardSound::From::Pack;
+        heard.pack = *sounds->pack;
+    }
+    else if (sounds->scheme == SoundScheme::None)
+    {
+        heard.from = HeardSound::From::Silence;
+    }
+    return heard;
+}
+
 std::string_view riceName(MachineIcon icon) noexcept
 {
     return enumToName<MachineIcon>(kMachineIconNames, icon);

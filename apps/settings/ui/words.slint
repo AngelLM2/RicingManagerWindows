@@ -86,6 +86,17 @@ export global Words {
             : name;
     }
 
+    // A pack of sounds, as in SoundPack; below 0: none.
+    public pure function sound-pack(kind: int) -> string {
+        return kind == 0 ? @tr("Glass")
+            : kind == 1 ? @tr("Wood")
+            : kind == 2 ? @tr("Drops")
+            : kind == 3 ? @tr("Arcade")
+            : kind == 4 ? @tr("Gentle")
+            : kind == 5 ? @tr("Aero")
+            : @tr("Windows' sounds");
+    }
+
     // A pointer by its name in [cursors.map], or its file's.
     public pure function cursor-role(name: string) -> string {
         return name == "normal" ? @tr("Normal")
@@ -382,6 +393,7 @@ export global Words {
             : key == "file-type" ? @tr("Write the file type, like txt.")
             : key == "value" ? @tr("That value does not fit this setting.")
             : key == "no-rice-toml" ? @tr("That folder has no rice.toml.")
+            : key == "no-sound" ? @tr("Windows could not play this sound.")
             : key == "no-cursors" ? @tr("No install.inf and no file named like a cursor role (normal.cur, link.cur…).")
             : key == "permissions-unreadable" ? @tr("What it asks for cannot be read, so it cannot be approved.")
             : key == "name-empty" ? @tr("A rice needs a name.")

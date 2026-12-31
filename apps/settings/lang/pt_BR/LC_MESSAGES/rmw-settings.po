@@ -404,6 +404,27 @@ msgstr "Esvaziar a Lixeira"
 msgid "Folder navigation (click)"
 msgstr "Navegar nas pastas (clique)"
 
+msgid "Glass"
+msgstr "Vidro"
+
+msgid "Wood"
+msgstr "Madeira"
+
+msgid "Drops"
+msgstr "Gotas"
+
+msgid "Arcade"
+msgstr "Fliperama"
+
+msgid "Gentle"
+msgstr "Suave"
+
+msgid "Aero"
+msgstr "Aero"
+
+msgid "Windows' sounds"
+msgstr "Sons do Windows"
+
 msgid "Normal"
 msgstr "Normal"
 
@@ -992,6 +1013,9 @@ msgstr "Esse valor não serve para esta configuração."
 msgid "That folder has no rice.toml."
 msgstr "Essa pasta não tem rice.toml."
 
+msgid "Windows could not play this sound."
+msgstr "O Windows não conseguiu tocar este som."
+
 msgid "No install.inf and no file named like a cursor role (normal.cur, link.cur…)."
 msgstr "Sem install.inf e sem arquivo com nome de um papel de cursor (normal.cur, link.cur…)."
 
@@ -1504,9 +1528,6 @@ msgstr "Neon"
 
 msgid "Two colors"
 msgstr "Duas cores"
-
-msgid "Glass"
-msgstr "Vidro"
 
 msgid "Sword"
 msgstr "Espada"
@@ -2198,6 +2219,12 @@ msgstr "Qual monitor"
 msgid "Remove this rule"
 msgstr "Remover esta regra"
 
+msgid "Stop {}"
+msgstr "Parar {}"
+
+msgid "Hear {}"
+msgstr "Ouvir {}"
+
 msgid "Play {}"
 msgstr "Tocar {}"
 
@@ -2206,6 +2233,9 @@ msgstr "Sem som"
 
 msgid "Silent (everything else)"
 msgstr "Sem som (o resto)"
+
+msgid "Windows has no sound for this"
+msgstr "O Windows não tem som para isto"
 
 msgid "Windows' sound"
 msgstr "Som do Windows"
@@ -2218,6 +2248,27 @@ msgstr "Escolher um som para {}"
 
 msgid "No sound for {}"
 msgstr "Sem som para {}"
+
+msgid "Struck glass and small bells"
+msgstr "Vidro tocado e sininhos"
+
+msgid "Warm and dry, like a marimba"
+msgstr "Quente e seco, como uma marimba"
+
+msgid "Water and bubbles"
+msgstr "Água e bolhas"
+
+msgid "The beeps of old games"
+msgstr "Os bipes dos jogos antigos"
+
+msgid "A piano in felt, very quiet"
+msgstr "Um piano no feltro, bem baixinho"
+
+msgid "Bright, glossy and airy"
+msgstr "Claro, brilhante e leve"
+
+msgid "The ones it came with"
+msgstr "Os que já vieram com ele"
 
 msgid "Silence for the events above that have no sound of their own"
 msgstr "Silêncio nos eventos acima que não têm som próprio"
