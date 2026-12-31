@@ -307,15 +307,15 @@ Browse the [English documentation](docs/en/README.md); the original planning his
 
 Get `RicingManager-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It runs on Windows 11 and on Windows 10 (version 2004 or newer, 64-bit); on 10, the corners, borders and Mica of other apps' windows stay out, because only 11 draws them. It brings nine **official rices**, with original art drawn from code (nothing downloaded):
 
-- **Tokyo Midnight:** rings of blue around a pink moon, breathing (video).
-- **Diva Stage:** curtains of light, teal to pink, and a dock (video).
-- **Sakura Dawn:** hills of paper at dawn, light, with an island at the top.
-- **Mocha Kawaii:** round pastel hills, one of them awake; a bar at the side.
+- **Tokyo Midnight:** rings of blue around a pink moon, breathing (video); neon pointers, tonight's moon on the screen and a black cat.
+- **Diva Stage:** curtains of light, teal to pink, a dock, an island and a magic wand for a pointer (video).
+- **Sakura Dawn:** hills of paper at dawn, light, with pointers from pink to violet and a calico cat.
+- **Mocha Kawaii:** round pastel hills, a bar at the side and a cat's paw for a pointer.
 - **Blink:** the app's little ones, black on black, blinking and looking around (video).
-- **Fjord Frost:** folded mountains under a pale sun, with a status bar.
+- **Fjord Frost:** folded mountains under a pale sun, with a status bar and pointers of ice.
 - **Matcha Garden:** terraces of tea seen from above, light and green.
-- **Ember Pulse:** embers going up and down like a slow song (video).
-- **Lilac Paper:** a paper flower on white, with a dock.
+- **Ember Pulse:** embers going up and down like a slow song, with a sword for a pointer (video).
+- **Lilac Paper:** a paper flower on white, with a dock and hearts for pointers.
 - **Your Rice:** a kit of colors, cursors and a bar, for your own picture.
 
 Uninstalling (Settings → Apps) asks whether to bring back the Windows look you had before and whether to keep your data; Windows' taskbar always comes back. User guide: [docs/user-guide.md](docs/user-guide.md).
