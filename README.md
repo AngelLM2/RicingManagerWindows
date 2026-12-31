@@ -10,6 +10,11 @@
 
 ![A tela inteira / The whole screen](docs/images/tela-inteira.jpg)
 
+<p>
+  <img src="docs/images/aero.jpg" width="49%" alt="Aero Morning">
+  <img src="docs/images/barra-editando.jpg" width="49%" alt="A barra sendo editada / The bar being edited">
+</p>
+
 ![A música, com a letra / The music, with its words](docs/images/ilha.webp)
 
 ![As barras / The bars](docs/images/barras.webp)
