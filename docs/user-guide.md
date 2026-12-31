@@ -40,14 +40,14 @@ it as you set it, and a restore keeps it.
 
 | Page | What it does |
 |---|---|
-| **Home** | The applied rice, what Ricing Manager manages now, Undo, Restore, the history |
+| **Home** | The applied rice, a switch for each part of it (*What is on*), Undo, Restore, the history |
 | **Rices** | Apply, edit, duplicate, share (**Share…** makes a `.rice` file), import (**Import a .rice…**), save your current look as a rice |
 | **Appearance** | Light/dark (or on a schedule), accent color, transparency |
 | **Wallpapers** | Per monitor: a picture, a slideshow folder, a video or a color; how it fits; when videos pause |
-| **Cursors** | Pointers drawn in the rice's colors (classic, soft, hearts, pixels), or a folder of your own (`install.inf`, or one file per cursor), and their size |
+| **Cursors** | Twelve sets of pointers in any colors (soft, neon, two colors, glass, a cat's paw, a sword, a magic wand, a rocket, hearts, pixels, a round spot, classic), ready colors to click, or a folder of your own (`install.inf`, or one file per cursor), and their size. On the applied rice they change as you click |
 | **Bar** | **Edit on the screen**, ready bars to start from, colors to click; the numbers are under *More options* |
 | **Widgets** | What stands on the desktop: clock, calendar, music, photos, weather, countdown, habits, tasks, water, moon, system, note, eyes |
-| **Pet and island** | A cat (six coats) or a pair of eyes that walks on the bar; an island at the top of the screen |
+| **Pet and island** | A cat (eight coats, detailed or in large pixels) or a pair of eyes that walks on the bar; an island at the top of the screen |
 | **Plugins** | Install (**from a file…** for `.rmwp`, or from a folder), see what each asks for, approve, turn on/off, use in the rice, configure |
 | **Hotkeys and rules** | A hotkey or a rule (time of day, battery, a monitor plugged in) runs an action: apply a rice, toggle dark mode, next wallpaper, open an app… |
 | **Diagnostics** | What runs and how much memory it takes, recent problems, **Make a support bundle** |
@@ -66,11 +66,18 @@ and island follow each change by themselves.
 - **Widgets:** drag one anywhere (they line up with each other); a right click changes its size, its ground (glass,
   solid or none) and what it shows, or takes it off. What you write in them is yours: it stays in
   `%LOCALAPPDATA%\RicingManagerWindows\widgets.json` and never goes along with a rice you share.
-- **The pet** walks along the bar's edge, sits and naps. A click pets it, a drag carries it around, a right click
-  changes its coat.
+- **The pet** walks along the bar's edge, sits, washes a paw and naps. A click pets it, a drag carries it around, a
+  right click changes its coat, or how it is drawn.
 - **The island** is a small pill at the top of the screen. Under the mouse it opens: what is playing, the volume of
   each app, a timer, your tasks, and a shelf where files wait to be picked up somewhere else. It hides while a window
   is where it would be, or a game fills the screen.
+
+## Only the parts you want
+
+**Home → What is on** has a switch for each part of a look: bar, widgets, pet, island, wallpaper, cursors, colors,
+the windows of other apps, icons, sounds and lock screen. Off, Windows has that part back as it was on the first day,
+and it stays off with the next looks too, until you turn it on. The bar also has it in its right-click menu (*Use
+Windows' taskbar*) and in the tray icon's menu. **Back to my Windows** turns every switch on again for the next look.
 
 ## Rices
 
@@ -257,6 +264,7 @@ rmw apply <folder>         apply a rice          rmw status             what is 
 rmw restore --original     the original Windows  rmw history            what you can go back to
 rmw import <file.rice>     add a shared rice     rmw pack <folder>      make a .rice to share
 rmw plugin install <x>     a .rmwp or a folder   rmw apps               installed apps (for launch.app)
+rmw part                   what is on            rmw part bar off       a part out of every look
 ```
 
 `rmw --help` lists everything.

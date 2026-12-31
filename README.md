@@ -17,9 +17,9 @@
   <img src="docs/images/mocha-kawaii.jpg" width="49%" alt="Mocha Kawaii">
 </p>
 
-**v3.0.0 — a tela inteira.** Widgets em vidro na área de trabalho, um pet que anda em cima da barra, uma ilha no topo (música, volume de cada app, timer, tarefas, arquivos), cursores em qualquer cor e a barra editada na própria barra: arraste as peças, puxe a borda. Um clique troca o visual todo.
+**v3.0.0 — a tela inteira.** Widgets em vidro na área de trabalho, um gato em pixel art que anda em cima da barra, uma ilha no topo (música, volume de cada app, timer, tarefas, arquivos), doze jogos de cursores em qualquer cor e a barra editada na própria barra: arraste as peças, puxe a borda. Um clique troca o visual todo, e cada parte tem um interruptor: dá para ficar só com o que você quer.
 
-**v3.0.0 — the whole screen.** Glass widgets on the desktop, a pet that walks on the bar, an island at the top (music, the volume of each app, a timer, tasks, files), pointers in any color, and a bar you change on the bar itself: drag its pieces, pull its edge. One click changes the whole look.
+**v3.0.0 — the whole screen.** Glass widgets on the desktop, a pixel-art cat that walks on the bar, an island at the top (music, the volume of each app, a timer, tasks, files), twelve sets of pointers in any color, and a bar you change on the bar itself: drag its pieces, pull its edge. One click changes the whole look, and each part has a switch: keep only what you want.
 
 ## Comece por aqui / Start here
 
@@ -49,15 +49,15 @@ Planejamento completo: [docs/README.md](docs/README.md).
 
 Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Funciona no Windows 11 e no Windows 10 (versão 2004 ou mais nova, 64 bits); no 10, os cantos, as bordas e o Mica das janelas dos outros apps ficam de fora, porque só o 11 os desenha. Ele já traz nove **rices oficiais**, com arte original desenhada por código (nada baixado):
 
-- **Tokyo Midnight:** anéis de azul em volta de uma lua rosa, que respiram (vídeo); a lua de hoje na tela e um gato preto.
-- **Diva Stage:** cortinas de luz, do verde-água ao rosa, uma dock e uma ilha (vídeo).
-- **Sakura Dawn:** colinas de papel ao amanhecer, claro, com corações de cursor e uma gata tricolor.
-- **Mocha Kawaii:** colinas redondas em tons pastel, barra lateral, cursores em pixel com patinha.
+- **Tokyo Midnight:** anéis de azul em volta de uma lua rosa, que respiram (vídeo); cursores de neon, a lua de hoje na tela e um gato preto.
+- **Diva Stage:** cortinas de luz, do verde-água ao rosa, uma dock, uma ilha e uma varinha de cursor (vídeo).
+- **Sakura Dawn:** colinas de papel ao amanhecer, claro, com cursores que vão do rosa ao violeta e uma gata tricolor.
+- **Mocha Kawaii:** colinas redondas em tons pastel, barra lateral e uma patinha de gato de cursor.
 - **Blink:** os bichinhos do app, preto no preto, que piscam e olham em volta (vídeo).
-- **Fjord Frost:** montanhas dobradas sob um sol pálido, com barra de status.
+- **Fjord Frost:** montanhas dobradas sob um sol pálido, com barra de status e cursores de gelo.
 - **Matcha Garden:** terraços de chá vistos de cima, claro e verde.
-- **Ember Pulse:** brasas que sobem e descem como uma música lenta (vídeo).
-- **Lilac Paper:** uma flor de papel sobre branco, com uma dock.
+- **Ember Pulse:** brasas que sobem e descem como uma música lenta, com uma espada de cursor (vídeo).
+- **Lilac Paper:** uma flor de papel sobre branco, com uma dock e corações de cursor.
 - **Your Rice:** um kit de cores, cursores e barra, para usar com a sua própria imagem.
 
 Para desinstalar (Configurações → Apps): ele pergunta se você quer o visual do Windows de antes de volta e se mantém os seus dados; a barra do Windows sempre volta. Guia de uso: [docs/user-guide.md](docs/user-guide.md).
@@ -66,7 +66,7 @@ Para desinstalar (Configurações → Apps): ele pergunta se você quer o visual
 
 `rmw-settings.exe` abre a janela do Ricing Manager, em pt-BR ou inglês. Ela veste o rice: as cores são as dele, claras ou escuras.
 
-- **Início:** o rice numa prévia da área de trabalho, os outros a um clique (nada muda até aplicar), "Testar", "Desfazer", "Voltar ao meu Windows" e o histórico.
+- **Início:** o rice numa prévia da área de trabalho, um interruptor para cada parte dele (barra, widgets, pet, ilha, wallpaper, cursores, cores, janelas dos apps, ícones, sons, tela de bloqueio), os outros a um clique (nada muda até aplicar), "Testar", "Desfazer", "Voltar ao meu Windows" e o histórico.
 - **Rices:** aplicar, editar, duplicar, compartilhar (um arquivo `.rice`), importar um `.rice`, salvar o visual atual como um rice, adicionar uma pasta.
 - **Visual (cores, wallpaper, cursores, sons, ícones, tela de bloqueio) e Plugins:** mudam o rice escolhido (as cores também têm o visual das janelas dos outros apps). Os arquivos que você escolhe são copiados para dentro dele, que continua inteiro e compartilhável.
 - **Na tela (barra, widgets, pet e ilha):** "Editar na tela" abre o painel em cima da própria barra; os widgets entram com um clique e são arrastados na área de trabalho. Os números ficam em "Mais opções".
@@ -206,7 +206,7 @@ right = ["tray", "media", "cpu", "memory", "network", "volume", "battery", "noti
          { id = "clock", format = "%d/%m/%Y" }]
 ```
 
-O `tray` é a bandeja do sistema: os ícones dos apps (Discord, Steam, OneDrive…), com clique, menu e dica, num painel que uma seta abre por cima da barra (`show = "promoted"` deixa na barra os que o Windows mostra na dele; `show = "all"`, todos). Cada janela aparece com o ícone do app, colorido, e um destaque desliza até a da frente; o título da janela fica na dica do mouse. `{ id = "dock", icons = "line" }` troca por ícones de linha na cor da barra, e `labels = true` mostra o nome do app da frente (vale também para o `windows`). O `network` é só o ícone, Wi-Fi ou cabo; `label = true` mostra a velocidade. O relógio põe a data ao lado da hora (`date = ""` tira). Salvar o `rice.toml` atualiza a barra na hora. Se algo der errado, **Ctrl+Alt+Win+T** desliga a barra e traz a do Windows de volta (`rmw action bar.on` religa). Se a barra travar ou cair, a do Windows volta em menos de um segundo.
+O `tray` é a bandeja do sistema: os ícones dos apps (Discord, Steam, OneDrive…), com clique, menu e dica, num painel que uma seta abre por cima da barra (`show = "promoted"` deixa na barra os que o Windows mostra na dele; `show = "all"`, todos). Cada janela aparece com o ícone do app, colorido, e um destaque desliza até a da frente; o título da janela fica na dica do mouse. `{ id = "dock", icons = "line" }` troca por ícones de linha na cor da barra, e `labels = true` mostra o nome do app da frente (vale também para o `windows`). O `network` é só o ícone, Wi-Fi ou cabo; `label = true` mostra a velocidade. O relógio põe a data ao lado da hora (`date = ""` tira). Salvar o `rice.toml` atualiza a barra na hora. **Usar a barra do Windows**, no menu do botão direito, tira a barra de vez (volta no interruptor do Início). Se algo der errado, **Ctrl+Alt+Win+T** desliga a barra e traz a do Windows de volta (`rmw action bar.on` religa). Se a barra travar ou cair, a do Windows volta em menos de um segundo.
 
 O botão direito na barra tem **Personalizar**: arraste as peças, puxe a borda para engrossar, leve a barra para outro lado. O que você muda na tela vai para o `rice.toml` do visual aplicado, só as chaves mudadas. Se a barra esconde a do Windows, o botão e a tecla do Windows abrem o Iniciar do Ricing Manager.
 
@@ -223,14 +223,14 @@ style = "glass"                # glass | solid | clear
 settings = { face = "dots" }
 
 [pet]
-kind = "cat"                   # ou "eyes"
-coat = "calico"                # orange, black, white, gray, siamese, calico
+kind = "cat"                   # "mini" (o mesmo gato em pixels grandes) ou "eyes"
+coat = "calico"                # orange, black, white, gray, siamese, calico, tuxedo, tabby
 
 [island]                       # a pílula no topo; abre com o mouse
 shows = ["music", "volume", "timer", "tasks", "files"]
 
 [cursors]
-style = "heart"                # classic | soft | heart | pixel: desenhados pelo app
+style = "heart"                # soft | neon | candy | glass | cat | sword | magic | rocket | heart | pixel | dot | classic
 fill = "palette.pink"
 outline = "palette.night"
 ```

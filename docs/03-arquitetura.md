@@ -253,6 +253,8 @@ particles = [
             # count 1..1000 | size 0.25..4 | speed 0..4 | direction em graus (90 = para baixo) | até 8 camadas
 
 [cursors]
+# style  = "neon"                   # desenhados pelo app, sem arquivos: soft | neon | candy | glass | cat | sword |
+# fill   = "palette.accent"         # magic | rocket | heart | pixel | dot | classic; fill, outline e accent (ADR-0030)
 source = "assets/cursors"           # pasta com install.inf ou o mapeamento abaixo
 size   = 32
 [cursors.map]
