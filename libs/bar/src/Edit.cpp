@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <utility>
 
 namespace rmw::bar
 {
@@ -16,6 +18,79 @@ constexpr std::array kZones = {&BarConfig::left, &BarConfig::center, &BarConfig:
 bool isApps(std::string_view id) noexcept
 {
     return id == "dock" || id == "windows";
+}
+
+domain::Value::Array appsOf(const BarItem& dock)
+{
+    const auto* pinned = dock.config.find("pinned");
+    const auto* list = pinned != nullptr ? std::get_if<domain::Value::Array>(&pinned->data) : nullptr;
+    return list != nullptr ? *list : domain::Value::Array{};
+}
+
+// Told to the widget, over what it was told; nullptr: not told any more.
+void tellItem(BarItem& item, std::string_view key, const domain::Value* value)
+{
+    if (item.config.table() == nullptr)
+    {
+        if (value == nullptr)
+        {
+            return;
+        }
+        item.config = domain::Value{domain::Value::Table{}};
+    }
+    auto& table = std::get<domain::Value::Table>(item.config.data);
+    std::erase_if(table, [key](const domain::ValueMember& member) { return member.key == key; });
+    if (value != nullptr)
+    {
+        table.push_back({std::string(key), *value});
+    }
+    if (table.empty())
+    {
+        item.config = {};
+    }
+}
+
+// Every app of the bar's docks in the first one: what another shape of the bar takes over.
+BarConfig inOneDock(BarConfig bar)
+{
+    BarItem* first = nullptr;
+    domain::Value::Array all;
+    for (const auto zone : kZones)
+    {
+        auto& items = bar.*zone;
+        for (auto item = items.begin(); item != items.end();)
+        {
+            if (item->id != "dock")
+            {
+                ++item;
+                continue;
+            }
+            for (auto& app : appsOf(*item))
+            {
+                if (std::ranges::find(all, app) == all.end())
+                {
+                    all.push_back(std::move(app));
+                }
+            }
+            // (Erasing never moves an earlier one: `first` stays good.)
+            if (first == nullptr)
+            {
+                first = &*item;
+                ++item;
+            }
+            else
+            {
+                item = items.erase(item);
+            }
+        }
+    }
+    if (first != nullptr)
+    {
+        const domain::Value list{std::move(all)};
+        tellItem(*first, "pinned", std::get<domain::Value::Array>(list.data).empty() ? nullptr : &list);
+        tellItem(*first, "others", nullptr);
+    }
+    return bar;
 }
 
 // What a widget of the bar before was told goes to the one like it in the new bar, unless that one says
@@ -96,6 +171,10 @@ void writeChange(BarConfig& raw, const BarConfig& before, const BarConfig& now,
         {
             raw.length = now.length;
         }
+        else if (key == "place")
+        {
+            raw.place = now.place;
+        }
         else if (key == "margin")
         {
             raw.margin = now.margin;
@@ -157,6 +236,7 @@ void writeChange(BarConfig& raw, const BarConfig& before, const BarConfig& now,
 BarConfig inStyle(const BarConfig& bar, domain::BarStyle style)
 {
     BarConfig out = domain::barStyle(style);
+    const BarConfig told = inOneDock(bar);
     out.monitor = bar.monitor;
     out.hideNativeTaskbar = bar.hideNativeTaskbar;
     out.foreground = bar.foreground;
@@ -169,7 +249,7 @@ BarConfig inStyle(const BarConfig& bar, domain::BarStyle style)
     {
         for (BarItem& item : out.*zone)
         {
-            inherit(item, bar);
+            inherit(item, told);
         }
     }
     return out;
@@ -212,6 +292,149 @@ void writeStyle(BarConfig& raw, const BarConfig& shown, domain::BarStyle style,
             raw.keys.emplace_back(kNames[i]);
         }
     }
+}
+
+bool showsOthers(const BarItem& dock)
+{
+    const auto* others = dock.config.find("others");
+    const auto* on = others != nullptr ? std::get_if<bool>(&others->data) : nullptr;
+    return on == nullptr || *on;
+}
+
+Tiles tilesOf(const BarConfig& bar)
+{
+    Tiles tiles;
+    std::size_t docks = 0;
+    for (std::size_t zone = 0; zone < tiles.size(); ++zone)
+    {
+        for (const BarItem& item : bar.*kZones[zone])
+        {
+            if (item.id != "dock")
+            {
+                tiles[zone].push_back({item, 0, {}, false});
+                continue;
+            }
+            const std::size_t dock = docks++;
+            for (const auto& app : appsOf(item))
+            {
+                if (const auto* id = std::get_if<std::string>(&app.data); id != nullptr && !id->empty())
+                {
+                    tiles[zone].push_back({item, dock, *id, false});
+                }
+            }
+            if (showsOthers(item))
+            {
+                tiles[zone].push_back({item, dock, {}, true});
+            }
+        }
+    }
+    return tiles;
+}
+
+void gather(BarConfig& bar, const Tiles& tiles)
+{
+    for (std::size_t zone = 0; zone < tiles.size(); ++zone)
+    {
+        std::vector<BarItem> items;
+        for (std::size_t i = 0; i < tiles[zone].size();)
+        {
+            const Tile& tile = tiles[zone][i];
+            if (tile.item.id != "dock")
+            {
+                items.push_back(tile.item);
+                ++i;
+                continue;
+            }
+            // The apps side by side, once each, in the order they stand.
+            BarItem dock = tile.item;
+            domain::Value::Array apps;
+            bool others = false;
+            for (; i < tiles[zone].size() && tiles[zone][i].item.id == "dock"; ++i)
+            {
+                const Tile& app = tiles[zone][i];
+                others = others || app.rest;
+                if (const domain::Value id{app.app};
+                    !app.app.empty() && std::ranges::find(apps, id) == apps.end())
+                {
+                    apps.push_back(id);
+                }
+            }
+            const domain::Value list{std::move(apps)};
+            const domain::Value no{false};
+            tellItem(dock, "pinned", std::get<domain::Value::Array>(list.data).empty() ? nullptr : &list);
+            tellItem(dock, "others", others ? nullptr : &no);
+            items.push_back(std::move(dock));
+        }
+        bar.*kZones[zone] = std::move(items);
+    }
+}
+
+Stretch stretched(Grip grip, const Span& was, double low, double high, double edge, double by, double content,
+                  double least, double scale)
+{
+    const double reach = 9.0 * scale;
+    const double room = std::max(high - low, 1.0);
+    const double middle = (low + high) / 2.0;
+    double from = was.from;
+    double to = was.to;
+    if (grip == Grip::Whole)
+    {
+        const double long_ = to - from;
+        from = std::clamp(from + by, low, std::max(low, high - long_));
+        if (std::abs(from + (long_ / 2.0) - middle) < reach)
+        {
+            from = middle - (long_ / 2.0);
+        }
+        else if (from - low < reach)
+        {
+            from = low;
+        }
+        else if (high - (from + long_) < reach)
+        {
+            from = high - long_;
+        }
+        to = from + long_;
+    }
+    else
+    {
+        const bool centered = std::abs(((from + to) / 2.0) - middle) < 2.0 * scale;
+        double longer = grip == Grip::End ? by : -by;
+        const double most = centered ? room : grip == Grip::End ? high - from : to - low;
+        double length =
+            std::clamp((to - from) + (centered ? 2.0 * longer : longer), std::min(least, most), most);
+        if (std::abs(length - content) < reach && content <= most)
+        {
+            length = content;
+        }
+        else if (most - length < reach)
+        {
+            length = most;
+        }
+        if (centered)
+        {
+            from = middle - (length / 2.0);
+            to = from + length;
+        }
+        else if (grip == Grip::End)
+        {
+            to = from + length;
+        }
+        else
+        {
+            from = to - length;
+        }
+    }
+    const double length = to - from;
+    Stretch out;
+    out.length.fit = grip != Grip::Whole && std::abs(length - content) < 0.5;
+    out.length.percent = true;
+    // (A share of the whole edge, its margins too, as the bar's length is read.)
+    out.length.value = out.length.fit || room - length < 1.0
+                           ? 100.0
+                           : std::clamp(std::round(length / std::max(edge, 1.0) * 1000.0) / 10.0, 1.0, 100.0);
+    const double left = room - length;
+    out.place = left < 1.0 ? 50.0 : std::clamp(std::round((from - low) / left * 1000.0) / 10.0, 0.0, 100.0);
+    return out;
 }
 
 } // namespace rmw::bar

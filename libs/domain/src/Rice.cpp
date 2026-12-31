@@ -140,7 +140,7 @@ std::vector<BarItem> items(std::initializer_list<std::string_view> ids)
 BarConfig barStyle(BarStyle style)
 {
     BarConfig bar;
-    bar.keys = {"position",   "mode",     "thickness",           "length", "margin", "radius",
+    bar.keys = {"position",   "mode",     "thickness",           "length", "place",  "margin", "radius",
                 "background", "autohide", "hide_native_taskbar", "left",   "center", "right"};
     bar.hideNativeTaskbar = true;
     bar.autohide = false;
@@ -255,6 +255,10 @@ BarConfig applySkin(const BarConfig& bar, const BarConfig& skin)
         else if (key == "length")
         {
             merged.length = skin.length;
+        }
+        else if (key == "place")
+        {
+            merged.place = skin.place;
         }
         else if (key == "margin")
         {

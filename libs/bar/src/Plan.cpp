@@ -108,6 +108,10 @@ public:
             bar.margin[i] = margin[i].get<std::uint32_t>();
         }
 
+        // (A plan of before 3.2 has none: in the middle, as every bar was.)
+        const Json place = json::memberOr(json, "place", Json());
+        bar.place = place.is_number() ? std::clamp(place.get<double>(), 0.0, 100.0) : 50.0;
+
         const Json background = json::memberOr(json, "background", Json::object());
         const auto kind = enumFromName<domain::BarBackground::Kind>(
             json::stringOr(background, "kind", ""),
@@ -451,6 +455,7 @@ std::string toJson(const Plan& plan)
              {"thickness", bar.thickness},
              {"length",
               {{"percent", bar.length.percent}, {"value", bar.length.value}, {"fit", bar.length.fit}}},
+             {"place", bar.place},
              {"margin", bar.margin},
              {"radius", bar.radius},
              {"background",

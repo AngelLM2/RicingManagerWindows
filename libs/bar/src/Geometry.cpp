@@ -54,16 +54,19 @@ Rect windowRect(const domain::BarConfig& bar, const Rect& area, double scale, do
     const bool horizontal = isHorizontal(bar.position);
     const std::int32_t thickness = std::max(1, px(bar.thickness, scale));
 
-    // Along the edge: margins at both ends, then the length, centered in what is left.
+    // Along the edge: margins at both ends, then the length, where the bar's `place` says in what is left.
     const std::int32_t before = px(horizontal ? margin[3] : margin[0], scale);
     const std::int32_t after = px(horizontal ? margin[1] : margin[2], scale);
     const std::int32_t edge = horizontal ? area.width() : area.height();
     const std::int32_t available = std::max(0, edge - before - after);
-    const std::int32_t wanted = bar.length.fit       ? std::max(px(content, scale), thickness)
-                                : bar.length.percent ? static_cast<std::int32_t>(std::lround(edge * bar.length.value / 100.0))
-                                                     : px(bar.length.value, scale);
+    const std::int32_t wanted = bar.length.fit ? std::max(px(content, scale), thickness)
+                                : bar.length.percent
+                                    ? static_cast<std::int32_t>(std::lround(edge * bar.length.value / 100.0))
+                                    : px(bar.length.value, scale);
     const std::int32_t length = std::clamp(wanted, 0, available);
-    const std::int32_t start = (horizontal ? area.left : area.top) + before + ((available - length) / 2);
+    const std::int32_t start = (horizontal ? area.left : area.top) + before +
+                               static_cast<std::int32_t>(std::floor(
+                                   (available - length) * std::clamp(bar.place, 0.0, 100.0) / 100.0));
 
     Rect window;
     if (horizontal)

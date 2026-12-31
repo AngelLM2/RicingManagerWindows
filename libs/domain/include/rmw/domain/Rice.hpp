@@ -547,6 +547,8 @@ struct BarConfig
     BarMode mode = BarMode::Reserve;
     std::uint32_t thickness = 40; // logical px
     BarLength length;
+    double place =
+        50.0; // where along its edge a bar shorter than it stands: 0 at the start, 50 in the middle
     std::array<std::uint32_t, 4> margin{}; // top, right, bottom, left
     std::uint32_t radius = 0;
     BarBackground background;

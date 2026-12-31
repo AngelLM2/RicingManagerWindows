@@ -574,6 +574,10 @@ void writeBar(Writer& w, const BarConfig& bar)
             w.integer("length", static_cast<std::int64_t>(std::llround(bar.length.value)));
         }
     }
+    if (has("place"))
+    {
+        w.key("place", number(bar.place));
+    }
     if (has("margin"))
     {
         w.key("margin",

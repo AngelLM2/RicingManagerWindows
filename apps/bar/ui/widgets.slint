@@ -417,7 +417,7 @@ export component RmwDock inherits Rectangle {
     in property <int> current: -1;
     in property <bool> labels: true;
     in property <bool> filled;
-    in property <int> pins;       // the first ones, pinned: carried along the dock to the order the person wants
+    in property <int> pins;       // the first ones, pinned
     callback open(int);
     callback hover(int, bool);
     callback context(int);
@@ -431,7 +431,7 @@ export component RmwDock inherits Rectangle {
     property <int> length: root.apps.length;
     changed length => { root.held = -1; } // an app came or went meanwhile: nobody stays aside
     pure function place-at(x: length) -> int {
-        return clamp(floor((root.current >= 0 && x > root.current * root.step + root.size / 2 ? max(root.current * root.step + root.size / 2, x - root.words) : x) / root.step), 0, root.pins - 1);
+        return clamp(floor((root.current >= 0 && x > root.current * root.step + root.size / 2 ? max(root.current * root.step + root.size / 2, x - root.words) : x) / root.step), 0, root.length - 1);
     }
     pure function aside(i: int) -> length {
         return root.held < 0 || i == root.held ? 0px : i > root.held && i <= root.goal ? -root.gap : i < root.held && i >= root.goal ? root.gap : 0px;
@@ -467,7 +467,7 @@ export component RmwDock inherits Rectangle {
     row := HorizontalLayout {
         spacing: 6px;
         for app[i] in root.apps: RmwTile {
-            movable: i < root.pins && root.pins > 1;
+            movable: root.length > 1;
             parting: root.held >= 0;
             aside: root.aside(i);
             carry(place, far) => { root.held = i; root.hand = self.x + place; root.along = far; }
@@ -517,7 +517,7 @@ export component RmwDockColumn inherits Rectangle {
     property <int> held: -1;
     property <length> hand;
     property <length> along;
-    property <int> goal: root.held < 0 ? -1 : clamp(floor(root.hand / root.step), 0, root.pins - 1);
+    property <int> goal: root.held < 0 ? -1 : clamp(floor(root.hand / root.step), 0, root.length - 1);
     property <int> length: root.apps.length;
     changed length => { root.held = -1; }
     pure function aside(i: int) -> length {
@@ -546,7 +546,7 @@ export component RmwDockColumn inherits Rectangle {
         spacing: 6px;
         for app[i] in root.apps: RmwTile {
             vertical: true;
-            movable: i < root.pins && root.pins > 1;
+            movable: root.length > 1;
             parting: root.held >= 0;
             aside: root.aside(i);
             carry(place, far) => { root.held = i; root.hand = self.y + place; root.along = far; }
@@ -1184,8 +1184,25 @@ export struct RmwEditItem {
     gone: bool,       // in the hand
 }
 
-// Every widget a picture on a tile of its own; they make room for the one that is dragged.
+// A handle of the bar being edited: it can be pulled there.
+component RmwEditGrip inherits Rectangle {
+    in property <bool> upright;
+    in property <bool> hot;
+    in property <length> room; // the side it lies along
+    in property <color> accent;
+    in property <color> foreground;
+    width: root.upright ? (root.hot ? 6px : 4px) : min(root.room / 3, root.hot ? 64px : 44px);
+    height: root.upright ? min(root.room * 0.6, root.hot ? 34px : 24px) : (root.hot ? 5px : 3px);
+    border-radius: 3px;
+    background: root.hot ? root.accent : root.foreground.with-alpha(62%);
+    animate width, height, background { duration: 140ms; easing: ease-out; }
+}
+
+// Every widget a picture on a tile of its own; they make room for the one that is dragged. The bar's ends and its
+// inner edge have handles.
 export component RmwEditStrip inherits Rectangle {
+    in property <string> edge;  // where the bar is: its inner edge is across from it
+    in property <int> grip: -1; // under the mouse: 0 the inner edge, 1 the start, 2 the end
     in property <[RmwEditItem]> items;
     in property <int> hot: -1;
     in property <bool> vertical;
@@ -1228,5 +1245,32 @@ export component RmwEditStrip inherits Rectangle {
                 colorize: root.foreground.with-alpha(60%);
             }
         }
+    }
+    RmwEditGrip {
+        upright: root.vertical;
+        x: root.edge == "left" ? parent.width - self.width - 1px : root.edge == "right" ? 1px : (parent.width - self.width) / 2;
+        y: root.edge == "top" ? parent.height - self.height - 1px : root.edge == "bottom" ? 1px : (parent.height - self.height) / 2;
+        hot: root.grip == 0;
+        room: root.vertical ? parent.height / 2 : parent.width;
+        accent: root.accent;
+        foreground: root.foreground;
+    }
+    RmwEditGrip {
+        upright: !root.vertical;
+        x: root.vertical ? (parent.width - self.width) / 2 : 2px;
+        y: root.vertical ? 2px : (parent.height - self.height) / 2;
+        hot: root.grip == 1;
+        room: root.vertical ? parent.width * 2 : parent.height;
+        accent: root.accent;
+        foreground: root.foreground;
+    }
+    RmwEditGrip {
+        upright: !root.vertical;
+        x: root.vertical ? (parent.width - self.width) / 2 : parent.width - self.width - 2px;
+        y: root.vertical ? parent.height - self.height - 2px : (parent.height - self.height) / 2;
+        hot: root.grip == 2;
+        room: root.vertical ? parent.width * 2 : parent.height;
+        accent: root.accent;
+        foreground: root.foreground;
     }
 }

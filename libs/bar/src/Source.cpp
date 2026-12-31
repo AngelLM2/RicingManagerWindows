@@ -34,6 +34,7 @@ export component Bar inherits Window {
     in property <[RmwEditItem]> edit-items;
     in property <length> edit-length; // what those take, when the bar is as long as what it shows
     in property <int> edit-hot: -1;
+    in property <int> edit-grip: -1; // the handle under the mouse
 )";
 
 } // namespace
@@ -145,22 +146,25 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
         hasCenter ? std::format("parent.{0} - center-zone.{1} - center-zone.{0} - 8px", along, axis)
                   : std::format("parent.{}", along);
     const std::array<std::string, 3> placement = {
-        std::format("{0}: min(self.preferred-{0}, {1}); {2}: 0px; {3}: root.bar-inset;", along, startLimit, axis,
-                    startPadding),
+        std::format("{0}: min(self.preferred-{0}, {1}); {2}: 0px; {3}: root.bar-inset;", along, startLimit,
+                    axis, startPadding),
         std::format("{0}: min(self.preferred-{0}, parent.{0}); {1}: (parent.{0} - self.{0}) / 2;", along,
                     axis),
-        std::format("{0}: min(self.preferred-{0}, {1}); {2}: parent.{0} - self.{0}; {3}: root.bar-inset;", along,
-                    endLimit, axis, endPadding),
+        std::format("{0}: min(self.preferred-{0}, {1}); {2}: parent.{0} - self.{0}; {3}: root.bar-inset;",
+                    along, endLimit, axis, endPadding),
     };
     constexpr std::array<std::string_view, 3> kZoneIds = {"start-zone", "center-zone", "end-zone"};
 
     std::string root(kRootHeader);
     // What a widget's data depends on (the clock's day, the way the tray's panel opens).
     constexpr std::array<std::string_view, 4> kEdges = {"top", "bottom", "left", "right"};
-    static_assert(static_cast<int>(domain::BarPosition::Top) == 0 && static_cast<int>(domain::BarPosition::Bottom) == 1 &&
-                  static_cast<int>(domain::BarPosition::Left) == 2 && static_cast<int>(domain::BarPosition::Right) == 3);
-    root += std::format("    out property <length> bar-thickness: {}px;\n    out property <string> bar-edge: \"{}\";\n",
-                        bar.thickness, kEdges[static_cast<std::size_t>(bar.position)]);
+    static_assert(static_cast<int>(domain::BarPosition::Top) == 0 &&
+                  static_cast<int>(domain::BarPosition::Bottom) == 1 &&
+                  static_cast<int>(domain::BarPosition::Left) == 2 &&
+                  static_cast<int>(domain::BarPosition::Right) == 3);
+    root += std::format(
+        "    out property <length> bar-thickness: {}px;\n    out property <string> bar-edge: \"{}\";\n",
+        bar.thickness, kEdges[static_cast<std::size_t>(bar.position)]);
     root += declarations;
     root += places;
     // Where the zones ended up (for tests and diagnostics).
@@ -170,10 +174,12 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     // As long as the bar must be to show everything (length = "auto"): the center stays centered,
     // so it needs as much room on each side as the longer of the other two (their insets are theirs).
     root += std::format(
-        "    out property <length> content-length: root.editing && root.edit-length > 0px ? root.edit-length\n"
+        "    out property <length> content-length: root.editing && root.edit-length > 0px ? "
+        "root.edit-length\n"
         "        : center-zone.preferred-{0} > 0px\n"
         "        ? center-zone.preferred-{0} + 2 * max(start-zone.preferred-{0} + ({1} ? 8px : 0px),\n"
-        "                                             end-zone.preferred-{0} + ({2} ? 8px : 0px), root.bar-inset)\n"
+        "                                             end-zone.preferred-{0} + ({2} ? 8px : 0px), "
+        "root.bar-inset)\n"
         "        : start-zone.preferred-{0} + end-zone.preferred-{0} + 8px;\n",
         along, zones[0].empty() ? "false" : "true", hasEnd ? "true" : "false");
     // Nothing a widget draws spills past the bar's corners.
@@ -195,6 +201,8 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
                         "            items: root.edit-items;\n"
                         "            total: root.edit-length;\n"
                         "            hot: root.edit-hot;\n"
+                        "            grip: root.edit-grip;\n"
+                        "            edge: root.bar-edge;\n"
                         "            vertical: {};\n"
                         "            foreground: root.bar-foreground;\n"
                         "            accent: root.bar-accent;\n"

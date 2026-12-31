@@ -2,6 +2,7 @@
 
 #include "Backdrop.hpp"
 #include "DeskFeeds.hpp"
+#include "DockWidget.hpp"
 #include "EmbeddedUi.hpp"
 #include "Glass.hpp"
 #include "Offscreen.hpp"
@@ -18,6 +19,7 @@
 #include <cmath>
 #include <format>
 #include <iterator>
+#include <ranges>
 #include <utility>
 
 namespace rmw::barapp
@@ -31,6 +33,9 @@ using slint::interpreter::Value;
 constexpr double kGap = 12.0; // from the bar, logical pixels
 constexpr double kRadius = 22.0;
 constexpr double kEdgeReach = 7.0;  // of the bar's inner edge
+constexpr double kEndReach = 9.0;   // of its two ends
+constexpr double kFarthest = 40.0;  // from the screen's edge, carried a little away from it
+constexpr double kDockGap = 6.0;    // between two apps of a dock (RmwDock)
 constexpr double kPullOut = 34.0;   // away from the bar, a widget is out of it
 constexpr double kCarry = 48.0;     // and the bar itself is on its way elsewhere
 constexpr double kNewPiece = 46.0;  // how long one from the panel is taken to be
@@ -141,8 +146,12 @@ Value wordsValue(bool pt)
         {"place", say("Lugar", "Place")},
         {"desk", say("\u00C1rea de trabalho", "Desktop")},
         {"friends", say("Pet e ilha", "Pet and island")},
-        {"pieces-hint", say("Arraste at\u00E9 a barra. Para tirar, puxe a pe\u00E7a para fora dela.",
-                            "Drag one to the bar. To take one off, pull it out of the bar.")},
+        {"pieces-hint",
+         say("Arraste pe\u00E7as e \u00EDcones para onde quiser; fora da barra, eles saem. Puxe as pontas e "
+             "a "
+             "borda para mudar o tamanho dela.",
+             "Drag pieces and icons wherever you like; out of the bar, they leave it. Pull its ends "
+             "and its edge to change its size.")},
         {"desk-hint", say("Um clique p\u00F5e o widget na tela. Depois \u00E9 s\u00F3 arrastar.",
                           "A click puts it on the screen. Then drag it wherever you like.")},
         {"thickness", say("Tamanho", "Size")},
@@ -234,6 +243,7 @@ bool Customizer::ensure()
             const Kind* kind = kindOf(id);
             Piece piece;
             piece.item.id = id;
+            piece.rest = id == "dock"; // the open apps
             piece.length = kNewPiece;
             piece.icon = kind != nullptr ? kind->icon : std::string_view("window");
             lift(std::move(piece), at.x, at.y);
@@ -464,17 +474,35 @@ void Customizer::takeUp()
     const bool flat = bar::isHorizontal(m_target->config.position);
     const double tile = std::clamp(
         ((flat ? window.rect().height() : window.rect().width()) / window.scale()) - 10.0, 20.0, 40.0);
+    const bar::Tiles tiles = bar::tilesOf(m_target->config);
     for (std::size_t zone = 0; zone < m_zones.size(); ++zone)
     {
-        for (const domain::BarItem& item : zoneOf(std::as_const(m_target->config), zone))
+        // Which widget of the bar each tile is, or is a part of.
+        const auto& items = zoneOf(std::as_const(m_target->config), zone);
+        std::size_t widget = 0;
+        std::optional<std::size_t> dock;
+        for (const bar::Tile& one : tiles[zone])
         {
+            if (one.item.id != "dock" || dock != one.dock)
+            {
+                while (widget < items.size() && items[widget].id != one.item.id)
+                {
+                    ++widget; // a dock that shows nothing has no tile
+                }
+                dock = one.item.id == "dock" ? std::optional(one.dock) : std::nullopt;
+                ++widget;
+            }
             Piece piece;
-            piece.item = item;
+            static_cast<bar::Tile&>(piece) = one;
+            if (widget > 0 && widget - 1 < m_target->slots[zone].size())
+            {
+                piece.prefix = m_target->slots[zone][widget - 1];
+            }
             piece.length = tile * 0.9; // its icon stands for it until its picture is taken
-            const Kind* kind = kindOf(item.id);
-            piece.icon = kind != nullptr ? kind->icon : std::string_view("window");
+            const Kind* kind = kindOf(one.item.id);
+            piece.icon = !one.app.empty() || kind == nullptr ? std::string_view("window") : kind->icon;
             const auto same =
-                std::ranges::find_if(known, [&](const Piece& one) { return one.item.id == item.id; });
+                std::ranges::find_if(known, [&](const Piece& other) { return samePiece(other, piece); });
             if (same != known.end())
             {
                 piece.length = same->length;
@@ -487,9 +515,11 @@ void Customizer::takeUp()
     }
     m_strip = std::make_shared<slint::VectorModel<Value>>();
     m_hot = -1;
+    m_grip = -1;
     lay(false);
     instance->set_property("edit-items", Value(std::shared_ptr<slint::Model<Value>>(m_strip)));
     instance->set_property("edit-hot", Value(-1.0));
+    instance->set_property("edit-grip", Value(-1.0));
     instance->set_property("editing", Value(true));
     window.setPointerTaker([this](const BarWindow::Pointer& pointer) { onBar(pointer); });
 }
@@ -517,10 +547,33 @@ void Customizer::picture()
         for (std::size_t i = 0; i < m_zones[zone].size(); ++i)
         {
             Piece& piece = m_zones[zone][i];
-            const std::string prefix =
-                i < m_target->slots[zone].size() ? m_target->slots[zone][i] : std::string();
-            const double at = prefix.empty() ? 0.0 : numberOf(instance, prefix + "-at");
-            const double length = prefix.empty() ? 0.0 : numberOf(instance, prefix + "-long");
+            const std::string& prefix = piece.prefix;
+            double at = prefix.empty() ? 0.0 : numberOf(instance, prefix + "-at");
+            double length = prefix.empty() ? 0.0 : numberOf(instance, prefix + "-long");
+            if (piece.item.id == "dock" && length >= 3.0)
+            {
+                // Its part of the dock: every app a square, the one in front with its name beside it.
+                const DockShows shows = dockShows(instance, prefix);
+                const std::size_t count = shows.pinned.size() + shows.others;
+                const double side = numberOf(instance, "bar-size");
+                const double step = side + kDockGap;
+                const double name =
+                    shows.current >= 0
+                        ? std::max(0.0, length - ((static_cast<double>(count) * step) - kDockGap))
+                        : 0.0;
+                const auto startOf = [&](std::size_t app) {
+                    return (static_cast<double>(app) * step) +
+                           (std::cmp_greater(app, shows.current) ? name : 0.0);
+                };
+                const std::size_t first =
+                    piece.rest ? shows.pinned.size()
+                               : static_cast<std::size_t>(std::ranges::find(shows.pinned, piece.app) -
+                                                          shows.pinned.begin());
+                const std::size_t end = piece.rest ? count : std::min(first + 1, shows.pinned.size());
+                const double from = startOf(first);
+                length = first < end ? startOf(end) - kDockGap - from : 0.0;
+                at += from;
+            }
             piece.picture = {};
             piece.pixels = {};
             if (length < 3.0)
@@ -604,6 +657,11 @@ void Customizer::lay(bool withGap)
         const double needed = std::max(bar::stripLength(room, inset()), kShortest);
         m_long = m_held ? std::max(m_long, needed) : needed;
         m_target->instance->set_property("edit-length", Value(m_long));
+    }
+    else
+    {
+        m_long = 0.0;
+        m_target->instance->set_property("edit-length", Value(0.0));
     }
     const bar::StripLayout layout = bar::layoutStrip(room, stripLong(), inset());
     std::size_t row = 0;
@@ -737,17 +795,44 @@ void Customizer::onBar(const BarWindow::Pointer& pointer)
     }
     // The pointer says what a press there would do.
     const bool flat = bar::isHorizontal(m_target->config.position);
-    const bar::Rect& rect = m_target->window->rect();
-    const double reach = kEdgeReach * m_target->window->scale();
-    const std::int32_t inner =
-        m_target->config.position == domain::BarPosition::Bottom ? pointer.y - rect.top
-        : m_target->config.position == domain::BarPosition::Top  ? rect.bottom - pointer.y
-        : m_target->config.position == domain::BarPosition::Left ? rect.right - pointer.x
-                                                                 : pointer.x - rect.left;
-    const bool edge = m_hold == Hold::Edge || (m_hold == Hold::Nothing && !m_pressed && inner < reach);
-    SetCursor(LoadCursorW(nullptr, edge                      ? (flat ? IDC_SIZENS : IDC_SIZEWE)
+    const Hold handle = m_hold != Hold::Nothing || m_pressed              ? m_hold
+                        : pointer.kind == BarWindow::Pointer::Kind::Leave ? Hold::Nothing
+                                                                          : handleAt(pointer.x, pointer.y);
+    lightHandle(handle);
+    const bool end = handle == Hold::Start || handle == Hold::End;
+    SetCursor(LoadCursorW(nullptr, handle == Hold::Edge      ? (flat ? IDC_SIZENS : IDC_SIZEWE)
+                                   : end                     ? (flat ? IDC_SIZEWE : IDC_SIZENS)
                                    : m_hold != Hold::Nothing ? IDC_SIZEALL
                                                              : IDC_HAND));
+}
+
+Customizer::Hold Customizer::handleAt(std::int32_t x, std::int32_t y) const
+{
+    const bar::Rect& rect = m_target->window->rect();
+    const double scale = m_target->window->scale();
+    const auto position = m_target->config.position;
+    const std::int32_t inner = position == domain::BarPosition::Bottom ? y - rect.top
+                               : position == domain::BarPosition::Top  ? rect.bottom - y
+                               : position == domain::BarPosition::Left ? rect.right - x
+                                                                       : x - rect.left;
+    const bool flat = bar::isHorizontal(position);
+    const std::int32_t fromStart = flat ? x - rect.left : y - rect.top;
+    const std::int32_t fromEnd = flat ? rect.right - 1 - x : rect.bottom - 1 - y;
+    // In a corner, the end: the inner edge is long enough without it.
+    return fromStart < kEndReach * scale ? Hold::Start
+           : fromEnd < kEndReach * scale ? Hold::End
+           : inner < kEdgeReach * scale  ? Hold::Edge
+                                         : Hold::Nothing;
+}
+
+void Customizer::lightHandle(Hold hold)
+{
+    const int grip = hold == Hold::Edge ? 0 : hold == Hold::Start ? 1 : hold == Hold::End ? 2 : -1;
+    if (grip != m_grip)
+    {
+        m_grip = grip;
+        m_target->instance->set_property("edit-grip", Value(static_cast<double>(grip)));
+    }
 }
 
 void Customizer::press(std::int32_t x, std::int32_t y)
@@ -757,16 +842,10 @@ void Customizer::press(std::int32_t x, std::int32_t y)
     m_pressY = y;
     m_pressed.reset();
     m_before = m_target->config;
-    const bar::Rect& rect = m_target->window->rect();
-    const double reach = kEdgeReach * m_target->window->scale();
-    const auto position = m_target->config.position;
-    const std::int32_t inner = position == domain::BarPosition::Bottom ? y - rect.top
-                               : position == domain::BarPosition::Top  ? rect.bottom - y
-                               : position == domain::BarPosition::Left ? rect.right - x
-                                                                       : x - rect.left;
-    if (inner < reach)
+    m_pressBar = m_target->window->rect();
+    if (const Hold handle = handleAt(x, y); handle != Hold::Nothing)
     {
-        m_hold = Hold::Edge;
+        m_hold = handle;
         return;
     }
     m_pressed = pieceAt(along(x, y));
@@ -866,10 +945,23 @@ void Customizer::drag(std::int32_t x, std::int32_t y)
             m_target->window->restyle(config);
         }
     }
+    else if (m_hold == Hold::Start || m_hold == Hold::End)
+    {
+        stretch(x, y);
+    }
     else if (m_hold == Hold::Bar)
     {
+        // A little way: along its edge, or off it. Farther: to another edge.
+        const auto away = static_cast<std::int32_t>(std::lround(kCarry * scale));
+        const bool flat = bar::isHorizontal(m_before.position);
+        const bool stays = flat ? y >= m_pressBar.top - away && y < m_pressBar.bottom + away
+                                : x >= m_pressBar.left - away && x < m_pressBar.right + away;
+        if (stays)
+        {
+            stretch(x, y);
+        }
         const std::optional<domain::BarPosition> edge =
-            overBar(x, y, kCarry) ? std::nullopt : std::optional(nearestEdge(x, y));
+            stays ? std::nullopt : std::optional(nearestEdge(x, y));
         if (edge != m_edge)
         {
             m_edge = edge;
@@ -891,6 +983,63 @@ void Customizer::drag(std::int32_t x, std::int32_t y)
             m_hint->cover(strip);
         }
     }
+}
+
+void Customizer::stretch(std::int32_t x, std::int32_t y)
+{
+    BarWindow& window = *m_target->window;
+    const double scale = window.scale();
+    const bool flat = bar::isHorizontal(m_before.position);
+    const auto& margin = m_before.margin; // top, right, bottom, left
+    const bar::Rect& area = window.area();
+    const double low = (flat ? area.left : area.top) + ((flat ? margin[3] : margin[0]) * scale);
+    const double high = (flat ? area.right : area.bottom) - ((flat ? margin[1] : margin[2]) * scale);
+    const double edge = flat ? area.width() : area.height();
+    const bar::Span was =
+        flat ? bar::Span{static_cast<double>(m_pressBar.left), static_cast<double>(m_pressBar.right)}
+             : bar::Span{static_cast<double>(m_pressBar.top), static_cast<double>(m_pressBar.bottom)};
+    const double by = flat ? x - m_pressX : y - m_pressY;
+    const bar::Grip grip = m_hold == Hold::Start ? bar::Grip::Start
+                           : m_hold == Hold::End ? bar::Grip::End
+                                                 : bar::Grip::Whole;
+    const bar::Stretch now =
+        bar::stretched(grip, was, low, high, edge, by, bar::stripLength(lengths(), inset()) * scale,
+                       kShortest * scale, scale);
+    domain::BarConfig config = m_target->config;
+    if (grip == bar::Grip::Whole)
+    {
+        config.place = was.to - was.from < high - low - 1.0 ? now.place : m_before.place;
+        // Off its edge, or back to it.
+        const auto position = m_before.position;
+        const std::size_t side = position == domain::BarPosition::Top      ? 0
+                                 : position == domain::BarPosition::Right  ? 1
+                                 : position == domain::BarPosition::Bottom ? 2
+                                                                           : 3;
+        const double off = (position == domain::BarPosition::Bottom ? m_pressY - y
+                            : position == domain::BarPosition::Top  ? y - m_pressY
+                            : position == domain::BarPosition::Left ? x - m_pressX
+                                                                    : m_pressX - x) /
+                           scale;
+        const double gap =
+            std::clamp(m_before.margin[side] + (std::abs(off) < 6.0 ? 0.0 : off), 0.0, kFarthest);
+        config.margin = m_before.margin;
+        config.margin[side] = gap < 4.0 ? 0U : static_cast<std::uint32_t>(std::lround(gap));
+    }
+    else
+    {
+        config.length = now.length;
+        config.place = now.place;
+    }
+    if (config.length.fit == m_target->config.length.fit &&
+        config.length.value == m_target->config.length.value && config.place == m_target->config.place &&
+        config.margin == m_target->config.margin)
+    {
+        return;
+    }
+    m_target->config = config;
+    lay(false); // as long as what it shows, or not any more
+    window.restyle(config);
+    lay(false); // and the pieces where they stand on it now
 }
 
 void Customizer::drop(std::int32_t x, std::int32_t y)
@@ -917,11 +1066,16 @@ void Customizer::drop(std::int32_t x, std::int32_t y)
         Piece piece = std::move(*m_held);
         m_held.reset();
         const auto gap = std::exchange(m_gap, std::nullopt);
-        if (gap && m_zones[gap->zone].size() < limits::kBarMaxItemsPerZone)
+        if (gap)
         {
             auto& zone = m_zones[gap->zone];
-            zone.insert(zone.begin() + static_cast<std::ptrdiff_t>(std::min(gap->index, zone.size())),
-                        std::move(piece));
+            const auto there =
+                zone.insert(zone.begin() + static_cast<std::ptrdiff_t>(std::min(gap->index, zone.size())),
+                            std::move(piece));
+            if (const auto bar = gathered(); zoneOf(bar, gap->zone).size() > limits::kBarMaxItemsPerZone)
+            {
+                zone.erase(there);
+            }
         }
         commitZones();
     }
@@ -936,7 +1090,34 @@ void Customizer::drop(std::int32_t x, std::int32_t y)
     }
     else if (hold == Hold::Bar && m_edge)
     {
+        m_target->config = m_before; // it only passed by
         moveTo(*std::exchange(m_edge, std::nullopt));
+        if (m_target && m_target->config.position == m_before.position)
+        {
+            m_target->window->restyle(m_target->config);
+        }
+    }
+    else if (hold == Hold::Start || hold == Hold::End || hold == Hold::Bar)
+    {
+        const domain::BarConfig config = m_target->config;
+        std::vector<std::string> keys;
+        if (config.length.fit != m_before.length.fit || config.length.value != m_before.length.value)
+        {
+            keys.emplace_back("length");
+        }
+        if (config.place != m_before.place)
+        {
+            keys.emplace_back("place");
+        }
+        if (config.margin != m_before.margin)
+        {
+            keys.emplace_back("margin");
+        }
+        if (!keys.empty())
+        {
+            m_target->config = m_before; // what "undo" goes back to
+            commit(config, std::move(keys));
+        }
     }
 }
 
@@ -948,7 +1129,14 @@ void Customizer::pieceMenu(std::size_t zone, std::size_t index)
     }
     const bool pt = portuguese();
     const Piece& piece = m_zones[zone][index];
-    std::vector<PopupRow> rows = {{.label = nameOf(piece.item.id), .icon = piece.icon, .heading = true}};
+    std::string name = !piece.app.empty() ? dockAppName(piece.app)
+                       : piece.rest       ? std::string(pt ? "Outros apps abertos" : "Other open apps")
+                                          : nameOf(piece.item.id);
+    if (name.empty())
+    {
+        name = "App";
+    }
+    std::vector<PopupRow> rows = {{.label = std::move(name), .icon = piece.icon, .heading = true}};
     const bool apps = piece.item.id == "dock" || piece.item.id == "windows";
     if (apps)
     {
@@ -995,16 +1183,27 @@ void Customizer::pieceMenu(std::size_t zone, std::size_t index)
                 m_zones[zone].erase(m_zones[zone].begin() + static_cast<std::ptrdiff_t>(index));
                 m_zones[to].push_back(std::move(piece));
             }
-            else if (id == "names")
+            else
             {
-                auto& item = m_zones[zone][index].item;
-                setSetting(item, "labels", domain::Value{!settingBool(item, "labels", item.id == "windows")});
-            }
-            else if (id == "lines")
-            {
-                auto& item = m_zones[zone][index].item;
-                const bool lines = settingString(item, "icons", "color") == "line";
-                setSetting(item, "icons", domain::Value{std::string(lines ? "color" : "line")});
+                // The whole dock's, whatever the app that was clicked.
+                const Piece told = m_zones[zone][index];
+                const bool names = settingBool(told.item, "labels", told.item.id == "windows");
+                const bool lines = settingString(told.item, "icons", "color") == "line";
+                for (Piece& one : m_zones | std::views::join)
+                {
+                    if (one.item.id != told.item.id || one.dock != told.dock)
+                    {
+                        continue;
+                    }
+                    if (id == "names")
+                    {
+                        setSetting(one.item, "labels", domain::Value{!names});
+                    }
+                    else if (id == "lines")
+                    {
+                        setSetting(one.item, "icons", domain::Value{std::string(lines ? "color" : "line")});
+                    }
+                }
             }
             commitZones();
         },
@@ -1029,22 +1228,33 @@ void Customizer::commit(const domain::BarConfig& config, std::vector<std::string
     m_host.show(config); // it calls barChanged(): the bar is taken up again
 }
 
+bool Customizer::samePiece(const Piece& one, const Piece& other)
+{
+    return one.item.id == other.item.id && one.app == other.app && one.rest == other.rest;
+}
+
+domain::BarConfig Customizer::gathered() const
+{
+    bar::Tiles tiles;
+    for (std::size_t zone = 0; zone < m_zones.size(); ++zone)
+    {
+        for (const Piece& piece : m_zones[zone])
+        {
+            tiles[zone].push_back(static_cast<const bar::Tile&>(piece));
+        }
+    }
+    domain::BarConfig config = m_target->config;
+    bar::gather(config, tiles);
+    return config;
+}
+
 void Customizer::commitZones()
 {
     if (!m_target)
     {
         return;
     }
-    domain::BarConfig config = m_target->config;
-    for (std::size_t zone = 0; zone < m_zones.size(); ++zone)
-    {
-        auto& items = zoneOf(config, zone);
-        items.clear();
-        for (const Piece& piece : m_zones[zone])
-        {
-            items.push_back(piece.item);
-        }
-    }
+    const domain::BarConfig config = gathered();
     const auto same = [&](std::size_t zone) {
         const auto& now = zoneOf(std::as_const(config), zone);
         const auto& was = zoneOf(std::as_const(m_target->config), zone);
@@ -1077,7 +1287,7 @@ void Customizer::undo()
     }
     const domain::BarConfig config = std::move(m_undo.back());
     m_undo.pop_back();
-    m_host.keep(config, {"position", "mode", "thickness", "length", "margin", "radius", "background",
+    m_host.keep(config, {"position", "mode", "thickness", "length", "place", "margin", "radius", "background",
                          "foreground", "autohide", "left", "center", "right"});
     m_host.show(config);
 }
@@ -1092,6 +1302,7 @@ void Customizer::add(std::string_view id)
     const std::size_t zone = !m_zones[2].empty() ? 2 : !m_zones[1].empty() ? 1 : 0;
     Piece piece;
     piece.item.id = std::string(id);
+    piece.rest = id == "dock"; // the open apps
     auto& items = m_zones[zone];
     if (items.size() >= limits::kBarMaxItemsPerZone)
     {
@@ -1400,7 +1611,8 @@ void Customizer::tell()
         for (std::size_t zone = 0; zone < 3; ++zone)
         {
             there = there || std::ranges::any_of(zoneOf(bar, zone), [&](const auto& item) {
-                        return item.id == kind.id || (kind.id == "dock" && item.id == "windows");
+                        return (item.id == kind.id && (kind.id != "dock" || bar::showsOthers(item))) ||
+                               (kind.id == "dock" && item.id == "windows");
                     });
         }
         pieces.push_back(pieceValue(kind.id, pt ? kind.pt : kind.en, kind.icon, there));

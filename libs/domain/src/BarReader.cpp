@@ -22,6 +22,7 @@ constexpr auto kBarKeys = std::to_array<std::string_view>({
     "mode",
     "thickness",
     "length",
+    "place",
     "margin",
     "radius",
     "background",
@@ -108,6 +109,7 @@ void BarTableReader::read(const toml::table& table, const std::string& path, Bar
         bar.thickness = static_cast<std::uint32_t>(*thickness);
     }
     readBarLength(t, bar);
+    bar.place = t.number("place", 0.0, 100.0).value_or(bar.place);
     readBarMargin(t, bar);
     if (const auto radius = t.integer("radius", 0, 256))
     {

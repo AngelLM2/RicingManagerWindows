@@ -5440,9 +5440,11 @@ void SettingsApp::bind()
                                        model.length_percent ? std::clamp(model.length, 1, 100) * 1.0
                                                             : std::clamp(model.length, 16, 16384) * 1.0,
                                        model.length_auto};
-        if (changed("length", length.fit != shown.length.fit ||
-                                  (!length.fit && (length.percent != shown.length.percent ||
-                                                   length.value != shown.length.value))))
+        if (changed("length",
+                    length.fit != shown.length.fit ||
+                        (!length.fit && (length.percent != shown.length.percent ||
+                                         // (Pulled on the screen, it may be 42.5%: the page shows 43.)
+                                         std::lround(length.value) != std::lround(shown.length.value)))))
         {
             bar.length = length;
         }

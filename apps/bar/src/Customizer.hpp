@@ -5,6 +5,7 @@
 #include "PanelLook.hpp"
 #include "Widgets.hpp"
 
+#include "rmw/bar/Edit.hpp"
 #include "rmw/bar/Plan.hpp"
 #include "rmw/bar/Strip.hpp"
 
@@ -76,10 +77,10 @@ public:
     void barChanged();
 
 private:
-    // A widget of the bar while it is edited.
-    struct Piece
+    // A widget of the bar while it is edited, or one app of its dock.
+    struct Piece : bar::Tile
     {
-        domain::BarItem item;
+        std::string prefix;  // the widget's, in the bar's source; "": it has none
         double length = 0.0; // along the bar, logical pixels
         slint::Image picture;
         providers::IconPixels pixels; // the same, for the ghost
@@ -90,6 +91,8 @@ private:
         Nothing,
         Piece, // of the bar, or from the panel
         Edge,  // the bar's inner one
+        Start, // its two ends
+        End,
         Bar,
     };
     using Zones = std::array<std::vector<Piece>, 3>;
@@ -106,6 +109,14 @@ private:
     void press(std::int32_t x, std::int32_t y);
     void drag(std::int32_t x, std::int32_t y);
     void drop(std::int32_t x, std::int32_t y);
+    // The bar longer or shorter, elsewhere along its edge, or farther from it, while it is in the hand.
+    void stretch(std::int32_t x, std::int32_t y);
+    // What a press at that place would take hold of, but for the widgets.
+    [[nodiscard]] Hold handleAt(std::int32_t x, std::int32_t y) const;
+    void lightHandle(Hold hold);
+    // Its pieces, as the bar's widgets.
+    [[nodiscard]] domain::BarConfig gathered() const;
+    static bool samePiece(const Piece& one, const Piece& other);
     void lift(Piece piece, std::int32_t x, std::int32_t y);
     void pieceMenu(std::size_t zone, std::size_t index);
     void commit(const domain::BarConfig& config, std::vector<std::string> keys);
@@ -140,6 +151,8 @@ private:
     std::shared_ptr<slint::VectorModel<slint::interpreter::Value>> m_strip;
     double m_long = 0.0; // the pieces', all together, on a bar that is as long as what it shows
     int m_hot = -1;
+    int m_grip = -1;      // the handle that is lit
+    bar::Rect m_pressBar; // the bar as it was when the button went down
 
     Hold m_hold = Hold::Nothing;
     bool m_moved = false;  // since the button went down

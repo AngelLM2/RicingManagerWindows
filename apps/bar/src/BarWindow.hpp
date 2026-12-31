@@ -68,6 +68,8 @@ public:
     void place();
     [[nodiscard]] void* monitor() const noexcept { return m_monitor; }
     [[nodiscard]] void* hwnd() const noexcept { return m_window; }
+    // Where it can be: the strip the system gave it, or the monitor's work area.
+    [[nodiscard]] const bar::Rect& area() const noexcept { return m_area; }
     [[nodiscard]] const domain::BarConfig& config() const noexcept { return m_config; }
     // How to switch the window's background between black and white (Surface::Matte).
     // The monitor's scale, before the bar is placed: its widgets draw their icons for it.

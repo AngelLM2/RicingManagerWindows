@@ -50,7 +50,9 @@ public:
         , m_instance(instance)
         , m_tracker(&WindowTracker::instance())
         , m_color(settingString(*slot.item, "icons", "color") != "line")
+        , m_others(settingBool(*slot.item, "others", true))
     {
+        s_docks.push_back(this);
         instance->set_property(m_prefix + "-labels", Value(settingBool(*slot.item, "labels", !m_color)));
         instance->set_property(m_prefix + "-filled", Value(!m_color));
         if (const auto* pinned = slot.item->config.find("pinned"))
@@ -103,18 +105,29 @@ public:
             const auto app = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
             const auto place = arguments.size() == 2 ? arguments[1].to_number() : std::nullopt;
             if (app && place && *app >= 0 && *place >= 0 && *app < static_cast<double>(m_groups.size()) &&
-                *place < static_cast<double>(m_pinned.size()))
+                *place < static_cast<double>(m_groups.size()))
             {
-                move(m_groups[static_cast<std::size_t>(*app)].pinnedId, static_cast<std::size_t>(*place));
+                const Group group = m_groups[static_cast<std::size_t>(*app)];
+                const auto to = static_cast<std::size_t>(*place);
+                if (group.pinnedId.empty())
+                {
+                    pinAt(group, to); // its place is the person's now
+                }
+                else if (!m_pinned.empty())
+                {
+                    move(group.pinnedId, std::min(to, m_pinned.size() - 1));
+                }
             }
             return Value();
         });
         m_subscription = m_tracker->subscribe([this] { update(); });
         update();
+        updateSiblings();
     }
 
     ~DockProvider() override
     {
+        std::erase(s_docks, this);
         Tooltip::instance().hide();
         PopupMenu::instance().forget(this);
         m_tracker->unsubscribe(m_subscription);
@@ -124,7 +137,110 @@ public:
     DockProvider(DockProvider&&) = delete;
     DockProvider& operator=(DockProvider&&) = delete;
 
+    static DockProvider* at(const Instance& instance, std::string_view prefix)
+    {
+        const auto dock = std::ranges::find_if(
+            s_docks, [&](const DockProvider* one) { return one->m_prefix == prefix && one->isOn(instance); });
+        return dock != s_docks.end() ? *dock : nullptr;
+    }
+
+    [[nodiscard]] DockShows shows() const
+    {
+        DockShows out;
+        for (std::size_t i = 0; i < m_groups.size(); ++i)
+        {
+            if (!m_groups[i].pinnedId.empty())
+            {
+                out.pinned.push_back(m_groups[i].pinnedId);
+            }
+            if (std::ranges::find(m_groups[i].windows, m_tracker->foreground()) != m_groups[i].windows.end())
+            {
+                out.current = static_cast<int>(i);
+            }
+        }
+        out.others = m_groups.size() - out.pinned.size();
+        return out;
+    }
+
+    static std::string nameOf(std::string_view id)
+    {
+        for (const DockProvider* dock : s_docks)
+        {
+            const auto group = std::ranges::find(dock->m_groups, id, &Group::pinnedId);
+            if (group != dock->m_groups.end())
+            {
+                return group->name;
+            }
+        }
+        return {};
+    }
+
 private:
+    // On that bar.
+    [[nodiscard]] bool isOn(const Instance& instance) const
+    {
+        const auto mine = m_instance.lock();
+        return mine && &**mine == &*instance;
+    }
+
+    // Another dock of this bar has the app to itself.
+    [[nodiscard]] bool elsewhere(const std::wstring& identity, const Instance& instance) const
+    {
+        return std::ranges::any_of(s_docks, [&](const DockProvider* dock) {
+            return dock != this && !dock->m_others && dock->isOn(instance) &&
+                   std::ranges::find(dock->m_pinned, identity, &Pinned::match) != dock->m_pinned.end();
+        });
+    }
+
+    void updateSiblings()
+    {
+        const auto mine = m_instance.lock();
+        if (m_others || !mine)
+        {
+            return; // only what an app put by itself takes from the others matters to them
+        }
+        for (DockProvider* const dock : std::vector(s_docks))
+        {
+            if (dock != this && dock->m_others && dock->isOn(*mine))
+            {
+                dock->update();
+            }
+        }
+    }
+
+    // Pinned from now on, at that place among the pinned ones: by the id Start lists it with, which opens it
+    // again (looked for in the background).
+    void pinAt(const Group& group, std::size_t place)
+    {
+        if (group.raw.empty())
+        {
+            return;
+        }
+        platform::findAppInBackground(group.raw, [alive = std::weak_ptr<int>(m_alive), this,
+                                                  place](std::string found) {
+            slint::invoke_from_event_loop([alive, this, place, found = std::move(found)] {
+                if (alive.expired())
+                {
+                    return;
+                }
+                if (found.empty())
+                {
+                    log::warn("bar: dock: Start does not list that app: it cannot be pinned");
+                    return;
+                }
+                if (m_pinned.size() < kMaxPinned &&
+                    std::ranges::find(m_pinned, found, &Pinned::id) == m_pinned.end())
+                {
+                    pin(found);
+                    const auto to =
+                        m_pinned.begin() + static_cast<std::ptrdiff_t>(std::min(place, m_pinned.size() - 1));
+                    std::rotate(to, m_pinned.end() - 1, m_pinned.end());
+                    keepPins();
+                }
+            });
+        });
+    }
+
     struct Pinned
     {
         std::string id;     // as `rmw apps` gives it (what is opened)
@@ -275,27 +391,7 @@ private:
         }
         else if (id == "pin")
         {
-            // By the id Start lists it with, which opens it again: found by the ones that can be pinned.
-            platform::findAppInBackground(
-                group.raw, [alive = std::weak_ptr<int>(m_alive), this](std::string found) {
-                    slint::invoke_from_event_loop([alive, this, found = std::move(found)] {
-                        if (alive.expired())
-                        {
-                            return;
-                        }
-                        if (found.empty())
-                        {
-                            log::warn("bar: dock: Start does not list that app: it cannot be pinned");
-                            return;
-                        }
-                        if (m_pinned.size() < kMaxPinned &&
-                            std::ranges::find(m_pinned, found, &Pinned::id) == m_pinned.end())
-                        {
-                            pin(found);
-                            keepPins();
-                        }
-                    });
-                });
+            pinAt(group, m_pinned.size());
         }
         else if (id.starts_with("window:"))
         {
@@ -313,6 +409,7 @@ private:
     void keepPins()
     {
         update();
+        updateSiblings();
         domain::Value::Array list;
         for (const Pinned& app : m_pinned)
         {
@@ -367,6 +464,10 @@ private:
                 groups, [&](const Group& g) { return !identity.empty() && g.identity == identity; });
             if (group == groups.end())
             {
+                if (!m_others || elsewhere(identity, *shown))
+                {
+                    continue;
+                }
                 groups.push_back({{}, identity, {}, {}, {}});
                 group = std::prev(groups.end());
             }
@@ -453,8 +554,10 @@ private:
     std::size_t m_index;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
     WindowTracker* m_tracker;
-    bool m_color = true;    // the apps' own icons
-    std::wstring m_hovered; // its key
+    bool m_color = true;                              // the apps' own icons
+    bool m_others = true;                             // the open apps that are not pinned, too
+    static inline std::vector<DockProvider*> s_docks; // every dock there is (one thread: the bars')
+    std::wstring m_hovered;                           // its key
     std::vector<Pinned> m_pinned;
     std::vector<Group> m_groups;                        // what the shown icons are, in order
     std::shared_ptr<slint::VectorModel<Value>> m_model; // one for good: its rows change in place
@@ -468,6 +571,17 @@ private:
 std::unique_ptr<Provider> makeDockProvider(const bar::Slot& slot, const Instance& instance)
 {
     return std::make_unique<DockProvider>(slot, instance);
+}
+
+DockShows dockShows(const Instance& instance, std::string_view prefix)
+{
+    const DockProvider* const dock = DockProvider::at(instance, prefix);
+    return dock != nullptr ? dock->shows() : DockShows{};
+}
+
+std::string dockAppName(std::string_view id)
+{
+    return DockProvider::nameOf(id);
 }
 
 } // namespace rmw::barapp
