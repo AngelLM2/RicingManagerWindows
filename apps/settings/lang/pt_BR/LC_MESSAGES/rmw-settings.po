@@ -2404,3 +2404,33 @@ msgstr "Gatos simples"
 
 msgid "How the cats are drawn"
 msgstr "Como os gatos são desenhados"
+
+msgid "Something it needs is not there."
+msgstr "Falta alguma coisa de que ele precisa."
+
+msgid "Ricing Manager is still busy with the last change. Try again in a moment."
+msgstr "O Ricing Manager ainda está terminando a última mudança. Tente de novo daqui a pouco."
+
+msgid "Windows took too long to answer."
+msgstr "O Windows demorou demais para responder."
+
+msgid "Windows did not allow it."
+msgstr "O Windows não deixou."
+
+msgid "A file could not be read or written."
+msgstr "Não deu para ler ou gravar um arquivo."
+
+msgid "A file says something it should not."
+msgstr "Um arquivo tem algo que não devia."
+
+msgid "It is larger than what is allowed."
+msgstr "É maior do que o permitido."
+
+msgid "This Windows does not have it."
+msgstr "Este Windows não tem isso."
+
+msgid "There is one with that name already."
+msgstr "Já existe um com esse nome."
+
+msgid "Windows refused the change."
+msgstr "O Windows recusou a mudança."

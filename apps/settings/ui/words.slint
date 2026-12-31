@@ -336,6 +336,20 @@ export global Words {
     }
 
     // Why the window did not make a change (SettingsApp's own checks), by key.
+    // What went wrong, by the kind of it (rmw::ErrorCode); the core's own words, in English, go after.
+    public pure function failure(kind: string) -> string {
+        return kind == "not-found" ? @tr("Something it needs is not there.")
+            : kind == "busy" ? @tr("Ricing Manager is still busy with the last change. Try again in a moment.")
+            : kind == "timeout" ? @tr("Windows took too long to answer.")
+            : kind == "denied" ? @tr("Windows did not allow it.")
+            : kind == "io" ? @tr("A file could not be read or written.")
+            : kind == "data" ? @tr("A file says something it should not.")
+            : kind == "limit" ? @tr("It is larger than what is allowed.")
+            : kind == "unsupported" ? @tr("This Windows does not have it.")
+            : kind == "exists" ? @tr("There is one with that name already.")
+            : @tr("Windows refused the change.");
+    }
+
     public pure function problem(key: string) -> string {
         return key == "color" ? @tr("Not a color: write #RRGGBB, like #1E1E2E.")
             : key == "palette" ? @tr("That palette color is not in this rice's palette.")

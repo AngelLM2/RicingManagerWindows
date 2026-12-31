@@ -761,7 +761,35 @@ void SettingsApp::notice(NoticeKind kind, const std::string& detail, bool canUnd
 void SettingsApp::failed(const Error& error)
 {
     log::warn("settings: {}", error.toString());
-    notice(NoticeKind::Failed, error.message());
+    const std::string_view kind = [&] {
+        switch (error.code())
+        {
+        case ErrorCode::NotFound:
+            return "not-found";
+        case ErrorCode::Busy:
+            return "busy";
+        case ErrorCode::Timeout:
+            return "timeout";
+        case ErrorCode::AccessDenied:
+            return "denied";
+        case ErrorCode::Io:
+            return "io";
+        case ErrorCode::InvalidData:
+        case ErrorCode::InvalidArgument:
+            return "data";
+        case ErrorCode::LimitExceeded:
+            return "limit";
+        case ErrorCode::Unsupported:
+            return "unsupported";
+        case ErrorCode::AlreadyExists:
+            return "exists";
+        default:
+            return "";
+        }
+    }();
+    // In the person's language first; then what the core said, which names the file or the setting.
+    notice(NoticeKind::Failed,
+           std::format("{} ({})", text(m_ui->global<Words>().invoke_failure(shared(kind))), error.message()));
 }
 
 void SettingsApp::refused(std::string_view why)
