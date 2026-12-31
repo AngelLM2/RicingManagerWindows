@@ -122,7 +122,7 @@ interval = 900
 match = "all"
 source = "assets/mountains.jpg"
 
-[sounds]                     # M14: os sons do Windows (.wav do rice) ou silêncio
+[sounds]                     # M14: os sons do Windows (.wav do rice, ou pack = "glass"...) ou silêncio
 scheme = "none"
 
 [icons.apps]                 # M14: o ícone dos seus atalhos para o programa (e na nossa barra)

@@ -137,8 +137,13 @@ it cannot be shared or packed.
 
 - **Sounds:** a rice can give its own `.wav` for each of Windows' sounds (notification, new mail,
   device connected, the Recycle Bin, the folder click...) or silence them. In **Sounds**, *Choose a
-  .wav…* for an event, ▶ to hear it, *Silent* for none; **Silence for the events below that have no
+  .wav…* for an event, ▶ to hear it, *Silent* for none; **Silence for the events above that have no
   sound of their own** silences the rest.
+  At the top, six **packs** give every event a sound at once: Glass, Wood, Drops, Arcade, Gentle and Aero.
+  ▶ on a card plays three of them; a click on it chooses it, and **Windows' sounds** goes back. A sound of
+  your own, or *Silent*, still counts for its event. ▶ on a row plays what you would hear, Windows' own
+  sounds too; press it again to stop. The packs are made by Ricing Manager itself: a rice you share says only
+  the pack's name (`[sounds] pack = "glass"`, or `wood`, `drops`, `arcade`, `soft`, `aero`).
 - **Icons:** in **Icons**, a rice can change the desktop's icons (This PC, the Recycle Bin empty and
   full, Network, your user folder, Control Panel), your folders' (Desktop, Documents, Downloads,
   Pictures, Music, Videos) and a program's: write its file name (`firefox.exe`) and choose an `.ico`.

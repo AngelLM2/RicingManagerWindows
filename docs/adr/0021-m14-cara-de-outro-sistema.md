@@ -9,6 +9,7 @@
 1. **Sons: `[sounds]`, módulo `sounds`.**
    - **Onde o Windows guarda:** `HKCU\AppEvents\Schemes\Apps\<app>\<evento>\.Current` (o arquivo de cada evento) e o valor padrão de `HKCU\AppEvents\Schemes` (o nome do esquema: `.Default`, `.None`, `.Current`).
    - **No rice:** `scheme = "none"` (silêncio nos eventos que o rice não dá; sem `scheme`, eles ficam com os sons do Windows), e `[sounds.events]` com nomes legíveis (`beep`, `notification`, `message`, `mail`, `reminder`, `asterisk`, `exclamation`, `critical`, `question`, `device-connect`, `device-disconnect`, `device-fail`, `low-battery`, `critical-battery`, `unlock`, `print-complete`, `empty-recycle-bin`, `navigating`) para arquivos `.wav` do rice.
+   - **Pacotes (depois da v3.1):** `pack = "glass" | "wood" | "drops" | "arcade" | "soft" | "aero"`: um som para cada evento, feito por código (`libs/domain` SoundArt, como os cursores desenhados), sem arquivo nem gravação de ninguém. A ordem é arquivo do evento > pacote > `scheme`. O módulo gera os `.wav` e os põe no armazém; exportar guarda só o nome do pacote.
    - **Arquivos:** só `.wav` (RIFF/WAVE) conferidos antes de entrar no armazém, até 10 MB cada; o Windows os toca em vários processos.
    - **Campos:** um por evento (`.Default\SystemAsterisk`, `Explorer\EmptyRecycleBin`...), mais `scheme`. O desfazer devolve os valores de antes.
 
