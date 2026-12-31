@@ -1,4 +1,5 @@
 #include "AppLook.hpp"
+#include "BarWindow.hpp"
 #include "EmbeddedUi.hpp"
 #include "PluginWidgets.hpp"
 #include "StartMenu.hpp"
@@ -8,6 +9,7 @@
 
 #include "rmw/bar/Source.hpp"
 #include "rmw/bar/WidgetSource.hpp"
+#include "rmw/providers/System.hpp"
 
 #include <gtest/gtest.h>
 #include <slint-interpreter.h>
@@ -709,6 +711,38 @@ TEST(BarTray, ThePanelOpensOverTheBarNextToTheClick)
     EXPECT_EQ(trayPanelRect(Top, {0, 0, 1920, 30}, {0, 30, 1920, 1080}, 1900, 15, 300, 200, 8), (Rect{1612, 38, 1912, 238}));
     EXPECT_EQ(trayPanelRect(Left, {0, 0, 52, 1080}, {52, 0, 1920, 1080}, 26, 900, 300, 200, 8), (Rect{60, 800, 360, 1000}));
     EXPECT_EQ(trayPanelRect(Right, {1868, 0, 1920, 1080}, {0, 0, 1868, 1080}, 1900, 20, 300, 200, 8), (Rect{1560, 8, 1860, 208}));
+}
+
+TEST(BarWindows10, ARoundBarGoesWithoutBlurWhereWindowsRoundsNothing)
+{
+    rmw::domain::BarConfig bar;
+    bar.background.kind = rmw::domain::BarBackground::Kind::Acrylic;
+    bar.radius = 8;
+    EXPECT_TRUE(rmw::barapp::blursBehind(bar, true));
+    EXPECT_FALSE(rmw::barapp::blursBehind(bar, false));
+    bar.radius = 0;
+    EXPECT_TRUE(rmw::barapp::blursBehind(bar, false));
+    bar.radius = 20;
+    EXPECT_FALSE(rmw::barapp::blursBehind(bar, true));
+}
+
+TEST(BarWindows10, NothingDrawsWithAFontOnlyWindows11Has)
+{
+    for (const std::string_view source : {rmw::barapp::builtinSources(), rmw::barapp::startMenuSource(),
+                                          rmw::barapp::trayPanelSource()})
+    {
+        EXPECT_EQ(source.find("Segoe Fluent"), std::string_view::npos);
+    }
+}
+
+TEST(BarWindows10, VirtualDesktopsAreReadInBothPlaces)
+{
+    const auto keys = rmw::providers::virtualDesktopKeys();
+    ASSERT_EQ(keys.size(), 2u);
+    EXPECT_NE(keys[1].find(L"SessionInfo"), std::wstring::npos);
+    const auto desktops = rmw::providers::readVirtualDesktops();
+    EXPECT_GE(desktops.count, 1);
+    EXPECT_LT(desktops.current, desktops.count);
 }
 
 } // namespace

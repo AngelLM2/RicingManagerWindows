@@ -2,6 +2,7 @@
 
 #include "rmw/base/Log.hpp"
 #include "rmw/platform/NativeTaskbar.hpp"
+#include "rmw/platform/WindowsVersion.hpp"
 
 #include <windows.h>
 
@@ -140,7 +141,7 @@ BarWindow::BarWindow(domain::BarConfig config, void* monitor)
     , m_autohide(m_config.autohide)
 {
     const auto kind = m_config.background.kind;
-    m_layered = !blursBehind(m_config);
+    m_layered = !blursBehind(m_config, platform::isWindows11());
     m_translucent = kind != domain::BarBackground::Kind::Solid || m_config.radius > 0 ||
                     m_config.background.opacity.value_or(1.0) < 1.0;
 

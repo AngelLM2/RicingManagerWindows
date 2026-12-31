@@ -895,6 +895,7 @@ export component BarPage inherits ScrollView {
 
                 if !Api.start-ours: TriRow {
                     label: @tr("Windows' Start layout");
+                    description: Api.windows-10 ? @tr("Only on Windows 11.") : "";
                     model: [@tr("As it is"), @tr("Default"), @tr("More pins"), @tr("More recommendations")];
                     value <=> Api.start-layout;
                     saved => {
@@ -918,7 +919,7 @@ export component BarPage inherits ScrollView {
 
                 TriRow {
                     label: @tr("Alignment");
-                    description: @tr("Shows after Windows restarts Explorer.");
+                    description: Api.windows-10 ? @tr("Only on Windows 11.") : @tr("Shows after Windows restarts Explorer.");
                     model: [@tr("As it is"), @tr("Left"), @tr("Center")];
                     value <=> Api.taskbar-alignment;
                     saved => {

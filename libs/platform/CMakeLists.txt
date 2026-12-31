@@ -24,6 +24,7 @@ rmw_add_library(platform
         src/Win32Shell.cpp
         src/Win32ThemeApi.cpp
         src/WinError.cpp
+        src/WindowsVersion.cpp
     PUBLIC_DEPS
         rmw::base
         rmw::ipc

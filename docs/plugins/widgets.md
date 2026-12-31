@@ -79,7 +79,7 @@ Tudo da linguagem Slint **menos**:
 | nomes começando com `Rmw` | são da barra |
 | arquivos acima de 64 KB, 20 000 *tokens*, 32 níveis de aninhamento, textos acima de 4 KB | |
 
-Animações com duração (`animate width { duration: 150ms; }`) e estados funcionam. Fontes: as instaladas no Windows, pelo nome (`font-family: "Segoe Fluent Icons"`).
+Animações com duração (`animate width { duration: 150ms; }`) e estados funcionam. Fontes: as instaladas no Windows, pelo nome. Para ícones, use `font-family: "Segoe MDL2 Assets"`: existe no Windows 10 e no 11 (a "Segoe Fluent Icons" é só do 11).
 
 Os nomes de nível superior (`Chip`, `Entry`...) são renomeados internamente: dois plugins podem ter um `Chip` cada um. As mensagens de erro usam os nomes do seu arquivo, com a linha.
 

@@ -21,9 +21,10 @@ namespace rmw::barapp
 // Whether Windows blurs what is behind the bar (acrylic, mica). It blurs a rectangle, and rounds a window by
 // 8 px at most (a window region does not cut the blur): behind a rounder bar, a dock or an island, the blur
 // stood square, or black where Windows draws none. That bar goes without: its tint alone, smooth to the edge.
-[[nodiscard]] constexpr bool blursBehind(const domain::BarConfig& bar) noexcept
+// Windows 10 rounds no window (`roundsWindows` false).
+[[nodiscard]] constexpr bool blursBehind(const domain::BarConfig& bar, bool roundsWindows) noexcept
 {
-    constexpr unsigned kWindowsRadius = 8;
+    const unsigned kWindowsRadius = roundsWindows ? 8 : 0;
     return (bar.background.kind == domain::BarBackground::Kind::Acrylic ||
             bar.background.kind == domain::BarBackground::Kind::Mica) &&
            bar.radius <= kWindowsRadius;

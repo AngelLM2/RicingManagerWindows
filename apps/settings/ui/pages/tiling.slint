@@ -321,6 +321,7 @@ component Controls inherits VerticalLayout {
 
     SettingRow {
         label: @tr("A colored border on the window in focus");
+        description: Api.windows-10 ? @tr("Only on Windows 11.") : "";
         VerticalLayout {
             alignment: center;
             Switch {

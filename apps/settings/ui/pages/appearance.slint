@@ -209,7 +209,8 @@ component WindowsSettings inherits VerticalLayout {
     }
 
     Hint {
-        text: @tr("Windows 11 draws these for every app; Ricing Manager sets them while it runs.");
+        text: Api.windows-10 ? @tr("Only Windows 11 draws these. The rice keeps them for computers that have it.")
+            : @tr("Windows 11 draws these for every app; Ricing Manager sets them while it runs.");
     }
 
     SettingRow {

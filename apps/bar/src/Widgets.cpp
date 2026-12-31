@@ -21,6 +21,7 @@
 #include <array>
 #include <chrono>
 #include <format>
+#include <iterator>
 
 namespace rmw::barapp
 {
@@ -58,6 +59,29 @@ std::string glyphOf(std::string_view text)
     return std::string(utf8Prefix(text, 16));
 }
 
+// Windows' icon font: Windows 11's, or the one Windows 10 has (the same code points, mostly).
+const slint::SharedString& glyphFont()
+{
+    static const slint::SharedString font = [] {
+        LOGFONTW wanted{};
+        wanted.lfCharSet = DEFAULT_CHARSET;
+        constexpr std::wstring_view kNew = L"Segoe Fluent Icons";
+        std::ranges::copy(kNew, std::begin(wanted.lfFaceName));
+        bool found = false;
+        HDC screen = GetDC(nullptr);
+        EnumFontFamiliesExW(
+            screen, &wanted,
+            [](const LOGFONTW*, const TEXTMETRICW*, DWORD, LPARAM there) -> int {
+                *reinterpret_cast<bool*>(there) = true; // NOLINT(performance-no-int-to-ptr)
+                return 0;
+            },
+            reinterpret_cast<LPARAM>(&found), 0);
+        ReleaseDC(nullptr, screen);
+        return slint::SharedString(found ? "Segoe Fluent Icons" : "Segoe MDL2 Assets");
+    }();
+    return font;
+}
+
 class TextProvider final : public Provider
 {
 public:
@@ -69,6 +93,7 @@ public:
         instance->set_property(slot.prefix + "-text", Value(slint::SharedString(text)));
         instance->set_property(slot.prefix + "-glyph",
                                Value(slint::SharedString(glyphOf(settingString(*slot.item, "glyph", "")))));
+        instance->set_property(slot.prefix + "-glyph-font", Value(glyphFont()));
         if (auto color = domain::Color::parse(settingString(*slot.item, "color", "")))
         {
             instance->set_property(slot.prefix + "-tint", Value(slint::Color::from_argb_uint8(

@@ -15,6 +15,7 @@
 #include "rmw/platform/FileSystem.hpp"
 #include "rmw/platform/Pipe.hpp"
 #include "rmw/platform/Win32Ports.hpp"
+#include "rmw/platform/WindowsVersion.hpp"
 #include "rmw/providers/Windows.hpp"
 
 #include <windows.h>
@@ -129,7 +130,7 @@ slint::Brush backgroundOf(const domain::BarConfig& bar, bool light)
     opacity = background.opacity.value_or(opacity);
     const bool wantsBlur = background.kind == domain::BarBackground::Kind::Acrylic ||
                            background.kind == domain::BarBackground::Kind::Mica;
-    if (wantsBlur && !blursBehind(bar))
+    if (wantsBlur && !blursBehind(bar, platform::isWindows11()))
     {
         opacity = 1.0 - ((1.0 - opacity) * 0.5); // what is behind shows sharp: half as much of it
     }

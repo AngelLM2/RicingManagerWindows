@@ -599,6 +599,8 @@ Restore the window	Restaurar a janela
 Maximize	Maximizar
 Rain in Shibuya	Chuva em Shibuya
 Dec 27	27 dez
+Only on Windows 11.	Só no Windows 11.
+Only Windows 11 draws these. The rice keeps them for computers that have it.	Só o Windows 11 desenha isto. O rice guarda para os computadores que têm.
 Sun, Dec 27	dom, 27 dez
 version {}	versão {}
 Built with Slint, toml++, nlohmann/json, SQLite, Luau and WIL, and the fonts Onest, Familjen Grotesk and JetBrains Mono. Their licenses are in the licenses folder next to the program.	Feito com Slint, toml++, nlohmann/json, SQLite, Luau e WIL, e as fontes Onest, Familjen Grotesk e JetBrains Mono. As licenças estão na pasta licenses, ao lado do programa.

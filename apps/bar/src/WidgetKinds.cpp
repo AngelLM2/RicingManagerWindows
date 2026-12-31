@@ -38,8 +38,12 @@ constexpr std::array<std::string_view, 2> kTrayCallbacks = {"act(int, int)", "to
 constexpr std::array<bar::WidgetProperty, 2> kDockProperties = {
     {{"apps", "[RmwDockItem]"}, {"labels", "bool"}}};
 constexpr std::array<std::string_view, 2> kDockCallbacks = {"open(int)", "hover(int, bool)"};
-constexpr std::array<bar::WidgetProperty, 5> kTextProperties = {
-    {{"text", "string"}, {"glyph", "string"}, {"tint", "color"}, {"tinted", "bool"}, {"clickable", "bool"}}};
+constexpr std::array<bar::WidgetProperty, 6> kTextProperties = {{{"text", "string"},
+                                                                 {"glyph", "string"},
+                                                                 {"glyph-font", "string"},
+                                                                 {"tint", "color"},
+                                                                 {"tinted", "bool"},
+                                                                 {"clickable", "bool"}}};
 
 // A built-in widget: it takes everything the bar hands out.
 constexpr bar::WidgetKind builtin(std::string_view id, std::string_view component,

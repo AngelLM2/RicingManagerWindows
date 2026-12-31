@@ -1,4 +1,4 @@
-// What is playing: title (and artist), previous / play-pause / next. Glyphs from Segoe Fluent Icons.
+// What is playing: title (and artist), previous / play-pause / next. Glyphs from Segoe MDL2 Assets.
 
 component Glyph inherits Rectangle {
     in property <string> glyph;
@@ -9,7 +9,7 @@ component Glyph inherits Rectangle {
     background: touch.has-hover ? rgba(255, 255, 255, 0.14) : transparent;
     Text {
         text: root.glyph;
-        font-family: "Segoe Fluent Icons";
+        font-family: "Segoe MDL2 Assets";
         font-size: 12px;
         color: root.foreground;
         horizontal-alignment: center;

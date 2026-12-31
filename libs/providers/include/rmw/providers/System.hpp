@@ -80,6 +80,9 @@ struct VirtualDesktops
 };
 
 [[nodiscard]] VirtualDesktops readVirtualDesktops();
+// The keys (under HKEY_CURRENT_USER) whose changes tell of them: the list, and the current one's on Windows 10,
+// which keeps it per session.
+[[nodiscard]] std::vector<std::wstring> virtualDesktopKeys();
 
 struct MonitorInfo
 {

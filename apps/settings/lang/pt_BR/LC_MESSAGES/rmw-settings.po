@@ -2098,3 +2098,9 @@ msgstr "Local"
 
 msgid "Person"
 msgstr "Pessoa"
+
+msgid "Only Windows 11 draws these. The rice keeps them for computers that have it."
+msgstr "Só o Windows 11 desenha isto. O rice guarda para os computadores que têm."
+
+msgid "Only on Windows 11."
+msgstr "Só no Windows 11."

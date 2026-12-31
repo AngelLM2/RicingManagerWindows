@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace rmw::providers
@@ -183,18 +184,36 @@ BatteryInfo sampleBattery()
     return info;
 }
 
+std::vector<std::wstring> virtualDesktopKeys()
+{
+    DWORD session = 0;
+    ProcessIdToSessionId(GetCurrentProcessId(), &session);
+    const std::wstring explorer = LR"(Software\Microsoft\Windows\CurrentVersion\Explorer)";
+    return {explorer + LR"(\VirtualDesktops)",
+            explorer + LR"(\SessionInfo\)" + std::to_wstring(session) + LR"(\VirtualDesktops)"};
+}
+
 VirtualDesktops readVirtualDesktops()
 {
     VirtualDesktops desktops;
-    wil::unique_hkey key;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER,
-                      LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops)", 0, KEY_READ,
-                      key.put()) != ERROR_SUCCESS)
+    std::vector<GUID> ids;
+    std::vector<GUID> current;
+    for (const std::wstring& path : virtualDesktopKeys())
     {
-        return desktops;
+        wil::unique_hkey key;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_READ, key.put()) != ERROR_SUCCESS)
+        {
+            continue;
+        }
+        if (ids.empty())
+        {
+            ids = readIds(key.get(), L"VirtualDesktopIDs");
+        }
+        if (current.empty())
+        {
+            current = readIds(key.get(), L"CurrentVirtualDesktop");
+        }
     }
-    auto ids = readIds(key.get(), L"VirtualDesktopIDs");
-    const auto current = readIds(key.get(), L"CurrentVirtualDesktop");
     if (ids.empty())
     {
         ids.resize(1); // never switched desktops yet: there is one

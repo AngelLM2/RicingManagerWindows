@@ -12,6 +12,7 @@
 #include "rmw/json/Json.hpp"
 #include "rmw/package/Package.hpp"
 #include "rmw/platform/FileSystem.hpp"
+#include "rmw/platform/WindowsVersion.hpp"
 #include "rmw/plugins/HostPlan.hpp"
 #include "rmw/plugins/PluginFiles.hpp"
 #include "rmw/settings/WallpaperEngine.hpp"
@@ -513,6 +514,7 @@ SettingsApp::SettingsApp(fs::path dataDirectory)
     , m_worker([this](const std::stop_token& stop) { work(stop); })
 {
     const auto& api = m_ui->global<Api>();
+    api.set_windows_10(!platform::isWindows11());
     api.set_version(shared(kVersion));
     api.set_data_folder(shared(utf8(m_dataDirectory)));
     m_darkNow = windowsUsesDarkApps();

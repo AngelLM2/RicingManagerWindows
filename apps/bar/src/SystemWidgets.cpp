@@ -4,6 +4,7 @@
 
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
+#include "rmw/platform/WindowsVersion.hpp"
 #include "rmw/providers/System.hpp"
 #include "rmw/providers/Volume.hpp"
 
@@ -18,7 +19,9 @@
 #include <format>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace rmw::barapp
 {
@@ -346,8 +349,10 @@ public:
     NotificationsProvider(const bar::Slot& slot, const Instance& instance)
     {
         const std::string target = settingString(*slot.item, "opens", "notifications");
-        const wchar_t* uri = target == "quick-settings" ? L"ms-actioncenter:controlcenter/&showFooter=true"
-                                                        : L"ms-actioncenter:";
+        // Windows 10 has them in one place.
+        const wchar_t* uri = target == "quick-settings" && platform::isWindows11()
+                                 ? L"ms-actioncenter:controlcenter/&showFooter=true"
+                                 : L"ms-actioncenter:";
         instance->set_callback(slot.prefix + "-clicked", [uri](std::span<const Value>) {
             ShellExecuteW(nullptr, L"open", uri, nullptr, nullptr, SW_SHOWNORMAL);
             return Value();
@@ -376,9 +381,15 @@ public:
         {
             log::warn("bar: desktops: no select callback");
         }
-        if (RegOpenKeyExW(HKEY_CURRENT_USER,
-                          LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops)", 0,
-                          KEY_READ | KEY_NOTIFY, m_key.put()) == ERROR_SUCCESS)
+        for (const std::wstring& path : providers::virtualDesktopKeys())
+        {
+            wil::unique_hkey key;
+            if (RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_READ | KEY_NOTIFY, key.put()) == ERROR_SUCCESS)
+            {
+                m_keys.push_back(std::move(key));
+            }
+        }
+        if (!m_keys.empty())
         {
             m_changed.reset(CreateEventW(nullptr, FALSE, FALSE, nullptr));
             arm();
@@ -408,9 +419,9 @@ public:
 private:
     void arm()
     {
-        if (m_key && m_changed)
+        for (const auto& key : m_keys)
         {
-            RegNotifyChangeKeyValue(m_key.get(), FALSE, REG_NOTIFY_CHANGE_LAST_SET, m_changed.get(), TRUE);
+            RegNotifyChangeKeyValue(key.get(), FALSE, REG_NOTIFY_CHANGE_LAST_SET, m_changed.get(), TRUE);
         }
     }
 
@@ -462,7 +473,7 @@ private:
 
     std::string m_property;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
-    wil::unique_hkey m_key;
+    std::vector<wil::unique_hkey> m_keys;
     wil::unique_event_nothrow m_changed;
     int m_current = 0;
     int m_count = 1;
