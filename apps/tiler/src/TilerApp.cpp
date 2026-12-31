@@ -30,8 +30,8 @@ constexpr UINT_PTR kMonitorTimer = 5;
 constexpr UINT_PTR kFocusTimer = 6;
 constexpr UINT_PTR kAdoptTimer = 7;
 constexpr UINT_PTR kHandTimer = 8;
-constexpr UINT_PTR kUnbornTimer = 9;
 constexpr UINT_PTR kCheckFocusTimer = 9;
+constexpr UINT_PTR kUnbornTimer = 10;
 constexpr UINT kAnimationDone = WM_APP + 31; // the Animator: every move is over
 // A window that shows is tiled when it is still there a moment later: one shown for an instant (a splash,
 // a system popup) moved every window twice (v1.7, seen in the Sandbox as a jolt in workspace switches: it
