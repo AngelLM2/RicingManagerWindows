@@ -437,6 +437,8 @@ Move-To ($screen.Left + 300) ($screen.Top + 500)
 
 # ---- 4. the pet ----------------------------------------------------------------------------------------------------
 $dock = @(Bar-Rects)[0]
+# (It may have been up on the menu that just closed: it has a moment to come down.)
+[void](Wait-Until { $at = @(Ours 'Pet')[0]; $at -and [Math]::Abs($at.Bottom - $dock.Top) -le 3 } 5)
 $cat = @(Ours 'Pet')[0]
 Check 'screen:pet-on-the-bar' ($null -ne $cat -and [Math]::Abs($cat.Bottom - $dock.Top) -le 3 -and $cat.Left -ge $dock.Left - 60 -and $cat.Right -le $dock.Right + 60) "pet=$cat dock=$dock"
 if ($cat) {
