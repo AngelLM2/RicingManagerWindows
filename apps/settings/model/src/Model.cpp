@@ -721,6 +721,22 @@ fs::path assetPath(const fs::path& riceFolder, std::string_view packagePath)
     return (riceFolder / fs::path(utf8To16Lossy(*checked))).make_preferred();
 }
 
+std::string windowsSound(ports::IRegistry& registry, domain::SoundEvent event)
+{
+    const auto value =
+        registry.read(std::format(R"(AppEvents\Schemes\{}\.Default)", domain::registryKey(event)), "");
+    if (!value || !*value ||
+        ((*value)->type != ports::RegistryValue::Type::String &&
+         (*value)->type != ports::RegistryValue::Type::ExpandString) ||
+        (*value)->text.empty())
+    {
+        return {};
+    }
+    const std::string& file = (*value)->text;
+    // A bare name is one of Windows' own media folder.
+    return file.find_first_of("\\/") == std::string::npos ? R"(%SystemRoot%\media\)" + file : file;
+}
+
 // ---- the wallpaper ----------------------------------------------------------------------------
 
 domain::MonitorWallpaper& wallpaperRule(domain::Rice& rice, const domain::MonitorSelector& match)

@@ -485,6 +485,18 @@ std::vector<std::string> addOwnLook(domain::Rice& exported, const domain::Rice& 
         exported.cursors = applied.cursors;
         exported.cursors->size = size;
     }
+    if (applied.sounds && applied.sounds->pack)
+    {
+        // Windows only has the files we made of it: the pack goes by its name, with the rice's own sounds.
+        exported.sounds = applied.sounds;
+        for (const auto& own : applied.sounds->events)
+        {
+            if (!own.file.empty() && std::ranges::find(files, own.file) == files.end())
+            {
+                files.push_back(own.file);
+            }
+        }
+    }
     if (applied.wallpaper &&
         std::ranges::any_of(applied.wallpaper->monitors, &domain::MonitorWallpaper::live))
     {

@@ -5,7 +5,7 @@
 add_library(rmw_settings_model STATIC model/src/Model.cpp model/src/Theme.cpp model/src/WallpaperEngine.cpp)
 add_library(rmw::settings_model ALIAS rmw_settings_model)
 target_include_directories(rmw_settings_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/model/include")
-target_link_libraries(rmw_settings_model PUBLIC rmw::base rmw::domain PRIVATE rmw::json rmw::platform)
+target_link_libraries(rmw_settings_model PUBLIC rmw::base rmw::domain rmw::ports PRIVATE rmw::json rmw::platform)
 rmw_configure_target(rmw_settings_model)
 
 include(RmwSlint)

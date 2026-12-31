@@ -3569,6 +3569,12 @@ Result<Json> CoreServer::exportRice(const Json& params)
                 std::erase_if(exported->files,
                               [](const auto& file) { return file.relative.starts_with("assets/cursors/"); });
             }
+            // Nor do the sounds we make: the rice's own came with it, above.
+            if (whole->sounds && whole->sounds->pack)
+            {
+                std::erase_if(exported->files,
+                              [](const auto& file) { return file.relative.starts_with("assets/sounds/"); });
+            }
             const auto head = exported->toml.find("schema");
             exported->toml =
                 exported->toml.substr(0, head == std::string::npos ? 0 : head) + domain::writeRice(*whole);

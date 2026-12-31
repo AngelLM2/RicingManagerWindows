@@ -3,6 +3,7 @@
 #include "rmw/base/Limits.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
+#include "rmw/domain/SoundArt.hpp"
 #include "rmw/domain/SoundFiles.hpp"
 #include "rmw/modules/RegistryFields.hpp"
 
@@ -169,43 +170,60 @@ Result<Json> SoundsLogic::desiredFromRice(const domain::Rice& rice, engine::IAss
     {
         return desired;
     }
-    const domain::SoundsConfig& config = *rice.sounds;
-    if (config.scheme == domain::SoundScheme::None)
+    if (rice.sounds->scheme == domain::SoundScheme::None)
     {
-        for (std::size_t i = 0; i < domain::kSoundEventCount; ++i)
-        {
-            desired[std::string(domain::riceName(static_cast<domain::SoundEvent>(i)))] = silence();
-        }
         // Like Windows' "No Sounds": every event, not only the eighteen (v1.8 left the others playing).
         desired[std::string(kOthers)] = kSilent;
     }
     bool anyFile = false;
-    for (const auto& assignment : config.events)
-    {
-        const std::string name(domain::riceName(assignment.event));
-        if (assignment.file.empty())
-        {
-            desired[name] = silence();
-            continue;
-        }
-        const std::string context = std::format("sound '{}'", assignment.file);
-        auto bytes = assets.readPackageFile(assignment.file, limits::kSoundMaxBytes);
-        if (!bytes)
-        {
-            return std::unexpected(std::move(bytes.error()).withContext(context));
-        }
-        if (auto valid = domain::validateWaveFile(*bytes); !valid)
-        {
-            return std::unexpected(std::move(valid.error()).withContext(context));
-        }
-        auto stored = assets.fromPackage(assignment.file);
-        if (!stored)
-        {
-            return std::unexpected(std::move(stored.error()));
-        }
-        const std::u8string storedPath = stored->u8string();
-        desired[name] = Json{{"type", "expand"}, {"data", std::string(storedPath.begin(), storedPath.end())}};
+    const auto play = [&](std::string_view name, const std::filesystem::path& stored) {
+        const std::u8string storedPath = stored.u8string();
+        desired[std::string(name)] =
+            Json{{"type", "expand"}, {"data", std::string(storedPath.begin(), storedPath.end())}};
         anyFile = true;
+    };
+    for (std::size_t i = 0; i < domain::kSoundEventCount; ++i)
+    {
+        const auto event = static_cast<domain::SoundEvent>(i);
+        const std::string_view name = domain::riceName(event);
+        const domain::HeardSound heard = domain::heardSound(rice.sounds, event);
+        switch (heard.from)
+        {
+        case domain::HeardSound::From::Windows:
+            break; // left alone
+        case domain::HeardSound::From::Silence:
+            desired[std::string(name)] = silence();
+            break;
+        case domain::HeardSound::From::Pack: {
+            // Made here: no files of the rice's own.
+            auto stored = assets.fromBytes(domain::soundArt(heard.pack, event), "wav");
+            if (!stored)
+            {
+                return std::unexpected(std::move(stored.error()));
+            }
+            play(name, *stored);
+            break;
+        }
+        case domain::HeardSound::From::File: {
+            const std::string context = std::format("sound '{}'", heard.file);
+            auto bytes = assets.readPackageFile(heard.file, limits::kSoundMaxBytes);
+            if (!bytes)
+            {
+                return std::unexpected(std::move(bytes.error()).withContext(context));
+            }
+            if (auto valid = domain::validateWaveFile(*bytes); !valid)
+            {
+                return std::unexpected(std::move(valid.error()).withContext(context));
+            }
+            auto stored = assets.fromPackage(heard.file);
+            if (!stored)
+            {
+                return std::unexpected(std::move(stored.error()));
+            }
+            play(name, *stored);
+            break;
+        }
+        }
     }
     if (!desired.empty())
     {

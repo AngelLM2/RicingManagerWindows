@@ -4,6 +4,7 @@
 #include "rmw/domain/Diagnostics.hpp"
 #include "rmw/domain/Rice.hpp"
 #include "rmw/domain/Settings.hpp"
+#include "rmw/ports/Registry.hpp"
 #include "rmw/settings/Theme.hpp"
 
 #include <array>
@@ -117,6 +118,10 @@ enum class AssetKind : std::uint8_t
 // The absolute path of a package path of the rice ("" when the path is not one).
 [[nodiscard]] std::filesystem::path assetPath(const std::filesystem::path& riceFolder,
                                               std::string_view packagePath);
+
+// The file Windows itself has for a sound event, as its registry says it (%VARS% and all): its own scheme's
+// (.Default), not the one that plays now (.Current), which may be a rice's. "" when it has none.
+[[nodiscard]] std::string windowsSound(ports::IRegistry& registry, domain::SoundEvent event);
 
 // ---- the wallpaper ----------------------------------------------------------------------------
 

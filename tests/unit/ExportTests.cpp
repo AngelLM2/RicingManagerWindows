@@ -139,6 +139,27 @@ TEST(Export, TomlStringsEscapeEverything)
     EXPECT_FALSE(exportRice("", CapturedLook{}, extensionOf).has_value());
 }
 
+TEST(ExportTest, APackOfSoundsGoesByItsName)
+{
+    rmw::domain::Diagnostics diagnostics;
+    const auto applied = rmw::domain::parseRice("schema = 1\n[meta]\nname = \"Applied\"\n[sounds]\npack = \"aero\"\n"
+                                                "[sounds.events]\nmail = \"assets/sounds/letter.wav\"\nbeep = \"\"\n",
+                                                diagnostics);
+    ASSERT_TRUE(applied.has_value()) << applied.error().message();
+    // As Windows alone would be written down: a file for every event.
+    auto look = rmw::domain::parseRice("schema = 1\n[meta]\nname = \"Mine\"\n[sounds.events]\n"
+                                       "mail = \"assets/sounds/mail.wav\"\nunlock = \"assets/sounds/unlock.wav\"\n",
+                                       diagnostics);
+    ASSERT_TRUE(look.has_value());
+    const auto files = rmw::modules::addOwnLook(*look, *applied);
+    EXPECT_EQ(files, std::vector<std::string>{"assets/sounds/letter.wav"});
+    const std::string written = rmw::domain::writeRice(*look);
+    EXPECT_NE(written.find("pack = \"aero\""), std::string::npos) << written;
+    EXPECT_EQ(written.find("unlock.wav"), std::string::npos) << written;
+    ASSERT_TRUE(look->sounds.has_value());
+    EXPECT_EQ(look->sounds->events.size(), 2u);
+}
+
 TEST(ExportTest, WhatIsOursOnTheScreenGoesAlong)
 {
     rmw::domain::Diagnostics diagnostics;
