@@ -87,7 +87,10 @@ function Install([string] $Log, [string] $From = $Setup) {
 }
 # The uninstaller copies itself to %TEMP% and runs from there: wait for the programs to go.
 function Uninstall([string[]] $Answers, [string] $Log) {
-    $uninstaller = Join-Path $app 'unins000.exe'
+    # The one Windows has for it (Settings > Apps): a setup that ran while an older uninstaller was still leaving
+    # names its own unins001.exe.
+    $entry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B1E3C2A-8F4D-4E7B-9A51-2D7C0F3E9B84}_is1' -ErrorAction SilentlyContinue
+    $uninstaller = if ($entry) { $entry.UninstallString.Trim('"') } else { Join-Path $app 'unins000.exe' }
     if (-not (Test-Path $uninstaller)) { return $false }
     $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$(Join-Path $Out $Log)`"") + $Answers
     $p = Start-Process $uninstaller -ArgumentList $arguments -PassThru
