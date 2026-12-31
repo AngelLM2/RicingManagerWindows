@@ -743,6 +743,7 @@ export component Picture inherits Rectangle {
     in property <image> source;
     in property <bool> has-picture: true;
     in property <image> stand-in: Icons.photo;
+    in property <bool> names; // a name is written at its foot
     border-radius: 16px;
     background: root.has-picture ? transparent : Theme.panel;
 
@@ -751,7 +752,8 @@ export component Picture inherits Rectangle {
         height: self.source.height * 1phx;
         x: 0px;
         y: 0px;
-        source: Api.fitted(root.source, round(root.width / 1phx), round(root.height / 1phx), root.border-radius / 1phx);
+        source: root.names ? Api.named(root.source, round(root.width / 1phx), round(root.height / 1phx), root.border-radius / 1phx)
+            : Api.fitted(root.source, round(root.width / 1phx), round(root.height / 1phx), root.border-radius / 1phx);
         accessible-role: AccessibleRole.none;
     }
 

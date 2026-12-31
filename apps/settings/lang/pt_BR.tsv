@@ -2,9 +2,9 @@ Applied: {}	Aplicado: {}
 Restored: {}	Restaurado: {}
 Undone: {}	Desfeito: {}
 Saved in {}	Salvo em {}
-Your current look is now the rice “{}”	Seu visual atual agora é o rice “{}”
+Your current look is now the rice “{}”	Seu visual atual agora é o look “{}”
 Created “{}”	Criado: “{}”
-Copied into the rice: {}	Copiado para o rice: {}
+Copied into the rice: {}	Copiado para o look: {}
 Installed {}	Instalado: {}
 Approved {}	Aprovado: {}
 Removed {}	Removido: {}
@@ -16,20 +16,20 @@ Undo	Desfazer
 Close the message	Fechar a mensagem
 Ricing Manager	Ricing Manager
 Home	Início
-Rices	Rices
+Rices	Looks
 Cursors	Cursores
 Plugins	Plugins
 Hotkeys and rules	Atalhos e regras
 Diagnostics	Diagnóstico
 Settings	Configurações
 Restore the original Windows?	Restaurar o Windows original?
-Undo the last rice?	Desfazer o último rice?
+Undo the last rice?	Desfazer o último look?
 Go back to before this change?	Voltar para antes desta mudança?
 Uninstall this plugin?	Desinstalar este plugin?
-Remove this bar from the rice?	Remover esta barra do rice?
+Remove this bar from the rice?	Remover esta barra do look?
 Are you sure?	Tem certeza?
-Wallpaper, colors, cursors, taskbar and bars go back to how they were before the first rice. Your rices stay in their folders.	Wallpaper, cores, cursores, barra de tarefas e barras voltam a ser como eram antes do primeiro rice. Seus rices continuam nas pastas deles.
-The rice applied before this one comes back.	Volta o rice aplicado antes deste.
+Wallpaper, colors, cursors, taskbar and bars go back to how they were before the first rice. Your rices stay in their folders.	Wallpaper, cores, cursores, barra de tarefas e barras voltam a ser como eram antes do primeiro look. Seus looks continuam nas pastas deles.
+The rice applied before this one comes back.	Volta o look aplicado antes deste.
 Everything that changed since then goes back.	Tudo o que mudou desde então volta atrás.
 Its files and its data are deleted: {}	Os arquivos e os dados dele são apagados: {}
 Windows' taskbar comes back if no other bar hides it.	A barra de tarefas do Windows volta se nenhuma outra barra a esconder.
@@ -60,8 +60,8 @@ paused	pausado
 playing	tocando
 paused, memory freed	pausado, memória liberada
 not playing	não está tocando
-Apply a rice	Aplicar um rice
-Undo the last rice	Desfazer o último rice
+Apply a rice	Aplicar um look
+Undo the last rice	Desfazer o último look
 Restore the original Windows	Restaurar o Windows original
 Switch light/dark mode	Alternar modo claro/escuro
 Dark mode	Modo escuro
@@ -100,8 +100,8 @@ bring a window to the front	trazer uma janela para a frente
 minimize a window	minimizar uma janela
 close your windows	fechar suas janelas
 click the icons of the system tray	clicar nos ícones da bandeja do sistema
-apply a rice that comes with the plugin	aplicar um rice que vem com o plugin
-undo the last change of rice	desfazer a última troca de rice
+apply a rice that comes with the plugin	aplicar um look que vem com o plugin
+undo the last change of rice	desfazer a última troca de look
 show the next wallpaper of a slideshow	mostrar o próximo wallpaper de uma apresentação
 show or hide the bar	mostrar ou esconder a barra
 show the bar	mostrar a barra
@@ -116,7 +116,7 @@ top	em cima
 bottom	embaixo
 left	à esquerda
 right	à direita
-My rice	Meu rice
+My rice	Meu look
 My look	Meu visual
 {} (copy)	{} (cópia)
 Every monitor	Todos os monitores
@@ -194,7 +194,7 @@ Text and icons	Texto e ícones
 Starts from the skin {}: what this bar does not set comes from it.	Parte da skin {}: o que esta barra não define vem dela.
 Size	Tamanho
 Cursor size	Tamanho do cursor
-Windows draws them at this size (pixels). Below 32, the rice's pointers are drawn smaller.	O Windows os desenha neste tamanho (pixels). Abaixo de 32, os ponteiros do rice são desenhados menores.
+Windows draws them at this size (pixels). Below 32, the rice's pointers are drawn smaller.	O Windows os desenha neste tamanho (pixels). Abaixo de 32, os ponteiros do look são desenhados menores.
 Refresh	Atualizar
 Recent problems	Problemas recentes
 Warnings and errors from the logs, newest first.	Avisos e erros dos logs, os mais novos primeiro.
@@ -202,15 +202,15 @@ Nothing went wrong lately.	Nada deu errado ultimamente.
 Open the logs folder	Abrir a pasta dos logs
 Make a support bundle	Criar um pacote de suporte
 The bundle is a folder with the logs and the current state, your user folder hidden. Nothing is sent anywhere: you choose whom to give it to.	O pacote é uma pasta com os logs e o estado atual, com a sua pasta de usuário escondida. Nada é enviado: você escolhe para quem entregar.
-Pick a rice to change	Escolha um rice para mudar
-These pages change a rice. Start from the one you use, or from a new one.	Estas páginas mudam um rice. Comece pelo que você usa, ou por um novo.
-Edit the applied rice	Editar o rice aplicado
-New rice	Novo rice
+Pick a rice to change	Escolha um look para mudar
+These pages change a rice. Start from the one you use, or from a new one.	Estas páginas mudam um look. Comece pelo que você usa, ou por um novo.
+Edit the applied rice	Editar o look aplicado
+New rice	Novo look
 Editing “{}”	Editando “{}”
 Apply	Aplicar
-This rice.toml was written by hand: saving from here keeps every setting but not its comments. Duplicate it in Rices to keep the original as it is.	Este rice.toml foi escrito à mão: salvar daqui mantém todas as configurações, mas não os comentários. Duplique-o em Rices para manter o original como está.
+This rice.toml was written by hand: saving from here keeps every setting but not its comments. Duplicate it in Rices to keep the original as it is.	Este rice.toml foi escrito à mão: salvar daqui mantém todas as configurações, mas não os comentários. Duplique-o em Looks para manter o original como está.
 Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works.	Modo seguro: o Ricing Manager parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando.
-No rice applied	Nenhum rice aplicado
+No rice applied	Nenhum look aplicado
 Nothing has been changed yet.	Nada foi mudado ainda.
 Running now	Rodando agora
 History	Histórico
@@ -224,10 +224,10 @@ Turn on	Ligar
 Turn on {}	Ligar {}
 Turn off	Desligar
 Turn off {}	Desligar {}
-Remove from this rice	Tirar deste rice
-Use in this rice	Usar neste rice
-Remove {} from this rice	Tirar {} deste rice
-Use {} in this rice	Usar {} neste rice
+Remove from this rice	Tirar deste look
+Use in this rice	Usar neste look
+Remove {} from this rice	Tirar {} deste look
+Use {} in this rice	Usar {} neste look
 Uninstall {}	Desinstalar {}
 Install from a folder…	Instalar de uma pasta…
 Close	Fechar
@@ -237,9 +237,9 @@ Apply {}	Aplicar {}
 Edit {}	Editar {}
 Duplicate {}	Duplicar {}
 Open the folder of {}	Abrir a pasta de {}
-A rice is a whole look: wallpaper, colors, cursors, bars and plugins, in one folder you can share.	Um rice é um visual inteiro: wallpaper, cores, cursores, barras e plugins, numa pasta que você pode compartilhar.
-Save my current look as a rice	Salvar meu visual atual como um rice
-Add a rice folder…	Adicionar uma pasta de rice…
+A rice is a whole look: wallpaper, colors, cursors, bars and plugins, in one folder you can share.	Um look é um visual inteiro: wallpaper, cores, cursores, barras e plugins, numa pasta que você pode compartilhar.
+Save my current look as a rice	Salvar meu visual atual como um look
+Add a rice folder…	Adicionar uma pasta de look…
 Start with Windows	Iniciar com o Windows
 Needed for schedules, hotkeys, rules, the bar and video wallpapers after you sign in.	Necessário para horários, atalhos, regras, a barra e wallpapers em vídeo depois que você entra.
 Keep the icon in the tray	Manter o ícone na bandeja
@@ -250,8 +250,8 @@ Windows' language	Idioma do Windows
 About	Sobre
 Free software under the GNU GPL, version 3 or later: you may use, study, share and change it. It comes with no warranty.	Software livre sob a GNU GPL, versão 3 ou posterior: você pode usar, estudar, compartilhar e modificar. Vem sem garantia.
 Action	Ação
-Choose the rice…	Escolher o rice…
-Choose the rice to apply	Escolher o rice para aplicar
+Choose the rice…	Escolher o look…
+Choose the rice to apply	Escolher o look para aplicar
 settings.toml has a problem, so it is not changed from here until it is fixed: {}	O settings.toml tem um problema, então ele não é mudado daqui até ser corrigido: {}
 Hotkeys	Atalhos
 Keys	Teclas
@@ -277,7 +277,7 @@ Kind of wallpaper	Tipo de wallpaper
 Folder	Pasta
 Video file	Arquivo de vídeo
 Image file	Arquivo de imagem
-Nothing chosen yet. It is copied into the rice.	Nada escolhido ainda. Ele é copiado para o rice.
+Nothing chosen yet. It is copied into the rice.	Nada escolhido ainda. Ele é copiado para o look.
 Choose…	Escolher…
 Choose the wallpaper	Escolher o wallpaper
 Image under the video	Imagem por baixo do vídeo
@@ -309,18 +309,18 @@ Search the apps (Enter picks the first)	Procurar nos apps (Enter escolhe o prime
 Open an app	Abrir um app
 open apps installed on this PC	abrir apps instalados neste PC
 Choose the app…	Escolher o app…
-Added to your rices: {}	Adicionado aos seus rices: {}
+Added to your rices: {}	Adicionado aos seus looks: {}
 Ready to share: {}	Pronto para compartilhar: {}
 Share {} as a .rice file	Compartilhar {} como arquivo .rice
 Import a .rice…	Importar um .rice…
 Install from a file…	Instalar de um arquivo…
 Getting your current look ready to edit…	Preparando o seu visual atual para editar…
-It is saved as a rice of its own, so you can always go back.	Ele é salvo como um rice próprio, para você sempre poder voltar.
+It is saved as a rice of its own, so you can always go back.	Ele é salvo como um look próprio, para você sempre poder voltar.
 Applied now	Aplicado agora
 Windows as it came	O Windows como veio
 Customize my Windows	Personalizar meu Windows
 Apply again	Reaplicar
-Drawn by Ricing Manager while the rice is on; Windows keeps the plain picture underneath.	Desenhados pelo Ricing Manager enquanto o rice está aplicado; o Windows mantém a imagem simples por baixo.
+Drawn by Ricing Manager while the rice is on; Windows keeps the plain picture underneath.	Desenhados pelo Ricing Manager enquanto o look está aplicado; o Windows mantém a imagem simples por baixo.
 Reset effects	Zerar efeitos
 Reset the effects of this wallpaper	Zerar os efeitos deste wallpaper
 Brightness	Brilho
@@ -357,7 +357,7 @@ Use a wallpaper from Wallpaper Engine	Usar um wallpaper do Wallpaper Engine
 Look in a folder…	Procurar numa pasta…
 Look for Wallpaper Engine wallpapers in a folder	Procurar wallpapers do Wallpaper Engine numa pasta
 Close the Wallpaper Engine list	Fechar a lista do Wallpaper Engine
-They stay Wallpaper Engine's and their authors': a rice that uses one is for this computer only and cannot be shared.	Eles continuam sendo do Wallpaper Engine e dos seus autores: um rice que usa um deles é só para este computador e não pode ser compartilhado.
+They stay Wallpaper Engine's and their authors': a rice that uses one is for this computer only and cannot be shared.	Eles continuam sendo do Wallpaper Engine e dos seus autores: um look que usa um deles é só para este computador e não pode ser compartilhado.
 Use	Usar
 Use {}	Usar {}
 The wallpapers Wallpaper Engine has on this computer. Videos play as they are; scenes and web wallpapers only play inside it, so their picture is used, with a slow zoom.	Os wallpapers que o Wallpaper Engine tem neste computador. Vídeos tocam como são; cenas e wallpapers web só tocam dentro dele, então a imagem deles é usada, com um zoom lento.
@@ -379,7 +379,7 @@ Dock	Dock
 Pinned apps stay in the dock; every app with a window open shows up after them.	Os apps fixados ficam no dock; todo app com uma janela aberta aparece depois deles.
 Unpin {}	Desafixar {}
 Pin an app…	Fixar um app…
-Ricing Manager's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors.	O Iniciar do Ricing Manager abre pelo botão Iniciar da barra deste rice: todos os apps, uma busca, seus apps fixados, suas pastas e os botões de energia, nas cores do rice.
+Ricing Manager's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors.	O Iniciar do Ricing Manager abre pelo botão Iniciar da barra deste look: todos os apps, uma busca, seus apps fixados, suas pastas e os botões de energia, nas cores do look.
 Start menu	Menu Iniciar
 Windows'	O do Windows
 Ricing Manager's	O do Ricing Manager
@@ -392,7 +392,7 @@ Recent files and tips in Recommended	Arquivos recentes e dicas em Recomendados
 Show	Mostrar
 Hide	Esconder
 The Win key opens Ricing Manager's Start	A tecla Win abre o Iniciar do Ricing Manager
-When the applied rice uses it. Win with any other key stays Windows' (Win+E, Win+L...).	Quando o rice aplicado usa ele. Win com qualquer outra tecla continua do Windows (Win+E, Win+L...).
+When the applied rice uses it. Win with any other key stays Windows' (Win+E, Win+L...).	Quando o look aplicado usa ele. Win com qualquer outra tecla continua do Windows (Win+E, Win+L...).
 Tiling	Tiling
 Focus the window on the left	Foco na janela da esquerda
 Focus the window on the right	Foco na janela da direita
@@ -424,7 +424,7 @@ Space between the windows	Espaço entre as janelas
 Space at the edges of the screen	Espaço nas bordas da tela
 A colored border on the window in focus	Borda colorida na janela em foco
 Animations	Animações
-Windows 11. An empty color is the rice's accent.	Windows 11. Sem cor, usa o destaque do rice.
+Windows 11. An empty color is the rice's accent.	Windows 11. Sem cor, usa o destaque do look.
 Color of the border	Cor da borda
 Like Ctrl+Alt+Left. # is the workspace's number (1 to 9). Empty: no key. Press Enter in the box to save it.	Como Ctrl+Alt+Left. # é o número da área (1 a 9). Vazio: sem atalho. Aperte Enter na caixa para salvar.
 Back to the keys it came with	Voltar aos atalhos de fábrica
@@ -468,7 +468,7 @@ Play {}	Tocar {}
 No sound for {}	Sem som para {}
 As it is	Como está
 Leave {} as it is	Deixar {} como está
-Windows' own sounds are not copied into the rice: a rice you share takes only your files.	Os sons do próprio Windows não são copiados para o rice: um rice que você compartilha leva só os seus arquivos.
+Windows' own sounds are not copied into the rice: a rice you share takes only your files.	Os sons do próprio Windows não são copiados para o look: um look que você compartilha leva só os seus arquivos.
 Icons	Ícones
 This PC	Este Computador
 Recycle Bin (empty)	Lixeira (vazia)
@@ -489,7 +489,7 @@ Programs	Programas
 Program	Programa
 Choose an icon for the program	Escolher um ícone para o programa
 The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Ricing Manager's bar and Start show it too.	Os atalhos do programa ganham o ícone: no seu menu Iniciar, na sua área de trabalho e fixados na barra de tarefas. A barra e o Iniciar do Ricing Manager também o mostram.
-Windows' own icons are not copied into the rice: a rice you share takes only your files.	Os ícones do próprio Windows não são copiados para o rice: um rice que você compartilha leva só os seus arquivos.
+Windows' own icons are not copied into the rice: a rice you share takes only your files.	Os ícones do próprio Windows não são copiados para o look: um look que você compartilha leva só os seus arquivos.
 Lock screen	Tela de bloqueio
 Picture	Imagem
 Windows Spotlight	Destaque do Windows
@@ -522,15 +522,15 @@ Every folder	Todas as pastas
 Every drive	Todas as unidades
 For every user of this PC. It needs "Folder and drive icons for the whole PC" on in Settings, and Windows asks for administrator each time.	Para todos os usuários deste PC. Precisa de "Ícones de pastas e unidades para o PC inteiro" ligado nas Configurações, e o Windows pede administrador a cada vez.
 Folder and drive icons for the whole PC	Ícones de pastas e unidades para o PC inteiro
-Advanced: a rice may change every folder's and drive's icon, for every user of this PC. Windows asks for administrator each time.	Avançado: um rice pode mudar o ícone de todas as pastas e unidades, para todos os usuários deste PC. O Windows pede administrador a cada vez.
+Advanced: a rice may change every folder's and drive's icon, for every user of this PC. Windows asks for administrator each time.	Avançado: um look pode mudar o ícone de todas as pastas e unidades, para todos os usuários deste PC. O Windows pede administrador a cada vez.
 Everything else came back. Not back: {}	O resto voltou. Não voltou: {}
 Restored. Kept the way you changed it: {}	Restaurado. Mantido como você mudou: {}
-Copying into the rice: {}…	Copiando para o rice: {}…
-Not saved, so the rice stays readable: {}	Não foi salvo, para o rice continuar legível: {}
+Copying into the rice: {}…	Copiando para o look: {}…
+Not saved, so the rice stays readable: {}	Não foi salvo, para o look continuar legível: {}
 Less	Menos
 More	Mais
 Not a color: write #RRGGBB, like #1E1E2E.	Não é uma cor: escreva #RRGGBB, como #1E1E2E.
-That palette color is not in this rice's palette.	Essa cor não está na paleta deste rice.
+That palette color is not in this rice's palette.	Essa cor não está na paleta deste look.
 Not a time: write it like 07:00.	Não é um horário: escreva como 07:00.
 Light and dark need different times.	Claro e escuro precisam de horários diferentes.
 Write the program's file name, like firefox.exe.	Escreva o nome do arquivo do programa, como firefox.exe.
@@ -539,14 +539,14 @@ That value does not fit this setting.	Esse valor não serve para esta configura�
 That folder has no rice.toml.	Essa pasta não tem rice.toml.
 No install.inf and no file named like a cursor role (normal.cur, link.cur…).	Sem install.inf e sem arquivo com nome de um papel de cursor (normal.cur, link.cur…).
 What it asks for cannot be read, so it cannot be approved.	Não dá para ler o que ele pede, então ele não pode ser aprovado.
-A rice needs a name.	Um rice precisa de um nome.
+A rice needs a name.	Um look precisa de um nome.
 That name is too long.	Esse nome é longo demais.
 A name cannot have / \ : * ? " < > |.	Um nome não pode ter / \ : * ? " < > |.
 A name cannot end with a dot.	Um nome não pode terminar com ponto.
 Windows keeps that name for itself (CON, NUL, COM1…).	O Windows reserva esse nome para si (CON, NUL, COM1…).
 {} is already a hotkey	{} já é um atalho
 Rename {}	Renomear {}
-New name of the rice	Novo nome do rice
+New name of the rice	Novo nome do look
 Rename	Renomear
 Forget this folder	Esquecer esta pasta
 Take {} off the list (its folder stays)	Tirar {} da lista (a pasta continua)
@@ -559,9 +559,9 @@ Keep it	Manter
 Go back now	Voltar agora
 Back to my Windows	Restaurar o meu Windows
 Try {} for a moment	Testar {} por um instante
-Edit this rice	Editar este rice
+Edit this rice	Editar este look
 Undo the last change	Desfazer a última mudança
-Manage rices	Gerenciar rices
+Manage rices	Gerenciar looks
 Going back to how it was…	Voltando a como estava…
 Windows takes a few seconds to switch the theme back.	O Windows leva alguns segundos para trocar o tema de volta.
 Applied “{}”	Aplicou “{}”
@@ -571,9 +571,9 @@ Restored the original Windows	Restaurou o Windows original
 Reapplied after a system change	Reaplicou depois de uma mudança do sistema
 Original Windows	Windows original
 Visual	Visual
-How a rice looks and sounds.	A aparência e os sons de um rice.
+How a rice looks and sounds.	A aparência e os sons de um look.
 Colors	Cores
-The app itself, apart from any rice.	O próprio app, à parte de qualquer rice.
+The app itself, apart from any rice.	O próprio app, à parte de qualquer look.
 General	Geral
 Minimize	Minimizar
 Restore the window	Restaurar a janela
@@ -583,7 +583,7 @@ Dec 27	27 dez
 Mixed	Misto
 Light apps, dark taskbar	Apps claros, barra escura
 Only on Windows 11.	Só no Windows 11.
-Only Windows 11 draws these. The rice keeps them for computers that have it.	Só o Windows 11 desenha isto. O rice guarda para os computadores que têm.
+Only Windows 11 draws these. The rice keeps them for computers that have it.	Só o Windows 11 desenha isto. O look guarda para os computadores que têm.
 Sun, Dec 27	dom, 27 dez
 version {}	versão {}
 Built with Slint, toml++, nlohmann/json, SQLite, Luau and WIL, and the fonts Onest, Familjen Grotesk and JetBrains Mono. Their licenses are in the licenses folder next to the program.	Feito com Slint, toml++, nlohmann/json, SQLite, Luau e WIL, e as fontes Onest, Familjen Grotesk e JetBrains Mono. As licenças estão na pasta licenses, ao lado do programa.
@@ -606,22 +606,18 @@ Click a widget on the bar above to move or remove it, or drag it. To add one:	Cl
 From the edges of the screen, in pixels at 100% scale.	A partir das bordas da tela, em pixels na escala de 100%.
 Exact sizes	Tamanhos exatos
 Thickness (16 to 512), corners, and the length in % or pixels.	Espessura (16 a 512), cantos, e o comprimento em % ou pixels.
-Used when no bar of this rice hides it. If something goes wrong, Ctrl+Alt+Win+T turns the bar off and brings it back.	Usada quando nenhuma barra deste rice a esconde. Se algo der errado, Ctrl+Alt+Win+T desliga a barra e traz ela de volta.
+Used when no bar of this rice hides it. If something goes wrong, Ctrl+Alt+Win+T turns the bar off and brings it back.	Usada quando nenhuma barra deste look a esconde. Se algo der errado, Ctrl+Alt+Win+T desliga a barra e traz ela de volta.
 A scheme is a folder of .cur and .ani files, usually with an install.inf.	Um esquema é uma pasta com arquivos .cur e .ani, em geral com um install.inf.
 MB of memory in all	MB de memória no total
 What the processes alone use. CPU is over the last seconds.	O que só os processos usam. A CPU é a dos últimos segundos.
 The desktop with {}	A área de trabalho com {}
-bar	barra
-mode	modo
-dark	escuro
-light	claro
 One moment…	Um momento…
 Preview · applied now: {}	Prévia · aplicado agora: {}
 Preview	Prévia
-The rice's colors	As cores do rice
+The rice's colors	As cores do look
 Try for {} s	Testar por {} s
 Apply {} again	Aplicar {} de novo
-Your rices	Seus rices
+Your rices	Seus looks
 Click to see one. Nothing changes in Windows until you apply it.	Clique para ver um. Nada muda no Windows até você aplicar.
 Your original Windows is saved, taken {}.	Seu Windows original está salvo, de {}.
 Click an icon to choose your own .ico.	Clique em um ícone para escolher o seu .ico.
@@ -631,12 +627,12 @@ Lock screen picture	Imagem da tela de bloqueio
 Change…	Trocar…
 What it can do	O que ele pode fazer
 Settings in “{}”	Configurações em “{}”
-Each rice can set its plugins differently. Press Enter in a text box to save it.	Cada rice pode configurar os plugins do seu jeito. Aperte Enter em um campo de texto para salvar.
-Its settings belong to a rice: edit one to change them.	As configurações dele são de um rice: edite um para mudar.
+Each rice can set its plugins differently. Press Enter in a text box to save it.	Cada look pode configurar os plugins do seu jeito. Aperte Enter em um campo de texto para salvar.
+Its settings belong to a rice: edit one to change them.	As configurações dele são de um look: edite um para mudar.
 Each plugin runs apart, with only what you approve. If it fails three times in a row, it stops by itself.	Cada plugin roda separado, só com o que você aprovar. Se falhar três vezes seguidas, ele para sozinho.
 No plugins installed	Nenhum plugin instalado
 Widgets, skins, tweaks, actions and rules made by the community. Examples come in the plugins folder of Ricing Manager.	Widgets, skins, ajustes, ações e regras feitos pela comunidade. Há exemplos na pasta plugins do Ricing Manager.
-No rices yet	Nenhum rice ainda
+No rices yet	Nenhum look ainda
 Save your current look, import a .rice, or add a folder with a rice.toml.	Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml.
 Back to the Windows of before	Restaurar o Windows original
 Silence for the events above that have no sound of their own	Silêncio nos eventos acima que não têm som próprio
@@ -682,7 +678,7 @@ On the screen	Na tela
 Screen	Tela
 What Ricing Manager puts on it.	O que o Ricing Manager põe nela.
 Pet and island	Pet e ilha
-Delete this rice?	Apagar este rice?
+Delete this rice?	Apagar este look?
 Its folder goes to the Recycle Bin: {}	A pasta dele vai para a Lixeira: {}
 Delete	Apagar
 Automatic	Automática
@@ -731,7 +727,7 @@ Hide by itself	Esconder sozinha
 It comes back when the mouse reaches the edge.	Volta quando o mouse chega na borda.
 Edit it on the screen	Edite direto na tela
 Drag its pieces, pull its edge to make it thicker, take it to another side. Also a right click on the bar.	Arraste as peças, puxe a borda para engrossar, leve para outro lado. Também dá pelo botão direito na barra.
-Apply this rice first: then its bar is there to be changed.	Aplique este rice primeiro: aí a barra dele fica na tela para ser mudada.
+Apply this rice first: then its bar is there to be changed.	Aplique este look primeiro: aí a barra dele fica na tela para ser mudada.
 Your bar is switched off.	Sua barra está desligada.
 The bar stopped too often and was left off.	A barra parou várias vezes e ficou desligada.
 The bar is on its way.	A barra já vem.
@@ -756,32 +752,31 @@ Take {} off the desktop	Tirar {} da área de trabalho
 Widgets on the desktop	Widgets na área de trabalho
 A click puts one there. Then drag it to its place on the desktop itself; a right click on it changes its size, its look and what it shows.	Um clique põe na tela. Depois é só arrastar até o lugar, na própria área de trabalho. O botão direito em cima dele muda o tamanho, o visual e o que ele mostra.
 Arrange on the screen	Arrumar na tela
-They show once this rice is applied.	Eles aparecem quando este rice for aplicado.
+They show once this rice is applied.	Eles aparecem quando este look for aplicado.
 The weather comes from open-meteo.com, only while that widget is there: it is told the place you write, rounded, and nothing else.	O clima vem do open-meteo.com, só enquanto esse widget estiver na tela: ele recebe o lugar que você escreveu, arredondado, e mais nada.
 Not on your screen: saved in its folder as you change it.	Não está na sua tela: vai sendo salvo na pasta dele.
 Changes not applied yet.	Mudanças não aplicadas.
 On your screen now.	Na sua tela agora.
-Trying another rice	Experimentando outro rice
+Trying another rice	Experimentando outro look
 Working…	Trabalhando…
 Applied	Aplicado
 A pet on the bar	Um pet na barra
 It walks, sits and naps on the bar's edge, or at the bottom of the screen. A click pets it; drag it to carry it around.	Ele anda, senta e cochila em cima da barra, ou no pé da tela. Um clique faz carinho; arraste para carregar.
 Its color	Cor dele
 An island at the top of the screen	Uma ilha no topo da tela
-A small pill with two eyes, or with what plays. It opens under the mouse, and hides while a window is where it would be.	Uma pílula pequena com dois olhinhos, ou com a música que toca. Abre ao passar o mouse e se esconde quando uma janela ocupa o lugar dela.
 Show the island	Mostrar a ilha
 Delete {}	Apagar {}
-Choose the rice	Escolha o rice
+Choose the rice	Escolha o look
 Pet	Pet
 App windows	Janelas
 Switched off: {}	Desligado: {}
 Switched on: {}	Ligado: {}
 Use Windows' taskbar	Usar a barra do Windows
-Switched off, with every rice: {}	Desligado, com qualquer rice: {}
+Switched off, with every rice: {}	Desligado, com qualquer look: {}
 Turn on: {}	Ligar: {}
-This rice has none	Este rice não tem
+This rice has none	Este look não tem
 What is on	O que está ligado
-Turn off what you do not want: Windows has it back, with this rice and with the next ones.	Desligue o que você não quer: o Windows volta a cuidar disso, com este rice e com os próximos.
+Turn off what you do not want: Windows has it back, with this rice and with the next ones.	Desligue o que você não quer: o Windows volta a cuidar disso, com este look e com os próximos.
 Neon	Neon
 Two colors	Duas cores
 Glass	Vidro
@@ -819,4 +814,32 @@ Hills of paper at dawn under a coral sun, an island at the top, pointers from ro
 A quiet night city: rings of blue around a low pink moon, in the Tokyo Night colors, with neon pointers and a black cat on the bar.	Uma cidade quieta à noite: anéis azuis em volta de uma lua rosa, nas cores do Tokyo Night, com ponteiros de neon e um gato preto em cima da barra.
 A starting point: teal and pink, drawn pointers, a bar, and room for your own picture, widgets and pet. Duplicate it and make it yours.	Um ponto de partida: verde-azulado e rosa, ponteiros desenhados, uma barra e espaço para a sua foto, os seus widgets e o seu pet. Duplique e deixe com a sua cara.
 Pick your bar	Escolha a sua barra
-This rice has none yet: Windows' taskbar stays.	Este rice ainda não tem nenhuma: fica a barra do Windows.
+This rice has none yet: Windows' taskbar stays.	Este look ainda não tem nenhuma: fica a barra do Windows.
+Character	Personagem
+Crystal	Cristal
+Smoke	Fumê
+Metal	Metal
+Pearl	Pérola
+Plain color	Cor cheia
+Made of	Feito de
+The bar and the widgets, all at once.	A barra e os widgets, tudo de uma vez.
+When the look changes	Ao trocar de look
+How the new one comes in.	Como o novo aparece.
+Grows from the mouse	Cresce do mouse
+Fades in	Surge aos poucos
+Curtain	Cortina
+Wave	Onda
+What plays, the volume, a timer, tasks and files, under the mouse. It hides while a window is where it would be.	O que toca, o volume, um timer, tarefas e arquivos, embaixo do mouse. Some enquanto uma janela está no lugar dela.
+Its shape	Formato
+Cut out of the screen's edge, or a pill under it.	Recortada da borda da tela, ou uma pílula logo abaixo.
+Cut-out	Recorte
+Pill	Pílula
+Our character	Nosso personagem
+The two eyes on the Start button and at the top of the screen. Without them, a plain button and a clean cut-out.	Os dois olhinhos no botão Iniciar e no topo da tela. Sem eles, um botão simples e um recorte limpo.
+Show the character	Mostrar o personagem
+A lake by moonlight, a lantern at the end of the pier and a cat watching the stars, with fireflies over the water.	Um lago ao luar, um lampião na ponta do píer e um gato olhando as estrelas, com vaga-lumes sobre a água.
+A city in the rain seen from a roof: neon signs, wet floors, and a cat that has an umbrella.	Uma cidade na chuva, vista de um terraço: letreiros de neon, chão molhado e um gato que tem guarda-chuva.
+A cabin under the northern lights on the night of the first snow, with a light on and somebody at the window.	Uma cabana sob a aurora boreal na noite da primeira neve, com a luz acesa e alguém na janela.
+A green hill over the sea on a day of great clouds: a tree with a swing, flowers, a sail far away and a cat with nothing to do.	Uma colina verde sobre o mar num dia de nuvens enormes: uma árvore com balanço, flores, uma vela ao longe e um gato sem nada para fazer.
+The last train of the day leaves a small station by the sea. A cat stays on the bench, beside a red case.	O último trem do dia sai de uma estação pequena à beira-mar. Um gato fica no banco, ao lado de uma mala vermelha.
+A wood in the morning, with the sun coming down through the leaves, a brook, mushrooms that glow and a cat on a mossy stone.	Uma floresta de manhã, com o sol descendo entre as folhas, um riacho, cogumelos que brilham e um gato numa pedra com musgo.

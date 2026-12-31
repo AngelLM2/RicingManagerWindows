@@ -32,7 +32,9 @@ public:
 
     // The middle of a picture, cut to `width` x `height` with corners of `radius`. Kept while it is asked
     // for.
-    [[nodiscard]] slint::Image fitted(const slint::Image& source, int width, int height, int radius);
+    // `named`: darker at its foot, where a name is written.
+    [[nodiscard]] slint::Image fitted(const slint::Image& source, int width, int height, int radius,
+                                      bool named = false);
 
     // The window's glass from now on: that wallpaper (or none) behind the look's own ground. Its number, for
     // glass().
@@ -51,6 +53,7 @@ private:
         int width = 0;
         int height = 0;
         int radius = 0;
+        bool named = false;
         slint::Image picture;
     };
     struct Pane

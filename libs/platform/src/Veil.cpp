@@ -36,10 +36,13 @@ namespace
 
 constexpr const wchar_t* kClassName = L"RicingManagerWindows.Veil";
 constexpr auto kFade = 460ms;
+constexpr auto kOpens = 820ms;
 
-// One monitor's picture, and the window that shows it.
+// One monitor's picture (or half of it), and the window that shows it.
 struct Pane
 {
+    RECT at{};
+    int side = 0; // of a curtain: -1 its left half, 1 the right one
     HWND window = nullptr;
     HDC dc = nullptr;
     HBITMAP bitmap = nullptr;
@@ -104,6 +107,70 @@ void drop(Pane& pane)
     pane = {};
 }
 
+// 0..1, slow at both ends.
+double eased(double part) noexcept
+{
+    return part < 0.5 ? 4.0 * part * part * part : 1.0 - (std::pow((-2.0 * part) + 2.0, 3.0) / 2.0);
+}
+
+// What is left of a pane when `part` of the change has come through. Windows takes the region over.
+HRGN leftOf(const Pane& pane, VeilEffect effect, double part, POINT from)
+{
+    const auto whole = [](double length) { return static_cast<int>(std::lround(length)); };
+    if (effect == VeilEffect::Grow)
+    {
+        const double x = from.x - pane.at.left;
+        const double y = from.y - pane.at.top;
+        // To the farthest of its corners.
+        const double far = std::hypot(std::max(std::abs(x), std::abs(pane.width - x)),
+                                      std::max(std::abs(y), std::abs(pane.height - y)));
+        const double r = far * eased(part) * 1.02;
+        HRGN region = CreateRectRgn(0, 0, pane.width, pane.height);
+        HRGN hole = CreateEllipticRgn(whole(x - r), whole(y - r), whole(x + r) + 1, whole(y + r) + 1);
+        CombineRgn(region, region, hole, RGN_DIFF);
+        DeleteObject(hole);
+        return region;
+    }
+    // A wave that goes by, from the left.
+    const double swell = pane.height * 0.055;
+    const double edge = (-swell * 1.6) + ((pane.width + (swell * 3.2)) * eased(part));
+    std::vector<POINT> points;
+    constexpr int kSteps = 72;
+    for (int i = 0; i <= kSteps; ++i)
+    {
+        const double down = static_cast<double>(i) / kSteps;
+        const double x = edge + (swell * std::sin((down * 7.4) + (part * 6.0))) +
+                         (swell * 0.45 * std::sin((down * 15.0) - (part * 9.0)));
+        points.push_back({whole(x), whole(down * pane.height)});
+    }
+    points.push_back({pane.width + 4, pane.height});
+    points.push_back({pane.width + 4, 0});
+    return CreatePolygonRgn(points.data(), static_cast<int>(points.size()), WINDING);
+}
+
+// `part` 0..1 of the way.
+void let(const Pane& pane, VeilEffect effect, double part, POINT from)
+{
+    if (effect == VeilEffect::Fade)
+    {
+        const double left = (1.0 - part) * (1.0 - part); // quick at first
+        SetLayeredWindowAttributes(pane.window, 0, static_cast<BYTE>(std::lround(left * 255.0)), LWA_ALPHA);
+        return;
+    }
+    if (effect == VeilEffect::Curtain)
+    {
+        // Each half goes to its side, and is not seen on the monitor beside this one.
+        const int gone = static_cast<int>(std::lround(eased(part) * (pane.width + 2)));
+        HRGN region = pane.side < 0 ? CreateRectRgn(gone, 0, pane.width, pane.height)
+                                    : CreateRectRgn(0, 0, pane.width - gone, pane.height);
+        SetWindowRgn(pane.window, region, FALSE);
+        SetWindowPos(pane.window, nullptr, pane.at.left + (pane.side * gone), pane.at.top, 0, 0,
+                     SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
+        return;
+    }
+    SetWindowRgn(pane.window, leftOf(pane, effect, part, from), FALSE);
+}
+
 void pump()
 {
     MSG message{};
@@ -114,7 +181,7 @@ void pump()
 }
 
 // The thread of a veil.
-void run(const std::shared_ptr<Veil::Shared>& shared)
+void run(const std::shared_ptr<Veil::Shared>& shared, VeilEffect effect)
 {
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); // the screen's own pixels
     std::vector<RECT> monitors;
@@ -126,13 +193,29 @@ void run(const std::shared_ptr<Veil::Shared>& shared)
     windowClass.lpszClassName = kClassName;
     RegisterClassExW(&windowClass); // fails harmlessly when it already exists
 
-    std::vector<Pane> panes(monitors.size()); // they stay where they are: their windows point at them
+    std::vector<Pane> panes; // they stay where they are: their windows point at them
+    for (const RECT& monitor : monitors)
+    {
+        Pane pane;
+        pane.at = monitor;
+        if (effect == VeilEffect::Curtain)
+        {
+            const LONG middle = (monitor.left + monitor.right) / 2;
+            Pane right = pane;
+            pane.at.right = middle;
+            pane.side = -1;
+            right.at.left = middle;
+            right.side = 1;
+            panes.push_back(right);
+        }
+        panes.push_back(pane);
+    }
     HDC screen = GetDC(nullptr);
     bool good = screen != nullptr && !panes.empty();
-    for (std::size_t i = 0; i < monitors.size() && good; ++i)
+    for (std::size_t i = 0; i < panes.size() && good; ++i)
     {
-        const RECT& at = monitors[i];
         Pane& pane = panes[i];
+        const RECT& at = pane.at;
         pane.width = at.right - at.left;
         pane.height = at.bottom - at.top;
         pane.dc = CreateCompatibleDC(screen);
@@ -151,8 +234,8 @@ void run(const std::shared_ptr<Veil::Shared>& shared)
     }
     for (std::size_t i = 0; i < panes.size() && good; ++i)
     {
-        const RECT& at = monitors[i];
         Pane& pane = panes[i];
+        const RECT& at = pane.at;
         pane.window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT |
                                           WS_EX_NOACTIVATE,
                                       kClassName, L"", WS_POPUP, at.left, at.top, pane.width, pane.height,
@@ -178,6 +261,7 @@ void run(const std::shared_ptr<Veil::Shared>& shared)
     shared->wake.notify_all();
 
     Clock::time_point fading{};
+    POINT from{};
     while (good)
     {
         pump();
@@ -190,20 +274,19 @@ void run(const std::shared_ptr<Veil::Shared>& shared)
         if (begins && fading == Clock::time_point{})
         {
             fading = now;
+            GetCursorPos(&from);
         }
         if (fading != Clock::time_point{})
         {
-            const double part =
-                std::chrono::duration<double>(now - fading) / std::chrono::duration<double>(kFade);
+            const std::chrono::duration<double> whole = effect == VeilEffect::Fade ? kFade : kOpens;
+            const double part = std::chrono::duration<double>(now - fading) / whole;
             if (part >= 1.0)
             {
                 break;
             }
-            const double left = (1.0 - part) * (1.0 - part); // quick at first
             for (const Pane& pane : panes)
             {
-                SetLayeredWindowAttributes(pane.window, 0, static_cast<BYTE>(std::lround(left * 255.0)),
-                                           LWA_ALPHA);
+                let(pane, effect, part, from);
             }
             if (FAILED(DwmFlush()))
             {
@@ -232,7 +315,7 @@ Veil::Veil(std::shared_ptr<Shared> shared)
 {
 }
 
-std::unique_ptr<Veil> Veil::cover(std::chrono::milliseconds most)
+std::unique_ptr<Veil> Veil::cover(VeilEffect effect, std::chrono::milliseconds most)
 {
     BOOL animations = TRUE;
     if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0) == FALSE || animations == FALSE)
@@ -250,10 +333,10 @@ std::unique_ptr<Veil> Veil::cover(std::chrono::milliseconds most)
     shared->until = Clock::now() + most;
     try
     {
-        std::thread([shared] {
+        std::thread([shared, effect] {
             try
             {
-                run(shared);
+                run(shared, effect);
             }
             catch (const std::exception& e)
             {

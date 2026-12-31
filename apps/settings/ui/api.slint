@@ -487,11 +487,14 @@ export global Api {
     in property <int> glass-turn;
     // A picture cut to the place it is in, with round corners; lengths in pixels.
     pure callback fitted(image, int /* width */, int /* height */, int /* corner */) -> image;
+    // The same, darker at its foot: a name is written there.
+    pure callback named(image, int /* width */, int /* height */, int /* corner */) -> image;
     // The app's own face, where it has a place (the person's choice).
     in property <bool> character: true;
     // What the widgets and the bar of the look are made of: 0 glass, 1 crystal, 2 smoke, 3 metal, 4 pearl, 5 solid; -1:
     // not all of the same.
     in property <int> material: -1;
+    in-out property <int> look-change;          // how a look gives way to another: 0 grow, 1 fade, 2 curtain, 3 wave
     in property <[image]> material-samples;
     callback material-chosen(int);
 

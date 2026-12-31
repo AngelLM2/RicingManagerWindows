@@ -1,6 +1,6 @@
 import { Api, Page, PartRow, RiceRow } from "../api.slint";
 import {
-    Button, Grid, Heading, Hint, Icon, IconButton, Icons, Metrics, Picture, Pressable, Problem, ScrollView, Section,
+    Button, Choice, Grid, Heading, Hint, Icon, IconButton, Icons, Metrics, Picture, Pressable, Problem, ScrollView, Section,
     SettingRow, Theme,
 } from "../common.slint";
 import { BarView } from "../barview.slint";
@@ -42,7 +42,7 @@ component Hero inherits Rectangle {
         border-radius: 28px;
         background: !root.any ? transparent : Api.narrow
             ? @linear-gradient(180deg, Theme.bg.with-alpha(0.35) 0%, Theme.bg.with-alpha(0.86) 62%, Theme.bg.with-alpha(0.92) 100%)
-            : @linear-gradient(90deg, Theme.bg.with-alpha(0.94) 0%, Theme.bg.with-alpha(0.80) 26%, Theme.bg.with-alpha(0.34) 47%, Theme.bg.with-alpha(0) 64%);
+            : @linear-gradient(90deg, Theme.bg.with-alpha(0.97) 0%, Theme.bg.with-alpha(0.93) 27%, Theme.bg.with-alpha(0.46) 46%, Theme.bg.with-alpha(0) 62%);
     }
 
     Rectangle {
@@ -51,7 +51,7 @@ component Hero inherits Rectangle {
         border-color: Theme.ink.with-alpha(12%);
     }
 
-    if root.any && root.rice.has-cat && !Api.narrow: Image {
+    if root.any && root.rice.has-cat && !root.rice.whole && !Api.narrow: Image {
         x: parent.width - self.width - 34px;
         y: parent.height - self.height;
         width: 96px;
@@ -374,15 +374,10 @@ component RiceTile inherits Pressable {
         width: 100%;
         height: 100%;
         border-radius: 20px;
+        names: true;
         source: root.rice.preview;
         has-picture: root.rice.has-preview;
         stand-in: root.rice.problem != "" ? Icons.info : Icons.photo;
-    }
-
-    // Its name is read over any picture.
-    Rectangle {
-        border-radius: 20px;
-        background: @linear-gradient(180deg, #00000000 0%, #00000000 48%, #000000a8 100%);
     }
 
     if root.rice.has-cat: Image {
@@ -597,6 +592,23 @@ export component HomePage inherits VerticalLayout {
                             clicked => {
                                 Api.material-chosen(self.index);
                             }
+                        }
+                    }
+                }
+            }
+
+            SettingRow {
+                label: @tr("When the look changes");
+                description: @tr("How the new one comes in.");
+                VerticalLayout {
+                    alignment: center;
+                    Choice {
+                        model: [@tr("Grows from the mouse"), @tr("Fades in"), @tr("Curtain"), @tr("Wave")];
+                        shown: Api.look-change;
+                        label: @tr("When the look changes");
+                        selected(i) => {
+                            Api.look-change = i;
+                            Api.settings-edited();
                         }
                     }
                 }

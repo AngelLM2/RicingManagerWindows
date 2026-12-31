@@ -1635,6 +1635,26 @@ struct CoreServer::MachineJob
     std::atomic<DWORD> code{STILL_ACTIVE};
 };
 
+void CoreServer::setLookChange(domain::LookChange change)
+{
+    const std::scoped_lock lock(m_scheduleMutex);
+    m_lookChange = change;
+}
+
+std::unique_ptr<platform::Veil> CoreServer::coverScreen()
+{
+    domain::LookChange change{};
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        change = m_lookChange;
+    }
+    using platform::VeilEffect;
+    return platform::Veil::cover(change == domain::LookChange::Fade      ? VeilEffect::Fade
+                                 : change == domain::LookChange::Curtain ? VeilEffect::Curtain
+                                 : change == domain::LookChange::Wave    ? VeilEffect::Wave
+                                                                         : VeilEffect::Grow);
+}
+
 void CoreServer::setMachineIcons(bool allowed)
 {
     const std::scoped_lock lock(m_scheduleMutex);
@@ -2817,7 +2837,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     const bool onScreen =
         only.empty() && (!whole.bars.empty() || !whole.widgets.empty() || whole.pet || whole.island);
     // One look goes, another comes: what changes one after another underneath is seen as one change.
-    const auto veil = origin == Origin::User && only.empty() ? platform::Veil::cover() : nullptr;
+    const auto veil = origin == Origin::User && only.empty() ? coverScreen() : nullptr;
     // (All that a look has may be switched off: it is the applied one all the same.)
     const bool bars = onScreen || !only.empty() || !leftOut.empty() ||
                       (rice.windows && !rice.windows->empty()) ||
@@ -3157,7 +3177,7 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
         }
     }
     const bool all = original && options.modules.empty();
-    const auto veil = options.modules.empty() ? platform::Veil::cover() : nullptr;
+    const auto veil = options.modules.empty() ? coverScreen() : nullptr;
     if (all)
     {
         [[maybe_unused]] auto pending = m_state->setMeta(kRestorePendingMeta, "1");

@@ -1774,6 +1774,7 @@ void SettingsApp::refreshSettings()
     api.set_rules_list(modelOf(std::move(rules)));
     api.set_keep_in_tray(m_settings->keepInTray);
     api.set_start_win_key(m_settings->startWinKey);
+    api.set_look_change(static_cast<int>(m_settings->lookChange));
     api.set_machine_icons(m_settings->machineIcons);
     const domain::TilingSettings& tiling = m_settings->tiling;
     api.set_tiling_enabled(tiling.enabled);
@@ -3568,6 +3569,9 @@ void SettingsApp::bind()
     api.on_glass([this](int width, int height, int turn) { return m_painted.glass(width, height, turn); });
     api.on_fitted([this](const slint::Image& picture, int width, int height, int corner) {
         return m_painted.fitted(picture, width, height, corner);
+    });
+    api.on_named([this](const slint::Image& picture, int width, int height, int corner) {
+        return m_painted.fitted(picture, width, height, corner, true);
     });
     api.on_material_chosen([this](int material) {
         // Of the look that is on: it is what the person sees change.
@@ -6165,6 +6169,7 @@ void SettingsApp::bind()
         }
         m_settings->keepInTray = api.get_keep_in_tray();
         m_settings->startWinKey = api.get_start_win_key();
+        m_settings->lookChange = static_cast<domain::LookChange>(std::clamp(api.get_look_change(), 0, 3));
         m_settings->machineIcons = api.get_machine_icons();
         const int language = api.get_language();
         m_settings->language = language == 1   ? std::string(domain::kLanguageEnglish)

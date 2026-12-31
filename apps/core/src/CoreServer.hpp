@@ -12,6 +12,7 @@
 #include "rmw/platform/MessageWindow.hpp"
 #include "rmw/platform/Pipe.hpp"
 #include "rmw/platform/Supervisor.hpp"
+#include "rmw/platform/Veil.hpp"
 #include "rmw/tiling/Plan.hpp"
 
 #include <array>
@@ -178,6 +179,7 @@ public:
     void setWindowLook(const std::optional<tiling::WindowLook>& look);
     // settings.toml [icons] machine (M14 advanced): a rice may change every folder's and drive's icon
     // for the whole PC, through rmw-elevated and the UAC.
+    void setLookChange(domain::LookChange change); // how a look gives way to the next
     void setMachineIcons(bool allowed);
     [[nodiscard]] std::optional<std::string> tilerPlan() const;
     [[nodiscard]] Result<void> startTiler();
@@ -203,6 +205,7 @@ public:
     }
 
 private:
+    [[nodiscard]] std::unique_ptr<platform::Veil> coverScreen(); // over the screen while a look changes
     struct OperationMark;
 
     void acceptLoop(platform::PipeServer& server, const std::stop_token& stop);
@@ -299,21 +302,22 @@ private:
     std::atomic<std::chrono::steady_clock::rep> m_lastOperationEnd{0};
 
     mutable std::mutex m_scheduleMutex;
-    std::optional<domain::AppearanceSchedule> m_schedule; // mirrors meta "appearance_schedule"
-    ipc::Json m_rotation = ipc::Json::object();           // mirrors meta "wallpaper_rotation"
-    std::mt19937 m_random{std::random_device{}()};        // shuffled slideshows (operation lock)
-    std::optional<std::string> m_barPlan;                 // mirrors meta "bar_plan"
-    bool m_startWinKey = true;                            // settings.toml [start] win_key
-    std::string m_startLanguage = "en";                   // the words of our Start menu
-    bool m_barOff = false;                                // mirrors meta "bar_off"
-    std::vector<std::string> m_partsOff;                  // mirrors meta "parts_off"
-    std::atomic<bool> m_barRetry{false};                  // see takeBarRetry()
-    std::optional<std::filesystem::path> m_barSource;     // mirrors meta "bar_source"
-    std::optional<std::string> m_videoPlan;               // mirrors meta "video_plan"
-    domain::TilingSettings m_tiling;                      // settings.toml [tiling]
-    std::optional<std::string> m_tilerPlan;               // what <data>\tiler\plan.json holds
-    std::optional<tiling::WindowLook> m_windowLook;       // the applied rice's [windows]
-    bool m_machineIconsAllowed = false;                   // settings.toml [icons] machine
+    std::optional<domain::AppearanceSchedule> m_schedule;       // mirrors meta "appearance_schedule"
+    ipc::Json m_rotation = ipc::Json::object();                 // mirrors meta "wallpaper_rotation"
+    std::mt19937 m_random{std::random_device{}()};              // shuffled slideshows (operation lock)
+    std::optional<std::string> m_barPlan;                       // mirrors meta "bar_plan"
+    bool m_startWinKey = true;                                  // settings.toml [start] win_key
+    std::string m_startLanguage = "en";                         // the words of our Start menu
+    bool m_barOff = false;                                      // mirrors meta "bar_off"
+    std::vector<std::string> m_partsOff;                        // mirrors meta "parts_off"
+    std::atomic<bool> m_barRetry{false};                        // see takeBarRetry()
+    std::optional<std::filesystem::path> m_barSource;           // mirrors meta "bar_source"
+    std::optional<std::string> m_videoPlan;                     // mirrors meta "video_plan"
+    domain::TilingSettings m_tiling;                            // settings.toml [tiling]
+    std::optional<std::string> m_tilerPlan;                     // what <data>\tiler\plan.json holds
+    std::optional<tiling::WindowLook> m_windowLook;             // the applied rice's [windows]
+    bool m_machineIconsAllowed = false;                         // settings.toml [icons] machine
+    domain::LookChange m_lookChange = domain::LookChange::Grow; // settings.toml [ui] look_change
     // rmw-elevated running (or done): a restore that succeeded forgets the machine icons.
     struct MachineJob;
     std::shared_ptr<MachineJob> m_machineJob;

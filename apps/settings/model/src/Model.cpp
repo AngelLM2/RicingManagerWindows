@@ -907,6 +907,7 @@ domain::Settings mergeSettings(const domain::Settings& base, const domain::Setti
     };
     take(merged.keepInTray, base.keepInTray, edited.keepInTray);
     take(merged.language, base.language, edited.language);
+    take(merged.lookChange, base.lookChange, edited.lookChange);
     take(merged.startWinKey, base.startWinKey, edited.startWinKey);
     take(merged.machineIcons, base.machineIcons, edited.machineIcons);
     take(merged.hotkeys, base.hotkeys, edited.hotkeys);

@@ -46,6 +46,13 @@ constexpr auto kNamedKeys = std::to_array<NamedKey>({
     {"BracketLeft", 0xDB}, {"BracketRight", 0xDD},
 });
 
+constexpr auto kLookChangeNames = std::to_array<EnumName<LookChange>>({
+    {LookChange::Grow, "grow"},
+    {LookChange::Fade, "fade"},
+    {LookChange::Curtain, "curtain"},
+    {LookChange::Wave, "wave"},
+});
+
 constexpr auto kTriggerNames = std::to_array<EnumName<RuleTrigger>>({
     {RuleTrigger::Time, "time"},
     {RuleTrigger::OnBattery, "battery"},
@@ -240,6 +247,8 @@ public:
                                                     *language, kLanguageEnglish, kLanguagePortuguese));
                 }
             }
+            settings.lookChange =
+                u.enumeration<LookChange>("look_change", kLookChangeNames).value_or(settings.lookChange);
             u.reportUnknownKeys();
         }
         if (const auto* start = t.table("start"))
@@ -271,8 +280,10 @@ private:
         TilingSettings& tiling = settings.tiling;
         tiling.enabled = t.boolean("enabled").value_or(false);
         tiling.mode = t.enumeration<TilingMode>("mode", kTilingModeNames).value_or(TilingMode::Linux);
-        tiling.layout = t.enumeration<TilingLayout>("layout", kTilingLayoutNames).value_or(TilingLayout::Dwindle);
-        tiling.workspaces = static_cast<int>(t.integer("workspaces", 1, kMaxWorkspaces).value_or(kMaxWorkspaces));
+        tiling.layout =
+            t.enumeration<TilingLayout>("layout", kTilingLayoutNames).value_or(TilingLayout::Dwindle);
+        tiling.workspaces =
+            static_cast<int>(t.integer("workspaces", 1, kMaxWorkspaces).value_or(kMaxWorkspaces));
         tiling.gap = static_cast<int>(t.integer("gap", 0, kMaxGap).value_or(8));
         tiling.outerGap = static_cast<int>(t.integer("outer_gap", 0, kMaxGap).value_or(8));
         tiling.masterPercent = static_cast<int>(t.integer("master_size", 10, 90).value_or(55));
@@ -298,10 +309,11 @@ private:
             {
                 if (key.overlaps(hotkey.keys))
                 {
-                    t.error("enabled", std::format("{} is the shortcut of {} and also a [[hotkey]] ({}); change "
-                                                   "one of them ([tiling.keys] {} = \"...\")",
-                                                   key.toString(), toString(key.command), hotkey.action.name,
-                                                   toString(key.command)));
+                    t.error("enabled",
+                            std::format("{} is the shortcut of {} and also a [[hotkey]] ({}); change "
+                                        "one of them ([tiling.keys] {} = \"...\")",
+                                        key.toString(), toString(key.command), hotkey.action.name,
+                                        toString(key.command)));
                 }
             }
         }
@@ -628,8 +640,9 @@ Result<TilingKey> TilingKey::parse(TilingCommand command, std::string_view text)
     if (takesNumber(command) != hash)
     {
         return fail(ErrorCode::InvalidData,
-                    hash ? std::format("'{}': only workspace and send_to_workspace take a number (#)", text)
-                         : std::format("'{}': end it in +# (the workspace's number), as in Ctrl+Win+#", text));
+                    hash
+                        ? std::format("'{}': only workspace and send_to_workspace take a number (#)", text)
+                        : std::format("'{}': end it in +# (the workspace's number), as in Ctrl+Win+#", text));
     }
     // "Ctrl+Win+#" is checked as "Ctrl+Win+1": the same rules for the modifiers.
     auto chord = KeyChord::parse(hash ? std::string(text.substr(0, plus)) + "+1" : std::string(text));
@@ -724,11 +737,12 @@ std::optional<std::string> tilingProblem(const Settings& settings)
         {
             if (keys[i].overlaps(keys[j]))
             {
-                return std::format("{} is already the key of \"{}\"", keys[i].toString(), toString(keys[j].command));
+                return std::format("{} is already the key of \"{}\"", keys[i].toString(),
+                                   toString(keys[j].command));
             }
         }
-        const auto hotkey = std::ranges::find_if(settings.hotkeys,
-                                                 [&](const Hotkey& h) { return keys[i].overlaps(h.keys); });
+        const auto hotkey =
+            std::ranges::find_if(settings.hotkeys, [&](const Hotkey& h) { return keys[i].overlaps(h.keys); });
         if (settings.tiling.enabled && hotkey != settings.hotkeys.end())
         {
             return std::format("{} is a hotkey too ({})", keys[i].toString(), hotkey->action.name);
@@ -742,6 +756,16 @@ std::optional<std::string> tilingProblem(const Settings& settings)
         }
     }
     return std::nullopt;
+}
+
+std::string_view toString(LookChange change) noexcept
+{
+    return enumToName<LookChange>(kLookChangeNames, change);
+}
+
+std::optional<LookChange> lookChangeFromName(std::string_view name) noexcept
+{
+    return enumFromName<LookChange>(kLookChangeNames, name);
 }
 
 std::string_view toString(TilingLayout layout) noexcept
@@ -816,9 +840,17 @@ std::string writeSettings(const Settings& settings)
     };
     std::string text = std::format("schema = {}\n\n[core]\nkeep_in_tray = {}\n", kSettingsSchemaVersion,
                                    settings.keepInTray);
-    if (!settings.language.empty())
+    if (!settings.language.empty() || settings.lookChange != LookChange::Grow)
     {
-        text += "\n[ui]\nlanguage = " + tomlQuote(settings.language) + "\n";
+        text += "\n[ui]\n";
+        if (!settings.language.empty())
+        {
+            text += "language = " + tomlQuote(settings.language) + "\n";
+        }
+        if (settings.lookChange != LookChange::Grow)
+        {
+            text += "look_change = " + tomlQuote(toString(settings.lookChange)) + "\n";
+        }
     }
     if (!settings.startWinKey)
     {
@@ -851,10 +883,11 @@ std::string writeSettings(const Settings& settings)
     {
         return text;
     }
-    text += std::format("\n[tiling]\nenabled = {}\nmode = {}\nlayout = {}\nworkspaces = {}\ngap = {}\nouter_gap = "
-                        "{}\nmaster_size = {}\nborder = {}\n",
-                        tiling.enabled, tomlQuote(toString(tiling.mode)), tomlQuote(toString(tiling.layout)),
-                        tiling.workspaces, tiling.gap, tiling.outerGap, tiling.masterPercent, tiling.border);
+    text += std::format(
+        "\n[tiling]\nenabled = {}\nmode = {}\nlayout = {}\nworkspaces = {}\ngap = {}\nouter_gap = "
+        "{}\nmaster_size = {}\nborder = {}\n",
+        tiling.enabled, tomlQuote(toString(tiling.mode)), tomlQuote(toString(tiling.layout)),
+        tiling.workspaces, tiling.gap, tiling.outerGap, tiling.masterPercent, tiling.border);
     if (tiling.borderColor)
     {
         text += "border_color = " + tomlQuote(tiling.borderColor->toHex()) + "\n";
@@ -874,14 +907,15 @@ std::string writeSettings(const Settings& settings)
         for (const auto& [command, name] : kTilingCommandNames)
         {
             const auto key = std::ranges::find(tiling.keys, command, &TilingKey::command);
-            text += std::format("{} = {}\n", name, tomlQuote(key == tiling.keys.end() ? "" : key->toString()));
+            text +=
+                std::format("{} = {}\n", name, tomlQuote(key == tiling.keys.end() ? "" : key->toString()));
         }
     }
     for (const auto& rule : tiling.rules)
     {
         text += "\n[[tiling.rule]]\n";
-        for (const auto& [key, value] :
-             {std::pair{"app", &rule.app}, std::pair{"class", &rule.windowClass}, std::pair{"title", &rule.title}})
+        for (const auto& [key, value] : {std::pair{"app", &rule.app}, std::pair{"class", &rule.windowClass},
+                                         std::pair{"title", &rule.title}})
         {
             if (!value->empty())
             {

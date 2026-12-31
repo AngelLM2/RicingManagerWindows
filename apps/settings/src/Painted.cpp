@@ -65,7 +65,7 @@ barapp::SmallPicture fewOf(const slint::Image& wallpaper)
 Painted::Painted() = default;
 Painted::~Painted() = default;
 
-slint::Image Painted::fitted(const slint::Image& source, int width, int height, int radius)
+slint::Image Painted::fitted(const slint::Image& source, int width, int height, int radius, bool named)
 {
     width = std::clamp(width, 0, 8'192);
     height = std::clamp(height, 0, 8'192);
@@ -74,7 +74,8 @@ slint::Image Painted::fitted(const slint::Image& source, int width, int height, 
         return {};
     }
     const auto known = std::ranges::find_if(m_cuts, [&](const Cut& cut) {
-        return cut.width == width && cut.height == height && cut.radius == radius && cut.source == source;
+        return cut.width == width && cut.height == height && cut.radius == radius && cut.named == named &&
+               cut.source == source;
     });
     if (known != m_cuts.end())
     {
@@ -84,8 +85,22 @@ slint::Image Painted::fitted(const slint::Image& source, int width, int height, 
         return cut.picture;
     }
     providers::IconPixels pixels = barapp::cropped(pixelsOf(source), width, height);
+    if (named)
+    {
+        for (int y = pixels.height * 48 / 100; y < pixels.height; ++y)
+        {
+            const double down = std::max(0.0, ((static_cast<double>(y) / pixels.height) - 0.48) / 0.52);
+            const double left = 1.0 - (0.68 * down * std::sqrt(down));
+            const auto from = static_cast<std::size_t>(y) * static_cast<std::size_t>(pixels.width) * 4;
+            for (std::size_t i = from; i < from + (static_cast<std::size_t>(pixels.width) * 4); ++i)
+            {
+                pixels.rgba[i] =
+                    i % 4 == 3 ? pixels.rgba[i] : static_cast<std::uint8_t>(pixels.rgba[i] * left);
+            }
+        }
+    }
     barapp::roundCorners(pixels, radius);
-    m_cuts.push_front({source, width, height, radius, imageOf(pixels)});
+    m_cuts.push_front({source, width, height, radius, named, imageOf(pixels)});
     if (m_cuts.size() > kKept)
     {
         m_cuts.pop_back();

@@ -106,8 +106,8 @@ enum class TilingCommand : std::uint8_t
     Float,           // the window floats (or is tiled again)
     Fullscreen,      // the focused window takes the whole area (monocle), and back
     NextLayout,
-    Promote,         // the focused window becomes the first (the master)
-    Toggle,          // tiling off (every window back where it was) and on again
+    Promote, // the focused window becomes the first (the master)
+    Toggle,  // tiling off (every window back where it was) and on again
 };
 inline constexpr std::size_t kTilingCommandCount = 17;
 
@@ -157,11 +157,11 @@ struct TilingSettings
     bool enabled = false;
     TilingMode mode = TilingMode::Linux;
     TilingLayout layout = TilingLayout::Dwindle;
-    int workspaces = kMaxWorkspaces; // Linux: on each monitor
-    int gap = 8;                     // between two windows (pixels at 100%)
-    int outerGap = 8;                // between the windows and the edges of the screen
-    int masterPercent = 55;          // MasterStack: the master's share of the width, 10..90
-    bool border = true;              // a colored border on the focused window (Windows 11)
+    int workspaces = kMaxWorkspaces;  // Linux: on each monitor
+    int gap = 8;                      // between two windows (pixels at 100%)
+    int outerGap = 8;                 // between the windows and the edges of the screen
+    int masterPercent = 55;           // MasterStack: the master's share of the width, 10..90
+    bool border = true;               // a colored border on the focused window (Windows 11)
     std::optional<Color> borderColor; // none: the rice's accent
     bool runAsAdmin = false;          // advanced mode: admin apps' windows too (asks the UAC)
     bool animations = true;           // windows slide to their places (off when Windows' are off too)
@@ -194,11 +194,23 @@ struct Settings;
 inline constexpr std::string_view kLanguageEnglish = "en";
 inline constexpr std::string_view kLanguagePortuguese = "pt-BR";
 
+// How one look gives way to another ([ui] look_change).
+enum class LookChange : std::uint8_t
+{
+    Grow,    // out of the mouse
+    Fade,    // softly, all at once
+    Curtain, // opening in the middle
+    Wave,    // from the left
+};
+[[nodiscard]] std::string_view toString(LookChange change) noexcept;
+[[nodiscard]] std::optional<LookChange> lookChangeFromName(std::string_view name) noexcept;
+
 struct Settings
 {
     bool keepInTray =
         true; // the tray icon stays (the user asked for it in the v1.0 test); off: "zero resident"
     std::string language; // [ui] language: kLanguageEnglish, kLanguagePortuguese or empty
+    LookChange lookChange = LookChange::Grow;
     // [start] win_key (M11): the Win key alone opens Ricing Manager's Start, when the rice uses it.
     bool startWinKey = true;
     // [icons] machine (M14, advanced): a rice may change every folder's and drive's icon for every

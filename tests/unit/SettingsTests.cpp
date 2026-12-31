@@ -18,6 +18,26 @@ rmw::Result<Settings> parse(std::string_view text, Diagnostics& diagnostics)
     return parseSettings(text, diagnostics, kActions);
 }
 
+TEST(SettingsFile, SaysHowOneLookGivesWayToAnother)
+{
+    using rmw::domain::LookChange;
+    for (const std::string name : {"grow", "fade", "curtain", "wave"})
+    {
+        rmw::domain::Diagnostics diagnostics;
+        const auto settings =
+            rmw::domain::parseSettings("schema = 1\n[ui]\nlook_change = \"" + name + "\"\n", diagnostics, {});
+        ASSERT_TRUE(settings.has_value()) << name;
+        EXPECT_EQ(rmw::domain::toString(settings->lookChange), name);
+        const auto again = rmw::domain::parseSettings(rmw::domain::writeSettings(*settings), diagnostics, {});
+        ASSERT_TRUE(again.has_value()) << name;
+        EXPECT_EQ(again->lookChange, settings->lookChange);
+    }
+    rmw::domain::Diagnostics diagnostics;
+    EXPECT_FALSE(rmw::domain::parseSettings("schema = 1\n[ui]\nlook_change = \"blink\"\n", diagnostics, {})
+                     .has_value());
+    EXPECT_EQ(rmw::domain::Settings{}.lookChange, LookChange::Grow);
+}
+
 TEST(KeyChord, ParsesModifiersAndKeys)
 {
     const auto chord = KeyChord::parse("Ctrl+Win+Alt+D");
@@ -180,11 +200,11 @@ workspace = 3
         return found == tiling.keys.end() ? "" : found->toString();
     };
     EXPECT_EQ(key(TilingCommand::Float), "Ctrl+Alt+G");
-    EXPECT_EQ(key(TilingCommand::Promote), "");               // taken away
+    EXPECT_EQ(key(TilingCommand::Promote), ""); // taken away
     EXPECT_EQ(key(TilingCommand::Workspace), "Alt+Win+#");
     EXPECT_EQ(key(TilingCommand::FocusLeft), "Ctrl+Alt+Left"); // left out: the default
     EXPECT_EQ(key(TilingCommand::SendToWorkspace), "Ctrl+Shift+Win+#");
-    EXPECT_EQ(key(TilingCommand::Toggle), "");                 // none out of the box
+    EXPECT_EQ(key(TilingCommand::Toggle), ""); // none out of the box
 
     ASSERT_EQ(tiling.rules.size(), 3u);
     EXPECT_EQ(tiling.rules[0].app, "Calculator.exe");
@@ -195,7 +215,8 @@ workspace = 3
     // What the settings app writes reads back the same.
     Diagnostics again;
     const auto written = parse(writeSettings(*settings), again);
-    ASSERT_TRUE(written.has_value()) << again.errorSummary("settings.toml") << "\n" << writeSettings(*settings);
+    ASSERT_TRUE(written.has_value()) << again.errorSummary("settings.toml") << "\n"
+                                     << writeSettings(*settings);
     EXPECT_EQ(written->tiling, tiling);
     // Untouched, nothing of it is written.
     EXPECT_EQ(writeSettings(Settings{}).find("[tiling]"), std::string::npos);
@@ -220,11 +241,11 @@ TEST(TilingSettings, ShortcutsWithANumberAndClashes)
         "[tiling]\nlayout = \"spiral\"\n",
         "[tiling]\nworkspaces = 10\n",
         "[tiling]\ngap = -1\n",
-        "[tiling.keys]\nfloat = \"Ctrl+Alt+Left\"\n",              // FocusLeft has it
-        "[tiling.keys]\npromote = \"Ctrl+Win+3\"\n",               // inside Ctrl+Win+#
+        "[tiling.keys]\nfloat = \"Ctrl+Alt+Left\"\n", // FocusLeft has it
+        "[tiling.keys]\npromote = \"Ctrl+Win+3\"\n",  // inside Ctrl+Win+#
         "[tiling.keys]\nfloat = \"Ctrl+Alt+Nope\"\n",
-        "[[tiling.rule]]\ndo = \"float\"\n",                       // which windows?
-        "[[tiling.rule]]\napp = \"a.exe\"\ndo = \"workspace\"\n",  // which workspace?
+        "[[tiling.rule]]\ndo = \"float\"\n",                      // which windows?
+        "[[tiling.rule]]\napp = \"a.exe\"\ndo = \"workspace\"\n", // which workspace?
         "[[tiling.rule]]\napp = \"a.exe\"\ndo = \"minimize\"\n",
         "[[hotkey]]\nkeys = \"Ctrl+Alt+F\"\naction = \"appearance.toggle\"\n[tiling]\nenabled = true\n",
     };
