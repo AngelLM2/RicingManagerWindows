@@ -864,7 +864,7 @@ void Island::settle()
     const bool dances = plays && !m_away && (m_open ? m_tab == "music" : rest == "music" && !strip);
     if (eyes || dances)
     {
-        const std::chrono::milliseconds pace = dances ? 45ms : 90ms;
+        const std::chrono::milliseconds pace = !dances ? 90ms : m_open ? 45ms : 55ms;
         if (!m_restless.running() || m_pace != pace)
         {
             m_pace = pace;

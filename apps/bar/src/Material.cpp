@@ -127,6 +127,32 @@ void lay(std::span<float> rgb, int width, int height, const Finish& finish, cons
     const double along = width + (height * 0.8);
     const bool metal = finish.material == Material::Metal;
     const bool pearl = finish.material == Material::Pearl;
+    // The gleam across crystal, and the shimmer's two waves: looked up, not worked out for every pixel.
+    std::vector<float> gleam;
+    if (light.gleam > 0.0)
+    {
+        gleam.resize(static_cast<std::size_t>(std::ceil(along)) + 2);
+        for (std::size_t i = 0; i < gleam.size(); ++i)
+        {
+            const double p = static_cast<double>(i) / along;
+            gleam[i] =
+                static_cast<float>(light.gleam * (bell(p, 0.27, 0.075) + (0.6 * bell(p, 0.43, 0.022))));
+        }
+    }
+    constexpr std::size_t kWave = 1024;
+    std::vector<float> wave;
+    if (pearl)
+    {
+        for (std::size_t i = 0; i < kWave; ++i)
+        {
+            wave.push_back(
+                static_cast<float>(0.5 + (0.5 * std::sin(static_cast<double>(i) / kWave * kTurn))));
+        }
+    }
+    const auto waved = [&](double turns) {
+        return static_cast<double>(
+            wave[static_cast<std::size_t>((turns - std::floor(turns)) * kWave) % kWave]);
+    };
     // The bands of light across brushed metal, for each step along it.
     std::vector<float> bands;
     if (metal)
@@ -163,8 +189,7 @@ void lay(std::span<float> rgb, int width, int height, const Finish& finish, cons
             }
             if (light.gleam > 0.0)
             {
-                const double p = ((x + 0.5) + ((y + 0.5) * 0.8)) / along;
-                white += light.gleam * (bell(p, 0.27, 0.075) + (0.6 * bell(p, 0.43, 0.022)));
+                white += gleam[static_cast<std::size_t>((x + 0.5) + ((y + 0.5) * 0.8))];
             }
             if (metal)
             {
@@ -182,8 +207,8 @@ void lay(std::span<float> rgb, int width, int height, const Finish& finish, cons
             {
                 const double u = (x + 0.5) / std::max(width, height);
                 const double w = (y + 0.5) / std::max(width, height);
-                const double one = 0.5 + (0.5 * std::sin((((0.95 * u) + (0.55 * w)) * kTurn) + 0.4));
-                const double two = 0.5 + (0.5 * std::sin((((0.55 * u) - (1.05 * w)) * kTurn) + 2.4));
+                const double one = waved((0.95 * u) + (0.55 * w) + (0.4 / kTurn));
+                const double two = waved((0.55 * u) - (1.05 * w) + (2.4 / kTurn));
                 constexpr std::array<double, 3> kPink{255.0, 211.0, 230.0};
                 constexpr std::array<double, 3> kSky{208.0, 230.0, 255.0};
                 constexpr std::array<double, 3> kCream{255.0, 241.0, 212.0};

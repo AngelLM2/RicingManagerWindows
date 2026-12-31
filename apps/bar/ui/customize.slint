@@ -377,6 +377,7 @@ export component RmwCustomize inherits Window {
     in property <float> corners;
     in property <float> margin;
     in property <float> clear;
+    in property <bool> clears: true;   // not of a bar whose material says how much shows through
     in property <[RmwSwatch]> grounds;
     in property <[RmwSwatch]> letters;
     in property <string> ground;
@@ -509,7 +510,7 @@ export component RmwCustomize inherits Window {
                 RmwPanelSlider { text: root.words.thickness; value: root.thickness; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("thickness", v); } released => { root.slid("thickness"); } }
                 RmwPanelSlider { text: root.words.corners; value: root.corners; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("corners", v); } released => { root.slid("corners"); } }
                 RmwPanelSlider { text: root.words.margin; value: root.margin; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("margin", v); } released => { root.slid("margin"); } }
-                RmwPanelSlider { text: root.words.clear; value: root.clear; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("clear", v); } released => { root.slid("clear"); } }
+                if root.clears: RmwPanelSlider { text: root.words.clear; value: root.clear; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("clear", v); } released => { root.slid("clear"); } }
             }
         }
 

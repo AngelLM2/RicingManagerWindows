@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <chrono>
 #include <format>
+#include <iterator>
 #include <utility>
 
 namespace rmw::barapp
@@ -18,6 +19,8 @@ using namespace std::chrono_literals;
 
 constexpr const wchar_t* kHost = L"lrclib.net";
 constexpr std::size_t kMaxSongs = 40;
+constexpr unsigned long kTooMany = 429;
+constexpr unsigned long kServersFault = 500;
 constexpr double kEarly = 0.2; // seconds: a line takes as long to come up
 
 std::string keyOf(const std::string& title, const std::string& artist)
@@ -60,37 +63,41 @@ const LyricsBook::Song& LyricsBook::of(const std::string& title, const std::stri
     }
     inBackground("lyrics", [key, asks = std::move(asks), lengthSeconds] {
         bool reached = false;
-        std::vector<LyricLine> lines;
+        std::vector<LyricVersion> versions;
         for (const std::wstring& ask : asks)
         {
             unsigned long status = 0;
             const auto text = httpsGet(kHost, ask, "lyrics", &status);
-            reached = reached || text || status != 0;
+            // Too many asked, or the service is ill: another time.
+            const bool ill = status == kTooMany || status >= kServersFault;
+            reached = reached || text || (status != 0 && !ill);
             if (text)
             {
-                lines = lyricsFromJson(*text, lengthSeconds);
+                auto more = versionsFromJson(*text);
+                versions.insert(versions.end(), std::make_move_iterator(more.begin()),
+                                std::make_move_iterator(more.end()));
             }
-            if (!lines.empty())
+            if (!versionFor(versions, lengthSeconds).empty())
             {
                 break;
             }
         }
-        slint::invoke_from_event_loop([key, reached, lines = std::move(lines)]() mutable {
-            LyricsBook::instance().answered(key, reached, std::move(lines));
+        slint::invoke_from_event_loop([key, reached, versions = std::move(versions)]() mutable {
+            LyricsBook::instance().answered(key, reached, std::move(versions));
         });
     });
     return song;
 }
 
-void LyricsBook::answered(const std::string& key, bool reached, std::vector<LyricLine> lines)
+void LyricsBook::answered(const std::string& key, bool reached, std::vector<LyricVersion> versions)
 {
-    log::info("lyrics: {} lines", lines.size()); // never of what
+    log::info("lyrics: {} versions", versions.size()); // never of what
     if (reached)
     {
         Song& song = m_songs[key];
         song.known = true;
         song.reached = true;
-        song.lines = std::move(lines);
+        song.versions = std::move(versions);
     }
     else
     {
@@ -166,23 +173,23 @@ void Singer::sing()
         }
         const LyricsBook::Song& song =
             LyricsBook::instance().of(m_song.title, m_song.artist, m_song.lengthSeconds);
-        state = !song.known ? "looking" : !song.reached ? "away" : song.lines.empty() ? "none" : "on";
+        const std::vector<LyricLine>& lines = versionFor(song.versions, m_song.lengthSeconds);
+        state = !song.known ? "looking" : !song.reached ? "away" : lines.empty() ? "none" : "on";
         if (state == "on")
         {
             const double now = positionNow(m_song) + kEarly;
-            const int at = lineAt(song.lines, now);
+            const int at = lineAt(lines, now);
             const auto wordsOf = [&](int index) {
                 const auto i = static_cast<std::size_t>(index);
-                return index >= 0 && i < song.lines.size() ? song.lines[i].text : std::string();
+                return index >= 0 && i < lines.size() ? lines[i].text : std::string();
             };
             line = wordsOf(at);
             line = line.empty() ? "..." : line; // only the music
             after = wordsOf(at + 1);
             turn = at + 2;
-            if (const auto next = static_cast<std::size_t>(at + 1);
-                m_song.playing && next < song.lines.size())
+            if (const auto next = static_cast<std::size_t>(at + 1); m_song.playing && next < lines.size())
             {
-                const std::chrono::duration<double> left(std::clamp(song.lines[next].at - now, 0.02, 600.0));
+                const std::chrono::duration<double> left(std::clamp(lines[next].at - now, 0.02, 600.0));
                 m_timer.start(slint::TimerMode::SingleShot,
                               std::chrono::ceil<std::chrono::milliseconds>(left), [this] { sing(); });
             }

@@ -75,7 +75,8 @@ public:
     void setMatte(Surface::Matte matte) { m_matte = std::move(matte); }
     // Frosted glass for a bar Windows does not blur behind (blursBehind): the pixels for that part of the
     // screen, row by row, 0xFFRRGGBB; empty while nobody knows them.
-    using Glass = std::function<std::vector<std::uint32_t>(const bar::Rect& part)>;
+    using Glass =
+        std::function<std::vector<std::uint32_t>(const bar::Rect& part, const domain::BarConfig& bar)>;
     void setGlass(Glass glass);
     void glassChanged(); // the wallpaper did
     // How long the bar wants to be, in logical pixels (length = "auto", M10).

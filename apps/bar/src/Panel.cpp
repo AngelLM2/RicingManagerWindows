@@ -240,12 +240,22 @@ void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::
         shadowX = blurredSpan(width, left, left + shape.width, sigma);
         shadowY = blurredSpan(height, top + down, top + down + shape.height, sigma);
     }
+    // Past its shadow there is nothing of it.
+    const double reach = std::max(shape.ears, shape.shadow > 0.0 ? shape.spread * 1.5 : 0.0) + 2.0;
+    const auto from = static_cast<std::uint32_t>(std::clamp(left - reach, 0.0, static_cast<double>(width)));
+    const auto to = static_cast<std::uint32_t>(std::clamp(right + reach, 0.0, static_cast<double>(width)));
+    const double lowest = top + shape.height + reach;
     for (std::uint32_t y = 0; y < height; ++y)
     {
         const std::span row = out.subspan(std::size_t{y} * width, width);
+        std::ranges::fill(row, 0U);
+        if (y > lowest)
+        {
+            continue;
+        }
         const float shade = shadowY.empty() ? 0.0F : shadowY[y] * static_cast<float>(shape.shadow * 255.0);
         const std::int64_t fromY = std::clamp<std::int64_t>(std::int64_t{y} - atY, 0, m_height - 1);
-        for (std::uint32_t x = 0; x < width; ++x)
+        for (std::uint32_t x = from; x < to; ++x)
         {
             const std::uint32_t under =
                 shadowX.empty() ? 0 : static_cast<std::uint32_t>((shadowX[x] * shade) + 0.5F);

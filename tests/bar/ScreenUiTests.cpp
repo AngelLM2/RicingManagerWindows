@@ -231,11 +231,11 @@ TEST(ScreenUi, TheIslandAndThePanelAreWhole)
              {"chosen", "act", "set-level", "mute", "toggle-task", "remove-task", "add-task", "open-file",
               "drag-file", "remove-file"});
     compiles("customize",
-             {"tint",       "foreground", "accent",     "on",         "radius",  "words",  "tab",
-              "has-bar",    "can-undo",   "pieces",     "desk",       "styles",  "pets",   "thickness",
-              "corners",    "margin",     "clear",      "grounds",    "letters", "ground", "letter",
-              "line-icons", "names",      "edge",       "reserve",    "hides",   "fits",   "pet-pictures",
-              "island",     "pet-simple", "want-width", "want-height"},
+             {"tint",       "foreground", "accent",     "on",          "radius",  "words",  "tab",
+              "has-bar",    "can-undo",   "pieces",     "desk",        "styles",  "pets",   "thickness",
+              "corners",    "margin",     "clear",      "grounds",     "letters", "ground", "letter",
+              "line-icons", "names",      "edge",       "reserve",     "hides",   "fits",   "pet-pictures",
+              "island",     "pet-simple", "want-width", "want-height", "clears"},
              {"done", "undo", "piece", "piece-dragged", "piece-dropped", "desk-piece", "style", "slide",
               "slid", "paint", "flip", "move", "pet"});
 }

@@ -122,9 +122,9 @@ HRGN leftOf(const Pane& pane, VeilEffect effect, double part, POINT from)
         const double x = from.x - pane.at.left;
         const double y = from.y - pane.at.top;
         // To the farthest of its corners.
-        const double far = std::hypot(std::max(std::abs(x), std::abs(pane.width - x)),
-                                      std::max(std::abs(y), std::abs(pane.height - y)));
-        const double r = far * eased(part) * 1.02;
+        const double farthest = std::hypot(std::max(std::abs(x), std::abs(pane.width - x)),
+                                           std::max(std::abs(y), std::abs(pane.height - y)));
+        const double r = farthest * eased(part) * 1.02;
         HRGN region = CreateRectRgn(0, 0, pane.width, pane.height);
         HRGN hole = CreateEllipticRgn(whole(x - r), whole(y - r), whole(x + r) + 1, whole(y + r) + 1);
         CombineRgn(region, region, hole, RGN_DIFF);

@@ -189,6 +189,8 @@ component InfoBar inherits Rectangle {
     accessible-role: AccessibleRole.text;
     accessible-label: message.text;
 
+    TouchArea { }
+
     HorizontalLayout {
         padding: 12px;
         padding-left: 16px;
@@ -354,6 +356,11 @@ export component AppWindow inherits Window {
     }
     changed narrow => {
         Api.narrow = root.narrow;
+    }
+    // Under a message a page goes on that much further.
+    property <bool> telling: Api.notice.kind != NoticeKind.none;
+    changed telling => {
+        Metrics.told = root.telling ? 78px : 0px;
     }
 
     function go(page: Page) {
@@ -676,6 +683,9 @@ export component AppWindow inherits Window {
             border-width: 1px;
             border-color: Theme.ink.with-alpha(13%);
 
+            // A click between two of them is not for the page under it.
+            TouchArea { }
+
             // Under the open one; it slides from place to place.
             Rectangle {
                 property <bool> home: Api.page == Page.home || Api.page == Page.rices;
@@ -932,7 +942,7 @@ export component AppWindow inherits Window {
         Dialog {
             HorizontalLayout {
                 spacing: 18px;
-                VerticalLayout {
+                if Api.character: VerticalLayout {
                     alignment: start;
                     Mascot {
                         width: 66px;

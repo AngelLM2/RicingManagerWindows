@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <span>
 #include <utility>
 
@@ -180,6 +181,8 @@ void IslandWindow::placeAt(std::int32_t middle, std::int32_t line, double scale,
 
 void IslandWindow::release() noexcept
 {
+    m_known = false;
+    m_rows = std::numeric_limits<std::uint32_t>::max();
     if (m_dc != nullptr)
     {
         SelectObject(static_cast<HDC>(m_dc), static_cast<HGDIOBJ>(m_old));
@@ -354,14 +357,28 @@ void IslandWindow::present()
                    (m_now[5] > 0.0 ? std::clamp(m_now[4], 0.0, 1.0) : 1.0);
     shape.spread = m_margin * 0.8;
     const auto top = static_cast<std::int32_t>(std::lround(m_now[3] * m_scale));
-    m_card.compose(std::span(static_cast<std::uint32_t*>(m_bits), std::size_t{m_outerWidth} * m_outerHeight),
-                   m_outerWidth, m_outerHeight, m_margin, top, shape);
+    // Only the rows it is on, or was on a moment ago: closed, it is a small part of its window.
+    const double low = ((m_now[1] + m_now[3]) * m_scale) + (shape.spread * 1.5) + 3.0;
+    const auto rows =
+        static_cast<std::uint32_t>(std::clamp(std::ceil(low), 1.0, static_cast<double>(m_outerHeight)));
+    const std::uint32_t touched = std::min(std::max(rows, std::exchange(m_rows, rows)), m_outerHeight);
+    m_card.compose(std::span(static_cast<std::uint32_t*>(m_bits), std::size_t{m_outerWidth} * touched),
+                   m_outerWidth, touched, m_margin, top, shape);
     POINT position{m_middle - (m_wide / 2) - m_margin, m_line};
     SIZE extent{static_cast<LONG>(m_outerWidth), static_cast<LONG>(m_outerHeight)};
     POINT origin{0, 0};
     BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-    UpdateLayeredWindow(static_cast<HWND>(m_window), nullptr, &position, &extent, static_cast<HDC>(m_dc),
-                        &origin, 0, &blend, ULW_ALPHA);
+    const RECT dirty{0, 0, extent.cx, static_cast<LONG>(touched)};
+    UPDATELAYEREDWINDOWINFO info{};
+    info.cbSize = sizeof(info);
+    info.pptDst = &position;
+    info.psize = &extent;
+    info.hdcSrc = static_cast<HDC>(m_dc);
+    info.pptSrc = &origin;
+    info.pblend = &blend;
+    info.dwFlags = ULW_ALPHA;
+    info.prcDirty = m_known ? &dirty : nullptr;
+    m_known = UpdateLayeredWindowIndirect(static_cast<HWND>(m_window), &info) != FALSE;
 }
 
 slint::LogicalPosition IslandWindow::logical(std::intptr_t parameter) const

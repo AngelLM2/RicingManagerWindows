@@ -153,7 +153,8 @@ TEST_F(SettingsModel, ARiceThatWouldNotReadBackIsNotWritten)
 
     domain::Rice bad = good;
     bad.meta.name = "Bad";
-    settings::wallpaperRule(bad, *domain::MonitorSelector::parse("all")).source = "assets/wallpapers/no-extension";
+    settings::wallpaperRule(bad, *domain::MonitorSelector::parse("all")).source =
+        "assets/wallpapers/no-extension";
     const auto saved = settings::saveRice(*folder, bad);
     ASSERT_FALSE(saved);
     EXPECT_NE(saved.error().message().find("would not read back"), std::string::npos);
@@ -161,6 +162,26 @@ TEST_F(SettingsModel, ARiceThatWouldNotReadBackIsNotWritten)
     auto loaded = settings::loadRice(*folder);
     ASSERT_TRUE(loaded) << loaded.error().message();
     EXPECT_EQ(loaded->rice.meta.name, "Good");
+}
+
+TEST_F(SettingsModel, ThePictureOfTheWholeLookGoesWhenItIsAnotherLook)
+{
+    auto folder = settings::newRiceFolder(data(), "R");
+    ASSERT_TRUE(folder);
+    domain::Rice rice;
+    rice.meta.name = "R";
+    rice.bars.emplace_back();
+    ASSERT_TRUE(settings::saveRice(*folder, rice));
+    const fs::path picture = *folder / L"preview.jpg";
+    fs::copy_file(write(L"whole.png", kPng), picture);
+
+    rice.meta.author = "Somebody";
+    ASSERT_TRUE(settings::saveRice(*folder, rice));
+    EXPECT_TRUE(fs::exists(picture)) << "nothing that shows in it changed";
+
+    settings::setMaterial(rice, 3);
+    ASSERT_TRUE(settings::saveRice(*folder, rice));
+    EXPECT_FALSE(fs::exists(picture)) << "its bar is made of something else now";
 }
 
 TEST_F(SettingsModel, CursorFilesKeepTheNamesInstallInfGivesThem)

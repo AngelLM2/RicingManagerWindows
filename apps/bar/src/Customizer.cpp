@@ -1144,7 +1144,8 @@ void Customizer::slide(std::string_view what, double value)
     {
         const auto ground = m_target->instance->get_property("bar-background");
         const auto brush = ground ? ground->to_brush() : std::nullopt;
-        if (brush)
+        // Over a ground of ours the bar draws none (its color is quite clear): that one is made again.
+        if (brush && brush->color().alpha() > 0)
         {
             m_target->instance->set_property(
                 "bar-background", Value(slint::Brush(brush->color().with_alpha(
@@ -1162,6 +1163,11 @@ void Customizer::tellSliders()
     panel->set_property("corners", Value(bar.radius / kRoundest));
     panel->set_property("margin", Value(*std::ranges::max_element(bar.margin) / kWidest));
     panel->set_property("clear", Value((1.0 - bar.background.opacity.value_or(1.0)) / 0.9));
+    const auto kind = bar.background.kind;
+    panel->set_property("clears", Value(kind != domain::BarBackground::Kind::Crystal &&
+                                        kind != domain::BarBackground::Kind::Smoke &&
+                                        kind != domain::BarBackground::Kind::Metal &&
+                                        kind != domain::BarBackground::Kind::Pearl));
 }
 
 void Customizer::paint(std::string_view what, std::string_view id)

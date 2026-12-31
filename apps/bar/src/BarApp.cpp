@@ -183,18 +183,22 @@ std::optional<Finish> finishOf(const domain::BarConfig& bar, bool light, double 
 
 // What the bar draws itself: its color, or, over a ground of ours, nothing (the color still says what the
 // menus look like).
-slint::Brush backgroundOf(const domain::BarConfig& bar, bool light)
+slint::Brush backgroundOf(const domain::BarConfig& bar, bool light,
+                          const std::optional<domain::Color>& behind)
 {
     const auto finish = finishOf(bar, light, 1.0);
     if (!finish)
     {
         return {colorOf(tintOf(bar, light), opacityOf(bar))};
     }
-    const domain::Color ground = groundOf(*finish, finish->tint);
-    return {colorOf(ground, 0.0)};
+    return {colorOf(finish->material == Material::Glass ? finish->tint
+                                                        : groundOf(*finish, behind.value_or(finish->tint)),
+                    0.0)};
 }
 
-slint::Color foregroundOf(const domain::BarConfig& bar, bool light)
+// `behind`: the wallpaper there, on the whole, when it is known.
+slint::Color foregroundOf(const domain::BarConfig& bar, bool light,
+                          const std::optional<domain::Color>& behind)
 {
     const auto* color = bar.foreground ? std::get_if<domain::Color>(&bar.foreground->value) : nullptr;
     const domain::Color ink = color != nullptr ? *color
@@ -203,7 +207,8 @@ slint::Color foregroundOf(const domain::BarConfig& bar, bool light)
     if (const auto finish = finishOf(bar, light, 1.0); finish && finish->material != Material::Glass)
     {
         // The material may be light where the look is dark: its words are read all the same.
-        const domain::Color ground = groundOf(*finish, finish->tint);
+        const domain::Color under = behind.value_or(finish->tint);
+        const domain::Color ground = groundOf(readable(*finish, under, ink), under);
         return colorOf(contrastOf(ink, ground) < 3.0 ? inkOver(ground) : ink, 1.0);
     }
     return colorOf(ink, 1.0);
@@ -242,7 +247,7 @@ struct Accent
 
 // Windows' accent color (the rice sets it) as it is; away from the bar's own color only when it would get
 // lost on it.
-Accent accentOf(const domain::BarConfig& bar, bool light)
+Accent accentOf(const domain::BarConfig& bar, bool light, const std::optional<domain::Color>& behind)
 {
     DWORD value = 0;
     DWORD size = sizeof(value);
@@ -256,7 +261,8 @@ Accent accentOf(const domain::BarConfig& bar, bool light)
     };
     domain::Color color{channel(0), channel(8), channel(16), 255};
     const auto finish = finishOf(bar, light, 1.0);
-    const domain::Color ground = finish ? groundOf(*finish, finish->tint) : tintOf(bar, light);
+    const domain::Color ground =
+        finish ? groundOf(*finish, behind.value_or(finish->tint)) : tintOf(bar, light);
     constexpr double kApart = 2.2;
     const domain::Color away =
         luminance(ground) > 0.4 ? domain::Color{0, 0, 0, 255} : domain::Color{255, 255, 255, 255};
@@ -934,10 +940,11 @@ std::vector<BarApp::Screen> BarApp::screens()
 void BarApp::wearColors(const Shown& shown, bool light) const
 {
     const auto& instance = shown.instance;
-    instance->set_property("bar-background", Value(backgroundOf(shown.config, light)));
+    const auto behind = Backdrop::instance().colorBehind(shown.window->rect());
+    instance->set_property("bar-background", Value(backgroundOf(shown.config, light, behind)));
     instance->set_property("bar-radius", Value(static_cast<double>(shown.config.radius)));
-    instance->set_property("bar-foreground", Value(slint::Brush(foregroundOf(shown.config, light))));
-    const Accent accent = accentOf(shown.config, light);
+    instance->set_property("bar-foreground", Value(slint::Brush(foregroundOf(shown.config, light, behind))));
+    const Accent accent = accentOf(shown.config, light, behind);
     instance->set_property("bar-accent", Value(slint::Brush(colorOf(accent.color, 1.0))));
     instance->set_property("bar-on", Value(slint::Brush(colorOf(accent.on, 1.0))));
 }
@@ -962,6 +969,7 @@ void BarApp::recolor()
     for (const auto& shown : m_bars)
     {
         wearColors(*shown, light);
+        shown->window->glassChanged(); // its ground is of those colors, too
     }
     dressPanels();
     showIsland();
@@ -1106,20 +1114,22 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
         m_glassSubscription = Backdrop::instance().subscribe([this] {
             for (const auto& one : m_bars)
             {
+                wearColors(*one, systemLight()); // what is read on it may be another
                 one->window->glassChanged();
             }
         });
     }
-    created->setGlass([raw = shown.get()](const bar::Rect& part) {
-        const auto finish = finishOf(raw->config, systemLight(), raw->window->scale());
+    created->setGlass([created](const bar::Rect& part, const domain::BarConfig& now) {
+        const bool light = systemLight();
+        const auto finish = finishOf(now, light, created->scale());
         if (!finish)
         {
             return std::vector<std::uint32_t>{};
         }
-        const domain::Color behind = Backdrop::instance().colorBehind(part).value_or(finish->tint);
-        const slint::Color ink = foregroundOf(raw->config, systemLight());
-        return Backdrop::instance().groundPixels(
-            part, readable(*finish, behind, {ink.red(), ink.green(), ink.blue(), 255}));
+        const auto behind = Backdrop::instance().colorBehind(part);
+        const slint::Color ink = foregroundOf(now, light, behind);
+        return Backdrop::instance().groundPixels(part, readable(*finish, behind.value_or(finish->tint),
+                                                                {ink.red(), ink.green(), ink.blue(), 255}));
     });
     wearColors(*shown, systemLight());
     return shown;
@@ -1386,6 +1396,7 @@ void BarApp::present(bar::Plan plan, bool everything)
             }
         }
         fresh.instance->show();
+        wearColors(fresh, systemLight()); // now that it has its place, and what is behind it is known
         fresh.window->drawNow();
         settle(fresh.instance);
         drop(std::move(before)); // under the new one, which has drawn itself where it was
@@ -1880,17 +1891,20 @@ std::optional<Island::Place> BarApp::islandPlace() const
     GetMonitorInfoW(static_cast<HMONITOR>(on->handle), &info);
     Island::Place place{on->handle, (info.rcMonitor.left + info.rcMonitor.right) / 2, info.rcWork.top,
                         on->dpi / 96.0};
+    bool barAbove = false; // one that hides comes out of that edge, too
     for (const auto& shown : m_bars)
     {
         // Under a bar at the top, the ones that take no room of the screen too.
-        if (shown->window->monitor() == on->handle && shown->config.position == domain::BarPosition::Top &&
-            !shown->config.autohide)
+        if (shown->window->monitor() == on->handle && shown->config.position == domain::BarPosition::Top)
         {
-            place.line = std::max(place.line, shown->window->rect().bottom);
+            barAbove = true;
+            place.line =
+                shown->config.autohide ? place.line : std::max(place.line, shown->window->rect().bottom);
         }
     }
     // Cut out of the edge only where there is one: under a bar it is a pill.
-    place.notch = m_plan.island->shape == domain::IslandShape::Notch && place.line <= info.rcMonitor.top;
+    place.notch =
+        m_plan.island->shape == domain::IslandShape::Notch && !barAbove && place.line <= info.rcMonitor.top;
     return place;
 }
 

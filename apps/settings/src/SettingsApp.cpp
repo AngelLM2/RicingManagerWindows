@@ -1404,17 +1404,19 @@ void SettingsApp::showGlass()
     const auto seen = static_cast<std::size_t>(std::max(api.get_seen_index(), 0));
     slint::Image picture;
     std::string of;
-    if (editing && api.get_has_edit_picture())
+    if (editing)
     {
-        picture = api.get_edit_picture();
-        of = "edit " + utf8(m_edit ? m_edit->folder : fs::path());
+        // Of the look being edited, or of none: never of the one seen at Home.
+        picture = api.get_has_edit_picture() ? api.get_edit_picture() : slint::Image();
+        of = "edit " + utf8(m_editPicture);
     }
     else if (api.get_seen_index() >= 0 && seen < rices->row_count())
     {
         // The small one of the list is as good: behind glass nothing else of it shows.
         const RiceRow row = *rices->row_data(seen);
         picture = row.has_preview ? row.preview : slint::Image();
-        of = "seen " + text(row.folder);
+        of = "seen " + text(row.folder) +
+             utf8(seen < m_riceEntries.size() ? m_riceEntries[seen].preview : fs::path());
     }
     const Look look = editing ? api.get_edit_look() : m_ui->global<Theme>().get_look();
     const domain::Color ground{look.bg.red(), look.bg.green(), look.bg.blue(), 255};
@@ -3574,22 +3576,35 @@ void SettingsApp::bind()
         return m_painted.fitted(picture, width, height, corner, true);
     });
     api.on_material_chosen([this](int material) {
-        // Of the look that is on: it is what the person sees change.
+        // Of the look that is on: it is what the person sees change. The one being edited may be another.
         const fs::path active = pathOf(m_ui->global<Api>().get_active_folder());
         if (active.empty())
         {
             return;
         }
-        if (!m_edit || !sameFolder(m_edit->folder, active))
+        if (m_edit && sameFolder(m_edit->folder, active))
         {
-            startEditing(active, std::nullopt);
-        }
-        if (domain::Rice* rice = edited(); rice != nullptr && sameFolder(m_edit->folder, active))
-        {
-            settings::setMaterial(*rice, material);
-            m_ui->global<Api>().set_material(material);
+            settings::setMaterial(m_edit->loaded.rice, material);
             saveEdited();
         }
+        else
+        {
+            auto loaded = settings::loadRice(active);
+            if (!loaded)
+            {
+                failed(loaded.error());
+                return;
+            }
+            settings::setMaterial(loaded->rice, material);
+            if (auto saved = settings::saveRice(active, loaded->rice); !saved)
+            {
+                failed(saved.error());
+                return;
+            }
+        }
+        const auto now = settings::loadRice(active);
+        m_ui->global<Api>().set_material(now ? settings::materialOf(now->rice) : -1);
+        refreshRices();
     });
     api.on_window_minimize([this] { ShowWindow(static_cast<HWND>(window()), SW_MINIMIZE); });
     api.on_window_maximize([this] {
@@ -5436,7 +5451,7 @@ void SettingsApp::bind()
             return was;
         };
         domain::BarBackground background;
-        background.kind = static_cast<domain::BarBackground::Kind>(std::clamp(model.background, 0, 3));
+        background.kind = static_cast<domain::BarBackground::Kind>(std::clamp(model.background, 0, 7));
         background.tint = colorOf(text(model.tint), shown.background.tint);
         background.opacity = std::clamp(model.opacity, 0, 100) / 100.0;
         if (changed("background", background.kind != shown.background.kind ||

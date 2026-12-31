@@ -677,6 +677,12 @@ private:
                 {
                     m_files = std::move(found);
                     m_last.clear();
+                    m_unreadable = 0;
+                    m_laid.clear(); // of another folder
+                    if (m_files.empty() && prints())
+                    {
+                        layThem();
+                    }
                     next();
                 }
             });
@@ -708,9 +714,13 @@ private:
                 // Not a picture after all, or one Windows has no codec for (a phone's .heic): the next,
                 // now. A folder of nothing but those is not read whole at once.
                 std::erase(m_files, file);
-                if (++m_unreadable < kUnreadableInARow)
+                if (++m_unreadable < kUnreadableInARow && !m_files.empty())
                 {
                     next();
+                }
+                else if (prints())
+                {
+                    layThem(); // the ones there are
                 }
                 return;
             }
@@ -1111,8 +1121,9 @@ public:
             if (habit < data.habits.size() && day <= m_now)
             {
                 auto& days = data.habits[habit].days;
+                const auto today = parseDay(m_today).value_or(localTime().day); // as the card has it
                 const std::string which = dayText(std::chrono::year_month_day{
-                    std::chrono::sys_days(localTime().day) - std::chrono::days(m_now - day)});
+                    std::chrono::sys_days(today) - std::chrono::days(m_now - day)});
                 if (std::erase(days, which) == 0)
                 {
                     days.push_back(which);
@@ -1378,14 +1389,18 @@ private:
         const PersonalData& data = Personal::instance().data();
         const int glasses = data.waterDay == todayText() ? data.water : 0;
         const double part = std::clamp(static_cast<double>(glasses) / std::max(1, data.waterGoal), 0.0, 1.0);
+        if (glasses != m_glasses || data.waterGoal != m_goal)
+        {
+            setText("words", std::format("{} {} {}", glasses, portuguese() ? "de" : "of", data.waterGoal));
+        }
+        m_goal = data.waterGoal;
+        const bool first = m_glasses < 0;
         if (glasses == m_glasses && part == m_part)
         {
             return;
         }
-        const bool first = m_glasses < 0;
         m_glasses = glasses;
         m_part = part;
-        setText("words", std::format("{} {} {}", glasses, portuguese() ? "de" : "of", data.waterGoal));
         if (first)
         {
             m_level = part;
@@ -1429,6 +1444,7 @@ private:
     domain::Color m_ink{255, 255, 255, 255};
     domain::Color m_water{0x60, 0xCD, 0xFF, 255};
     int m_glasses = -1;
+    int m_goal = 0;
     double m_part = 0.0;
     double m_level = 0.0;
     double m_from = 0.0;

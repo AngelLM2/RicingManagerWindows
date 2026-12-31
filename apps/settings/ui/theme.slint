@@ -82,7 +82,8 @@ export component Dye inherits Rectangle {
 
 export global Metrics {
     out property <length> page-padding: 36px;
-    out property <length> nav-room: 92px;   // under every page, for the places of the app
+    in-out property <length> told;          // what a message takes over the end of a page, while there is one
+    out property <length> nav-room: 92px + root.told;   // under every page, for the places of the app
     out property <length> spacing: 12px;
     out property <length> control: 42px;    // buttons, boxes, segments
     out property <length> radius: 11px;     // controls

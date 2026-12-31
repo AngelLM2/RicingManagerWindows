@@ -950,7 +950,7 @@ void BarWindow::present()
         if (m_glassRect != m_rect)
         {
             m_glassRect = m_rect;
-            m_glassPixels = m_glass(m_rect);
+            m_glassPixels = m_glass(m_rect, m_config);
         }
         if (m_glassPixels.size() == pixels.size() && pixels.size() == width * height)
         {

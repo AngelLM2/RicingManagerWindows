@@ -111,6 +111,8 @@ private:
 
     std::uint32_t m_outerWidth = 0;
     std::uint32_t m_outerHeight = 0;
+    std::uint32_t m_rows = 0; // that hold something of it, from above
+    bool m_known = false;     // Windows has all of it: only what changes is given
     void* m_dc = nullptr;     // HDC
     void* m_bitmap = nullptr; // HBITMAP
     void* m_old = nullptr;    // HGDIOBJ

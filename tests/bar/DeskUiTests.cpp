@@ -232,15 +232,16 @@ TEST(Lyrics, AreOfTheSongThatIsAsLong)
         {"duration": 241, "syncedLyrics": "[00:01.00] long"},
         {"duration": 240, "syncedLyrics": null, "plainLyrics": "words"},
         {"duration": 236, "syncedLyrics": "[00:01.00] another cut"}, 7])";
-    const auto found = rmw::barapp::lyricsFromJson(answer, 240.4);
+    const auto versions = rmw::barapp::versionsFromJson(answer);
+    ASSERT_EQ(versions.size(), 3u);
+    const auto& found = rmw::barapp::versionFor(versions, 240.4);
     ASSERT_EQ(found.size(), 1u);
     EXPECT_EQ(found[0].text, "long");
-    EXPECT_TRUE(rmw::barapp::lyricsFromJson(answer, 300.0).empty())
-        << "its words would come at the wrong time";
-    EXPECT_EQ(rmw::barapp::lyricsFromJson(answer, 0.0).size(), 1u) << "nobody knows how long it is";
+    EXPECT_TRUE(rmw::barapp::versionFor(versions, 300.0).empty()) << "its words would come at the wrong time";
+    EXPECT_EQ(rmw::barapp::versionFor(versions, 0.0).size(), 1u) << "nobody knows how long it is yet";
     for (const char* bad : {"", "{}", "[1, 2]", R"([{"syncedLyrics": 3}])", "[{"})
     {
-        EXPECT_TRUE(rmw::barapp::lyricsFromJson(bad, 10.0).empty()) << bad;
+        EXPECT_TRUE(rmw::barapp::versionsFromJson(bad).empty()) << bad;
     }
 }
 

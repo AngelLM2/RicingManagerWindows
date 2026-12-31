@@ -18,6 +18,7 @@ using json::Json;
 
 constexpr double kSameLength = 3.5; // seconds: another cut of the song has its words elsewhere
 constexpr std::size_t kMaxLines = 1'000;
+constexpr std::size_t kMaxVersions = 20;
 constexpr std::size_t kMaxLine = 300; // bytes
 
 bool blank(char c) noexcept
@@ -150,39 +151,51 @@ std::vector<LyricLine> linesOfLrc(std::string_view text)
     return words ? lines : std::vector<LyricLine>{};
 }
 
-std::vector<LyricLine> lyricsFromJson(std::string_view text, double lengthSeconds)
+std::vector<LyricVersion> versionsFromJson(std::string_view text)
 {
+    std::vector<LyricVersion> versions;
     const auto parsed = json::parse(text, {.maxBytes = std::size_t{4} << 20});
     if (!parsed || !parsed->is_array())
     {
-        return {};
+        return versions;
     }
-    std::vector<LyricLine> best;
-    double nearest = kSameLength;
     for (const Json& song : *parsed)
     {
         const std::string words = song.is_object() ? json::stringOr(song, "syncedLyrics", "") : std::string();
-        if (words.empty())
+        if (words.empty() || versions.size() >= kMaxVersions)
         {
             continue;
         }
         const Json length = json::memberOr(song, "duration", Json());
+        if (auto lines = linesOfLrc(words); !lines.empty())
+        {
+            versions.push_back({length.is_number() ? length.get<double>() : 0.0, std::move(lines)});
+        }
+    }
+    return versions;
+}
+
+const std::vector<LyricLine>& versionFor(const std::vector<LyricVersion>& versions,
+                                         double lengthSeconds) noexcept
+{
+    static const std::vector<LyricLine> kNone;
+    const LyricVersion* best = nullptr;
+    double nearest = kSameLength;
+    for (const LyricVersion& version : versions)
+    {
         const double away =
-            lengthSeconds > 0.0 && length.is_number() ? std::abs(length.get<double>() - lengthSeconds) : 0.0;
+            lengthSeconds > 0.0 && version.length > 0.0 ? std::abs(version.length - lengthSeconds) : 0.0;
         if (away < nearest)
         {
-            if (auto lines = linesOfLrc(words); !lines.empty())
-            {
-                best = std::move(lines);
-                nearest = away;
-            }
+            best = &version;
+            nearest = away;
         }
         if (nearest <= 0.0)
         {
             break;
         }
     }
-    return best;
+    return best != nullptr ? best->lines : kNone;
 }
 
 std::string plainTitle(std::string_view title)

@@ -1379,6 +1379,18 @@ msgstr "Sólido"
 msgid "Transparent"
 msgstr "Transparente"
 
+msgid "Crystal"
+msgstr "Cristal"
+
+msgid "Smoke"
+msgstr "Fumê"
+
+msgid "Metal"
+msgstr "Metal"
+
+msgid "Pearl"
+msgstr "Pérola"
+
 msgid "Hide Windows' taskbar"
 msgstr "Esconder a barra de tarefas do Windows"
 
@@ -1783,18 +1795,6 @@ msgstr "Compartilhar {} como arquivo .rice"
 
 msgid "Open the folder of {}"
 msgstr "Abrir a pasta de {}"
-
-msgid "Crystal"
-msgstr "Cristal"
-
-msgid "Smoke"
-msgstr "Fumê"
-
-msgid "Metal"
-msgstr "Metal"
-
-msgid "Pearl"
-msgstr "Pérola"
 
 msgid "Plain color"
 msgstr "Cor cheia"

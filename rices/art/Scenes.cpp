@@ -759,10 +759,13 @@ void paintSnow(Sheet& sheet)
              x += dice.between(0.020F, 0.046F) * lerp(0.8F, 1.5F, at * 0.5F))
         {
             const float clearing = smooth(0.10F, 0.34F, std::abs(x - (wide * 0.60F)));
-            paintFir(sheet, {x, 0.725F + (at * 0.017F) + dice.between(-0.006F, 0.006F)},
-                     dice.between(0.060F, 0.115F) * lerp(0.8F, 1.55F, at * 0.5F) *
-                         lerp(0.62F, 1.0F, clearing),
-                     far, static_cast<std::uint32_t>(dice.roll() * 90'000.0F));
+            // One roll after another: the order arguments are worked out in is each compiler's own.
+            const float down = dice.between(-0.006F, 0.006F);
+            const float tall = dice.between(0.060F, 0.115F);
+            const float which = dice.roll();
+            paintFir(sheet, {x, 0.725F + (at * 0.017F) + down},
+                     tall * lerp(0.8F, 1.55F, at * 0.5F) * lerp(0.62F, 1.0F, clearing), far,
+                     static_cast<std::uint32_t>(which * 90'000.0F));
         }
         sheet.each(
             [&](At p, Rgb& c) {
@@ -1903,8 +1906,9 @@ void paintWood(Sheet& sheet)
     // What floats in the light.
     for (int i = 0; i < 160; ++i)
     {
-        const At at{(wide * 0.36F) + (dice.between(-1.0F, 1.0F) * dice.roll() * wide * 0.5F),
-                    dice.between(0.12F, 0.93F)};
+        const float side = dice.between(-1.0F, 1.0F);
+        const float far = dice.roll();
+        const At at{(wide * 0.36F) + (side * far * wide * 0.5F), dice.between(0.12F, 0.93F)};
         const float r = dice.between(0.0009F, 0.0030F);
         const float k = dice.between(0.35F, 0.95F);
         sheet.each(

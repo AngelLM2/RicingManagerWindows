@@ -706,6 +706,7 @@ component EnginePicker inherits Card {
     }
 
     if Api.engine-items.length > 0: ScrollView {
+        room: 0px;
         height: min(440px, Api.engine-items.length * 76px);
         VerticalLayout {
             alignment: start;

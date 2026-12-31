@@ -172,6 +172,9 @@ bool equivalentFolders(const fs::path& a, const fs::path& b)
 namespace
 {
 
+// A picture of the whole of a look, in its folder.
+constexpr std::array<const wchar_t*, 2> kWholePictures = {L"preview.jpg", L"preview.png"};
+
 struct MaterialNames
 {
     domain::DeskStyle widget;
@@ -305,7 +308,7 @@ RiceEntry readEntry(const fs::path& folder, bool darkNow)
     }
     entry.preview = previewOf(folder, rice);
     // A picture of the whole of it, for who made one.
-    for (const wchar_t* name : {L"preview.jpg", L"preview.png"})
+    for (const wchar_t* name : kWholePictures)
     {
         std::error_code ec;
         if (fs::is_regular_file(folder / name, ec))
@@ -514,8 +517,29 @@ Result<LoadedRice> loadRice(const fs::path& folder)
     return loaded;
 }
 
+namespace
+{
+
+// What a picture of the whole look shows of it: with another wallpaper, other bars or widgets, or made of
+// something else, it is a picture of another look.
+std::string seenOf(const domain::Rice& rice)
+{
+    domain::Rice seen;
+    seen.meta.name = "x";
+    seen.palette = rice.palette;
+    seen.wallpaper = rice.wallpaper;
+    seen.bars = rice.bars;
+    seen.widgets = rice.widgets;
+    seen.island = rice.island;
+    return domain::writeRice(seen);
+}
+
+} // namespace
+
 Result<void> saveRice(const fs::path& folder, const domain::Rice& rice)
 {
+    const auto before = loadRice(folder);
+    const bool sameSight = before && seenOf(before->rice) == seenOf(rice);
     const std::string text = std::string(kWrittenByLine) + "\n" + domain::writeRice(rice);
     // What would not read back is not written: the rice on disk stays the last one that read.
     domain::Diagnostics diagnostics;
@@ -524,7 +548,16 @@ Result<void> saveRice(const fs::path& folder, const domain::Rice& rice)
         return fail(ErrorCode::InvalidData,
                     std::format("the rice would not read back: {}", reread.error().message()));
     }
-    return platform::writeFileAtomic(folder / L"rice.toml", std::as_bytes(std::span(text)));
+    auto written = platform::writeFileAtomic(folder / L"rice.toml", std::as_bytes(std::span(text)));
+    if (written && before && !sameSight)
+    {
+        for (const wchar_t* name : kWholePictures)
+        {
+            std::error_code ec;
+            fs::remove(folder / name, ec);
+        }
+    }
+    return written;
 }
 
 Result<std::string> importAsset(const fs::path& riceFolder, const fs::path& source, AssetKind kind)
