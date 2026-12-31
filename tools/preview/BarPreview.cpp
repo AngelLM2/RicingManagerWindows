@@ -24,6 +24,8 @@
 #include <iostream>
 #include <map>
 #include <thread>
+#include <tuple>
+#include <utility>
 
 namespace
 {
@@ -905,6 +907,126 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
 
 } // namespace
 
+// ---- the island -----------------------------------------------------------------------------------
+
+struct IslandState
+{
+    double open = 0.0;
+    std::string rest;
+    std::string tab = "music";
+    bool empty = false;
+    bool over = false;
+};
+
+slint::Image coverOf(double side, double radius)
+{
+    // A cover: a sunset in two colors.
+    const int pixels = static_cast<int>(std::lround(side * g_scale * factor()));
+    slint::SharedPixelBuffer<slint::Rgba8Pixel> out(static_cast<std::uint32_t>(pixels), static_cast<std::uint32_t>(pixels));
+    for (int y = 0; y < pixels; ++y)
+    {
+        for (int x = 0; x < pixels; ++x)
+        {
+            const double v = static_cast<double>(y) / pixels;
+            const double sun = std::hypot((static_cast<double>(x) / pixels) - 0.5, v - 0.55) < 0.24 ? 1.0 : 0.0;
+            const auto channel = [&](double a, double b, double s) {
+                return static_cast<std::uint8_t>(std::clamp((a + ((b - a) * v)) * (1 - sun) + (s * sun), 0.0, 255.0));
+            };
+            out.begin()[(y * pixels) + x] = {channel(255, 90, 255), channel(120, 40, 222), channel(110, 140, 150),
+                                             static_cast<std::uint8_t>(std::lround(rmw::barapp::roundedCover(x, y, pixels, pixels, radius * g_scale * factor()) * 255))};
+        }
+    }
+    return slint::Image(out);
+}
+
+void drawIsland(Canvas& canvas, const Look& look, double middle, double top, const IslandState& state)
+{
+    auto island = make(std::string(rmw::barapp::uiSource("island")));
+    Adapter& adapter = *Platform::last;
+    set(island, "tint", brush(look.tint));
+    set(island, "foreground", brush(look.ink));
+    set(island, "accent", brush(look.accent));
+    set(island, "on", brush(look.on));
+    set(island, "open", Value(state.open));
+    set(island, "rest", text(state.rest));
+    set(island, "rest-text", text("Sunset Lover"));
+    set(island, "levels", modelOf({Value(0.5), Value(1.0), Value(0.35), Value(0.7)}));
+    set(island, "look-x", Value(1.6));
+    set(island, "look-y", Value(1.2));
+    set(island, "tab", text(state.tab));
+    set(island, "now", text("21:48"));
+    const auto tab = [](const char* id, const char* icon, const char* name) {
+        return Value(Struct{{"id", text(id)}, {"icon", text(icon)}, {"name", text(name)}});
+    };
+    set(island, "tabs", modelOf({tab("music", "music", "Música"), tab("volume", "volume", "Volume"), tab("timer", "timer", "Timer"),
+                                 tab("tasks", "tasks", "Tarefas"), tab("files", "shelf", "Arquivos")}));
+    set(island, "words", Value(Struct{{"tasks-empty", text("Nada por fazer. Toque em + para anotar algo.")},
+                                      {"files-empty", text("Arraste arquivos para cá e pegue de volta quando precisar")},
+                                      {"files-drop", text("Solte aqui")},
+                                      {"start", text("Começar")},
+                                      {"pause", text("Pausar")},
+                                      {"again", text("De novo")},
+                                      {"over", text("Acabou o tempo!")},
+                                      {"all", text("Tudo")}}));
+    set(island, "music", Value(Struct{{"title", text(state.empty ? "" : "Sunset Lover")},
+                                      {"artist", text(state.empty ? "Toque algo e ele aparece aqui" : "Petit Biscuit")},
+                                      {"has-cover", Value(!state.empty)},
+                                      {"cover", Value(state.empty ? slint::Image() : coverOf(118, 18))},
+                                      {"small", Value(state.empty ? slint::Image() : coverOf(22, 7))},
+                                      {"playing", Value(true)},
+                                      {"progress", Value(0.42)},
+                                      {"past", text("1:39")},
+                                      {"whole", text("3:57")},
+                                      {"empty", text("Nada tocando")}}));
+    set(island, "level", Value(0.62));
+    std::vector<Value> apps;
+    for (const auto& [index, level, muted] : {std::tuple{std::size_t{1}, 0.8, false}, std::tuple{std::size_t{4}, 0.45, false}, std::tuple{std::size_t{6}, 0.3, true}})
+    {
+        const App& app = kApps[index];
+        apps.emplace_back(Struct{{"name", text(app.name)}, {"picture", Value(appIcon(app.glyph, app.from, app.to, 24))}, {"has-picture", Value(true)},
+                                 {"level", Value(level)}, {"muted", Value(muted)}});
+    }
+    set(island, "apps", modelOf(apps));
+    set(island, "remaining", text("17:42"));
+    set(island, "part", Value(0.71));
+    set(island, "timer-state", Value(1.0));
+    set(island, "minutes", Value(25.0));
+    const auto task = [](const char* words, bool done) { return Value(Struct{{"text", text(words)}, {"done", Value(done)}}); };
+    set(island, "tasks", state.empty ? modelOf({}) : modelOf({task("Comprar café", true), task("Mandar as fotos da viagem", false), task("Ligar para a oficina", false), task("Regar as plantas", false)}));
+    std::vector<Value> files;
+    for (const auto& [name, index] : {std::pair{"Viagem 2026.zip", std::size_t{2}}, std::pair{"capa-final.png", std::size_t{5}}, std::pair{"orçamento.xlsx", std::size_t{3}}})
+    {
+        const App& app = kApps[index];
+        files.emplace_back(Struct{{"name", text(name)}, {"picture", Value(appIcon(app.glyph, app.from, app.to, 48))}, {"has-picture", Value(true)}});
+    }
+    set(island, "files", state.empty ? modelOf({}) : modelOf(files));
+    set(island, "files-over", Value(state.over));
+    island->show();
+    const double wide = number(island, "want-width");
+    const double tall = number(island, "want-height");
+    adapter.resize(static_cast<float>(wide), static_cast<float>(tall), g_scale * static_cast<float>(factor()));
+    pass(260);
+    const double restWide = number(island, "rest-width");
+    const double restTall = number(island, "rest-height");
+    rmw::barapp::CropFrame frame;
+    frame.resize(static_cast<std::uint32_t>(px(wide)), static_cast<std::uint32_t>(px(tall)), factor());
+    adapter.draw(frame.drawn(), frame.stride());
+    frame.painted({0, 0, static_cast<std::uint32_t>(px(wide)) * factor(), static_cast<std::uint32_t>(px(tall)) * factor()});
+    const double width = restWide + ((wide - restWide) * state.open);
+    const double height = restTall + ((tall - restTall) * state.open);
+    rmw::barapp::CropFrame::Shape shape;
+    shape.left = (wide - width) / 2 * g_scale;
+    shape.width = width * g_scale;
+    shape.height = height * g_scale;
+    shape.radius = ((restTall / 2) + ((26 - (restTall / 2)) * state.open)) * g_scale;
+    shape.shadow = 0.4;
+    shape.spread = 22 * g_scale;
+    const int margin = px(26);
+    std::vector<std::uint32_t> pixels(static_cast<std::size_t>(px(wide) + (2 * margin)) * static_cast<std::size_t>(px(tall) + (2 * margin)));
+    frame.compose(pixels, static_cast<std::uint32_t>(px(wide) + (2 * margin)), static_cast<std::uint32_t>(px(tall) + (2 * margin)), margin, margin, shape);
+    canvas.put(pixels, px(wide) + (2 * margin), px(tall) + (2 * margin), px(middle - (wide / 2)) - margin, px(top) - margin);
+}
+
 int main(int argc, char** argv)
 {
     if (argc < 2)
@@ -927,6 +1049,22 @@ int main(int argc, char** argv)
             canvas.save(file);
         });
     }
+    scenes.emplace_back("ilha", [&](const std::string& file) {
+        Canvas canvas = desktop(1040, 1000);
+        drawIsland(canvas, kDiva, 160, 10, {0.0, "", "music", false, false});
+        drawIsland(canvas, kDiva, 400, 10, {0.0, "music", "music", false, false});
+        drawIsland(canvas, kDiva, 640, 10, {0.0, "timer", "music", false, false});
+        drawIsland(canvas, kDiva, 860, 10, {0.0, "drop", "music", false, false});
+        drawIsland(canvas, kDiva, 265, 70, {1.0, "", "music", false, false});
+        drawIsland(canvas, kDiva, 775, 70, {1.0, "", "volume", false, false});
+        drawIsland(canvas, kMocha, 265, 300, {1.0, "", "timer", false, false});
+        drawIsland(canvas, kMocha, 775, 300, {1.0, "", "tasks", false, false});
+        drawIsland(canvas, kSakura, 265, 530, {1.0, "", "files", false, false});
+        drawIsland(canvas, kSakura, 775, 530, {1.0, "", "files", true, true});
+        drawIsland(canvas, kTokyo, 265, 760, {1.0, "", "music", true, false});
+        drawIsland(canvas, kTokyo, 775, 760, {0.55, "", "tasks", true, false});
+        canvas.save(file);
+    });
     // The highlight on its way from one app to the next.
     scenes.emplace_back("slide", [&](const std::string&) {
         const BarCase& c = caseOf("windows");

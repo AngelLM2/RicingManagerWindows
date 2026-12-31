@@ -372,6 +372,10 @@ BarApp::BarApp(Win32Platform& loop, std::filesystem::path planFile, std::wstring
                                                 {
                                                     shown->window->lookAgain();
                                                 }
+                                                if (m_island)
+                                                {
+                                                    m_island->lookAgain();
+                                                }
                                             });
     // <data>\bar\bars.json -> <data>\widgets.json
     Personal::instance().open(m_planFile.parent_path().parent_path() / L"widgets.json");
@@ -446,6 +450,7 @@ BarApp::~BarApp()
         FindCloseChangeNotification(m_planWatch);
     }
     m_customizer.reset();
+    m_island.reset();
     m_pet.reset();
     m_desk.reset();
     clear(); // every app bar removed, every strip given back
@@ -675,6 +680,10 @@ std::unique_ptr<slint::platform::WindowAdapter> BarApp::createAdapter()
     {
         return Desk::makeWindow();
     }
+    if (Island::wantsWindow())
+    {
+        return Island::makeWindow();
+    }
     if (offscreenWantsWindow())
     {
         return makeOffscreenWindow();
@@ -893,6 +902,7 @@ void BarApp::recolor()
         wearColors(*shown, light);
     }
     dressPanels();
+    showIsland();
     log::info("bar: Windows' colors changed");
 }
 
@@ -1036,6 +1046,7 @@ bool BarApp::rebuild(bool everything)
     {
         m_desk.reset();
         m_pet.reset();
+        m_island.reset();
         return leave();
     }
     if (plan->barsOff)
@@ -1334,6 +1345,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     // Ready before the first right click.
     slint::Timer::single_shot(std::chrono::seconds(4), [] { PopupMenu::instance().warmUp(); });
     showPet();
+    showIsland();
     if (m_customizer)
     {
         m_customizer->barChanged();
@@ -1487,7 +1499,7 @@ void BarApp::customize(Customizer::Tab tab, const Shown* bar)
             .wearStyle = wearStyle,
             .addToDesk = addToDesk,
             .pet = [this](std::optional<domain::PetConfig> pet) { changePet(std::move(pet)); },
-            .island = [this](bool on) { changeIsland(on); },
+            .island = [this](bool on) { changeIsland(on ? std::optional(domain::IslandConfig{}) : std::nullopt); },
             .closed = {},
         });
     }
@@ -1583,14 +1595,9 @@ void BarApp::changePet(std::optional<domain::PetConfig> pet)
     showPet();
 }
 
-void BarApp::changeIsland(bool on)
+void BarApp::changeIsland(std::optional<domain::IslandConfig> island)
 {
     const bool theirs = comesFromRice(m_plan.sources.island);
-    std::optional<domain::IslandConfig> island;
-    if (on)
-    {
-        island.emplace();
-    }
     editRice(m_plan.riceFolder, [island, theirs](domain::Rice& rice) {
         rice.island = island;
         sayNone(rice, "island", !island && !theirs);
@@ -1598,6 +1605,71 @@ void BarApp::changeIsland(bool on)
     m_edited = std::chrono::steady_clock::now();
     m_plan.island = std::move(island);
     m_plan.sources.island = utf16To8Lossy(m_plan.riceFolder.native());
+    // Not inside the island's own menu: it may be the one that goes.
+    slint::invoke_from_event_loop([this, alive = std::weak_ptr<int>(m_alive)] {
+        if (!alive.expired())
+        {
+            showIsland();
+        }
+    });
+}
+
+void BarApp::showIsland()
+{
+    if (!m_plan.island)
+    {
+        m_island.reset();
+        return;
+    }
+    // Its monitor: the main one, or the one the rice says.
+    const std::vector<Screen> monitors = screens();
+    std::vector<domain::MonitorFacts> facts;
+    for (const Screen& screen : monitors)
+    {
+        facts.push_back(screen.facts);
+    }
+    const std::array<domain::MonitorSelector, 1> selector{m_plan.island->monitor};
+    const auto owners = domain::resolveMonitorRules(selector, facts);
+    const Screen* on = nullptr;
+    for (std::size_t i = 0; i < monitors.size(); ++i)
+    {
+        if (i < owners.size() && owners[i] == 0 && (on == nullptr || monitors[i].facts.primary))
+        {
+            on = &monitors[i];
+        }
+    }
+    if (on == nullptr)
+    {
+        m_island.reset(); // its monitor is not there now
+        return;
+    }
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    GetMonitorInfoW(static_cast<HMONITOR>(on->handle), &info);
+    Island::Place place{on->handle, (info.rcMonitor.left + info.rcMonitor.right) / 2, info.rcWork.top, on->dpi / 96.0};
+    for (const auto& shown : m_bars)
+    {
+        // Under a bar at the top, the ones that take no room of the screen too.
+        if (shown->window->monitor() == on->handle && shown->config.position == domain::BarPosition::Top && !shown->config.autohide)
+        {
+            place.line = std::max(place.line, shown->window->rect().bottom);
+        }
+    }
+    if (!m_island)
+    {
+        m_island = std::make_unique<Island>(Island::Host{
+            .look = [this] { return anyLook(); },
+            .show =
+                [this](std::vector<std::string> shows) {
+                    domain::IslandConfig island = m_plan.island.value_or(domain::IslandConfig{});
+                    island.shows = std::move(shows);
+                    changeIsland(std::move(island));
+                },
+            .remove = [this] { changeIsland(std::nullopt); },
+            .customize = [this] { customize(Customizer::Tab::Friends); },
+        });
+    }
+    m_island->show(*m_plan.island, place);
 }
 
 void BarApp::petMenu()

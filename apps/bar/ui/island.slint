@@ -1,0 +1,521 @@
+// The island at the top of the screen (Island.cpp): a pill with what is going on, which opens under the mouse. The
+// window shows the part of this that the island takes at the moment, from the middle of its top: the pill first,
+// all of it when it is open. After base.slint and desk.slint, whose pieces it uses.
+
+export struct RmwIslandTab {
+    id: string,    // "music", "volume", "timer", "tasks", "files"
+    icon: string,
+    name: string,
+}
+
+export struct RmwIslandMusic {
+    title: string,
+    artist: string,
+    has-cover: bool,
+    cover: image,  // round already, at the size it is drawn
+    small: image,  // the pill's
+    playing: bool,
+    progress: float,
+    past: string,  // "1:24"
+    whole: string,
+    empty: string,
+}
+
+export struct RmwIslandApp {
+    name: string,
+    picture: image,
+    has-picture: bool,
+    level: float,
+    muted: bool,
+}
+
+export struct RmwIslandFile {
+    name: string,
+    picture: image,
+    has-picture: bool,
+}
+
+export struct RmwIslandWords {
+    tasks-empty: string,
+    files-empty: string,
+    files-drop: string,
+    start: string,
+    pause: string,
+    again: string,
+    over: string,   // the time is up
+    all: string,    // the volume of everything
+}
+
+component RmwIslandSlider inherits Rectangle {
+    in property <float> value;
+    in property <color> ink;
+    in property <color> accent;
+    in property <bool> off;
+    callback moved(float);
+    height: 22px;
+    property <float> shown: touch.pressed ? root.held : root.value;
+    property <float> held;
+    Rectangle {
+        height: touch.has-hover || touch.pressed ? 8px : 6px;
+        animate height { duration: 120ms; easing: ease-out; }
+        border-radius: self.height / 2;
+        background: root.ink.with-alpha(14%);
+        Rectangle {
+            x: 0px;
+            width: max(parent.height, parent.width * clamp(root.shown, 0, 1));
+            border-radius: self.height / 2;
+            background: root.off ? root.ink.with-alpha(30%) : root.accent;
+        }
+    }
+    if touch.has-hover || touch.pressed: Rectangle {
+        x: (root.width - self.width) * clamp(root.shown, 0, 1);
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: root.off ? root.ink : root.accent;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.held = clamp(self.mouse-x / self.width, 0, 1);
+                root.moved(root.held);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.held = clamp(self.mouse-x / self.width, 0, 1);
+                root.moved(root.held);
+            }
+        }
+        scroll-event(event) => {
+            root.moved(clamp(root.value + (event.delta-y > 0px ? 0.05 : -0.05), 0, 1));
+            return accept;
+        }
+    }
+}
+
+// Four bars that dance to what plays.
+component RmwIslandBars inherits Rectangle {
+    in property <[float]> levels;
+    in property <color> accent;
+    width: 18px;
+    height: 16px;
+    for level[i] in root.levels: Rectangle {
+        x: i * 5px;
+        y: (parent.height - self.height) / 2;
+        width: 3px;
+        height: max(3px, parent.height * level);
+        border-radius: 1.5px;
+        background: root.accent;
+    }
+}
+
+component RmwIslandEyes inherits Rectangle {
+    in property <length> look-x;
+    in property <length> look-y;
+    in property <bool> shut;
+    width: 40px;
+    height: 16px;
+    for side in [0, 1]: Rectangle {
+        x: side * 21px + 1.5px;
+        y: root.shut ? 7px : 0px;
+        width: 16px;
+        height: root.shut ? 2px : 16px;
+        border-radius: root.shut ? 1px : 8px;
+        background: #ffffff;
+        if !root.shut: Rectangle {
+            x: 4.5px + root.look-x;
+            y: 4.5px + root.look-y;
+            width: 7px;
+            height: 7px;
+            border-radius: 3.5px;
+            background: #17141f;
+        }
+    }
+}
+
+component RmwIslandMusicTab inherits Rectangle {
+    in property <RmwIslandMusic> music;
+    in property <color> ink;
+    in property <color> accent;
+    in property <color> on;
+    callback act(string);
+    property <length> side: 118px;
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.side;
+        height: root.side;
+        border-radius: 18px;
+        background: root.accent.mix(root.ink, 0.86);
+        if !root.music.has-cover: RmwIcon { name: "music"; size: 48px; colorize: root.on; }
+        if root.music.has-cover: Image {
+            width: self.source.width * 1phx;
+            height: self.source.height * 1phx;
+            source: root.music.cover;
+        }
+    }
+    property <length> beside: root.side + 18px;
+    property <length> wide: root.width - root.beside;
+    RmwDeskText { x: root.beside; y: 1px; width: root.wide; height: 24px; ink: root.ink; text: root.music.title != "" ? root.music.title : root.music.empty; font-size: 17px; font-weight: 700; }
+    RmwDeskText { x: root.beside; y: 25px; width: root.wide; height: 20px; ink: root.ink.with-alpha(64%); text: root.music.artist; font-size: 13px; font-weight: 500; }
+    Rectangle {
+        x: root.beside;
+        y: 54px;
+        width: root.wide;
+        height: 5px;
+        border-radius: 2.5px;
+        background: root.ink.with-alpha(14%);
+        Rectangle {
+            x: 0px;
+            width: parent.width * clamp(root.music.progress, 0, 1);
+            border-radius: 2.5px;
+            background: root.accent;
+        }
+    }
+    RmwDeskText { x: root.beside; y: 61px; width: 60px; height: 16px; ink: root.ink.with-alpha(56%); text: root.music.past; font-size: 11px; font-weight: 600; }
+    RmwDeskText { x: root.width - 60px; y: 61px; width: 60px; height: 16px; ink: root.ink.with-alpha(56%); text: root.music.whole; font-size: 11px; font-weight: 600; horizontal-alignment: right; }
+    HorizontalLayout {
+        x: root.beside + (root.wide - self.width) / 2;
+        y: 78px;
+        width: self.preferred-width;
+        height: 40px;
+        spacing: 14px;
+        VerticalLayout { alignment: center; RmwDeskButton { icon: "previous"; ink: root.ink; ground: transparent; side: 34px; clicked => { root.act("previous"); } } }
+        RmwDeskButton { icon: root.music.playing ? "pause" : "play"; ink: root.on; ground: root.accent; side: 40px; clicked => { root.act("toggle"); } }
+        VerticalLayout { alignment: center; RmwDeskButton { icon: "next"; ink: root.ink; ground: transparent; side: 34px; clicked => { root.act("next"); } } }
+    }
+}
+
+component RmwIslandVolumeRow inherits Rectangle {
+    in property <string> name;
+    in property <string> icon;
+    in property <image> picture;
+    in property <bool> has-picture;
+    in property <float> level;
+    in property <bool> muted;
+    in property <color> ink;
+    in property <color> accent;
+    callback moved(float);
+    callback mute();
+    height: 30px;
+    Rectangle {
+        x: 0px;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: speaker.has-hover ? root.ink.with-alpha(10%) : transparent;
+        if root.has-picture: Image {
+            width: self.source.width * 1phx;
+            height: self.source.height * 1phx;
+            source: root.picture;
+            opacity: root.muted ? 0.4 : 1.0;
+        }
+        if !root.has-picture: RmwIcon { name: root.muted ? "volume-off" : root.icon; size: 20px; colorize: root.ink.with-alpha(root.muted ? 50% : 90%); }
+        speaker := TouchArea { clicked => { root.mute(); } }
+    }
+    RmwDeskText { x: 40px; width: 108px; ink: root.ink.with-alpha(root.muted ? 50% : 92%); text: root.name; font-size: 13px; font-weight: 600; }
+    RmwIslandSlider { x: 156px; width: root.width - 156px - 44px; value: root.level; off: root.muted; ink: root.ink; accent: root.accent; moved(v) => { root.moved(v); } }
+    RmwDeskText { x: root.width - 38px; width: 38px; ink: root.ink.with-alpha(64%); text: root.muted ? "-" : round(root.level * 100); font-size: 12px; font-weight: 600; horizontal-alignment: right; }
+}
+
+component RmwIslandTimerTab inherits Rectangle {
+    in property <string> remaining;
+    in property <float> part;
+    in property <int> state; // 0 set, 1 running, 2 held, 3 over
+    in property <int> minutes;
+    in property <RmwIslandWords> words;
+    in property <color> ink;
+    in property <color> accent;
+    in property <color> on;
+    callback act(string);
+    RmwDeskRing {
+        x: 4px;
+        y: 0px;
+        width: 118px;
+        height: 118px;
+        part: root.state == 0 ? 1.0 : root.part;
+        ink: root.ink;
+        accent: root.accent;
+        stroke: 8px;
+        RmwDeskText { width: 100%; height: 100%; ink: root.ink; text: root.remaining; font-size: 27px; font-weight: 700; horizontal-alignment: center; }
+    }
+    property <length> beside: 146px;
+    if root.state == 3: RmwDeskText { x: root.beside; y: 14px; width: root.width - root.beside; height: 28px; ink: root.ink; text: root.words.over; font-size: 18px; font-weight: 700; }
+    if root.state != 3: HorizontalLayout {
+        x: root.beside;
+        y: 12px;
+        width: root.width - root.beside;
+        height: 34px;
+        spacing: 7px;
+        for minutes in [5, 10, 15, 25, 45]: Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 11px;
+            background: root.minutes == minutes ? root.accent : root.ink.with-alpha(chip.has-hover ? 14% : 8%);
+            animate background { duration: 120ms; }
+            RmwDeskText { ink: root.minutes == minutes ? root.on : root.ink; text: minutes; font-size: 14px; font-weight: 700; horizontal-alignment: center; }
+            chip := TouchArea { clicked => { root.act("set:" + minutes); } }
+        }
+    }
+    HorizontalLayout {
+        x: root.beside;
+        y: 66px;
+        width: root.width - root.beside;
+        height: 40px;
+        spacing: 10px;
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 20px;
+            background: main.has-hover ? root.accent.mix(root.ink, 0.88) : root.accent;
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                VerticalLayout { alignment: center; RmwIcon { name: root.state == 1 ? "pause" : root.state == 3 ? "restart" : "play"; size: 18px; colorize: root.on; } }
+                RmwDeskText { ink: root.on; text: root.state == 1 ? root.words.pause : root.state == 3 ? root.words.again : root.words.start; font-size: 14px; font-weight: 700; }
+            }
+            main := TouchArea { clicked => { root.act(root.state == 1 ? "pause" : "start"); } }
+        }
+        if root.state != 0: RmwDeskButton { icon: "close"; ink: root.ink; side: 40px; picture: 18px; clicked => { root.act("stop"); } }
+    }
+}
+
+component RmwIslandTasksTab inherits Rectangle {
+    in property <[RmwDeskTask]> tasks;
+    in property <RmwIslandWords> words;
+    in property <color> ink;
+    in property <color> accent;
+    in property <color> on;
+    callback toggle(int);
+    callback add();
+    callback remove(int);
+    if root.tasks.length == 0: RmwDeskText { width: root.width - 60px; x: 4px; ink: root.ink.with-alpha(60%); text: root.words.tasks-empty; font-size: 14px; font-weight: 500; wrap: word-wrap; overflow: clip; }
+    Flickable {
+        width: root.width - 54px;
+        x: 0px;
+        content-height: max(self.height, root.tasks.length * 30px);
+        for task[i] in root.tasks: Rectangle {
+            y: i * 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: line.has-hover ? root.ink.with-alpha(7%) : transparent;
+            line := TouchArea { clicked => { root.toggle(i); } }
+            RmwDeskCheck { x: 5px; side: 20px; done: task.done; ink: root.ink; accent: root.accent; on: root.on; }
+            RmwDeskText { x: 35px; width: parent.width - 70px; ink: root.ink.with-alpha(task.done ? 46% : 94%); text: task.text; font-size: 14px; font-weight: 500; }
+            Rectangle {
+                visible: line.has-hover || out.has-hover;
+                x: parent.width - 28px;
+                width: 24px;
+                height: 24px;
+                border-radius: 8px;
+                background: out.has-hover ? root.ink.with-alpha(12%) : transparent;
+                RmwIcon { name: "close"; size: 14px; colorize: root.ink.with-alpha(70%); }
+                out := TouchArea { clicked => { root.remove(i); } }
+            }
+        }
+    }
+    RmwDeskButton { x: root.width - 40px; y: root.height - 42px; side: 38px; icon: "plus"; ink: root.on; ground: root.accent; clicked => { root.add(); } }
+}
+
+component RmwIslandFilesTab inherits Rectangle {
+    in property <[RmwIslandFile]> files;
+    in property <bool> over; // files are being dragged over it
+    in property <RmwIslandWords> words;
+    in property <color> ink;
+    in property <color> accent;
+    callback open(int);
+    callback drag(int);
+    callback remove(int);
+    Rectangle {
+        border-radius: 14px;
+        border-width: root.over ? 2px : root.files.length == 0 ? 1.5px : 0px;
+        border-color: root.over ? root.accent : root.ink.with-alpha(18%);
+        background: root.over ? root.accent.with-alpha(14%) : transparent;
+        animate background { duration: 140ms; }
+    }
+    if root.files.length == 0 || root.over: VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+        HorizontalLayout { alignment: center; RmwIcon { name: root.over ? "download" : "shelf"; size: 30px; colorize: root.over ? root.accent : root.ink.with-alpha(60%); } }
+        RmwDeskText { ink: root.ink.with-alpha(root.over ? 94% : 60%); text: root.over ? root.words.files-drop : root.words.files-empty; font-size: 13.5px; font-weight: 600; horizontal-alignment: center; }
+    }
+    if root.files.length > 0 && !root.over: Flickable {
+        content-width: max(self.width, root.files.length * 92px);
+        for file[i] in root.files: Rectangle {
+            x: i * 92px;
+            width: 88px;
+            border-radius: 14px;
+            property <bool> hot: grip.has-hover || out.has-hover;
+            background: self.hot ? root.ink.with-alpha(9%) : transparent;
+            Rectangle {
+                y: 12px;
+                width: 56px;
+                height: 56px;
+                if file.has-picture: Image { width: self.source.width * 1phx; height: self.source.height * 1phx; source: file.picture; }
+                if !file.has-picture: RmwIcon { name: "note"; size: 38px; colorize: root.ink.with-alpha(70%); }
+            }
+            Text { x: 5px; y: 74px; width: parent.width - 10px; height: 34px; text: file.name; color: root.ink.with-alpha(90%); font-size: 11.5px; font-weight: 600; horizontal-alignment: center; wrap: char-wrap; overflow: elide; }
+            grip := TouchArea {
+                property <bool> gone;
+                pointer-event(event) => { if (event.kind == PointerEventKind.down) { self.gone = false; } }
+                moved => {
+                    if (self.pressed && !self.gone && (abs(self.mouse-x - self.pressed-x) > 6px || abs(self.mouse-y - self.pressed-y) > 6px)) {
+                        self.gone = true;
+                        root.drag(i);
+                    }
+                }
+                double-clicked => { root.open(i); }
+            }
+            Rectangle {
+                visible: parent.hot;
+                x: parent.width - 24px;
+                y: 4px;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: root.ink.with-alpha(out.has-hover ? 26% : 14%);
+                RmwIcon { name: "close"; size: 11px; colorize: root.ink; }
+                out := TouchArea { clicked => { root.remove(i); } }
+            }
+        }
+    }
+}
+
+export component RmwIsland inherits Window {
+    in property <color> tint: #14131c;
+    in property <color> foreground: #f3f2f8;
+    in property <color> accent: #7c6cf0;
+    in property <color> on: #ffffff;
+    in property <float> open;      // 0 the pill .. 1 all of it
+    in property <string> rest;     // the pill: "" the eyes, "music", "timer", "drop"
+    in property <string> rest-text;
+    in property <[float]> levels;
+    in property <length> look-x;
+    in property <length> look-y;
+    in property <bool> shut;
+    in property <[RmwIslandTab]> tabs;
+    in-out property <string> tab: "music";
+    in property <string> now;      // the time, "21:48"
+    in property <RmwIslandWords> words;
+
+    in property <RmwIslandMusic> music;
+    in property <float> level;
+    in property <bool> muted;
+    in property <bool> has-volume;
+    in property <[RmwIslandApp]> apps;
+    in property <string> remaining: "25:00";
+    in property <float> part: 1.0;
+    in property <int> timer-state;
+    in property <int> minutes: 25;
+    in property <[RmwDeskTask]> tasks;
+    in property <[RmwIslandFile]> files;
+    in property <bool> files-over;
+
+    callback chosen(string);
+    callback act(string);          // of the music and of the timer
+    callback set-level(int, float); // -1: of everything
+    callback mute(int);
+    callback toggle-task(int);
+    callback remove-task(int);
+    callback add-task();
+    callback open-file(int);
+    callback drag-file(int);
+    callback remove-file(int);
+
+    out property <length> want-width: 476px;
+    out property <length> want-height: 200px;
+    // How wide the pill is with what it shows.
+    out property <length> rest-width: root.rest == "" ? 68px : root.rest == "timer" ? 112px : root.rest == "drop" ? 190px
+        : min(270px, 34px + 18px + 30px + title.preferred-width);
+    out property <length> rest-height: root.rest == "" ? 26px : 34px;
+
+    width: root.want-width;
+    height: root.want-height;
+    background: root.tint;
+
+    // ---- closed
+    if root.open < 0.5: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 0px;
+        width: root.rest-width;
+        height: root.rest-height;
+        opacity: clamp(1 - root.open * 3, 0, 1);
+        if root.rest == "": RmwIslandEyes { look-x: root.look-x; look-y: root.look-y; shut: root.shut; }
+        if root.rest == "music": Rectangle {
+            Rectangle {
+                x: 6px;
+                width: 22px;
+                height: 22px;
+                border-radius: 7px;
+                background: root.accent;
+                if !root.music.has-cover: RmwIcon { name: "music"; size: 13px; colorize: root.on; }
+                if root.music.has-cover: Image { width: self.source.width * 1phx; height: self.source.height * 1phx; source: root.music.small; }
+            }
+            RmwDeskText { x: 36px; width: parent.width - 36px - 34px; ink: root.foreground; text: root.rest-text; font-size: 12.5px; font-weight: 600; }
+            RmwIslandBars { x: parent.width - 30px; levels: root.levels; accent: root.accent; }
+        }
+        if root.rest == "timer": Rectangle {
+            RmwIcon { x: 11px; name: "timer"; size: 17px; colorize: root.accent; }
+            RmwDeskText { x: 35px; width: parent.width - 46px; ink: root.foreground; text: root.remaining; font-size: 14px; font-weight: 700; }
+        }
+        if root.rest == "drop": Rectangle {
+            RmwIcon { x: 12px; name: "download"; size: 17px; colorize: root.accent; }
+            RmwDeskText { x: 36px; width: parent.width - 46px; ink: root.foreground; text: root.words.files-drop; font-size: 13px; font-weight: 700; }
+        }
+    }
+    title := Text { visible: false; text: root.rest-text; font-size: 12.5px; font-weight: 600; }
+
+    // ---- open
+    if root.open >= 0.35: Rectangle {
+        opacity: clamp(root.open * 2.2 - 1.1, 0, 1);
+        HorizontalLayout {
+            x: 14px;
+            y: 12px;
+            width: self.preferred-width;
+            height: 36px;
+            spacing: 4px;
+            for one in root.tabs: Rectangle {
+                width: root.tab == one.id ? 36px + 10px + name.preferred-width + 14px : 36px;
+                animate width { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+                border-radius: 18px;
+                background: root.tab == one.id ? root.foreground.with-alpha(12%) : pick.has-hover ? root.foreground.with-alpha(7%) : transparent;
+                clip: true;
+                accessible-role: button;
+                accessible-label: one.name;
+                accessible-action-default => { root.tab = one.id; root.chosen(one.id); }
+                RmwIcon { x: 9px; name: one.icon; size: 18px; colorize: root.tab == one.id ? root.accent : root.foreground.with-alpha(72%); }
+                name := Text { x: 36px; text: one.name; color: root.foreground; font-size: 13px; font-weight: 700; vertical-alignment: center; visible: root.tab == one.id; }
+                pick := TouchArea { clicked => { root.tab = one.id; root.chosen(one.id); } }
+            }
+        }
+        RmwDeskText { x: root.width - 90px; y: 12px; width: 72px; height: 36px; ink: root.foreground.with-alpha(70%); text: root.now; font-size: 14px; font-weight: 700; horizontal-alignment: right; }
+        Rectangle {
+            x: 20px;
+            y: 62px;
+            width: root.width - 40px;
+            height: root.height - 62px - 18px;
+            if root.tab == "music": RmwIslandMusicTab { width: 100%; height: 100%; music: root.music; ink: root.foreground; accent: root.accent; on: root.on; act(what) => { root.act(what); } }
+            if root.tab == "volume": Flickable {
+                content-height: max(self.height, 34px * (root.apps.length + 1));
+                RmwIslandVolumeRow { y: 0px; width: parent.width; name: root.words.all; icon: "volume"; level: root.level; muted: root.muted; ink: root.foreground; accent: root.accent; moved(v) => { root.set-level(-1, v); } mute => { root.mute(-1); } }
+                for app[i] in root.apps: RmwIslandVolumeRow {
+                    y: 34px * (i + 1);
+                    width: parent.width;
+                    name: app.name;
+                    icon: "music";
+                    picture: app.picture;
+                    has-picture: app.has-picture;
+                    level: app.level;
+                    muted: app.muted;
+                    ink: root.foreground;
+                    accent: root.accent;
+                    moved(v) => { root.set-level(i, v); }
+                    mute => { root.mute(i); }
+                }
+            }
+            if root.tab == "timer": RmwIslandTimerTab { width: 100%; height: 100%; remaining: root.remaining; part: root.part; state: root.timer-state; minutes: root.minutes; words: root.words; ink: root.foreground; accent: root.accent; on: root.on; act(what) => { root.act(what); } }
+            if root.tab == "tasks": RmwIslandTasksTab { width: 100%; height: 100%; tasks: root.tasks; words: root.words; ink: root.foreground; accent: root.accent; on: root.on; toggle(i) => { root.toggle-task(i); } add => { root.add-task(); } remove(i) => { root.remove-task(i); } }
+            if root.tab == "files": RmwIslandFilesTab { width: 100%; height: 100%; files: root.files; over: root.files-over; words: root.words; ink: root.foreground; accent: root.accent; open(i) => { root.open-file(i); } drag(i) => { root.drag-file(i); } remove(i) => { root.remove-file(i); } }
+        }
+    }
+}

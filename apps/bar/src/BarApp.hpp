@@ -4,6 +4,7 @@
 #include "BarWindow.hpp"
 #include "Customizer.hpp"
 #include "Desk.hpp"
+#include "Island.hpp"
 #include "PetWindow.hpp"
 #include "PluginBridge.hpp"
 #include "PluginWidgets.hpp"
@@ -120,7 +121,8 @@ private:
     void showPet();
     void petMenu();
     void changePet(std::optional<domain::PetConfig> pet);
-    void changeIsland(bool on);
+    void showIsland();
+    void changeIsland(std::optional<domain::IslandConfig> island);
     [[nodiscard]] PetGround petGround() const;
     // <data>\bar\space.json: what the bars hold of the screen now, for the core to give back if this
     // process ends badly (rmw/bar/Space.hpp); gone when they give it back themselves.
@@ -151,6 +153,7 @@ private:
     std::unique_ptr<Desk> m_desk;
     std::unique_ptr<PetWindow> m_pet;
     domain::PetConfig m_petShown;
+    std::unique_ptr<Island> m_island;
     std::unique_ptr<Customizer> m_customizer;
     std::size_t m_customIndex = 0; // the bar it works on: in the plan, and on which monitor
     void* m_customMonitor = nullptr;
@@ -186,6 +189,7 @@ private:
     std::map<std::wstring, std::wstring> m_appIconFiles; // the rice's program icons, checked
     std::unique_ptr<WinKeyHook> m_winKey;
     std::unique_ptr<ScreenWatch> m_watch;
+    std::shared_ptr<int> m_alive = std::make_shared<int>(0); // what was put off asks for it
     std::unique_ptr<PluginBridge> m_bridge; // last: its callbacks reach everything above
 };
 

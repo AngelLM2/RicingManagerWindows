@@ -132,7 +132,9 @@ std::string_view uiSource(std::string_view name)
     }
     const std::string own = textOf(name);
     const bool alone = own.empty() || name == \"base\";
-    return made.emplace(std::string(name), alone ? own : textOf(\"base\") + own).first->second;
+    // The island is drawn with the pieces of the desktop's widgets.
+    const std::string between = name == \"island\" ? textOf(\"desk\") : std::string();
+    return made.emplace(std::string(name), alone ? own : textOf(\"base\") + between + own).first->second;
 }
 
 std::string_view trayPanelSource()

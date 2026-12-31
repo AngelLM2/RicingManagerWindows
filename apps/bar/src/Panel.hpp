@@ -68,4 +68,39 @@ private:
     std::vector<float> m_shadowY;
 };
 
+// A card that changes shape as it goes (the island opening): Slint draws the whole of it, and each frame shows a
+// rounded part of that, with a shadow of its own.
+class CropFrame
+{
+public:
+    struct Shape
+    {
+        double left = 0.0; // physical pixels of the whole; fractions show
+        double top = 0.0;
+        double width = 0.0;
+        double height = 0.0;
+        double radius = 0.0;
+        double shadow = 0.0; // how dark, 0..1
+        double spread = 0.0; // how far it falls, pixels
+
+        friend bool operator==(const Shape&, const Shape&) = default;
+    };
+
+    void resize(std::uint32_t width, std::uint32_t height, std::uint32_t factor);
+    [[nodiscard]] std::span<slint::Rgb8Pixel> drawn() noexcept { return m_drawn; }
+    [[nodiscard]] std::size_t stride() const noexcept { return std::size_t{m_width} * m_factor; }
+    // Slint painted that part of it (drawn pixels).
+    void painted(const PanelFrame::Region& region);
+    // Into a window of `width` x `height` (premultiplied BGRA, all of it), where the whole starts at `atX`, `atY`.
+    void compose(std::span<std::uint32_t> out, std::uint32_t width, std::uint32_t height, std::int32_t atX, std::int32_t atY,
+                 const Shape& shape) const;
+
+private:
+    std::uint32_t m_width = 0;
+    std::uint32_t m_height = 0;
+    std::uint32_t m_factor = 1;
+    std::vector<slint::Rgb8Pixel> m_drawn;
+    std::vector<std::uint32_t> m_pixels; // at the screen's size
+};
+
 } // namespace rmw::barapp

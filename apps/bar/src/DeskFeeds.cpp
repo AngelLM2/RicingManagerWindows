@@ -24,6 +24,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cwctype>
 #include <filesystem>
 #include <format>
 #include <mutex>

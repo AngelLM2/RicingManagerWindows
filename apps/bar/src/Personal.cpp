@@ -19,6 +19,8 @@ namespace rmw::barapp
 namespace
 {
 
+using json::Json;
+
 constexpr std::uint64_t kMaxBytes = std::uint64_t{1} << 20;
 constexpr std::size_t kMaxText = 400;
 constexpr std::size_t kMaxNote = 4'000;

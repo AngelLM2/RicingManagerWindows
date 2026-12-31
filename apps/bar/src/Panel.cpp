@@ -149,4 +149,99 @@ void PanelFrame::composeAll(std::span<std::uint32_t> out) const
     compose(out, {0, 0, m_width * m_factor, m_height * m_factor});
 }
 
+void CropFrame::resize(std::uint32_t width, std::uint32_t height, std::uint32_t factor)
+{
+    factor = std::max<std::uint32_t>(1, factor);
+    if (width == m_width && height == m_height && factor == m_factor && !m_drawn.empty())
+    {
+        return;
+    }
+    m_width = width;
+    m_height = height;
+    m_factor = factor;
+    m_drawn.assign(std::size_t{width} * factor * height * factor, {});
+    m_pixels.assign(std::size_t{width} * height, 0xFF000000U);
+}
+
+void CropFrame::painted(const PanelFrame::Region& region)
+{
+    const std::uint32_t area = m_factor * m_factor;
+    const std::uint32_t toX = std::min(m_width, (region.x + region.width + m_factor - 1) / m_factor);
+    const std::uint32_t toY = std::min(m_height, (region.y + region.height + m_factor - 1) / m_factor);
+    for (std::uint32_t y = region.y / m_factor; y < toY; ++y)
+    {
+        for (std::uint32_t x = region.x / m_factor; x < toX; ++x)
+        {
+            std::uint32_t r = area / 2;
+            std::uint32_t g = area / 2;
+            std::uint32_t b = area / 2;
+            for (std::uint32_t dy = 0; dy < m_factor; ++dy)
+            {
+                const std::size_t row = (((std::size_t{y} * m_factor) + dy) * stride()) + (std::size_t{x} * m_factor);
+                for (std::uint32_t dx = 0; dx < m_factor; ++dx)
+                {
+                    const slint::Rgb8Pixel& p = m_drawn[row + dx];
+                    r += p.r;
+                    g += p.g;
+                    b += p.b;
+                }
+            }
+            m_pixels[(std::size_t{y} * m_width) + x] = 0xFF000000U | ((r / area) << 16U) | ((g / area) << 8U) | (b / area);
+        }
+    }
+}
+
+void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::uint32_t height, std::int32_t atX, std::int32_t atY,
+                        const Shape& shape) const
+{
+    if (out.size() < std::size_t{width} * height || m_pixels.empty())
+    {
+        return;
+    }
+    const double left = shape.left + atX;
+    const double top = shape.top + atY;
+    const double radius = std::min({shape.radius, shape.width / 2.0, shape.height / 2.0});
+    const double middleX = left + (shape.width / 2.0);
+    const double middleY = top + (shape.height / 2.0);
+    std::vector<float> shadowX;
+    std::vector<float> shadowY;
+    if (shape.shadow > 0.0 && shape.spread > 0.0)
+    {
+        const double sigma = shape.spread / 2.9;
+        const double down = shape.spread * 0.22;
+        shadowX = blurredSpan(width, left, left + shape.width, sigma);
+        shadowY = blurredSpan(height, top + down, top + down + shape.height, sigma);
+    }
+    for (std::uint32_t y = 0; y < height; ++y)
+    {
+        const std::span row = out.subspan(std::size_t{y} * width, width);
+        const double dy = std::abs(y + 0.5 - middleY) - ((shape.height / 2.0) - radius);
+        const float shade = shadowY.empty() ? 0.0F : shadowY[y] * static_cast<float>(shape.shadow * 255.0);
+        const std::int64_t fromY = std::clamp<std::int64_t>(std::int64_t{y} - atY, 0, m_height - 1);
+        for (std::uint32_t x = 0; x < width; ++x)
+        {
+            const std::uint32_t under = shadowX.empty() ? 0 : static_cast<std::uint32_t>((shadowX[x] * shade) + 0.5F);
+            const double dx = std::abs(x + 0.5 - middleX) - ((shape.width / 2.0) - radius);
+            const double away = dx > 0.0 && dy > 0.0 ? std::hypot(dx, dy) - radius : std::max(dx, dy) - radius;
+            // Wider than what is drawn for a moment (it swings): its edge goes on.
+            const std::int64_t fromX = std::clamp<std::int64_t>(std::int64_t{x} - atX, 0, m_width - 1);
+            if (away >= 0.5 || shape.width <= 0.0 || shape.height <= 0.0)
+            {
+                row[x] = under << 24U;
+                continue;
+            }
+            const std::uint32_t pixel = m_pixels[(static_cast<std::size_t>(fromY) * m_width) + static_cast<std::size_t>(fromX)];
+            if (away <= -0.5)
+            {
+                row[x] = pixel;
+                continue;
+            }
+            const auto cover = static_cast<std::uint32_t>(std::lround((0.5 - away) * 255.0));
+            const auto part = [cover](std::uint32_t channel) { return ((channel * cover) + 127) / 255; };
+            const std::uint32_t alpha = cover + ((under * (255 - cover)) + 127) / 255;
+            row[x] = (alpha << 24U) | (part((pixel >> 16U) & 0xFFU) << 16U) | (part((pixel >> 8U) & 0xFFU) << 8U) | part(pixel & 0xFFU);
+        }
+    }
+}
+
 } // namespace rmw::barapp

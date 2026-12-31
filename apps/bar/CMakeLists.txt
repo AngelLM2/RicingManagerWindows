@@ -24,6 +24,8 @@ add_library(rmw_bar_ui STATIC
     src/DockWidget.cpp
     src/GhostWindow.cpp
     src/Glass.cpp
+    src/Island.cpp
+    src/IslandWindow.cpp
     src/MediaWidget.cpp
     src/MenuWindow.cpp
     src/Offscreen.cpp
@@ -81,6 +83,7 @@ target_link_libraries(rmw_bar_ui PUBLIC
     user32
     windowscodecs
     winhttp
+    winmm
 )
 rmw_embed_bar_ui(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui" "${PROJECT_SOURCE_DIR}/apps/settings/ui/fonts/Onest.ttf")
 rmw_configure_target(rmw_bar_ui)

@@ -44,6 +44,7 @@ public:
     void offer(const std::vector<std::string>& choices);
     void finish(const std::string& problem); // "": done, it closes
     void forget(const void* owner);
+    [[nodiscard]] bool openFor(const void* owner) const noexcept { return m_window != nullptr && m_window->shown() && m_owner == owner; }
     void shutdown();
 
 private:

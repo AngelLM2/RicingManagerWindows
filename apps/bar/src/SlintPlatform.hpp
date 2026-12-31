@@ -42,6 +42,14 @@ public:
     // Runs on every turn of the loop and at least every `period` (the worker heartbeat: a hung
     // thread stops beating).
     void everyTurn(std::function<void()> turn, std::chrono::milliseconds period);
+    // That, now: for a loop of Windows' own inside ours (a drag), which turns no loop of ours.
+    void turn()
+    {
+        if (m_turn)
+        {
+            m_turn();
+        }
+    }
 
     // UI thread. `draw` runs once, at the next frame: the screen's pace (WM_TIMER ticks every 15.6 ms at best
     // and comes after every other message: what moves by it stutters). Asked again before it ran, the last one
