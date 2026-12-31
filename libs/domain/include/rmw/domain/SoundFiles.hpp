@@ -18,6 +18,13 @@ struct WaveFormat
     std::uint32_t sampleRate = 0;
     std::uint16_t bitsPerSample = 0;
     std::uint32_t dataBytes = 0;
+    std::uint32_t bytesPerSecond = 0; // as the file says: whoever made it may lie
+
+    // How long it plays; 0 when the file does not say.
+    [[nodiscard]] double seconds() const noexcept
+    {
+        return bytesPerSecond == 0 ? 0.0 : static_cast<double>(dataBytes) / bytesPerSecond;
+    }
 };
 
 // Checks a .wav: the RIFF/WAVE header, every chunk inside the file, one "fmt " chunk with a format

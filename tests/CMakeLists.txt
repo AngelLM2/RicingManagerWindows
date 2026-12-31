@@ -42,6 +42,7 @@ add_executable(rmw_unit_tests
     unit/SettingsModelTests.cpp
     unit/ScopeExitTests.cpp
     unit/SettingsTests.cpp
+    unit/SoundArtTests.cpp
     unit/SoundsTests.cpp
     unit/StatementTests.cpp
     unit/StateDbTests.cpp

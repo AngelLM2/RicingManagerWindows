@@ -307,6 +307,17 @@ enum class SoundScheme : std::uint8_t
     None, // silence (Windows' "No Sounds")
 };
 
+// Sounds Ricing Manager makes itself (SoundArt.hpp), one for every event: no files.
+enum class SoundPack : std::uint8_t
+{
+    Glass,  // struck glass and small bells
+    Wood,   // a marimba, warm and dry
+    Drops,  // water and bubbles
+    Arcade, // the square waves of old games
+    Soft,   // a felted piano, very quiet
+    Aero,   // bells, a choir and water, bright and airy
+};
+
 struct SoundAssignment
 {
     SoundEvent event = SoundEvent::Beep;
@@ -317,7 +328,26 @@ struct SoundsConfig
 {
     std::optional<SoundScheme> scheme;
     std::vector<SoundAssignment> events;
+    std::optional<SoundPack> pack; // what the events not set one by one play, before `scheme`
 };
+
+// What an event plays once the rice is applied: its own file, or else its pack's sound, or else the scheme's
+// silence, or else what Windows has.
+struct HeardSound
+{
+    enum class From : std::uint8_t
+    {
+        File,
+        Pack,
+        Silence,
+        Windows,
+    };
+
+    From from = From::Windows;
+    std::string file;                  // From::File: a .wav in the package
+    SoundPack pack = SoundPack::Glass; // From::Pack
+};
+HeardSound heardSound(const std::optional<SoundsConfig>& sounds, SoundEvent event);
 
 // ---- icons (M14) ------------------------------------------------------------------------------
 
@@ -753,6 +783,7 @@ std::optional<DeskSize> deskSizeFromName(std::string_view name) noexcept;
 std::optional<DeskStyle> deskStyleFromName(std::string_view name) noexcept;
 std::optional<IslandShape> islandShapeFromName(std::string_view name) noexcept;
 std::string_view toString(SoundScheme value) noexcept;
+std::string_view toString(SoundPack value) noexcept;
 std::string_view toString(WindowCorners value) noexcept;
 std::string_view toString(WindowBackdrop value) noexcept;
 std::optional<WindowCorners> windowCornersFromName(std::string_view name) noexcept;

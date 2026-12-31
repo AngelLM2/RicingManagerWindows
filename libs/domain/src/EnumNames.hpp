@@ -283,6 +283,15 @@ inline constexpr auto kSoundSchemeNames = std::to_array<EnumName<SoundScheme>>({
     {SoundScheme::None, "none"},
 });
 
+inline constexpr auto kSoundPackNames = std::to_array<EnumName<SoundPack>>({
+    {SoundPack::Glass, "glass"},
+    {SoundPack::Wood, "wood"},
+    {SoundPack::Drops, "drops"},
+    {SoundPack::Arcade, "arcade"},
+    {SoundPack::Soft, "soft"},
+    {SoundPack::Aero, "aero"},
+});
+
 inline constexpr auto kMachineIconNames = std::to_array<EnumName<MachineIcon>>({
     {MachineIcon::Folder, "folder"},
     {MachineIcon::Drive, "drive"},
