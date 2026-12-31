@@ -190,13 +190,34 @@ struct AccentCopy
     std::optional<DWORD> accent = readDword(kDwm, L"AccentColor");
     std::optional<DWORD> color = readDword(kDwm, L"ColorizationColor");
 
+    static DWORD of(DWORD argb) noexcept
+    {
+        const DWORD rgb = argb & 0x00FFFFFFU;
+        return 0xFF000000U | ((rgb & 0xFFU) << 16U) | (rgb & 0xFF00U) | (rgb >> 16U);
+    }
+
     void follow(const ports::ThemeLook& look) const
     {
+        if (registryShows(look))
+        {
+            become(of(look.colorizationArgb));
+        }
+    }
+
+    // Back to a theme of the person's: Windows itself says what color that one has.
+    void followTheme() const
+    {
+        const auto shown = readDword(kDwm, L"ColorizationColor");
+        if (shown && accent && color && *accent == of(*color))
+        {
+            become(of(*shown));
+        }
+    }
+
+    void become(DWORD wanted) const
+    {
         const auto now = readDword(kDwm, L"AccentColor");
-        const DWORD rgb = look.colorizationArgb & 0x00FFFFFFU;
-        const DWORD wanted = 0xFF000000U | ((rgb & 0xFFU) << 16U) | (rgb & 0xFF00U) | (rgb >> 16U);
-        if (!accent || !color || now != accent || now == wanted || (*color & 0x00FFFFFFU) == rgb ||
-            !registryShows(look))
+        if (!accent || !color || now != accent || now == wanted || of(*color) == wanted)
         {
             return;
         }
@@ -1166,7 +1187,9 @@ Result<void> Win32ThemeApi::applyThemeFile(const std::string& file)
         return fail(ErrorCode::NotFound, std::format("the theme {} is gone", file));
     }
     const auto kept = Kept::now();
-    const auto keep = wil::scope_exit([&] { Kept::putBackSettled(kept, {}); });
+    const AccentCopy accent{};
+    const auto keep =
+        wil::scope_exit([&] { Kept::putBackSettled(kept, [accent] { accent.followTheme(); }); });
     const std::wstring name = displayNameOf(path);
     HRESULT result = E_FAIL;
     std::thread worker([&] {

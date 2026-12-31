@@ -59,6 +59,7 @@ public:
     void shapeTo(const Shape& shape);
     // Out of sight at once (a game fills the screen), and back.
     void showUp(bool shown);
+    void raise(); // over whatever came to the front
     [[nodiscard]] void* hwnd() const noexcept { return m_window; }
     // Where it is, or will be when it stops: physical pixels of the screen.
     [[nodiscard]] bar::Rect rect() const noexcept;

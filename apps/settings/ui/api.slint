@@ -83,6 +83,7 @@ export struct BarLook {
     left: [string],
     center: [string],
     right: [string],
+    lines: bool,        // its apps are drawn as lines, in its own color
 }
 
 export struct RiceRow {
@@ -613,6 +614,8 @@ export global Api {
     in property <[PetChoice]> pets;
     in property <int> pet-drawing;              // of the cats: 0 detailed, 1 simple
     callback pet-drawn(int);
+    in property <int> pet-size: 1;              // 0 small, 1 medium, 2 large
+    callback pet-sized(int);
     in property <string> pet-color;             // of the eyes
     callback pet-chosen(string /* id */);
     callback pet-color-chosen(string /* value */);

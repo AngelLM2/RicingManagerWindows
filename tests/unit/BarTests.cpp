@@ -121,6 +121,7 @@ length = "auto"
     EXPECT_TRUE(std::ranges::any_of(dock.center, [](const auto& item) { return item.id == "dock"; }));
     EXPECT_EQ(plan->bars[1].position, BarPosition::Top);
     EXPECT_EQ(plan->bars[1].thickness, 30u);
+    EXPECT_TRUE(plan->bars[1].center.empty()) << "the island's place";
     // Through the worker's JSON, "auto" stays.
     const auto again = planFromJson(toJson(*plan));
     ASSERT_TRUE(again.has_value()) << again.error().message();
@@ -134,17 +135,18 @@ length = "auto"
     EXPECT_EQ(written.find("position = \"bottom\""), std::string::npos) << written;
 
     // Every style is a whole bar.
-    for (const auto style : {rmw::domain::BarStyle::Windows, rmw::domain::BarStyle::Dock,
-                             rmw::domain::BarStyle::Island, rmw::domain::BarStyle::Status,
-                             rmw::domain::BarStyle::Side})
+    for (const auto style :
+         {rmw::domain::BarStyle::Windows, rmw::domain::BarStyle::Dock, rmw::domain::BarStyle::Island,
+          rmw::domain::BarStyle::Status, rmw::domain::BarStyle::Side})
     {
         const BarConfig preset = rmw::domain::barStyle(style);
         EXPECT_GE(preset.left.size() + preset.center.size() + preset.right.size(), 4u) << toString(style);
         EXPECT_TRUE(preset.hideNativeTaskbar);
         EXPECT_GE(preset.keys.size(), 10u);
     }
-    EXPECT_FALSE(rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[[bar]]\nstyle = \"neon\"\n", diagnostics)
-                     .has_value());
+    EXPECT_FALSE(
+        rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[[bar]]\nstyle = \"neon\"\n", diagnostics)
+            .has_value());
 }
 
 TEST(BarPlan, RoundTripsThroughJsonWithColorsResolved)

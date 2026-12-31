@@ -58,8 +58,8 @@ background          = { kind = "metal", tint = "palette.base" }
 foreground          = "palette.text"
 hide_native_taskbar = true
 left                = ["start", "desktops", "dock"]
-center              = ["media"]
-right               = ["cpu", "memory", "tray", "volume", "network", "battery", "clock"]
+center              = [] # the island's place
+right               = ["tray", "network", "volume", "battery", "clock"]
 
 [[widget]]
 kind       = "music"
@@ -95,3 +95,6 @@ foreground = "palette.text"
 [pet]
 kind  = "cat"
 coat  = "orange"
+
+[island]
+accent = "palette.orange"

@@ -40,7 +40,10 @@ public:
         std::int32_t line = 0;
         double scale = 1.0;
         bool notch = false; // at the screen's own edge, and cut out of it
+        double bar = 0.0;   // how thick the bar is whose empty middle it takes, logical pixels; 0: none
 
+        // Black, as the edge of the screen: cut out of it, or of the bar there.
+        [[nodiscard]] bool cut() const noexcept { return notch || bar > 0.0; }
         friend bool operator==(const Place&, const Place&) = default;
     };
     struct Host
@@ -62,6 +65,8 @@ public:
     // As the plan has it, there; again whenever one of them changed.
     void show(const domain::IslandConfig& config, const Place& place);
     void lookAgain(); // the window in front changed
+    // Above the bar it is part of, which has just come to the front.
+    void raise();
     void open(std::string_view tab = {});
 
     // While it is being made, the window Slint asks for is its.
@@ -85,7 +90,8 @@ private:
 
     bool ensure();
     void dress();
-    void settle(); // the pill or all of it, where it belongs
+    void settle();                    // the pill or all of it, where it belongs
+    [[nodiscard]] double gap() const; // from the line it hangs from down to it, logical pixels
     void close();
     void hovered(bool over);
     void leaving();

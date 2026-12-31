@@ -663,6 +663,10 @@ void writePet(Writer& w, const PetConfig& pet)
         w.string("coat", pet.coat);
     }
     writeColor(w, "color", pet.color);
+    if (pet.size != DeskSize::Medium)
+    {
+        w.string("size", enumToName<DeskSize>(kDeskSizeNames, pet.size));
+    }
 }
 
 void writeIsland(Writer& w, const IslandConfig& island)

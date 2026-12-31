@@ -167,8 +167,8 @@ Value wordsValue(bool pt)
         {"island-note",
          say("M\u00FAsica, volume e tarefas sob o mouse", "Music, volume and tasks under the mouse")},
         {"simple", say("Gato simples", "Simple cat")},
-        {"simple-note",
-         say("Em pixels grandes, como nos jogos antigos", "In large pixels, as in old games")}});
+        {"simple-note", say("Em pixels grandes, como nos jogos antigos", "In large pixels, as in old games")},
+        {"pet-size", say("Tamanho do pet", "The pet's size")}});
 }
 
 } // namespace
@@ -297,7 +297,7 @@ bool Customizer::ensure()
         std::optional<domain::PetConfig> pet;
         if (!id.empty())
         {
-            pet.emplace();
+            pet = m_host.plan().pet.value_or(domain::PetConfig{});
             const auto colon = id.find(':');
             pet->kind = id.substr(0, colon);
             pet->coat = colon == std::string::npos ? std::string() : id.substr(colon + 1);
@@ -1104,6 +1104,20 @@ void Customizer::add(std::string_view id)
 
 void Customizer::slide(std::string_view what, double value)
 {
+    if (what == "pet-size")
+    {
+        // Three of them: the nearest.
+        const domain::DeskSize size = value < 0.25   ? domain::DeskSize::Small
+                                      : value < 0.75 ? domain::DeskSize::Medium
+                                                     : domain::DeskSize::Large;
+        if (auto pet = m_host.plan().pet; pet && pet->size != size)
+        {
+            pet->size = size;
+            m_host.pet(std::move(pet));
+            tell();
+        }
+        return;
+    }
     if (!m_target)
     {
         return;
@@ -1346,6 +1360,10 @@ void Customizer::tell()
     }
     const std::string cat = m_simpleCat ? "mini" : "cat";
     panel->set_property("pet-simple", Value(m_simpleCat));
+    panel->set_property("pet-size", Value(!plan.pet                                    ? -1.0
+                                          : plan.pet->size == domain::DeskSize::Small  ? 0.0
+                                          : plan.pet->size == domain::DeskSize::Medium ? 0.5
+                                                                                       : 1.0));
     std::vector<Value> pets = {pieceValue("", pt ? "Nenhum" : "None", "", !plan.pet)};
     std::vector<Value> pictures = {Value(slint::Image())};
     const double drawn = m_target ? static_cast<double>(m_target->instance->window().scale_factor()) : 2.0;

@@ -204,6 +204,7 @@ public:
         {
             return bad("pet", "unknown kind or coat");
         }
+        out.size = domain::deskSizeFromName(json::stringOr(json, "size", "")).value_or(out.size);
         if (auto done = colors(json, "pet", {{"color", &out.color}}); !done)
         {
             return std::unexpected(std::move(done.error()));
@@ -492,7 +493,10 @@ std::string toJson(const Plan& plan)
     Json pet;
     if (plan.pet)
     {
-        pet = {{"kind", plan.pet->kind}, {"coat", plan.pet->coat}, {"color", colorJson(plan.pet->color)}};
+        pet = {{"kind", plan.pet->kind},
+               {"coat", plan.pet->coat},
+               {"color", colorJson(plan.pet->color)},
+               {"size", domain::toString(plan.pet->size)}};
     }
     Json island;
     if (plan.island)

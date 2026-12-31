@@ -337,9 +337,11 @@ settings = { face = "digital" }     # do próprio widget: relógio digital | dot
 [pet]                               # v3: anda na beira da barra
 kind = "cat"                        # cat (detalhado) | mini (em pixels grandes) | eyes
 coat = "tuxedo"
+size = "medium"                     # 3.1: small | medium | large
 
 [island]                            # v3: no topo da tela
-shape = "notch"                     # notch (3.1: recortada da borda; embaixo de uma barra no topo, vira pílula) | pill
+shape = "notch"                     # notch (3.1: recortada da borda; no meio de uma barra de cima que o deixa vazio,
+                                    # fica dentro dela; embaixo de outra, vira pílula) | pill
 shows = ["music", "volume", "timer", "tasks", "files"]
 
 [plugins]                           # plugins que o rice usa (instalados à parte)

@@ -41,6 +41,7 @@ monitor = "left"
 [pet]
 kind = "cat"
 coat = "siamese"
+size = "large"
 [island]
 shape = "pill"
 shows = ["music", "timer"]
@@ -61,6 +62,7 @@ TEST(DeskRice, WidgetsPetAndIslandGoThroughTheFileAndThePlan)
     EXPECT_EQ(rice->widgets[1].size, DeskSize::Medium);
     ASSERT_TRUE(rice->pet.has_value());
     EXPECT_EQ(rice->pet->coat, "siamese");
+    EXPECT_EQ(rice->pet->size, DeskSize::Large);
     ASSERT_TRUE(rice->island.has_value());
     EXPECT_EQ(rice->island->shows, (std::vector<std::string>{"music", "timer"}));
 
@@ -80,6 +82,7 @@ TEST(DeskRice, WidgetsPetAndIslandGoThroughTheFileAndThePlan)
     EXPECT_EQ(std::get<rmw::domain::Color>(read->widgets[0].tint->value).toHex(), "#101020");
     EXPECT_EQ(read->widgets[0].x, 40);
     EXPECT_EQ(read->pet->kind, "cat");
+    EXPECT_EQ(read->pet->size, DeskSize::Large);
     EXPECT_EQ(read->island->shows.size(), 2u);
     EXPECT_EQ(rice->island->shape, rmw::domain::IslandShape::Pill);
     EXPECT_EQ(read->island->shape, rmw::domain::IslandShape::Pill);
@@ -99,6 +102,7 @@ TEST(DeskRice, SaysWhatIsWrong)
     EXPECT_TRUE(refused("[widget]\nkind = \"clock\"\n")) << "one pair of brackets";
     EXPECT_TRUE(refused("[pet]\nkind = \"dragon\"\n"));
     EXPECT_TRUE(refused("[pet]\ncoat = \"plaid\"\n"));
+    EXPECT_TRUE(refused("[pet]\nsize = \"huge\"\n"));
     EXPECT_TRUE(refused("[island]\nshows = [\"stocks\"]\n"));
     EXPECT_TRUE(refused("[island]\nshape = \"cube\"\n"));
     EXPECT_TRUE(refused("[[widget]]\nkind = \"clock\"\nstyle = \"wood\"\n"));

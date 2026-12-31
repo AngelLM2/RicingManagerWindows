@@ -1099,6 +1099,12 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
             (*strong)->set_property("bar-matte", Value(slint::Brush(matte)));
         }
     });
+    created->setRaised([this] {
+        if (m_island)
+        {
+            m_island->raise();
+        }
+    });
     created->setSpaceChanged([this] {
         writeSpace();
         roomChanged();
@@ -1660,6 +1666,10 @@ void BarApp::customize(Customizer::Tab tab, const Shown* bar)
         });
     }
     m_customizer->open(tab);
+    if (m_island)
+    {
+        showIsland();
+    }
 }
 
 PanelLook BarApp::anyLook() const
@@ -1790,7 +1800,7 @@ void BarApp::showPet()
         });
     }
     else if (m_petShown.kind != m_plan.pet->kind || m_petShown.coat != m_plan.pet->coat ||
-             m_petShown.color != m_plan.pet->color)
+             m_petShown.color != m_plan.pet->color || m_petShown.size != m_plan.pet->size)
     {
         m_pet->wear(*m_plan.pet);
     }
@@ -1891,20 +1901,40 @@ std::optional<Island::Place> BarApp::islandPlace() const
     GetMonitorInfoW(static_cast<HMONITOR>(on->handle), &info);
     Island::Place place{on->handle, (info.rcMonitor.left + info.rcMonitor.right) / 2, info.rcWork.top,
                         on->dpi / 96.0};
-    bool barAbove = false; // one that hides comes out of that edge, too
+    // (While its bar is edited it is out of the way: something may be dropped there.)
+    const bool editing = m_customizer && m_customizer->isOpen();
+    bool barAbove = false;         // one that hides comes out of that edge, too
+    const Shown* around = nullptr; // one whose middle is empty: that is its place
     for (const auto& shown : m_bars)
     {
-        // Under a bar at the top, the ones that take no room of the screen too.
-        if (shown->window->monitor() == on->handle && shown->config.position == domain::BarPosition::Top)
+        if (shown->window->monitor() != on->handle || shown->config.position != domain::BarPosition::Top)
         {
-            barAbove = true;
-            place.line =
-                shown->config.autohide ? place.line : std::max(place.line, shown->window->rect().bottom);
+            continue;
         }
+        const bar::Rect at = shown->window->rect();
+        constexpr double kHalf = 320.0; // of what it takes open, and a little more
+        const auto half = static_cast<std::int32_t>(std::lround(kHalf * place.scale));
+        if (!editing && !shown->config.autohide && domain::withStyle(shown->config).center.empty() &&
+            at.left <= place.middle - half && at.right >= place.middle + half)
+        {
+            around = shown.get();
+        }
+        // Under a bar at the top, the ones that take no room of the screen too.
+        barAbove = true;
+        place.line = shown->config.autohide ? place.line : std::max(place.line, at.bottom);
+    }
+    const bool notch = m_plan.island->shape == domain::IslandShape::Notch;
+    if (around != nullptr)
+    {
+        // As the camera of a laptop has the middle of its menu bar.
+        const bar::Rect at = around->window->rect();
+        place.line = at.top;
+        place.bar = at.height() / place.scale;
+        place.notch = notch && at.top <= info.rcMonitor.top;
+        return place;
     }
     // Cut out of the edge only where there is one: under a bar it is a pill.
-    place.notch =
-        m_plan.island->shape == domain::IslandShape::Notch && !barAbove && place.line <= info.rcMonitor.top;
+    place.notch = notch && !barAbove && place.line <= info.rcMonitor.top;
     return place;
 }
 
@@ -1966,6 +1996,14 @@ void BarApp::petMenu()
                                                     : (pt ? "Gato simples" : "Simple cat"),
                         .icon = "sparkles"});
     }
+    if (now.size != domain::DeskSize::Large)
+    {
+        rows.push_back({.id = "larger", .label = pt ? "Aumentar" : "Larger", .icon = "plus"});
+    }
+    if (now.size != domain::DeskSize::Small)
+    {
+        rows.push_back({.id = "smaller", .label = pt ? "Diminuir" : "Smaller", .icon = "minus"});
+    }
     rows.push_back({.id = "nap", .label = pt ? "Tirar uma soneca" : "Take a nap", .icon = "moon"});
     rows.push_back({.id = "remove",
                     .label = pt ? "Tirar o pet da tela" : "Send it away",
@@ -1993,7 +2031,15 @@ void BarApp::petMenu()
                 changePet(std::nullopt);
                 return;
             }
-            domain::PetConfig pet;
+            domain::PetConfig pet = m_plan.pet.value_or(domain::PetConfig{});
+            if (id == "larger" || id == "smaller")
+            {
+                pet.size = pet.size != domain::DeskSize::Medium ? domain::DeskSize::Medium
+                           : id == "larger"                     ? domain::DeskSize::Large
+                                                                : domain::DeskSize::Small;
+                changePet(std::move(pet));
+                return;
+            }
             const auto colon = id.find(':');
             pet.kind = std::string(id.substr(0, colon));
             pet.coat = colon == std::string_view::npos ? std::string() : std::string(id.substr(colon + 1));

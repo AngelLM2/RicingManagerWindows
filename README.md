@@ -235,8 +235,9 @@ settings = { face = "dots" }
 [pet]
 kind = "cat"                   # "mini" (o mesmo gato em pixels grandes) ou "eyes"
 coat = "calico"                # orange, black, white, gray, siamese, calico, tuxedo, tabby
+size = "medium"                # small, medium, large
 
-[island]                       # a pílula no topo; abre com o mouse
+[island]                       # o recorte no topo; abre com o mouse (numa barra em cima com o meio vazio, fica dentro dela)
 shows = ["music", "volume", "timer", "tasks", "files"]
 
 [cursors]

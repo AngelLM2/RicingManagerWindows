@@ -462,6 +462,20 @@ providers::IconPixels drawPet(const domain::PetConfig& pet, const PetLook& look,
     return drawFineCat(pet.coat, look, scale);
 }
 
+double petTimes(domain::DeskSize size) noexcept
+{
+    switch (size)
+    {
+    case domain::DeskSize::Small:
+        return 1.0;
+    case domain::DeskSize::Large:
+        return 2.0;
+    case domain::DeskSize::Medium:
+        break;
+    }
+    return 1.5;
+}
+
 double petRests(const domain::PetConfig& pet, const PetLook& look) noexcept
 {
     if (pet.kind == "eyes")

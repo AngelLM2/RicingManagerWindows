@@ -106,10 +106,17 @@ function Find-Named($Window, [string] $Name) {
     $condition = New-Object System.Windows.Automation.PropertyCondition($UIA::NameProperty, $Name)
     $Window.FindFirst($Scope::Descendants, $condition)
 }
+# What can be pressed by that name: never a heading or a card with the same words.
+function Find-Button($Window, [string] $Name) {
+    if ($null -eq $Window) { return $null }
+    $named = New-Object System.Windows.Automation.PropertyCondition($UIA::NameProperty, $Name)
+    $pressed = New-Object System.Windows.Automation.PropertyCondition($UIA::IsInvokePatternAvailableProperty, $true)
+    $Window.FindFirst($Scope::Descendants, (New-Object System.Windows.Automation.AndCondition($named, $pressed)))
+}
 function Press($Window, [string] $Name) {
     $element = $null
     # Found, and enabled: buttons wait while an operation is still running (as a person would).
-    [void](Wait-Until { $script:found = Find-Named $Window $Name; $null -ne $script:found -and $script:found.Current.IsEnabled } 10)
+    [void](Wait-Until { $script:found = Find-Button $Window $Name; $null -ne $script:found -and $script:found.Current.IsEnabled } 10)
     $element = $script:found
     if (-not $element) { return $false }
     try {

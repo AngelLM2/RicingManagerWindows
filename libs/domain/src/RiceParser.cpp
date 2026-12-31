@@ -758,10 +758,13 @@ private:
                     y.error(key.str(), std::format("at most {} file types", kMaxIconApps));
                     continue;
                 }
-                if (std::ranges::contains(config.types, extension, [](const auto& type) { return type.first; }))
+                if (std::ranges::contains(config.types, extension,
+                                          [](const auto& type) { return type.first; }))
                 {
                     y.get(key.str());
-                    y.error(key.str(), std::format("\"{}\" is here twice (capital letters and the dot do not count)", extension));
+                    y.error(key.str(),
+                            std::format("\"{}\" is here twice (capital letters and the dot do not count)",
+                                        extension));
                     continue;
                 }
                 if (auto file = readPath(y, key.str(), kIconExtensions))
@@ -785,7 +788,9 @@ private:
         if (config.desktop.empty() && config.folders.empty() && config.apps.empty() && config.types.empty() &&
             config.machine.empty())
         {
-            t.warning("folders", "nothing to change: give desktop icons, [icons.folders], [icons.apps] or [icons.types]");
+            t.warning(
+                "folders",
+                "nothing to change: give desktop icons, [icons.folders], [icons.apps] or [icons.types]");
         }
         t.reportUnknownKeys();
         m_rice.icons = std::move(config);
@@ -803,7 +808,8 @@ private:
         config.tips = t.boolean("tips");
         if (!config.image.empty() && config.spotlight == true)
         {
-            t.error("spotlight", "Windows Spotlight shows its own pictures: give image or spotlight = true, not both");
+            t.error("spotlight",
+                    "Windows Spotlight shows its own pictures: give image or spotlight = true, not both");
         }
         if (config.image.empty() && !config.spotlight && !config.tips)
         {
@@ -818,7 +824,8 @@ private:
         TableReader t(table, "windows", m_diagnostics);
         WindowsLookConfig config;
         config.corners = t.enumeration<WindowCorners>("corners", kWindowCornersNames);
-        if (const auto* border = t.raw().get("border"); border != nullptr && border->value_or(std::string_view()) == "none")
+        if (const auto* border = t.raw().get("border");
+            border != nullptr && border->value_or(std::string_view()) == "none")
         {
             t.get("border");
             config.noBorder = true;
@@ -1075,6 +1082,7 @@ private:
         pet.kind = readOneOf(t, "kind", petKinds()).value_or(pet.kind);
         pet.coat = readOneOf(t, "coat", petCoats()).value_or(std::string());
         pet.color = readColorRef(t, "color");
+        pet.size = t.enumeration<DeskSize>("size", kDeskSizeNames).value_or(pet.size);
         t.reportUnknownKeys();
         m_rice.pet = std::move(pet);
     }

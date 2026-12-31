@@ -1193,8 +1193,8 @@ msgstr "flutua, ícones que crescem"
 msgid "a pill at the top"
 msgstr "uma pílula no topo"
 
-msgid "a line at the top, with CPU and memory"
-msgstr "uma linha no topo, com CPU e memória"
+msgid "a line at the top, the island in its middle"
+msgstr "uma linha no topo, com a ilha no meio"
 
 msgid "standing, on the left"
 msgstr "em pé, à esquerda"
@@ -1690,6 +1690,18 @@ msgstr "Gatos simples"
 
 msgid "How the cats are drawn"
 msgstr "Como os gatos são desenhados"
+
+msgid "Its size"
+msgstr "Tamanho"
+
+msgid "Small"
+msgstr "Pequeno"
+
+msgid "Medium"
+msgstr "Médio"
+
+msgid "Large"
+msgstr "Grande"
 
 msgid "Its color"
 msgstr "Cor dele"

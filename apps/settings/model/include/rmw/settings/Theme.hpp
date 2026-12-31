@@ -58,6 +58,7 @@ struct BarSummary
     std::vector<std::string> left;
     std::vector<std::string> center;
     std::vector<std::string> right;
+    bool lines = false; // its apps are drawn as lines, in its own color
 };
 
 [[nodiscard]] BarSummary summaryOf(const domain::BarConfig& bar, const domain::Rice& rice, const Theme& theme);

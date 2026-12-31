@@ -308,6 +308,7 @@ BarLook lookOf(const settings::BarSummary& bar)
     look.left = ids(bar.left);
     look.center = ids(bar.center);
     look.right = ids(bar.right);
+    look.lines = bar.lines;
     return look;
 }
 
@@ -2541,6 +2542,7 @@ void SettingsApp::showScreenParts()
                     rice.pet && rice.pet->kind == "eyes"});
     api.set_pets(modelOf(std::move(pets)));
     api.set_pet_color(rice.pet ? shared(textOf(rice.pet->color)) : slint::SharedString());
+    api.set_pet_size(static_cast<int>(rice.pet.value_or(domain::PetConfig{}).size));
 
     api.set_island(rice.island.has_value());
     api.set_island_shape(rice.island && rice.island->shape == domain::IslandShape::Pill ? 1 : 0);
@@ -4742,6 +4744,14 @@ void SettingsApp::bind()
             return;
         }
         showScreenParts();
+    });
+    api.on_pet_sized([this](int size) {
+        domain::Rice* rice = edited();
+        if (rice != nullptr && rice->pet)
+        {
+            rice->pet->size = static_cast<domain::DeskSize>(std::clamp(size, 0, 2));
+            saveEdited();
+        }
     });
     api.on_pet_color_chosen([this](const slint::SharedString& value) {
         domain::Rice* rice = edited();

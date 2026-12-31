@@ -633,7 +633,11 @@ void Island::show(const domain::IslandConfig& config, const Place& place)
         m_tab = known.empty() ? std::string() : std::string(known.front());
     }
     instance->set_property("tab", text(m_tab));
-    instance->set_property("notch", Value(place.notch));
+    instance->set_property("notch", Value(place.cut()));
+    // In a bar: as tall as that leaves room for.
+    instance->set_property("snug", Value(place.bar <= 0.0 ? 0.0
+                                         : place.notch    ? std::clamp(place.bar, 26.0, 40.0)
+                                                          : std::clamp(place.bar - 8.0, 22.0, 34.0)));
     instance->set_property("face", Value(characterShown()));
     dress();
     const auto width = instance->get_property("want-width");
@@ -647,6 +651,7 @@ void Island::show(const domain::IslandConfig& config, const Place& place)
     tellTasks();
     m_pictures.clear();
     tellFiles();
+    raise();
     if (first)
     {
         log::info("island: at {},{}", place.middle, place.line);
@@ -664,7 +669,7 @@ void Island::dress()
     {
         m_look.tint = colorOf(*tint);
     }
-    else if (m_place.notch)
+    else if (m_place.cut())
     {
         m_look.tint = colorOf(kEdge);
         m_look.foreground = colorOf(kLight);
@@ -700,7 +705,7 @@ void Island::shine()
                                      : plainOf(m_look.accent);
     // Under the black: the cover's light, or the wallpaper's, dark enough to be read on.
     domain::Color glow = ground;
-    if (m_place.notch && fixedColor(m_config.tint) == nullptr)
+    if (m_place.cut() && fixedColor(m_config.tint) == nullptr)
     {
         const auto half = static_cast<std::int32_t>(std::lround(250.0 * m_place.scale));
         const auto tall = static_cast<std::int32_t>(std::lround(200.0 * m_place.scale));
@@ -735,13 +740,17 @@ std::vector<std::string_view> Island::tabs() const
 
 bool Island::covered() const
 {
+    if (m_place.bar > 0.0)
+    {
+        return false; // the bar has that strip of the screen
+    }
     // The first window from the front that lies where the pill would be, ours and what is no window of an app
     // aside.
     const auto pixels = [this](double length) {
         return static_cast<LONG>(std::lround(length * m_place.scale));
     };
     const RECT pill{m_place.middle - pixels(100.0), m_place.line, m_place.middle + pixels(100.0),
-                    m_place.line + pixels((m_place.notch ? 0.0 : kGap) + 30.0)};
+                    m_place.line + pixels(gap() + 30.0)};
     for (HWND hwnd = GetTopWindow(nullptr); hwnd != nullptr; hwnd = GetWindow(hwnd, GW_HWNDNEXT))
     {
         if (IsWindowVisible(hwnd) == FALSE || IsIconic(hwnd) != FALSE)
@@ -814,6 +823,29 @@ void Island::beat()
     settle();
 }
 
+double Island::gap() const
+{
+    if (m_place.notch)
+    {
+        return 0.0;
+    }
+    if (m_place.bar <= 0.0)
+    {
+        return kGap;
+    }
+    // In the middle of its bar, open too: it grows down from there.
+    const auto height = m_instance ? (*m_instance)->get_property("rest-height") : std::nullopt;
+    return std::clamp((m_place.bar - (height ? height->to_number().value_or(28.0) : 28.0)) / 2.0, 0.0, 14.0);
+}
+
+void Island::raise()
+{
+    if (m_window != nullptr)
+    {
+        m_window->raise();
+    }
+}
+
 void Island::settle()
 {
     if (m_place.monitor == nullptr)
@@ -837,9 +869,8 @@ void Island::settle()
     const bool strip = m_tucked && !m_filesOver;
     if (m_open)
     {
-        shape = {
-            length("want-width"),           length("page-height"), kCorner, m_place.notch ? 0.0 : kGap, 1.0,
-            m_place.notch ? kOpenEars : 0.0};
+        shape = {length("want-width"),           length("page-height"), kCorner, gap(), 1.0,
+                 m_place.notch ? kOpenEars : 0.0};
     }
     else if (m_place.notch)
     {
@@ -855,7 +886,7 @@ void Island::settle()
     {
         shape = strip ? IslandWindow::Shape{std::min(width, kStripWide), height, height / 2.0,
                                             kStrip - height, 0.0}
-                      : IslandWindow::Shape{width, height, height / 2.0, kGap, 0.0};
+                      : IslandWindow::Shape{width, height, height / 2.0, gap(), 0.0};
     }
     m_window->shapeTo(shape);
 
@@ -1001,7 +1032,7 @@ void Island::restless()
         m_mouseX = mouse.x;
         m_mouseY = mouse.y;
         const double dx = mouse.x - m_place.middle;
-        const double dy = mouse.y - m_place.line - ((m_place.notch ? 0.0 : kGap) * m_place.scale);
+        const double dy = mouse.y - m_place.line - (gap() * m_place.scale);
         const double away = std::hypot(dx, dy) + (120.0 * m_place.scale);
         instance->set_property("look-x", Value(std::round(dx / away * 40.0) / 10.0));
         instance->set_property("look-y", Value(std::round(dy / away * 40.0) / 10.0));
@@ -1227,6 +1258,7 @@ void Island::tellApps()
     }
     m_appRows = std::make_shared<slint::VectorModel<Value>>(std::move(rows));
     instance->set_property("apps", Value(std::shared_ptr<slint::Model<Value>>(m_appRows)));
+    settle(); // the page is as long as its rows
 }
 
 // ---- the timer

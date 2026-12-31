@@ -453,6 +453,7 @@ export component RmwIsland inherits Window {
     in property <color> accent: #7c6cf0;
     in property <color> on: #ffffff;
     in property <bool> notch;      // cut out of the screen's edge: black there, with the light of what plays below
+    in property <length> snug;       // its height closed, in the middle of a bar; 0: its own
     in property <color> glow: root.tint;
     in property <color> tone: root.accent; // of what plays: its cover's
     in property <color> tone-on: root.on;
@@ -497,11 +498,11 @@ export component RmwIsland inherits Window {
     out property <length> want-width: 500px;
     // The room of its longest page; how much of it shows is the page's.
     out property <length> want-height: 276px;
-    out property <length> page-height: root.sings ? 274px : 206px;
+    out property <length> page-height: root.sings ? 274px : root.tab == "volume" ? 78px + 34px * clamp(root.apps.length + 1, 1, 5) : 206px;
     // How wide the pill is with what it shows.
     out property <length> rest-width: root.rest == "" ? (!root.face ? 128px : root.notch ? 96px : 68px) : root.rest == "timer" ? 118px : root.rest == "drop" ? 194px
         : min(300px, 38px + 14px + 40px + title.preferred-width);
-    out property <length> rest-height: root.rest != "" ? 34px : root.notch ? (root.face ? 30px : 24px) : 26px;
+    out property <length> rest-height: root.snug > 0px ? root.snug : root.rest != "" ? 34px : root.notch ? (root.face ? 30px : 24px) : 26px;
 
     width: root.want-width;
     height: root.want-height;

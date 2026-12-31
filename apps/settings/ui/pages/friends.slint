@@ -102,6 +102,21 @@ export component FriendsPage inherits ScrollView {
                 }
             }
 
+            if Api.pets.length > 0 && !Api.pets[0].there: SettingRow {
+                label: @tr("Its size");
+                VerticalLayout {
+                    alignment: center;
+                    Choice {
+                        model: [@tr("Small"), @tr("Medium"), @tr("Large")];
+                        shown: Api.pet-size;
+                        label: @tr("Its size");
+                        selected(i) => {
+                            Api.pet-sized(i);
+                        }
+                    }
+                }
+            }
+
             if Api.pets.length > 0 && Api.pets[Api.pets.length - 1].there: ColorRow {
                 label: @tr("Its color");
                 value: Api.pet-color;

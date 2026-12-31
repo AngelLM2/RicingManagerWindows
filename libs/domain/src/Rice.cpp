@@ -195,8 +195,8 @@ BarConfig barStyle(BarStyle style)
         bar.left = items({"start", "desktops", "windows"});
         bar.left.back().config =
             Value{Value::Table{{"icons", Value{std::string("line")}}}}; // thin: drawn, not colored
-        bar.center = items({"clock"});
-        bar.right = items({"cpu", "memory", "network", "volume", "battery", "tray"});
+        bar.center = {}; // the island's place, when there is one
+        bar.right = items({"tray", "network", "volume", "battery", "clock"});
         break;
     case BarStyle::Side:
         bar.position = BarPosition::Left;

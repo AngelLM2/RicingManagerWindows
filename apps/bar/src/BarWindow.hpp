@@ -78,6 +78,8 @@ public:
     using Glass =
         std::function<std::vector<std::uint32_t>(const bar::Rect& part, const domain::BarConfig& bar)>;
     void setGlass(Glass glass);
+    // It has just come to the front: what lies on it goes over it again.
+    void setRaised(std::function<void()> then) { m_raised = std::move(then); }
     void glassChanged(); // the wallpaper did
     // How long the bar wants to be, in logical pixels (length = "auto", M10).
     void setContentLength(std::function<double()> length) { m_contentLength = std::move(length); }
@@ -178,6 +180,7 @@ private:
     void frame();
     void wantFrame();
     [[nodiscard]] bool besideFullscreenNow() const;
+    void raised() const;
     void tellPointer(Pointer::Kind kind, bool right, std::int32_t clientX, std::int32_t clientY);
     // The window at the length it has now (m_shownContent) in the area place() found: no new request to the
     // shell (the strip a bar reserves does not depend on its length).
@@ -193,6 +196,7 @@ private:
     Surface m_surface;
     Surface::Matte m_matte;
     Glass m_glass;
+    std::function<void()> m_raised;
     std::vector<std::uint32_t> m_glassPixels; // behind m_glassRect
     bar::Rect m_glassRect;
     bar::Rect m_rect;                     // where the bar is when shown

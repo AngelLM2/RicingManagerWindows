@@ -68,8 +68,9 @@ and island follow each change by themselves.
   card are prints left on the desktop: a click brings another one. What you write in them is yours: it stays in
   `%LOCALAPPDATA%\RicingManagerWindows\widgets.json` and never goes along with a rice you share.
 - **The pet** walks along the bar's edge, sits, washes a paw and naps. It climbs on a menu that opens over it. A click
-  pets it, a drag carries it around, a right click changes its coat, or how it is drawn.
-- **The island** is cut out of the top of the screen (or a pill under it, or under a bar that is there). It shows the
+  pets it, a drag carries it around, a right click changes its coat, its size, or how it is drawn.
+- **The island** is cut out of the top of the screen (or a pill under it). In a bar at the top with nothing in its
+  middle it takes that place; under any other bar there it is a pill. It shows the
   cover, the name and the beat of what plays. Under the mouse it opens: the music, the volume of each app, a timer,
   your tasks, and a shelf where files wait to be picked up somewhere else. It hides while a window is where it would
   be, or a game fills the screen.

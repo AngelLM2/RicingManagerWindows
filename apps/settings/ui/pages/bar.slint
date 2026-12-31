@@ -60,25 +60,23 @@ global Pick {
 
 // The bar on its wallpaper, at its real size: a click picks a widget, a drag takes it to another zone.
 component Preview inherits Rectangle {
-    property <bool> bottom: Api.bar.position == 1;
     // A bar standing at a side needs its height.
-    height: Api.bar.position >= 2 ? 460px : Api.narrow ? 210px : 320px;
+    height: Api.bar.position >= 2 ? 460px : Api.narrow ? 190px : 280px;
     vertical-stretch: 0;
-    clip: true;
+    border-radius: 22px;
     background: Theme.panel;
 
-    if Api.has-edit-picture: Image {
-        width: parent.width;
-        height: max(parent.height, parent.width * 9 / 16);
-        y: root.bottom ? parent.height - self.height : 0;
+    if Api.has-edit-picture: Picture {
+        width: 100%;
+        height: 100%;
+        border-radius: 22px;
         source: Api.edit-picture;
-        image-fit: cover;
-        accessible-role: AccessibleRole.none;
     }
 
     BarView {
         width: 100%;
         height: 100%;
+        frame: 22px;
         bar: Api.bar-look;
         cover: Api.edit-picture;
         editable: true;
@@ -201,7 +199,7 @@ component Styles inherits Section {
         count: 5;
         property <[string]> names: ["Windows", @tr("Dock"), @tr("Island"), @tr("Thin"), @tr("Side")];
         property <[string]> notes: [@tr("edge to edge, apps in the middle"), @tr("floats, icons that grow"), @tr("a pill at the top"),
-            @tr("a line at the top, with CPU and memory"), @tr("standing, on the left")];
+            @tr("a line at the top, the island in its middle"), @tr("standing, on the left")];
         for name[i] in styles.names: StyleCard {
             x: styles.at-x(i);
             y: styles.at-y(i);
@@ -845,14 +843,14 @@ export component BarPage inherits ScrollView {
     VerticalLayout {
         alignment: start;
 
-        if root.has-bar: Preview { }
-
         VerticalLayout {
             padding: Api.narrow ? 20px : Metrics.page-padding;
             padding-top: 22px;
             spacing: 26px;
 
             EditingBanner { }
+
+            if root.has-bar: Preview { }
 
             // Switched off, the note above says so and turns it on: there is nothing on the screen to edit.
             if root.has-bar && Api.bar-part: EditThere { }

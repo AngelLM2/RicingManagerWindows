@@ -227,15 +227,15 @@ TEST(ScreenUi, TheIslandAndThePanelAreWhole)
                         "has-volume",  "apps",        "remaining",  "part",       "timer-state", "minutes",
                         "tasks",       "files",       "files-over", "want-width", "want-height", "rest-width",
                         "rest-height", "page-height", "notch",      "glow",       "tone",        "tone-on",
-                        "face"},
+                        "face",        "snug"},
              {"chosen", "act", "set-level", "mute", "toggle-task", "remove-task", "add-task", "open-file",
               "drag-file", "remove-file"});
     compiles("customize",
-             {"tint",       "foreground", "accent",     "on",          "radius",  "words",  "tab",
-              "has-bar",    "can-undo",   "pieces",     "desk",        "styles",  "pets",   "thickness",
-              "corners",    "margin",     "clear",      "grounds",     "letters", "ground", "letter",
-              "line-icons", "names",      "edge",       "reserve",     "hides",   "fits",   "pet-pictures",
-              "island",     "pet-simple", "want-width", "want-height", "clears"},
+             {"tint",       "foreground", "accent",     "on",          "radius",  "words",   "tab",
+              "has-bar",    "can-undo",   "pieces",     "desk",        "styles",  "pets",    "thickness",
+              "corners",    "margin",     "clear",      "grounds",     "letters", "ground",  "letter",
+              "line-icons", "names",      "edge",       "reserve",     "hides",   "fits",    "pet-pictures",
+              "island",     "pet-simple", "want-width", "want-height", "clears",  "pet-size"},
              {"done", "undo", "piece", "piece-dragged", "piece-dropped", "desk-piece", "style", "slide",
               "slid", "paint", "flip", "move", "pet"});
 }

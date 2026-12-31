@@ -462,7 +462,9 @@ Start-Sleep -Milliseconds 60
 Move-To ($middle + 2) ($screen.Top + 19)
 Start-Sleep -Milliseconds 1300
 $opened = Color-At ($middle - 226) ($screen.Top + 120)
-Check 'screen:island-opens' ($opened -eq '101020') "before=$closed after=$opened"
+# Near black there, with the light of the wallpaper (or of what plays) in it.
+$parts = 0, 2, 4 | ForEach-Object { [Convert]::ToInt32($opened.Substring($_, 2), 16) }
+Check 'screen:island-opens' ($opened -ne $closed -and ($parts | Measure-Object -Maximum).Maximum -le 0x50) "before=$closed after=$opened"
 Shot 'screen-6-island'
 # Its tabs, one by one, for a look.
 $tab = 0

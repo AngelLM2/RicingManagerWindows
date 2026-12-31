@@ -633,6 +633,7 @@ struct PetConfig
     std::string kind = "cat";      // one of petKinds(): "cat", "mini" (the same cat in large pixels), "eyes"
     std::string coat;              // a cat's: one of petCoats(); "": the first
     std::optional<ColorRef> color; // the "eyes" creature's
+    DeskSize size = DeskSize::Medium;
 };
 
 [[nodiscard]] std::span<const std::string_view> petKinds() noexcept;

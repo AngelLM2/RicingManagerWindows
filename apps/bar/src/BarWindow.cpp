@@ -419,6 +419,14 @@ void BarWindow::contextTaken() noexcept
     g_contextTaken = true;
 }
 
+void BarWindow::raised() const
+{
+    if (m_raised)
+    {
+        m_raised();
+    }
+}
+
 void BarWindow::lookAgain()
 {
     if (m_sawFullscreen && !besideFullscreenNow())
@@ -427,6 +435,7 @@ void BarWindow::lookAgain()
         m_besideFullscreen = false;
         SetWindowPos(static_cast<HWND>(m_window), HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        raised();
     }
 }
 
@@ -497,6 +506,7 @@ void BarWindow::place()
     const bar::Rect at = currentRect();
     SetWindowPos(hwnd, m_besideFullscreen ? HWND_BOTTOM : HWND_TOPMOST, at.left, at.top, rect.width(),
                  rect.height(), SWP_NOACTIVATE);
+    raised();
     if (m_autohide && !m_tucked)
     {
         SetTimer(hwnd, kTuckTimer, kTuckDelayMs * 2, nullptr); // seen once, then out of the way
@@ -1056,6 +1066,7 @@ void BarWindow::notified(unsigned what, std::intptr_t parameter)
             m_besideFullscreen = false;
             m_sawFullscreen = false;
             SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            raised();
         }
     }
 }

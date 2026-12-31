@@ -1316,6 +1316,7 @@ struct IslandState
     bool notch = false;
     bool face = true;
     std::string lyrics = "off";
+    double bar = 0.0; // how thick the bar is whose middle it takes; 0: none
 };
 
 slint::Image coverOf(double side, double radius)
@@ -1356,9 +1357,14 @@ void drawIsland(Canvas& canvas, const Look& look, double middle, double top, con
     set(island, "rest", text(state.rest));
     set(island, "rest-text", text("Sunset Lover"));
     set(island, "levels", modelOf({Value(0.5), Value(1.0), Value(0.35), Value(0.75), Value(0.45)}));
-    set(island, "notch", Value(state.notch));
+    const bool cut = state.notch || state.bar > 0.0;
+    const double snug = state.bar <= 0.0 ? 0.0
+                        : state.notch    ? std::clamp(state.bar, 26.0, 40.0)
+                                         : std::clamp(state.bar - 8.0, 22.0, 34.0);
+    set(island, "notch", Value(cut));
+    set(island, "snug", Value(snug));
     set(island, "face", Value(state.face));
-    if (state.notch)
+    if (cut)
     {
         // As Island::dress() has it: the edge's black, and the light of the cover below.
         const bool plays = state.tab == "music" && !state.empty;
@@ -1698,7 +1704,7 @@ int main(int argc, char** argv)
     //   screen <width> <height> <picture.ppm>
     //   bar <position> <thickness> <radius> <margin> <length: 0 fits, -1 whole> <material> <tint> <ink>
     //   <accent> <on> <share> <left> <center> <right> widget <kind> <size> <x> <y> <material> <face> <tint>
-    //   <ink> <accent> <on> island <accent> pet <coat> <x>
+    //   <ink> <accent> <on> island <accent> [<top> <thickness of the bar it lies in>] pet <coat> <x>
     scenes.emplace_back("look", [&](const std::string& file) {
         std::ifstream in(argc > 4 ? argv[4] : "look.txt");
         std::unique_ptr<Canvas> canvas;
@@ -1773,17 +1779,21 @@ int main(int argc, char** argv)
             else if (what == "island")
             {
                 IslandState state{0.0, "music", "music", false, false};
-                state.notch = true;
                 Look look = kDiva;
-                words >> std::hex >> look.accent >> std::dec;
-                drawIsland(*canvas, look, canvas->width() / static_cast<double>(g_scale) / 2, 0, state);
+                double top = 0.0;
+                words >> std::hex >> look.accent >> std::dec >> top >> state.bar;
+                state.notch = top <= 0.0;
+                drawIsland(*canvas, look, canvas->width() / static_cast<double>(g_scale) / 2,
+                           state.notch ? 0.0
+                                       : top + ((state.bar - std::clamp(state.bar - 8.0, 22.0, 34.0)) / 2.0),
+                           state);
             }
             else if (what == "pet")
             {
                 std::string coat;
                 double x = 0;
                 words >> coat >> x;
-                const int side = px(64);
+                const int side = px(38.0 * rmw::barapp::petTimes(rmw::domain::DeskSize::Medium));
                 const auto cat = rmw::barapp::petPortrait("cat", coat, side);
                 std::vector<std::uint32_t> pixels;
                 for (std::size_t i = 0; i + 3 < cat.rgba.size(); i += 4)

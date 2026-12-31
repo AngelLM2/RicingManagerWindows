@@ -18,6 +18,40 @@ component Tiles inherits Rectangle {
     }
 }
 
+// An app as the bar shows it: in its own colors, or as a line in the bar's. The second is the one in front.
+component AppFace inherits Rectangle {
+    in property <int> which;
+    in property <bool> lines;
+    in property <bool> upright;
+    in property <color> ink;
+    in property <color> accent;
+    property <bool> front: root.which == 1;
+    property <length> drawn: root.lines ? self.width * 0.62 : min(self.width * 0.74, 28px);
+    height: self.width;
+    border-radius: self.width * 0.28;
+    background: root.front ? root.ink.with-alpha(14%) : transparent;
+    Rectangle {
+        width: root.drawn;
+        height: root.drawn;
+        border-radius: root.drawn * 0.24;
+        background: root.lines ? transparent : root.which == 0 ? #2a2e38 : root.which == 1 ? #2f7ff0 : root.which == 2 ? #f8b23c : #1f9ed8;
+        Icon {
+            size: root.lines ? root.drawn : root.drawn * 0.62;
+            source: root.which == 0 ? Icons.term : root.which == 1 ? Icons.web : root.which == 2 ? Icons.files : Icons.code;
+            color: root.lines ? root.ink : white;
+        }
+    }
+    Rectangle {
+        property <length> long: root.front ? 12px : 4px;
+        width: root.upright ? 3px : self.long;
+        height: root.upright ? self.long : 3px;
+        x: root.upright ? 0px : (parent.width - self.width) / 2;
+        y: root.upright ? (parent.height - self.height) / 2 : parent.height - 3px;
+        border-radius: 1.5px;
+        background: root.front ? root.accent : root.ink.with-alpha(50%);
+    }
+}
+
 component WidgetView inherits Rectangle {
     in property <string> id;
     in property <image> cover;
@@ -28,6 +62,7 @@ component WidgetView inherits Rectangle {
     in property <color> on;
     in property <length> thickness;
     in property <bool> brief;       // no room for the date
+    in property <bool> lines;       // its apps are drawn as lines
     property <bool> apps: root.id == "windows" || root.id == "dock";
     property <bool> dots: root.id == "desktops" || root.id == "workspaces";
     property <bool> stat: root.id == "cpu" || root.id == "memory" || root.id == "network" || root.id == "volume"
@@ -82,31 +117,14 @@ component WidgetView inherits Rectangle {
             }
         }
 
-        for app[i] in root.apps ? [Icons.term, Icons.web, Icons.files, Icons.code] : []: VerticalLayout {
+        for app in root.apps ? 4 : 0: VerticalLayout {
             alignment: center;
-            Rectangle {
-                // The one in front has its name (the bar's RmwTile).
-                property <length> drawn: root.size * (root.size < 26px ? 0.78 : 0.62);
-                property <length> inset: (root.size - self.drawn) / 2;
-                width: i == 0 ? root.size + title.preferred-width + 19px - self.inset : root.size;
-                height: root.size;
-                border-radius: root.size * 0.3;
-                background: i == 0 ? root.accent : root.id == "dock" ? root.ink.transparentize(90%) : transparent;
-                Icon {
-                    x: parent.inset;
-                    size: parent.drawn;
-                    source: app;
-                    color: i == 0 ? root.on : root.ink;
-                }
-                title := Text {
-                    visible: i == 0;
-                    x: parent.inset + parent.drawn + 7px;
-                    text: "Terminal";
-                    color: root.on;
-                    font-size: 13px;
-                    font-weight: 600;
-                    accessible-role: AccessibleRole.none;
-                }
+            AppFace {
+                which: app;
+                width: root.size;
+                lines: root.lines;
+                ink: root.ink;
+                accent: root.accent;
             }
         }
 
@@ -207,21 +225,27 @@ component WidgetView inherits Rectangle {
         padding-bottom: 3px;
         spacing: 5px;
 
-        for icon[i] in !root.upright ? [] : root.apps ? [Icons.term, Icons.web, Icons.files] : root.stat
+        for app in root.upright && root.apps ? 3 : 0: HorizontalLayout {
+            alignment: center;
+            AppFace {
+                which: app;
+                width: root.size;
+                lines: root.lines;
+                upright: true;
+                ink: root.ink;
+                accent: root.accent;
+            }
+        }
+
+        for icon[i] in !root.upright || root.apps ? [] : root.stat
                 ? [root.id == "cpu" ? Icons.cpu : root.id == "memory" ? Icons.memory : root.id == "network" ? Icons.network
                     : root.id == "volume" ? Icons.volume : root.id == "battery" ? Icons.battery : root.id == "tray" ? Icons.up : Icons.bell]
                 : root.id == "media" ? [Icons.music] : root.known ? [] : [Icons.plug]: HorizontalLayout {
             alignment: center;
-            Rectangle {
-                width: root.size;
-                height: root.apps ? root.size : 22px;
-                border-radius: root.size * 0.3;
-                background: root.apps && i == 0 ? root.accent : transparent;
-                Icon {
-                    size: root.apps ? root.size * 0.62 : 18px;
-                    source: icon;
-                    color: root.apps && i == 0 ? root.on : root.ink;
-                }
+            Icon {
+                size: 18px;
+                source: icon;
+                color: root.ink;
             }
         }
 
@@ -330,6 +354,7 @@ component Zone inherits Rectangle {
     in property <color> ring;
     in property <bool> editable;
     in property <bool> brief;
+    in property <bool> lines;
     in property <int> selected: -1;
     out property <length> length: root.upright ? down.preferred-height : across.preferred-width;
     callback picked(int);
@@ -359,6 +384,7 @@ component Zone inherits Rectangle {
                 on: root.on;
                 thickness: root.thickness;
                 brief: root.brief;
+                lines: root.lines;
             }
         }
     }
@@ -387,6 +413,7 @@ component Zone inherits Rectangle {
                 on: root.on;
                 thickness: root.thickness;
                 brief: root.brief;
+                lines: root.lines;
             }
         }
     }
@@ -402,6 +429,7 @@ export component BarView inherits Rectangle {
     in property <int> selected-zone: -1;
     in property <int> selected-index: -1;
     in property <float> scale: 1;       // a small preview draws a smaller bar
+    in property <length> frame;         // the round corners of the picture it is on: a bar along its edge has them
     out property <int> drop-zone: -1;
     callback picked(int /* zone */, int /* index */);
     callback dropped(int /* zone */, int /* index */, int /* to zone */);
@@ -445,12 +473,18 @@ export component BarView inherits Rectangle {
         height: root.upright ? root.run : root.thickness;
         x: root.bar.position == 2 ? root.gap : root.bar.position == 3 ? root.width - self.width - root.gap : (root.width - self.width) / 2;
         y: root.bar.position == 0 ? root.gap : root.bar.position == 1 ? root.height - self.height - root.gap : (root.height - self.height) / 2;
-        border-radius: min(root.bar.radius * 1px, min(self.width, self.height) / 2);
+        property <length> round: min(root.bar.radius * 1px, min(self.width, self.height) / 2);
+        property <length> flush: root.gap <= 0px && self.round <= 0px && root.run >= root.edge - 1px ? min(root.frame, min(self.width, self.height)) : self.round;
+        border-top-left-radius: root.bar.position == 0 || root.bar.position == 2 ? self.flush : self.round;
+        border-top-right-radius: root.bar.position == 0 || root.bar.position == 3 ? self.flush : self.round;
+        border-bottom-left-radius: root.bar.position == 1 || root.bar.position == 2 ? self.flush : self.round;
+        border-bottom-right-radius: root.bar.position == 1 || root.bar.position == 3 ? self.flush : self.round;
         background: root.bar.tint.with-alpha(root.bar.opacity);
         clip: true;
 
         first := Zone {
             brief: root.brief;
+            lines: root.bar.lines;
             x: root.upright ? 0px : root.inset;
             y: root.upright ? root.inset : 0px;
             width: root.upright ? root.thickness : self.length;
@@ -480,6 +514,7 @@ export component BarView inherits Rectangle {
 
         second := Zone {
             brief: root.brief;
+            lines: root.bar.lines;
             x: root.upright ? 0px : root.middle;
             y: root.upright ? root.middle : 0px;
             width: root.upright ? root.thickness : self.length;
@@ -509,6 +544,7 @@ export component BarView inherits Rectangle {
 
         third := Zone {
             brief: root.brief;
+            lines: root.bar.lines;
             x: root.upright ? 0px : root.last;
             y: root.upright ? root.last : 0px;
             width: root.upright ? root.thickness : self.length;

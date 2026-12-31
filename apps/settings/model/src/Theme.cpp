@@ -253,11 +253,48 @@ BarSummary summaryOf(const domain::BarConfig& written, const domain::Rice& rice,
     summary.opacity = bar.background.kind == domain::BarBackground::Kind::Transparent ? 0.0
                                                                                       : std::clamp(bar.background.opacity.value_or(1.0), 0.0, 1.0);
     summary.tint = resolve(bar.background.tint, rice, theme.accent, theme.dark ? Color{0x1C, 0x1C, 0x20} : Color{0xF3, 0xF3, 0xF3});
+    // What it is made of, as near as one color comes to it (apps/bar/src/Material.cpp).
+    using Kind = domain::BarBackground::Kind;
+    const auto madeOf = [&](const Color& own, double share, double opacity) {
+        summary.tint = mixed(summary.tint, own, share);
+        summary.opacity = opacity;
+    };
+    switch (bar.background.kind)
+    {
+    case Kind::Crystal:
+        madeOf(kWhite, 0.2, 0.4);
+        break;
+    case Kind::Smoke:
+        madeOf({9, 9, 13}, 0.74, 0.8);
+        break;
+    case Kind::Metal:
+        madeOf({148, 150, 160}, 0.42, 1.0);
+        break;
+    case Kind::Pearl:
+        madeOf({255, 252, 253}, 0.9, 1.0);
+        break;
+    default:
+        break;
+    }
     const Color otherwise = luminance(summary.tint) < 0.3 ? kWhite : Color{0x1A, 0x1A, 0x1A};
     summary.ink = resolve(bar.foreground, rice, theme.accent, otherwise);
+    if (bar.background.kind == Kind::Pearl && contrast(summary.ink, summary.tint) < 3.0)
+    {
+        summary.ink = otherwise; // light words on it are not read
+    }
     summary.left = idsOf(bar.left);
     summary.center = idsOf(bar.center);
     summary.right = idsOf(bar.right);
+    for (const auto* zone : {&bar.left, &bar.center, &bar.right})
+    {
+        for (const domain::BarItem& item : *zone)
+        {
+            const auto* icons =
+                item.id == "dock" || item.id == "windows" ? item.config.find("icons") : nullptr;
+            const auto* kind = icons != nullptr ? std::get_if<std::string>(&icons->data) : nullptr;
+            summary.lines = summary.lines || (kind != nullptr && *kind == "line");
+        }
+    }
     return summary;
 }
 

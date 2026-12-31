@@ -49,6 +49,9 @@ radius              = 0
 background          = { kind = "solid", tint = "palette.base", opacity = 0.94 }
 foreground          = "palette.text"
 hide_native_taskbar = true
+left                = ["start", "desktops", "dock"]
+center              = [] # the island's place
+right               = ["tray", "network", "volume", "battery", "clock"]
 
 [[widget]]
 kind       = "weather"
@@ -83,3 +86,6 @@ foreground = "palette.text"
 [pet]
 kind  = "cat"
 coat  = "gray"
+
+[island]
+accent = "palette.frost"

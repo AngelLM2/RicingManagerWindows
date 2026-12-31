@@ -231,6 +231,15 @@ void IslandWindow::shapeTo(const Shape& shape)
     wantFrame();
 }
 
+void IslandWindow::raise()
+{
+    if (m_window != nullptr && m_shown)
+    {
+        SetWindowPos(static_cast<HWND>(m_window), HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
 void IslandWindow::showUp(bool shown)
 {
     if (m_shown == shown || m_window == nullptr)

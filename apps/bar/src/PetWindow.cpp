@@ -187,6 +187,7 @@ void PetWindow::tick()
     const double passed = std::chrono::duration<double>(now - std::exchange(m_last, now)).count();
     const auto hwnd = static_cast<HWND>(m_window);
     m_ground = m_host.ground();
+    m_ground.scale *= petTimes(m_pet.size); // all of it, as on a screen of larger pixels
     if (now - m_looked > 1s)
     {
         m_looked = now;
