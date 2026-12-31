@@ -131,7 +131,8 @@ std::string_view uiSource(std::string_view name)
         return known->second;
     }
     const std::string own = textOf(name);
-    return made.emplace(std::string(name), own.empty() ? own : textOf(\"base\") + own).first->second;
+    const bool alone = own.empty() || name == \"base\";
+    return made.emplace(std::string(name), alone ? own : textOf(\"base\") + own).first->second;
 }
 
 std::string_view trayPanelSource()

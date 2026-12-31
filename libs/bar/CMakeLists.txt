@@ -6,10 +6,12 @@ rmw_add_library(bar
     SOURCES
         src/Bridge.cpp
         src/Desk.cpp
+        src/Edit.cpp
         src/Geometry.cpp
         src/Plan.cpp
         src/Source.cpp
         src/Space.cpp
+        src/Strip.cpp
         src/Tray.cpp
         src/WidgetSource.cpp
     PUBLIC_DEPS

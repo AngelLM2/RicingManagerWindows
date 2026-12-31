@@ -90,13 +90,13 @@ providers::IconPixels moonPicture(int side, double age)
         {
             const double nx = (x + 0.5 - middle) / r;
             const double ny = (y + 0.5 - middle) / r;
-            const double far = std::hypot(nx, ny);
-            const double solid = std::clamp((1.0 - far) * r + 0.5, 0.0, 1.0);
+            const double rim = std::hypot(nx, ny);
+            const double solid = std::clamp((1.0 - rim) * r + 0.5, 0.0, 1.0);
             if (solid <= 0.0)
             {
                 continue;
             }
-            double grey = 0.93 - (0.10 * far * far);
+            double grey = 0.93 - (0.10 * rim * rim);
             for (const Sea& sea : kSeas)
             {
                 const double away = std::hypot(nx - sea.x, ny - sea.y) / sea.size;

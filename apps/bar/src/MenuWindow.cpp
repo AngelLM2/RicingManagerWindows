@@ -163,7 +163,7 @@ struct MenuWindow::Access
         const auto open = g_open; // each one leaves the list as it closes
         for (MenuWindow* menu : open)
         {
-            if (!contains(menu->m_place.rect, x, y))
+            if (!contains(menu->m_place.rect, x, y) && !(onBar && menu->m_staysOverBars))
             {
                 menu->m_closedBy = g_press;
                 menu->hide(onBar); // a bar never takes the focus; another window does, by itself

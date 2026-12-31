@@ -350,8 +350,8 @@ void DeskWindow::drag(std::int32_t x, std::int32_t y)
     const std::int32_t dy = y - m_pressY;
     if (!m_dragging)
     {
-        const auto far = static_cast<std::int32_t>(std::lround(kDragFrom * m_scale));
-        if (m_locked || (std::abs(dx) < far && std::abs(dy) < far))
+        const auto least = static_cast<std::int32_t>(std::lround(kDragFrom * m_scale));
+        if (m_locked || (std::abs(dx) < least && std::abs(dy) < least))
         {
             return;
         }

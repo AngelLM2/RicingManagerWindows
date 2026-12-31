@@ -40,7 +40,7 @@ public:
     Prompt& operator=(Prompt&&) = delete;
 
     // `look`: whose colors; `near`: the part of the screen it is about (physical pixels). `owner`: for forget().
-    void open(const PanelLook& look, const PanelAnchor& near, Ask ask, const void* owner);
+    void open(const PanelLook& look, const PanelAnchor& anchor, Ask ask, const void* owner);
     void offer(const std::vector<std::string>& choices);
     void finish(const std::string& problem); // "": done, it closes
     void forget(const void* owner);

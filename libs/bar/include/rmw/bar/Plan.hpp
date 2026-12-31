@@ -71,6 +71,8 @@ struct Plan
     std::vector<domain::DeskWidget> widgets;
     std::optional<domain::PetConfig> pet;
     std::optional<domain::IslandConfig> island;
+    // What the rice says the screen has none of (domain::Rice::none): for after(); not written.
+    std::vector<std::string> none;
     // The rice's palette, "accent" first: what a color on the screen is chosen from.
     std::vector<domain::PaletteEntry> palette;
     PlanSources sources;

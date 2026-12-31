@@ -63,14 +63,14 @@ bool Prompt::ensure()
     return true;
 }
 
-void Prompt::open(const PanelLook& look, const PanelAnchor& near, Ask ask, const void* owner)
+void Prompt::open(const PanelLook& look, const PanelAnchor& anchor, Ask ask, const void* owner)
 {
     if (!ensure())
     {
         return;
     }
     m_look = look;
-    m_near = near;
+    m_near = anchor;
     m_ask = std::move(ask);
     m_owner = owner;
     auto& instance = *m_instance;
@@ -90,13 +90,13 @@ void Prompt::open(const PanelLook& look, const PanelAnchor& near, Ask ask, const
     instance->set_property("note", text(""));
     instance->set_property("choices", Value(std::shared_ptr<slint::Model<Value>>(std::make_shared<slint::VectorModel<Value>>())));
     MenuPlace place;
-    place.scale = near.scale;
+    place.scale = anchor.scale;
     place.radius = radius;
     place.from = look.edge;
-    place.rect = panelRect(look.edge, near.bar, near.work, (near.bar.left + near.bar.right) / 2,
-                           (near.bar.top + near.bar.bottom) / 2, pixelsOf(*instance, "want-width", near.scale),
-                           pixelsOf(*instance, "want-height", near.scale),
-                           static_cast<std::int32_t>(std::lround(kGap * near.scale)));
+    place.rect = panelRect(look.edge, anchor.bar, anchor.work, (anchor.bar.left + anchor.bar.right) / 2,
+                           (anchor.bar.top + anchor.bar.bottom) / 2, pixelsOf(*instance, "want-width", anchor.scale),
+                           pixelsOf(*instance, "want-height", anchor.scale),
+                           static_cast<std::int32_t>(std::lround(kGap * anchor.scale)));
     m_window->showAt(place);
     instance->invoke("start", {});
 }

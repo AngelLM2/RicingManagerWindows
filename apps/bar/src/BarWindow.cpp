@@ -2,6 +2,7 @@
 
 #include "AppBarSpace.hpp"
 #include "MenuWindow.hpp"
+#include "ScreenWatch.hpp"
 #include "SlintPlatform.hpp"
 
 #include "rmw/base/Log.hpp"
@@ -312,6 +313,60 @@ void BarWindow::drawNow()
     render();
 }
 
+BarPicture BarWindow::pictureOf(const std::function<void(bool bare)>& bare)
+{
+    BarPicture picture;
+    if (m_rect.empty() || !m_matte)
+    {
+        return picture;
+    }
+    slint::platform::update_timers_and_animations();
+    Surface surface;
+    surface.resize(static_cast<std::uint32_t>(m_rect.width()), static_cast<std::uint32_t>(m_rect.height()), m_factor);
+    m_painting = true;
+    bare(true);
+    surface.paint(
+        [this](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) {
+            [[maybe_unused]] const auto region = m_renderer.render(buffer, stride);
+        },
+        true, [this](bool white) { m_matte(white); });
+    bare(false);
+    m_painting = false;
+    picture.width = m_rect.width();
+    picture.height = m_rect.height();
+    picture.pixels.assign(surface.pixels().begin(), surface.pixels().end());
+    request_redraw();
+    return picture;
+}
+
+providers::IconPixels BarPicture::cut(int left, int top, int cutWidth, int cutHeight) const
+{
+    left = std::clamp(left, 0, width);
+    top = std::clamp(top, 0, height);
+    cutWidth = std::clamp(cutWidth, 0, width - left);
+    cutHeight = std::clamp(cutHeight, 0, height - top);
+    providers::IconPixels out;
+    if (cutWidth == 0 || cutHeight == 0)
+    {
+        return out;
+    }
+    out.width = cutWidth;
+    out.height = cutHeight;
+    out.rgba.reserve(static_cast<std::size_t>(cutWidth) * static_cast<std::size_t>(cutHeight) * 4);
+    for (int y = top; y < top + cutHeight; ++y)
+    {
+        for (int x = left; x < left + cutWidth; ++x)
+        {
+            const std::uint32_t p = pixels[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) + static_cast<std::size_t>(x)];
+            const std::uint32_t a = p >> 24U;
+            const auto straight = [a](std::uint32_t c) { return static_cast<std::uint8_t>(a == 0 ? 0 : std::min(255U, c * 255U / a)); };
+            out.rgba.insert(out.rgba.end(), {straight((p >> 16U) & 0xFFU), straight((p >> 8U) & 0xFFU), straight(p & 0xFFU),
+                                             static_cast<std::uint8_t>(a)});
+        }
+    }
+    return out;
+}
+
 bool BarWindow::isBar(void* hwnd) noexcept
 {
     return hwnd != nullptr && std::ranges::any_of(g_bars, [&](const BarWindow* bar) { return bar->m_window == hwnd; });
@@ -367,27 +422,7 @@ void BarWindow::lookAgain()
 
 bool BarWindow::besideFullscreenNow() const
 {
-    const HWND front = GetForegroundWindow();
-    MONITORINFO info{};
-    info.cbSize = sizeof(info);
-    RECT rect{};
-    if (front == nullptr || IsZoomed(front) != FALSE || MonitorFromWindow(front, MONITOR_DEFAULTTONULL) != m_monitor ||
-        GetMonitorInfoW(static_cast<HMONITOR>(m_monitor), &info) == FALSE || GetWindowRect(front, &rect) == FALSE)
-    {
-        return false;
-    }
-    // The desktop and Windows' own switcher cover the monitor too.
-    std::array<wchar_t, 64> name{};
-    GetClassNameW(front, name.data(), static_cast<int>(name.size()));
-    const std::wstring_view kind(name.data());
-    constexpr std::array<std::wstring_view, 6> kNotApps = {L"Progman",
-                                                           L"WorkerW",
-                                                           L"XamlExplorerHostIslandWindow",
-                                                           L"MultitaskingViewFrame",
-                                                           L"Windows.UI.Core.CoreWindow",
-                                                           L"ForegroundStaging"};
-    return std::ranges::find(kNotApps, kind) == kNotApps.end() && rect.left <= info.rcMonitor.left &&
-           rect.top <= info.rcMonitor.top && rect.right >= info.rcMonitor.right && rect.bottom >= info.rcMonitor.bottom;
+    return fullscreenOn(m_monitor);
 }
 
 void BarWindow::registerAppBar()
@@ -1044,6 +1079,12 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
         return 1;
     case WM_MOUSEACTIVATE:
         return MA_NOACTIVATE;
+    case WM_SETCURSOR:
+        if (m_taker && LOWORD(lParam) == HTCLIENT)
+        {
+            return TRUE; // the one who edits the bar says which
+        }
+        break;
     case WM_MOUSEMOVE:
         if (m_tucked)
         {

@@ -616,6 +616,8 @@ struct IslandConfig
 };
 
 [[nodiscard]] std::span<const std::string_view> islandTabs() noexcept;
+// What [desk] none may name: "widgets", "pet", "island".
+[[nodiscard]] std::span<const std::string_view> deskParts() noexcept;
 
 // ---- plugins ----------------------------------------------------------------------------------
 
@@ -670,6 +672,9 @@ struct Rice
     std::vector<DeskWidget> widgets;
     std::optional<PetConfig> pet;
     std::optional<IslandConfig> island;
+    // [desk] none: what it says the screen has none of ("widgets", "pet", "island"). Without it, a rice that
+    // does not speak of them leaves the ones of the rice before.
+    std::vector<std::string> none;
     std::vector<PluginRequirement> pluginRequirements;
     std::vector<PluginSettings> pluginSettings;
     // Not in rice.toml: the values of the tweak plugins this rice requires, added by the core

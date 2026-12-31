@@ -18,6 +18,7 @@ export component Bar inherits Window {
     in property <brush> bar-matte: #000000;
     background: root.bar-matte;
     in property <brush> bar-background: #000000;
+    in property <bool> bar-bare; // without it, for a picture of what stands on it
     in property <length> bar-radius: 0px;
     in property <color> bar-foreground: #ffffff;
     in property <color> bar-accent: #60cdff;
@@ -28,6 +29,10 @@ export component Bar inherits Window {
     out property <length> bar-item-radius: root.bar-size * 0.3;
     // From the bar's end to its first widget: past the round corner.
     out property <length> bar-inset: max(8px, root.bar-radius * 0.55);
+    // Being edited (BarEditor.cpp): pictures of the widgets stand where they were, to be dragged.
+    in property <bool> editing;
+    in property <[RmwEditItem]> edit-items;
+    in property <int> edit-hot: -1;
 )";
 
 } // namespace
@@ -38,6 +43,7 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     GeneratedBar generated;
     const bool horizontal = isHorizontal(bar.position);
     std::string declarations;
+    std::string places;
     std::array<std::string, 3> zones;
     std::size_t next = 0;
 
@@ -107,7 +113,11 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
             {
                 common += " on: root.bar-on; size: root.bar-size;";
             }
-            zones[zone] += std::format("            {} {{{}{} }}\n", component, common, bindings);
+            zones[zone] += std::format("            {} := {} {{{}{} }}\n", prefix, component, common, bindings);
+            // Where it stands along the bar, and how long it is: what is dragged when the bar is edited.
+            places += std::format("    out property <length> {0}-at: {0}.absolute-position.{1};\n"
+                                  "    out property <length> {0}-long: {0}.{2};\n",
+                                  prefix, horizontal ? "x" : "y", horizontal ? "width" : "height");
             generated.slots.push_back({prefix, &item, &*kind, zone, static_cast<std::size_t>(&item - items[zone]->data())});
         }
     }
@@ -149,6 +159,7 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     root += std::format("    out property <length> bar-thickness: {}px;\n    out property <string> bar-edge: \"{}\";\n",
                         bar.thickness, kEdges[static_cast<std::size_t>(bar.position)]);
     root += declarations;
+    root += places;
     // Where the zones ended up (for tests and diagnostics).
     root += std::format("    out property <length> layout-start-end: start-zone.{0} + start-zone.{1};\n"
                         "    out property <length> layout-center-start: center-zone.{0};\n",
@@ -163,18 +174,28 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
         along, zones[0].empty() ? "false" : "true", hasEnd ? "true" : "false");
     // Nothing a widget draws spills past the bar's corners.
     root += "    Rectangle {\n"
-            "        background: root.bar-background;\n"
+            "        background: root.bar-bare ? transparent : root.bar-background;\n"
             "        border-radius: root.bar-radius;\n"
             "        clip: true;\n";
     for (std::size_t zone = 0; zone < zones.size(); ++zone)
     {
         root += std::format("        {} := {} {{\n"
+                            "            visible: !root.editing;\n"
                             "            {} {}: parent.{};\n"
                             "            spacing: 5px;\n"
                             "{}"
                             "        }}\n",
                             kZoneIds[zone], layout, placement[zone], across, across, zones[zone]);
     }
+    root += std::format("        if root.editing: RmwEditStrip {{\n"
+                        "            items: root.edit-items;\n"
+                        "            hot: root.edit-hot;\n"
+                        "            vertical: {};\n"
+                        "            foreground: root.bar-foreground;\n"
+                        "            accent: root.bar-accent;\n"
+                        "            item-radius: root.bar-item-radius;\n"
+                        "        }}\n",
+                        horizontal ? "false" : "true");
     root += "    }\n}\n";
 
     generated.source.reserve(widgetSources.size() + root.size() + 1);

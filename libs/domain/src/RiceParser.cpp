@@ -109,6 +109,10 @@ public:
         }
         readBars(t);
         readDeskWidgets(t);
+        if (const auto* desk = t.table("desk"))
+        {
+            readDesk(*desk);
+        }
         if (const auto* pet = t.table("pet"))
         {
             readPet(*pet);
@@ -1029,6 +1033,30 @@ private:
         }
         t.reportUnknownKeys();
         m_rice.widgets.push_back(std::move(widget));
+    }
+
+    void readDesk(const toml::table& table)
+    {
+        TableReader t(table, "desk", m_diagnostics);
+        if (const auto* none = t.array("none", deskParts().size()))
+        {
+            std::size_t index = 0;
+            for (const auto& node : *none)
+            {
+                const std::string path = indexPath(t.pathOf("none"), index++);
+                const auto* name = node.as_string();
+                const auto known = deskParts();
+                if (name == nullptr || std::ranges::find(known, std::string_view(name->get())) == known.end())
+                {
+                    errorAt(m_diagnostics, node, path, "expected widgets, pet or island");
+                }
+                else if (std::ranges::find(m_rice.none, name->get()) == m_rice.none.end())
+                {
+                    m_rice.none.push_back(name->get());
+                }
+            }
+        }
+        t.reportUnknownKeys();
     }
 
     void readPet(const toml::table& table)

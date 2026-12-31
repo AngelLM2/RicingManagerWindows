@@ -580,6 +580,72 @@ void drawTray(Canvas& canvas, const Look& look, double middle, double bottom)
     putPanel(canvas, adapter, middle - (width / 2), bottom - height, width, height, 14);
 }
 
+void drawCustomize(Canvas& canvas, const Look& look, double middle, double bottom, int tab)
+{
+    auto panel = make(std::string(rmw::barapp::uiSource("customize")));
+    Adapter& adapter = *Platform::last;
+    const auto piece = [](const char* id, const char* name, const char* icon, bool there) {
+        return Value(Struct{{"id", text(id)}, {"name", text(name)}, {"icon", text(icon)}, {"there", Value(there)}});
+    };
+    Struct words;
+    for (const auto& [name, word] : std::vector<std::pair<const char*, const char*>>{
+             {"done", "Pronto"}, {"undo", "Desfazer"}, {"pieces", "Peças"}, {"style", "Estilo"}, {"colors", "Cores"}, {"place", "Lugar"},
+             {"desk", "Área de trabalho"}, {"friends", "Pet e ilha"}, {"pieces-hint", "Arraste até a barra. Para tirar, puxe a peça para fora dela."},
+             {"desk-hint", "Um clique põe o widget na tela. Depois é só arrastar."}, {"thickness", "Tamanho"}, {"corners", "Cantos"},
+             {"margin", "Espaço em volta"}, {"clear", "Transparência"}, {"ground", "Fundo da barra"}, {"letters", "Letras e ícones"},
+             {"line-icons", "Ícones desenhados"}, {"line-icons-note", "Todos na cor da barra"}, {"names", "Nome do app na frente"},
+             {"names-note", "Ao lado do ícone"}, {"reserve", "Janelas param na barra"}, {"reserve-note", "Maximizadas, não passam por baixo"},
+             {"hide", "Esconder sozinha"}, {"hide-note", "Volta quando o mouse chega na borda"}, {"fit", "Só do tamanho dela"},
+             {"fit-note", "Em vez de ir de ponta a ponta"}, {"pet", "Pet"}, {"no-pet", "Nenhum"}, {"island", "Ilha no topo da tela"},
+             {"island-note", "Música, volume, timer e tarefas ao passar o mouse"}})
+    {
+        words.set_field(name, text(word));
+    }
+    set(panel, "words", Value(words));
+    set(panel, "tint", brush(look.tint));
+    set(panel, "foreground", brush(look.ink));
+    set(panel, "accent", brush(look.accent));
+    set(panel, "on", brush(look.on));
+    set(panel, "tab", Value(double(tab)));
+    set(panel, "can-undo", Value(true));
+    set(panel, "pieces", modelOf({piece("start", "Iniciar", "eye", true), piece("dock", "Apps", "layers", true), piece("clock", "Hora", "clock", true),
+                                  piece("tray", "Bandeja", "up", true), piece("volume", "Volume", "volume", true), piece("network", "Rede", "wifi", true),
+                                  piece("battery", "Bateria", "battery", false), piece("media", "Música", "music", false), piece("desktops", "Áreas", "grip", false),
+                                  piece("cpu", "Processador", "cpu", false), piece("memory", "Memória", "memory", false), piece("notifications", "Avisos", "bell", false),
+                                  piece("separator", "Linha", "line", true), piece("spacer", "Espaço", "space", false)}));
+    set(panel, "styles", modelOf({piece("windows", "Windows", "", false), piece("dock", "Dock", "", true), piece("island", "Ilha", "", false),
+                                  piece("status", "Fininha", "", false), piece("side", "Lateral", "", false)}));
+    set(panel, "desk", modelOf({piece("clock", "Relógio", "clock", true), piece("calendar", "Calendário", "calendar", false), piece("music", "Música", "music", true),
+                                piece("photos", "Fotos", "photo", false), piece("weather", "Clima", "partly", false), piece("countdown", "Contagem", "countdown", false),
+                                piece("habits", "Hábitos", "heart", false), piece("tasks", "Tarefas", "tasks", false), piece("water", "Água", "drop", false),
+                                piece("moon", "Lua", "moon", false), piece("system", "Computador", "cpu", false), piece("note", "Recado", "note", false),
+                                piece("eyes", "Olhinhos", "eye", false)}));
+    set(panel, "thickness", Value(0.5));
+    set(panel, "corners", Value(0.7));
+    set(panel, "margin", Value(0.3));
+    set(panel, "clear", Value(0.2));
+    const auto swatch = [](const char* id, std::uint32_t color) { return Value(Struct{{"id", text(id)}, {"name", text(id)}, {"color", Value(rgb(color))}}); };
+    set(panel, "grounds", modelOf({swatch("", look.tint), swatch("a", 0x181825), swatch("b", 0xF5C2E7), swatch("c", 0xCBA6F7), swatch("d", 0x94E2D5), swatch("e", 0xFAB387),
+                                   swatch("f", 0x4A348E), swatch("g", 0xB56A9A), swatch("h", 0xF2C9A2), swatch("i", 0x000000), swatch("j", 0xFFFFFF)}));
+    set(panel, "letters", modelOf({swatch("", look.tint), swatch("i", 0x000000), swatch("j", 0xFFFFFF), swatch("b", 0xF5C2E7), swatch("d", 0x94E2D5)}));
+    set(panel, "ground", text("a"));
+    set(panel, "letter", text("j"));
+    set(panel, "edge", text("bottom"));
+    set(panel, "reserve", Value(true));
+    set(panel, "fits", Value(true));
+    set(panel, "names", Value(false));
+    set(panel, "island", Value(true));
+    set(panel, "pets", modelOf({piece("", "Nenhum", "", false), piece("cat:orange", "Laranja", "", true), piece("cat:black", "Preto", "", false), piece("cat:white", "Branco", "", false),
+                                piece("cat:gray", "Cinza", "", false), piece("cat:siamese", "Siamês", "", false), piece("cat:calico", "Tricolor", "", false), piece("eyes", "Olhinhos", "", false)}));
+    set(panel, "pet-pictures", modelOf(std::vector<Value>(8, Value(slint::Image()))));
+    panel->show();
+    const double width = number(panel, "want-width");
+    const double height = number(panel, "want-height");
+    adapter.resize(static_cast<float>(width), static_cast<float>(height), g_scale * static_cast<float>(factor()));
+    pass(400);
+    putPanel(canvas, adapter, middle - (width / 2), bottom - height, width, height, 22);
+}
+
 struct Row
 {
     const char* id;
@@ -923,6 +989,17 @@ int main(int argc, char** argv)
         canvas.save(file);
     });
 
+    for (int tab = 0; tab < 6; ++tab)
+    {
+        scenes.emplace_back("editar" + std::to_string(tab), [&, tab](const std::string& file) {
+            Canvas canvas = desktop(1000, 440);
+            const Look& look = tab % 2 == 0 ? kMocha : kSakura;
+            auto bar = makeBar(caseOf("dock"), 1);
+            const Placed at = putBar(canvas, caseOf("dock"), bar);
+            drawCustomize(canvas, look, 500, at.y - 10, tab);
+            canvas.save(file);
+        });
+    }
     const auto deskScene = [&](const std::string& name, const Look& look, std::vector<Desk> desks) {
         scenes.emplace_back(name, [&, look, desks](const std::string& file) {
             Canvas canvas = desktop(1420, 760);

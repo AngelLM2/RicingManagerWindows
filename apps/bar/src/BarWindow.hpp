@@ -6,6 +6,7 @@
 #include "rmw/bar/Geometry.hpp"
 #include "rmw/bar/Space.hpp"
 #include "rmw/domain/Rice.hpp"
+#include "rmw/providers/Windows.hpp"
 
 #include <slint-platform.h>
 
@@ -14,9 +15,20 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <vector>
 
 namespace rmw::barapp
 {
+
+// The pixels of a bar (premultiplied BGRA, as Surface's), to cut its widgets out of.
+struct BarPicture
+{
+    int width = 0;
+    int height = 0;
+    std::vector<std::uint32_t> pixels;
+
+    [[nodiscard]] providers::IconPixels cut(int left, int top, int cutWidth, int cutHeight) const;
+};
 
 // One bar on one monitor: our window — app bar, position, DPI, input, presentation — with Slint
 // laying out and drawing into it through its software renderer.
@@ -69,6 +81,8 @@ public:
     // Where the bar is when it shows, physical pixels.
     [[nodiscard]] const bar::Rect& rect() const noexcept { return m_rect; }
     [[nodiscard]] double scale() const noexcept { return m_scale; }
+    // ... and where it is now, on its way in or out; empty when it does not show.
+    [[nodiscard]] bar::Rect rectNow() const noexcept { return m_visible ? currentRect() : bar::Rect{}; }
     void setSpaceChanged(std::function<void()> changed) { m_spaceChanged = std::move(changed); }
     // To the bar that takes its place. This one shows where it is until it goes, and moves no more.
     [[nodiscard]] std::unique_ptr<AppBarSpace> handOverSpace();
@@ -102,6 +116,8 @@ public:
         std::int32_t y = 0;
     };
     void setPointerTaker(std::function<void(const Pointer&)> taker) { m_taker = std::move(taker); }
+    // What the bar shows, without the bar's own color: `bare` takes that away and gives it back.
+    [[nodiscard]] BarPicture pictureOf(const std::function<void(bool bare)>& bare);
     // The same bar with another look: its colors, corners, margins, length and thickness (nothing its Slint
     // source or its window's kind depends on).
     void restyle(const domain::BarConfig& config);

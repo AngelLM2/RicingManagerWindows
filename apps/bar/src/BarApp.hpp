@@ -2,7 +2,9 @@
 
 #include "AppBarSpace.hpp"
 #include "BarWindow.hpp"
+#include "Customizer.hpp"
 #include "Desk.hpp"
+#include "PetWindow.hpp"
 #include "PluginBridge.hpp"
 #include "PluginWidgets.hpp"
 #include "ScreenWatch.hpp"
@@ -14,6 +16,8 @@
 #include "rmw/bar/Plan.hpp"
 #include "rmw/platform/NativeTaskbar.hpp"
 
+#include <array>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -54,6 +58,7 @@ private:
         std::vector<std::unique_ptr<Provider>> providers;
         BarWindow* window = nullptr; // Slint owns it
         domain::BarConfig config;
+        std::array<std::vector<std::string>, 3> slots; // its widgets' names in its source, zone by zone
         std::size_t index = 0;  // in the plan's list
         std::size_t number = 0; // of its plugin widgets' keys: no other bar on the screen has it
         std::string made;       // what it was made from: another text, another bar
@@ -91,6 +96,8 @@ private:
     [[nodiscard]] std::optional<PlanVersion> planVersion() const;
     // `everything`: also the bars that are as they should be (Explorer restarted, a plugin was rewritten).
     [[nodiscard]] bool rebuild(bool everything);
+    // Puts that plan on the screen: what is there as it should be stays.
+    void present(bar::Plan plan, bool everything);
     [[nodiscard]] static std::vector<Screen> screens();
     [[nodiscard]] std::unique_ptr<Shown> makeBar(const domain::BarConfig& config,
                                                  const slint::interpreter::ComponentDefinition& definition,
@@ -102,8 +109,19 @@ private:
     void stepAside(const ScreenWatch::State& state);
     void barMenu(const Shown& shown); // a right click on no widget
     void showDesk(const std::vector<Screen>& monitors, bool again); // the widgets of the desktop
-    // Changes a bar of the plan in the rice's file.
-    void editBar(std::size_t index, std::function<void(domain::BarConfig&)> how);
+    void makeDesk();
+    // Changes a bar of the plan in the rice's file: `how` gets it as the file writes it, and the rice's colors.
+    void editBar(std::size_t index, std::function<void(domain::BarConfig&, const std::vector<domain::PaletteEntry>&)> how);
+    [[nodiscard]] bool comesFromRice(const std::string& source) const; // the applied one (PlanSources)
+    // "Personalizar": that bar, or the first one.
+    void customize(Customizer::Tab tab, const Shown* bar = nullptr);
+    [[nodiscard]] std::optional<Customizer::Target> customized() const;
+    [[nodiscard]] PanelLook anyLook() const; // of what opens from no bar
+    void showPet();
+    void petMenu();
+    void changePet(std::optional<domain::PetConfig> pet);
+    void changeIsland(bool on);
+    [[nodiscard]] PetGround petGround() const;
     // <data>\bar\space.json: what the bars hold of the screen now, for the core to give back if this
     // process ends badly (rmw/bar/Space.hpp); gone when they give it back themselves.
     void writeSpace();
@@ -131,6 +149,12 @@ private:
     bar::Plan m_plan; // the one that shows
     std::vector<std::unique_ptr<Shown>> m_bars;
     std::unique_ptr<Desk> m_desk;
+    std::unique_ptr<PetWindow> m_pet;
+    domain::PetConfig m_petShown;
+    std::unique_ptr<Customizer> m_customizer;
+    std::size_t m_customIndex = 0; // the bar it works on: in the plan, and on which monitor
+    void* m_customMonitor = nullptr;
+    std::chrono::steady_clock::time_point m_edited; // the last change made on the screen
     std::optional<Pending> m_pending;
     BarWindow* m_created = nullptr; // the window Slint just took (it owns it)
     platform::NativeTaskbarHider m_native;
@@ -139,6 +163,7 @@ private:
     std::optional<PlanVersion> m_planVersion; // the one the bars show
     std::string m_spaceText;     // what space.json holds (empty: no file of ours)
     unsigned m_taskbarCreated = 0;
+    unsigned m_customizeMessage = 0; // the settings window asks for "Personalizar"
     unsigned m_shellHook = 0; // the message the shell tells of flashing windows with
     bool m_everything = false; // of the rebuild that is coming
     bool m_dragNear = false;   // a window is dragged at the top of the screen

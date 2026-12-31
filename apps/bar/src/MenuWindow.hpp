@@ -77,6 +77,9 @@ public:
     // "close".
     [[nodiscard]] bool closedByThisClick() const noexcept;
 
+    // A press on a bar leaves it open: it is about that bar.
+    void setStaysOverBars(bool stays) noexcept { m_staysOverBars = stays; }
+
     // Called when it hides, by itself or not: the menu resets its search.
     void setOnHidden(std::function<void()> hidden) { m_onHidden = std::move(hidden); }
 
@@ -110,6 +113,7 @@ private:
     std::uint32_t m_factor = 1;
     void* m_bar = nullptr;    // HWND: held while open
     void* m_before = nullptr; // HWND: who had the focus
+    bool m_staysOverBars = false;
     bool m_shown = false;     // open, or opening
     bool m_onScreen = false;  // ... or still fading out
     bool m_drawPending = false;

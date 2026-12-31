@@ -1213,8 +1213,8 @@ private:
             const auto top = m_context.instance->get_property("card-y");
             const double dx = cursor.x - (left ? left->to_number().value_or(0.0) : 0.0);
             const double dy = cursor.y - (top ? top->to_number().value_or(0.0) : 0.0);
-            const double far = std::hypot(dx, dy);
-            const double reach = far > 0.0 ? std::min(1.0, far / 260.0) / far : 0.0;
+            const double away = std::hypot(dx, dy);
+            const double reach = away > 0.0 ? std::min(1.0, away / 260.0) / away : 0.0;
             set("look-x", Value(dx * reach));
             set("look-y", Value(dy * reach));
         }

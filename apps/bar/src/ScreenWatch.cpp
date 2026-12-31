@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <array>
 #include <utility>
 
@@ -54,6 +55,31 @@ Switcher switcherOf(std::wstring_view windowClass, bool altHeld) noexcept
         }
     }
     return Switcher::None;
+}
+
+bool fullscreenOn(void* monitor) noexcept
+{
+    const HWND front = GetForegroundWindow();
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    RECT rect{};
+    if (front == nullptr || IsZoomed(front) != FALSE || MonitorFromWindow(front, MONITOR_DEFAULTTONULL) != monitor ||
+        GetMonitorInfoW(static_cast<HMONITOR>(monitor), &info) == FALSE || GetWindowRect(front, &rect) == FALSE)
+    {
+        return false;
+    }
+    // The desktop and Windows' own switcher cover the monitor too.
+    std::array<wchar_t, 64> name{};
+    GetClassNameW(front, name.data(), static_cast<int>(name.size()));
+    const std::wstring_view kind(name.data());
+    constexpr std::array<std::wstring_view, 6> kNotApps = {L"Progman",
+                                                           L"WorkerW",
+                                                           L"XamlExplorerHostIslandWindow",
+                                                           L"MultitaskingViewFrame",
+                                                           L"Windows.UI.Core.CoreWindow",
+                                                           L"ForegroundStaging"};
+    return std::ranges::find(kNotApps, kind) == kNotApps.end() && rect.left <= info.rcMonitor.left &&
+           rect.top <= info.rcMonitor.top && rect.right >= info.rcMonitor.right && rect.bottom >= info.rcMonitor.bottom;
 }
 
 ScreenWatch::ScreenWatch(std::function<void(const State&)> changed, std::function<void()> front)

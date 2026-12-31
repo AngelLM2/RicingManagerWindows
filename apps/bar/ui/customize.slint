@@ -1,0 +1,645 @@
+// "Personalizar": the panel that changes what is on the screen while one looks at it (Customizer.cpp). Its cards
+// are dragged to the bar, its sliders move the bar itself. Compiled after base.slint.
+
+export struct RmwPiece {
+    id: string,
+    name: string,
+    icon: string,
+    there: bool,     // the bar has it already
+}
+
+export struct RmwSwatch {
+    id: string,
+    name: string,
+    color: color,
+}
+
+component RmwTab inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> active;
+    in property <color> foreground;
+    in property <color> on;
+    callback clicked();
+    height: 34px;
+    min-width: row.min-width;
+    preferred-width: row.preferred-width;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 13px;
+        spacing: 7px;
+        VerticalLayout {
+            alignment: center;
+            RmwIcon { name: root.icon; size: 16px; colorize: root.active ? root.on : root.foreground.with-alpha(touch.has-hover ? 100% : 72%); }
+        }
+        Text {
+            text: root.text;
+            color: root.active ? root.on : root.foreground.with-alpha(touch.has-hover ? 100% : 72%);
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component RmwPanelButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> filled;
+    in property <bool> enabled: true;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <color> on;
+    callback clicked();
+    property <color> ink: root.filled ? root.on : root.foreground.with-alpha(root.enabled ? 90% : 32%);
+    height: 34px;
+    min-width: row.min-width;
+    border-radius: 17px;
+    background: root.filled ? root.accent.mix(touch.has-hover ? white : root.accent, 88%)
+        : root.foreground.with-alpha(!root.enabled ? 4% : touch.pressed ? 18% : touch.has-hover ? 13% : 8%);
+    animate background { duration: 120ms; easing: ease-out; }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    row := HorizontalLayout {
+        padding-left: root.icon != "" ? 12px : 17px;
+        padding-right: 16px;
+        spacing: 7px;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            RmwIcon { name: root.icon; size: 16px; colorize: root.ink; }
+        }
+        Text { text: root.text; color: root.ink; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A slider with no number on it: what it moves is on the screen.
+component RmwPanelSlider inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <float> value; // 0..1
+    in property <color> foreground;
+    in property <color> accent;
+    callback moved(float);
+    callback released();
+    height: 46px;
+    accessible-role: slider;
+    accessible-label: root.text;
+    accessible-value: round(root.value * 100);
+    Text {
+        x: 0px;
+        y: 0px;
+        height: 18px;
+        text: root.text;
+        color: root.foreground.with-alpha(78%);
+        font-size: 12.5px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    track := Rectangle {
+        x: 0px;
+        y: 24px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.foreground.with-alpha(10%);
+        Rectangle {
+            x: 0px;
+            width: knob.x + knob.width;
+            height: 18px;
+            border-radius: 9px;
+            background: root.accent.with-alpha(78%);
+        }
+        knob := Rectangle {
+            x: (parent.width - self.width) * clamp(root.value, 0, 1);
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: white;
+            border-width: 3px;
+            border-color: root.accent;
+        }
+    }
+    TouchArea {
+        y: 18px;
+        height: 28px;
+        mouse-cursor: pointer;
+        moved => { root.moved(clamp((self.mouse-x - 9px) / (track.width - 18px), 0, 1)); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.moved(clamp((self.mouse-x - 9px) / (track.width - 18px), 0, 1));
+            }
+            if (event.kind == PointerEventKind.up) {
+                root.released();
+            }
+        }
+    }
+}
+
+component RmwPanelSwitch inherits Rectangle {
+    in property <string> text;
+    in property <string> note;
+    in property <bool> value;
+    in property <color> foreground;
+    in property <color> accent;
+    callback toggled();
+    height: root.note != "" ? 48px : 36px;
+    accessible-role: switch;
+    accessible-label: root.text;
+    accessible-checked: root.value;
+    accessible-action-default => { root.toggled(); }
+    VerticalLayout {
+        x: 0px;
+        width: parent.width - 60px;
+        alignment: center;
+        spacing: 1px;
+        Text { text: root.text; color: root.foreground; font-size: 13.5px; font-weight: 600; }
+        if root.note != "": Text { text: root.note; color: root.foreground.with-alpha(58%); font-size: 12px; font-weight: 500; overflow: elide; }
+    }
+    Rectangle {
+        x: parent.width - 44px;
+        width: 44px;
+        height: 24px;
+        border-radius: 12px;
+        background: root.value ? root.accent : root.foreground.with-alpha(18%);
+        animate background { duration: 160ms; easing: ease-out; }
+        Rectangle {
+            x: root.value ? 23px : 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: white;
+            animate x { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        }
+    }
+    TouchArea { clicked => { root.toggled(); } }
+}
+
+// A widget to add: clicked, or dragged to where it goes.
+component RmwPieceCard inherits Rectangle {
+    in property <RmwPiece> piece;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <bool> drags;
+    callback clicked();
+    callback dragged();
+    callback dropped();
+    property <bool> carrying;
+    border-radius: 14px;
+    background: root.foreground.with-alpha(touch.pressed ? 16% : touch.has-hover ? 12% : 6%);
+    border-width: 1px;
+    border-color: root.foreground.with-alpha(touch.has-hover ? 22% : 8%);
+    animate background, border-color { duration: 120ms; easing: ease-out; }
+    opacity: root.carrying ? 0.4 : 1;
+    accessible-role: button;
+    accessible-label: root.piece.name;
+    accessible-action-default => { root.clicked(); }
+    VerticalLayout {
+        alignment: center;
+        spacing: 7px;
+        HorizontalLayout {
+            alignment: center;
+            RmwIcon { name: root.piece.icon; size: 24px; colorize: root.foreground; }
+        }
+        Text {
+            text: root.piece.name;
+            color: root.foreground.with-alpha(86%);
+            font-size: 12px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    if root.piece.there: Rectangle {
+        x: parent.width - 16px;
+        y: 8px;
+        width: 7px;
+        height: 7px;
+        border-radius: 3.5px;
+        background: root.accent;
+    }
+    touch := TouchArea {
+        mouse-cursor: root.drags ? grab : pointer;
+        moved => {
+            if (root.drags && self.pressed && (root.carrying || abs(self.mouse-x - self.pressed-x) > 5px || abs(self.mouse-y - self.pressed-y) > 5px)) {
+                root.carrying = true;
+                root.dragged();
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up) {
+                if (root.carrying) {
+                    root.carrying = false;
+                    root.dropped();
+                } else if (self.has-hover) {
+                    root.clicked();
+                }
+            }
+            if (event.kind == PointerEventKind.cancel) {
+                root.carrying = false;
+            }
+        }
+    }
+}
+
+// One of the ready bars, as a little screen.
+component RmwStyleCard inherits Rectangle {
+    in property <string> kind; // "windows", "dock", "island", "status", "side"
+    in property <string> name;
+    in property <bool> active;
+    in property <color> foreground;
+    in property <color> accent;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => { root.clicked(); }
+    screen := Rectangle {
+        y: 0px;
+        height: parent.height - 24px;
+        border-radius: 12px;
+        border-width: root.active ? 2px : 1px;
+        border-color: root.active ? root.accent : root.foreground.with-alpha(touch.has-hover ? 30% : 12%);
+        background: root.accent.with-alpha(20%); // plain: the renderer draws a gradient past round corners
+        animate border-color { duration: 120ms; }
+        property <color> bar: root.foreground.with-alpha(82%);
+        property <color> dot: root.accent;
+        if root.kind == "windows": Rectangle {
+            x: 2px; y: parent.height - 11px; width: parent.width - 4px; height: 9px;
+            border-radius: 3px;
+            background: screen.bar;
+            for i in 4: Rectangle { x: parent.width / 2 - 14px + i * 8px; width: 4px; height: 4px; border-radius: 1.5px; background: i == 1 ? screen.dot : #00000066; }
+        }
+        if root.kind == "dock": Rectangle {
+            x: (parent.width - self.width) / 2; y: parent.height - 17px; width: parent.width * 0.52; height: 12px;
+            border-radius: 5px;
+            background: screen.bar;
+            for i in 4: Rectangle { x: parent.width / 2 - 15px + i * 8px; width: 5px; height: 5px; border-radius: 1.5px; background: i == 1 ? screen.dot : #00000066; }
+        }
+        if root.kind == "island": Rectangle {
+            x: (parent.width - self.width) / 2; y: 6px; width: parent.width * 0.66; height: 10px;
+            border-radius: 5px;
+            background: screen.bar;
+            for i in 4: Rectangle { x: parent.width / 2 - 14px + i * 8px; width: 4px; height: 4px; border-radius: 2px; background: i == 1 ? screen.dot : #00000066; }
+        }
+        if root.kind == "status": Rectangle {
+            x: 2px; y: 2px; width: parent.width - 4px; height: 6px;
+            border-radius: 3px;
+            background: screen.bar;
+            for i in 3: Rectangle { x: 5px + i * 7px; width: 3px; height: 3px; border-radius: 1.5px; background: i == 0 ? screen.dot : #00000066; }
+        }
+        if root.kind == "side": Rectangle {
+            x: 2px; y: 2px; width: 9px; height: parent.height - 4px;
+            border-radius: 3px;
+            background: screen.bar;
+            for i in 4: Rectangle { y: 6px + i * 8px; width: 4px; height: 4px; border-radius: 1.5px; background: i == 1 ? screen.dot : #00000066; }
+        }
+    }
+    Text {
+        y: parent.height - 20px;
+        height: 20px;
+        text: root.name;
+        color: root.foreground.with-alpha(root.active ? 100% : 74%);
+        font-size: 12.5px;
+        font-weight: root.active ? 700 : 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component RmwSwatchRow inherits Rectangle {
+    in property <string> text;
+    in property <[RmwSwatch]> swatches;
+    in property <string> chosen;
+    in property <color> foreground;
+    in property <color> accent;
+    callback picked(string);
+    height: 62px;
+    Text { x: 0px; y: 0px; height: 18px; text: root.text; color: root.foreground.with-alpha(78%); font-size: 12.5px; font-weight: 600; vertical-alignment: center; }
+    for swatch[i] in root.swatches: Rectangle {
+        x: i * 40px;
+        y: 26px;
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+        border-width: root.chosen == swatch.id ? 2.5px : 0px;
+        border-color: root.accent;
+        accessible-role: button;
+        accessible-label: swatch.name;
+        accessible-action-default => { root.picked(swatch.id); }
+        Rectangle {
+            width: root.chosen == swatch.id ? 23px : pick.has-hover ? 32px : 28px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: swatch.color;
+            border-width: 1px;
+            border-color: root.foreground.with-alpha(22%);
+            animate width { duration: 140ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+            if swatch.id == "": RmwIcon { name: "sparkles"; size: 16px; colorize: root.foreground; }
+        }
+        pick := TouchArea { clicked => { root.picked(swatch.id); } }
+    }
+}
+
+export component RmwCustomize inherits Window {
+    background: root.tint;
+    no-frame: true;
+    default-font-family: "Onest";
+    in property <color> tint: #1c1c24;
+    in property <color> foreground: #ffffff;
+    in property <color> accent: #60cdff;
+    in property <color> on: #000000;
+    in property <length> radius: 22px;
+    in property <{
+        done: string, undo: string,
+        pieces: string, style: string, colors: string, place: string, desk: string, friends: string,
+        pieces-hint: string, desk-hint: string,
+        thickness: string, corners: string, margin: string, clear: string,
+        ground: string, letters: string, line-icons: string, line-icons-note: string, names: string, names-note: string,
+        reserve: string, reserve-note: string, hide: string, hide-note: string, fit: string, fit-note: string,
+        pet: string, no-pet: string, island: string, island-note: string,
+    }> words;
+    in-out property <int> tab;
+    in property <bool> has-bar: true;
+    in property <bool> can-undo;
+    in property <[RmwPiece]> pieces;
+    in property <[RmwPiece]> desk;
+    in property <[RmwPiece]> styles;   // id: the style; there: it is this one
+    in property <float> thickness;
+    in property <float> corners;
+    in property <float> margin;
+    in property <float> clear;
+    in property <[RmwSwatch]> grounds;
+    in property <[RmwSwatch]> letters;
+    in property <string> ground;
+    in property <string> letter;
+    in property <bool> line-icons;
+    in property <bool> names;
+    in property <string> edge;        // where the bar is: "top", "bottom", "left", "right"
+    in property <bool> reserve;
+    in property <bool> hides;
+    in property <bool> fits;
+    in property <[RmwPiece]> pets;    // id: "cat:orange", "eyes", "" none; there: it is this one
+    in property <[image]> pet-pictures;
+    in property <bool> island;
+    callback done();
+    callback undo();
+    callback piece(string);
+    callback piece-dragged(string);
+    callback piece-dropped(string);
+    callback desk-piece(string);
+    callback style(string);
+    callback slide(string, float);
+    callback slid(string);
+    callback paint(string, string);
+    callback flip(string);
+    callback move(string);
+    callback pet(string);
+    out property <length> want-width: 716px;
+    out property <length> want-height: 316px;
+    forward-focus: keys;
+
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(12%);
+    }
+
+    // The tabs in a pill, and what ends it all.
+    nav := Rectangle {
+        x: 16px;
+        y: 14px;
+        width: tabs.preferred-width;
+        height: 42px;
+        border-radius: 21px;
+        background: root.foreground.with-alpha(7%);
+        property <length> at;
+        property <length> long;
+        Rectangle {
+            x: nav.at;
+            y: 4px;
+            width: nav.long;
+            height: 34px;
+            border-radius: 17px;
+            background: root.accent;
+            animate x, width { duration: 260ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        }
+        tabs := HorizontalLayout {
+            padding: 4px;
+            spacing: 2px;
+            for name[i] in [
+                { text: root.words.pieces, icon: "plus" },
+                { text: root.words.style, icon: "sliders" },
+                { text: root.words.colors, icon: "palette" },
+                { text: root.words.place, icon: "dock" },
+                { text: root.words.desk, icon: "desktop" },
+                { text: root.words.friends, icon: "paw" },
+            ]: one := RmwTab {
+                text: name.text;
+                icon: name.icon;
+                active: root.tab == i;
+                foreground: root.foreground;
+                on: root.on;
+                clicked => { root.tab = i; }
+                property <length> here: self.x;
+                property <length> size: self.width;
+                property <bool> mine: root.tab == i;
+                init => { if (self.mine) { nav.at = self.x; nav.long = self.width; } }
+                changed here => { if (self.mine) { nav.at = self.x; nav.long = self.width; } }
+                changed size => { if (self.mine) { nav.at = self.x; nav.long = self.width; } }
+                changed mine => { if (self.mine) { nav.at = self.x; nav.long = self.width; } }
+            }
+        }
+    }
+
+    body := Rectangle {
+        x: 20px;
+        y: 72px;
+        width: parent.width - 40px;
+        height: parent.height - 72px - 62px;
+
+        if root.tab == 0: Rectangle {
+            property <length> cell: (self.width + 8px) / 7;
+            for piece[i] in root.pieces: RmwPieceCard {
+                x: mod(i, 7) * parent.cell;
+                y: floor(i / 7) * 90px;
+                width: parent.cell - 8px;
+                height: 82px;
+                piece: piece;
+                drags: true;
+                foreground: root.foreground;
+                accent: root.accent;
+                clicked => { root.piece(piece.id); }
+                dragged => { root.piece-dragged(piece.id); }
+                dropped => { root.piece-dropped(piece.id); }
+            }
+        }
+
+        if root.tab == 1: HorizontalLayout {
+            spacing: 26px;
+            Rectangle {
+                horizontal-stretch: 3;
+                property <length> cell: (self.width + 10px) / 3;
+                for style[i] in root.styles: RmwStyleCard {
+                    x: mod(i, 3) * parent.cell;
+                    y: floor(i / 3) * 92px;
+                    width: parent.cell - 10px;
+                    height: 84px;
+                    kind: style.id;
+                    name: style.name;
+                    active: style.there;
+                    foreground: root.foreground;
+                    accent: root.accent;
+                    clicked => { root.style(style.id); }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 2;
+                alignment: start;
+                spacing: 2px;
+                RmwPanelSlider { text: root.words.thickness; value: root.thickness; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("thickness", v); } released => { root.slid("thickness"); } }
+                RmwPanelSlider { text: root.words.corners; value: root.corners; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("corners", v); } released => { root.slid("corners"); } }
+                RmwPanelSlider { text: root.words.margin; value: root.margin; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("margin", v); } released => { root.slid("margin"); } }
+                RmwPanelSlider { text: root.words.clear; value: root.clear; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("clear", v); } released => { root.slid("clear"); } }
+            }
+        }
+
+        if root.tab == 2: VerticalLayout {
+            alignment: start;
+            spacing: 6px;
+            RmwSwatchRow { text: root.words.ground; swatches: root.grounds; chosen: root.ground; foreground: root.foreground; accent: root.accent; picked(id) => { root.paint("ground", id); } }
+            RmwSwatchRow { text: root.words.letters; swatches: root.letters; chosen: root.letter; foreground: root.foreground; accent: root.accent; picked(id) => { root.paint("letters", id); } }
+            HorizontalLayout {
+                spacing: 34px;
+                RmwPanelSwitch { horizontal-stretch: 1; text: root.words.line-icons; note: root.words.line-icons-note; value: root.line-icons; foreground: root.foreground; accent: root.accent; toggled => { root.flip("line-icons"); } }
+                RmwPanelSwitch { horizontal-stretch: 1; text: root.words.names; note: root.words.names-note; value: root.names; foreground: root.foreground; accent: root.accent; toggled => { root.flip("names"); } }
+            }
+        }
+
+        if root.tab == 3: HorizontalLayout {
+            spacing: 34px;
+            // A screen: a click on an edge takes the bar there.
+            screen := Rectangle {
+                width: 270px;
+                border-radius: 16px;
+                background: root.accent.with-alpha(16%);
+                border-width: 1px;
+                border-color: root.foreground.with-alpha(14%);
+                for spot in ["top", "bottom", "left", "right"]: Rectangle {
+                    property <bool> flat: spot == "top" || spot == "bottom";
+                    property <bool> here: root.edge == spot;
+                    x: spot == "left" ? 8px : spot == "right" ? parent.width - self.width - 8px : 40px;
+                    y: spot == "top" ? 8px : spot == "bottom" ? parent.height - self.height - 8px : 32px;
+                    width: self.flat ? parent.width - 80px : 20px;
+                    height: self.flat ? 20px : parent.height - 64px;
+                    border-radius: 8px;
+                    background: self.here ? root.accent : root.foreground.with-alpha(area.has-hover ? 26% : 10%);
+                    animate background { duration: 160ms; easing: ease-out; }
+                    accessible-role: button;
+                    accessible-label: spot;
+                    accessible-action-default => { root.move(spot); }
+                    area := TouchArea { clicked => { root.move(spot); } }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 4px;
+                RmwPanelSwitch { text: root.words.reserve; note: root.words.reserve-note; value: root.reserve; foreground: root.foreground; accent: root.accent; toggled => { root.flip("reserve"); } }
+                RmwPanelSwitch { text: root.words.hide; note: root.words.hide-note; value: root.hides; foreground: root.foreground; accent: root.accent; toggled => { root.flip("hide"); } }
+                RmwPanelSwitch { text: root.words.fit; note: root.words.fit-note; value: root.fits; foreground: root.foreground; accent: root.accent; toggled => { root.flip("fit"); } }
+            }
+        }
+
+        if root.tab == 4: Rectangle {
+            property <length> cell: (self.width + 8px) / 7;
+            for piece[i] in root.desk: RmwPieceCard {
+                x: mod(i, 7) * parent.cell;
+                y: floor(i / 7) * 90px;
+                width: parent.cell - 8px;
+                height: 82px;
+                piece: piece;
+                foreground: root.foreground;
+                accent: root.accent;
+                clicked => { root.desk-piece(piece.id); }
+            }
+        }
+
+        if root.tab == 5: VerticalLayout {
+            alignment: start;
+            spacing: 10px;
+            Rectangle {
+                height: 96px;
+                property <length> cell: (self.width + 8px) / max(1, root.pets.length);
+                for pet[i] in root.pets: Rectangle {
+                    x: i * parent.cell;
+                    width: parent.cell - 8px;
+                    border-radius: 14px;
+                    background: root.foreground.with-alpha(over.has-hover ? 12% : 6%);
+                    border-width: pet.there ? 2px : 1px;
+                    border-color: pet.there ? root.accent : root.foreground.with-alpha(8%);
+                    animate background { duration: 120ms; }
+                    accessible-role: button;
+                    accessible-label: pet.name;
+                    accessible-action-default => { root.pet(pet.id); }
+                    if pet.id == "": RmwIcon { y: 24px; name: "close"; size: 24px; colorize: root.foreground.with-alpha(60%); }
+                    if pet.id != "": Image {
+                        y: 10px;
+                        width: root.pet-pictures[i].width * 1phx;
+                        height: root.pet-pictures[i].height * 1phx;
+                        source: root.pet-pictures[i];
+                    }
+                    Text { y: parent.height - 24px; height: 18px; text: pet.name; color: root.foreground.with-alpha(80%); font-size: 11.5px; font-weight: 600; horizontal-alignment: center; }
+                    over := TouchArea { clicked => { root.pet(pet.id); } }
+                }
+            }
+            RmwPanelSwitch { text: root.words.island; note: root.words.island-note; value: root.island; foreground: root.foreground; accent: root.accent; toggled => { root.flip("island"); } }
+        }
+    }
+
+    Text {
+        x: 20px;
+        y: parent.height - 48px;
+        width: parent.width - 270px;
+        height: 34px;
+        text: root.tab == 0 ? root.words.pieces-hint : root.tab == 4 ? root.words.desk-hint : "";
+        color: root.foreground.with-alpha(58%);
+        font-size: 12.5px;
+        font-weight: 500;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    HorizontalLayout {
+        x: parent.width - self.preferred-width - 16px;
+        y: parent.height - 48px;
+        width: self.preferred-width;
+        height: 34px;
+        spacing: 8px;
+        RmwPanelButton { text: root.words.undo; icon: "undo"; enabled: root.can-undo; foreground: root.foreground; accent: root.accent; on: root.on; clicked => { root.undo(); } }
+        RmwPanelButton { text: root.words.done; filled: true; foreground: root.foreground; accent: root.accent; on: root.on; clicked => { root.done(); } }
+    }
+    keys := FocusScope {
+        x: 0px;
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Return) {
+                root.done();
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "z" || event.text == "Z")) {
+                root.undo();
+                return accept;
+            }
+            reject
+        }
+    }
+}

@@ -23,6 +23,9 @@ enum class Switcher : std::uint8_t
 // By the class of the window in front, and whether Alt is held (the two share a window on Windows 11).
 [[nodiscard]] Switcher switcherOf(std::wstring_view windowClass, bool altHeld) noexcept;
 
+// A game or a video fills that monitor (HMONITOR), over everything of ours.
+[[nodiscard]] bool fullscreenOn(void* monitor) noexcept;
+
 // When the bars get out of Windows' way: its window switcher and Task View (a bar at the top of the screen lies
 // over them), and a window dragged to the top edge, where Windows 11 opens its snap layouts. WinEvent hooks out
 // of context, and a timer only while one of them is there. UI thread; one per process.

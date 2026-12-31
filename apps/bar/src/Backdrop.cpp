@@ -26,14 +26,14 @@ namespace
 {
 
 constexpr int kShrink = 8;       // the blurred picture is this much smaller than the screen
-constexpr double kSpread = 4.5;  // of the small picture's pixels: about 70 px on the screen
+constexpr double kSpread = 4.5;  // of the tiny picture's pixels: about 70 px on the screen
 constexpr UINT kMaxSide = 16'384;
 
 struct Picture
 {
     UINT width = 0;  // of the file
     UINT height = 0;
-    SmallPicture small; // its pixels, shrunk
+    SmallPicture tiny; // its pixels, made few
 };
 
 // The file's pixels at about `side` pixels on its longer side.
@@ -57,18 +57,18 @@ Picture load(const std::wstring& file, UINT side)
     const auto height = std::max(1U, static_cast<UINT>(std::lround(out.height * scale)));
     wil::com_ptr_nothrow<IWICBitmapScaler> scaler;
     wil::com_ptr_nothrow<IWICFormatConverter> converter;
-    out.small.rgb.resize(static_cast<std::size_t>(width) * height * 3);
+    out.tiny.rgb.resize(static_cast<std::size_t>(width) * height * 3);
     if (FAILED(wic->CreateBitmapScaler(scaler.put())) ||
         FAILED(scaler->Initialize(frame.get(), width, height, WICBitmapInterpolationModeFant)) ||
         FAILED(wic->CreateFormatConverter(converter.put())) ||
         FAILED(converter->Initialize(scaler.get(), GUID_WICPixelFormat24bppRGB, WICBitmapDitherTypeNone, nullptr, 0.0,
                                      WICBitmapPaletteTypeMedianCut)) ||
-        FAILED(converter->CopyPixels(nullptr, width * 3, static_cast<UINT>(out.small.rgb.size()), out.small.rgb.data())))
+        FAILED(converter->CopyPixels(nullptr, width * 3, static_cast<UINT>(out.tiny.rgb.size()), out.tiny.rgb.data())))
     {
         return {};
     }
-    out.small.width = static_cast<int>(width);
-    out.small.height = static_cast<int>(height);
+    out.tiny.width = static_cast<int>(width);
+    out.tiny.height = static_cast<int>(height);
     return out;
 }
 
@@ -82,7 +82,7 @@ SmallPicture placed(const Picture& picture, DESKTOP_WALLPAPER_POSITION position,
     // How many screen pixels one of the picture's takes, across and down.
     double across = 1.0;
     double down = 1.0;
-    if (!picture.small.empty())
+    if (!picture.tiny.empty())
     {
         const double fitX = static_cast<double>(width) / picture.width;
         const double fitY = static_cast<double>(height) / picture.height;
@@ -113,9 +113,9 @@ SmallPicture placed(const Picture& picture, DESKTOP_WALLPAPER_POSITION position,
     {
         for (int x = 0; x < out.width; ++x, to += 3)
         {
-            double u = picture.small.empty() ? -1.0 : (((x + 0.5) * kShrink) - left) / shownWidth;
-            double v = picture.small.empty() ? -1.0 : (((y + 0.5) * kShrink) - top) / shownHeight;
-            if (tiled && !picture.small.empty())
+            double u = picture.tiny.empty() ? -1.0 : (((x + 0.5) * kShrink) - left) / shownWidth;
+            double v = picture.tiny.empty() ? -1.0 : (((y + 0.5) * kShrink) - top) / shownHeight;
+            if (tiled && !picture.tiny.empty())
             {
                 u -= std::floor(u);
                 v -= std::floor(v);
@@ -127,10 +127,10 @@ SmallPicture placed(const Picture& picture, DESKTOP_WALLPAPER_POSITION position,
                 out.rgb[to + 2] = GetBValue(around);
                 continue;
             }
-            const auto sx = static_cast<std::size_t>(u * picture.small.width);
-            const auto sy = static_cast<std::size_t>(v * picture.small.height);
-            const std::size_t from = ((sy * static_cast<std::size_t>(picture.small.width)) + sx) * 3;
-            std::copy_n(picture.small.rgb.begin() + static_cast<std::ptrdiff_t>(from), 3,
+            const auto sx = static_cast<std::size_t>(u * picture.tiny.width);
+            const auto sy = static_cast<std::size_t>(v * picture.tiny.height);
+            const std::size_t from = ((sy * static_cast<std::size_t>(picture.tiny.width)) + sx) * 3;
+            std::copy_n(picture.tiny.rgb.begin() + static_cast<std::ptrdiff_t>(from), 3,
                         out.rgb.begin() + static_cast<std::ptrdiff_t>(to));
         }
     }
@@ -214,33 +214,33 @@ Backdrop::Answer Backdrop::read()
         const RECT& at = screen.rect;
         const int width = at.right - at.left;
         const int height = at.bottom - at.top;
-        SmallPicture small;
+        SmallPicture tiny;
         if (position == DWPOS_SPAN && screens.size() > 1)
         {
             // One picture over all of them: this monitor's part of it.
             const SmallPicture whole = placed(picture, position, around, all.right - all.left, all.bottom - all.top);
-            small.width = std::max(1, width / kShrink);
-            small.height = std::max(1, height / kShrink);
-            for (int y = 0; y < small.height; ++y)
+            tiny.width = std::max(1, width / kShrink);
+            tiny.height = std::max(1, height / kShrink);
+            for (int y = 0; y < tiny.height; ++y)
             {
-                for (int x = 0; x < small.width; ++x)
+                for (int x = 0; x < tiny.width; ++x)
                 {
                     const int sx = std::min(whole.width - 1, x + ((at.left - all.left) / kShrink));
                     const int sy = std::min(whole.height - 1, y + ((at.top - all.top) / kShrink));
                     const auto from = whole.rgb.begin() + ((static_cast<std::ptrdiff_t>(sy) * whole.width) + sx) * 3;
-                    small.rgb.insert(small.rgb.end(), from, from + 3);
+                    tiny.rgb.insert(tiny.rgb.end(), from, from + 3);
                 }
             }
         }
         else
         {
-            small = placed(picture, position, around, width, height);
+            tiny = placed(picture, position, around, width, height);
         }
         if (answer.colors.empty() || (at.left == 0 && at.top == 0))
         {
-            answer.colors = colorsOf(small, 8);
+            answer.colors = colorsOf(tiny, 8);
         }
-        answer.views.push_back({{at.left, at.top, at.right, at.bottom}, GlassPicture(small, kSpread)});
+        answer.views.push_back({{at.left, at.top, at.right, at.bottom}, GlassPicture(tiny, kSpread)});
     }
     return answer;
 }

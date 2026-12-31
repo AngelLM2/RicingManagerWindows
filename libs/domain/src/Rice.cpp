@@ -482,6 +482,12 @@ std::span<const std::string_view> petCoats() noexcept
     return kCoats;
 }
 
+std::span<const std::string_view> deskParts() noexcept
+{
+    static constexpr auto kParts = std::to_array<std::string_view>({"widgets", "pet", "island"});
+    return kParts;
+}
+
 std::span<const std::string_view> islandTabs() noexcept
 {
     static constexpr auto kTabs = std::to_array<std::string_view>({"music", "volume", "timer", "tasks", "files"});

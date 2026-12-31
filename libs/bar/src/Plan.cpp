@@ -364,6 +364,7 @@ Result<Plan> planFromRice(const domain::Rice& rice, std::optional<domain::Color>
         }
         return {};
     };
+    plan.none = rice.none;
     plan.widgets = rice.widgets;
     for (auto& widget : plan.widgets)
     {
@@ -687,9 +688,10 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
         next.appIcons = before.appIcons;
         next.start = before.start;
     });
-    part(!next.widgets.empty(), &PlanSources::widgets, [&] { next.widgets = before.widgets; });
-    part(next.pet.has_value(), &PlanSources::pet, [&] { next.pet = before.pet; });
-    part(next.island.has_value(), &PlanSources::island, [&] { next.island = before.island; });
+    const auto none = [&](std::string_view name) { return std::ranges::find(next.none, name) != next.none.end(); };
+    part(!next.widgets.empty() || none("widgets"), &PlanSources::widgets, [&] { next.widgets = before.widgets; });
+    part(next.pet.has_value() || none("pet"), &PlanSources::pet, [&] { next.pet = before.pet; });
+    part(next.island.has_value() || none("island"), &PlanSources::island, [&] { next.island = before.island; });
     next.barsOff = before.barsOff;
     return next;
 }

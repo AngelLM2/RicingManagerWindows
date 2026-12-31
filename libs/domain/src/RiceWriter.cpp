@@ -813,6 +813,16 @@ std::string writeRice(const Rice& rice)
     {
         writeBar(w, bar);
     }
+    if (!rice.none.empty())
+    {
+        w.header("desk");
+        domain::Value::Array none;
+        for (const auto& part : rice.none)
+        {
+            none.push_back(domain::Value{part});
+        }
+        w.key("none", tomlValue(domain::Value{std::move(none)}));
+    }
     for (const auto& widget : rice.widgets)
     {
         writeDeskWidget(w, widget);

@@ -651,14 +651,14 @@ void Desk::ask(Card& card, int what)
         return;
     }
     const DeskScreen& screen = m_screens[card.screen];
-    PanelAnchor near;
-    near.bar = card.window->rect();
-    near.work = screen.work;
-    near.scale = screen.scale;
-    near.x = (near.bar.left + near.bar.right) / 2;
-    near.y = (near.bar.top + near.bar.bottom) / 2;
+    PanelAnchor beside;
+    beside.bar = card.window->rect();
+    beside.work = screen.work;
+    beside.scale = screen.scale;
+    beside.x = (beside.bar.left + beside.bar.right) / 2;
+    beside.y = (beside.bar.top + beside.bar.bottom) / 2;
     PanelLook look = card.look;
-    look.edge = near.y > (near.work.top + near.work.bottom) / 2 ? domain::BarPosition::Bottom : domain::BarPosition::Top;
+    look.edge = beside.y > (beside.work.top + beside.work.bottom) / 2 ? domain::BarPosition::Bottom : domain::BarPosition::Top;
     Prompt::Ask question;
     question.heading = std::move(form.heading);
     question.icon = form.icon;
@@ -670,7 +670,7 @@ void Desk::ask(Card& card, int what)
     question.value2 = std::move(form.value2);
     question.accept = std::move(form.accept);
     question.choose = std::move(form.choose);
-    Prompt::instance().open(look, near, std::move(question), &card);
+    Prompt::instance().open(look, beside, std::move(question), &card);
 }
 
 } // namespace rmw::barapp
