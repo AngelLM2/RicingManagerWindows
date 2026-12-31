@@ -13,6 +13,7 @@ component WidgetView inherits Rectangle {
     in property <color> accent;
     in property <color> on;
     in property <length> thickness;
+    in property <bool> brief;       // no room for the date
     property <bool> apps: root.id == "windows" || root.id == "dock";
     property <bool> dots: root.id == "desktops" || root.id == "workspaces";
     property <bool> stat: root.id == "cpu" || root.id == "memory" || root.id == "network" || root.id == "volume"
@@ -146,7 +147,7 @@ component WidgetView inherits Rectangle {
             accessible-role: AccessibleRole.none;
         }
 
-        if root.id == "clock": Text {
+        if root.id == "clock" && !root.brief: Text {
             text: root.thickness > 38px ? @tr("Sun, Dec 27") : @tr("Dec 27");
             color: root.ink.transparentize(18%);
             font-size: 12.5px;
@@ -304,6 +305,7 @@ component Zone inherits Rectangle {
     in property <color> on;
     in property <color> ring;
     in property <bool> editable;
+    in property <bool> brief;
     in property <int> selected: -1;
     out property <length> length: root.upright ? down.preferred-height : across.preferred-width;
     callback picked(int);
@@ -332,6 +334,7 @@ component Zone inherits Rectangle {
                 accent: root.accent;
                 on: root.on;
                 thickness: root.thickness;
+                brief: root.brief;
             }
         }
     }
@@ -359,6 +362,7 @@ component Zone inherits Rectangle {
                 accent: root.accent;
                 on: root.on;
                 thickness: root.thickness;
+                brief: root.brief;
             }
         }
     }
@@ -378,6 +382,7 @@ export component BarView inherits Rectangle {
     callback picked(int /* zone */, int /* index */);
     callback dropped(int /* zone */, int /* index */, int /* to zone */);
     property <bool> upright: root.bar.position >= 2;
+    property <bool> brief: root.width < 640px;
     property <length> thickness: root.bar.thickness * 1px * root.scale;
     property <length> icon-size: clamp(root.thickness - 10px, 18px, 40px);
     property <length> gap: root.bar.gap * 1px * root.scale;
@@ -421,6 +426,7 @@ export component BarView inherits Rectangle {
         clip: true;
 
         first := Zone {
+            brief: root.brief;
             x: root.upright ? 0px : root.inset;
             y: root.upright ? root.inset : 0px;
             width: root.upright ? root.thickness : self.length;
@@ -449,6 +455,7 @@ export component BarView inherits Rectangle {
         }
 
         second := Zone {
+            brief: root.brief;
             x: root.upright ? 0px : root.middle;
             y: root.upright ? root.middle : 0px;
             width: root.upright ? root.thickness : self.length;
@@ -477,6 +484,7 @@ export component BarView inherits Rectangle {
         }
 
         third := Zone {
+            brief: root.brief;
             x: root.upright ? 0px : root.last;
             y: root.upright ? root.last : 0px;
             width: root.upright ? root.thickness : self.length;

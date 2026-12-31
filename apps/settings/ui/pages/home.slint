@@ -72,7 +72,7 @@ component Desktop inherits Picture {
         cover: root.rice.preview;
         accent: Theme.accent;
         on: Theme.on;
-        scale: root.width < 620px ? 0.85 : 1;
+        scale: clamp(root.width / 860px, 0.62, 1); // the clock at its end was cut in a narrow window
     }
 
     if root.any && root.width > 460px && root.height > 280px: Rectangle {
