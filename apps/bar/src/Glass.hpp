@@ -21,7 +21,8 @@ struct SmallPicture
 
     [[nodiscard]] bool empty() const noexcept
     {
-        return width <= 0 || height <= 0 || rgb.size() < static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3;
+        return width <= 0 || height <= 0 ||
+               rgb.size() < static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3;
     }
 };
 
@@ -38,8 +39,8 @@ class GlassPicture
 {
 public:
     GlassPicture() = default;
-    // `spread`: how far a color runs, in pixels of the small picture. A little more colorful than it was: glass
-    // that only blurs looks dirty.
+    // `spread`: how far a color runs, in pixels of the small picture. A little more colorful than it was:
+    // glass that only blurs looks dirty.
     GlassPicture(const SmallPicture& picture, double spread);
 
     [[nodiscard]] bool empty() const noexcept { return m_width == 0; }

@@ -6,9 +6,9 @@
 #include <windows.h>
 
 #include <shobjidl.h>
-#include <wincodec.h>
 #include <wil/com.h>
 #include <wil/resource.h>
+#include <wincodec.h>
 
 #include <objbase.h>
 
@@ -25,13 +25,13 @@ namespace rmw::barapp
 namespace
 {
 
-constexpr int kShrink = 8;       // the blurred picture is this much smaller than the screen
-constexpr double kSpread = 4.5;  // of the tiny picture's pixels: about 70 px on the screen
+constexpr int kShrink = 8;      // the blurred picture is this much smaller than the screen
+constexpr double kSpread = 4.5; // of the tiny picture's pixels: about 70 px on the screen
 constexpr UINT kMaxSide = 16'384;
 
 struct Picture
 {
-    UINT width = 0;  // of the file
+    UINT width = 0; // of the file
     UINT height = 0;
     SmallPicture tiny; // its pixels, made few
 };
@@ -44,11 +44,12 @@ Picture load(const std::wstring& file, UINT side)
     wil::com_ptr_nothrow<IWICBitmapDecoder> decoder;
     wil::com_ptr_nothrow<IWICBitmapFrameDecode> frame;
     if (file.empty() ||
-        FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(wic.put()))) ||
-        FAILED(wic->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand,
-                                              decoder.put())) ||
-        FAILED(decoder->GetFrame(0, frame.put())) || FAILED(frame->GetSize(&out.width, &out.height)) || out.width == 0 ||
-        out.height == 0 || out.width > kMaxSide || out.height > kMaxSide)
+        FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(wic.put()))) ||
+        FAILED(wic->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ,
+                                              WICDecodeMetadataCacheOnDemand, decoder.put())) ||
+        FAILED(decoder->GetFrame(0, frame.put())) || FAILED(frame->GetSize(&out.width, &out.height)) ||
+        out.width == 0 || out.height == 0 || out.width > kMaxSide || out.height > kMaxSide)
     {
         return {};
     }
@@ -61,9 +62,10 @@ Picture load(const std::wstring& file, UINT side)
     if (FAILED(wic->CreateBitmapScaler(scaler.put())) ||
         FAILED(scaler->Initialize(frame.get(), width, height, WICBitmapInterpolationModeFant)) ||
         FAILED(wic->CreateFormatConverter(converter.put())) ||
-        FAILED(converter->Initialize(scaler.get(), GUID_WICPixelFormat24bppRGB, WICBitmapDitherTypeNone, nullptr, 0.0,
-                                     WICBitmapPaletteTypeMedianCut)) ||
-        FAILED(converter->CopyPixels(nullptr, width * 3, static_cast<UINT>(out.tiny.rgb.size()), out.tiny.rgb.data())))
+        FAILED(converter->Initialize(scaler.get(), GUID_WICPixelFormat24bppRGB, WICBitmapDitherTypeNone,
+                                     nullptr, 0.0, WICBitmapPaletteTypeMedianCut)) ||
+        FAILED(converter->CopyPixels(nullptr, width * 3, static_cast<UINT>(out.tiny.rgb.size()),
+                                     out.tiny.rgb.data())))
     {
         return {};
     }
@@ -73,7 +75,8 @@ Picture load(const std::wstring& file, UINT side)
 }
 
 // The picture on a screen of `width` x `height`, the way Windows places it, `kShrink` times smaller.
-SmallPicture placed(const Picture& picture, DESKTOP_WALLPAPER_POSITION position, COLORREF around, int width, int height)
+SmallPicture placed(const Picture& picture, DESKTOP_WALLPAPER_POSITION position, COLORREF around, int width,
+                    int height)
 {
     SmallPicture out;
     out.width = std::max(1, width / kShrink);
@@ -141,7 +144,8 @@ SmallPicture placed(const Picture& picture, DESKTOP_WALLPAPER_POSITION position,
 std::wstring classicWallpaper()
 {
     std::array<wchar_t, MAX_PATH> path{};
-    return SystemParametersInfoW(SPI_GETDESKWALLPAPER, static_cast<UINT>(path.size()), path.data(), 0) != FALSE
+    return SystemParametersInfoW(SPI_GETDESKWALLPAPER, static_cast<UINT>(path.size()), path.data(), 0) !=
+                   FALSE
                ? std::wstring(path.data())
                : std::wstring();
 }
@@ -158,7 +162,8 @@ Backdrop::Answer Backdrop::read()
 {
     Answer answer;
     wil::com_ptr_nothrow<IDesktopWallpaper> desktop;
-    static_cast<void>(CoCreateInstance(CLSID_DesktopWallpaper, nullptr, CLSCTX_ALL, IID_PPV_ARGS(desktop.put())));
+    static_cast<void>(
+        CoCreateInstance(CLSID_DesktopWallpaper, nullptr, CLSCTX_ALL, IID_PPV_ARGS(desktop.put())));
     DESKTOP_WALLPAPER_POSITION position = DWPOS_FILL;
     COLORREF around = GetSysColor(COLOR_BACKGROUND);
     UINT count = 0;
@@ -180,7 +185,8 @@ Backdrop::Answer Backdrop::read()
         wil::unique_cotaskmem_string file;
         Screen screen;
         if (SUCCEEDED(desktop->GetMonitorDevicePathAt(i, &path)) && path &&
-            SUCCEEDED(desktop->GetMonitorRECT(path.get(), &screen.rect)) && screen.rect.right > screen.rect.left)
+            SUCCEEDED(desktop->GetMonitorRECT(path.get(), &screen.rect)) &&
+            screen.rect.right > screen.rect.left)
         {
             if (SUCCEEDED(desktop->GetWallpaper(path.get(), &file)) && file)
             {
@@ -191,7 +197,8 @@ Backdrop::Answer Backdrop::read()
     }
     if (screens.empty())
     {
-        screens.push_back({{0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)}, classicWallpaper()});
+        screens.push_back(
+            {{0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)}, classicWallpaper()});
     }
     RECT all = screens.front().rect;
     for (const Screen& screen : screens)
@@ -218,16 +225,20 @@ Backdrop::Answer Backdrop::read()
         if (position == DWPOS_SPAN && screens.size() > 1)
         {
             // One picture over all of them: this monitor's part of it.
-            const SmallPicture whole = placed(picture, position, around, all.right - all.left, all.bottom - all.top);
+            const SmallPicture whole =
+                placed(picture, position, around, all.right - all.left, all.bottom - all.top);
             tiny.width = std::max(1, width / kShrink);
             tiny.height = std::max(1, height / kShrink);
             for (int y = 0; y < tiny.height; ++y)
             {
                 for (int x = 0; x < tiny.width; ++x)
                 {
-                    const int sx = std::min(whole.width - 1, x + (static_cast<int>(at.left - all.left) / kShrink));
-                    const int sy = std::min(whole.height - 1, y + (static_cast<int>(at.top - all.top) / kShrink));
-                    const auto from = whole.rgb.begin() + ((static_cast<std::ptrdiff_t>(sy) * whole.width) + sx) * 3;
+                    const int sx =
+                        std::min(whole.width - 1, x + (static_cast<int>(at.left - all.left) / kShrink));
+                    const int sy =
+                        std::min(whole.height - 1, y + (static_cast<int>(at.top - all.top) / kShrink));
+                    const auto from =
+                        whole.rgb.begin() + ((static_cast<std::ptrdiff_t>(sy) * whole.width) + sx) * 3;
                     tiny.rgb.insert(tiny.rgb.end(), from, from + 3);
                 }
             }
@@ -281,7 +292,8 @@ void Backdrop::refresh()
                 {
                     self.m_views = std::move(answer.views);
                     self.m_colors = std::move(answer.colors);
-                    log::info("glass: the wallpaper of {} monitor(s), {} colors", self.m_views.size(), self.m_colors.size());
+                    log::info("glass: the wallpaper of {} monitor(s), {} colors", self.m_views.size(),
+                              self.m_colors.size());
                     const auto subscribers = self.m_subscribers;
                     for (const auto& [id, changed] : subscribers)
                     {
@@ -344,8 +356,8 @@ GlassRect shareOf(const bar::Rect& part, const bar::Rect& screen) noexcept
 {
     const double width = std::max(1, screen.width());
     const double height = std::max(1, screen.height());
-    return {(part.left - screen.left) / width, (part.top - screen.top) / height, (part.right - screen.left) / width,
-            (part.bottom - screen.top) / height};
+    return {(part.left - screen.left) / width, (part.top - screen.top) / height,
+            (part.right - screen.left) / width, (part.bottom - screen.top) / height};
 }
 
 } // namespace
@@ -365,7 +377,8 @@ std::vector<std::uint32_t> Backdrop::pixelsBehind(const bar::Rect& part) const
         out.reserve(static_cast<std::size_t>(picture->width()) * picture->height());
         for (const slint::Rgb8Pixel& pixel : *picture)
         {
-            out.push_back(0xFF000000U | (std::uint32_t{pixel.r} << 16U) | (std::uint32_t{pixel.g} << 8U) | pixel.b);
+            out.push_back(0xFF000000U | (std::uint32_t{pixel.r} << 16U) | (std::uint32_t{pixel.g} << 8U) |
+                          pixel.b);
         }
     }
     return out;

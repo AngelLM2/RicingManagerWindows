@@ -33,7 +33,8 @@ struct DeskWindow::Access
     {
         if (message == WM_NCCREATE)
         {
-            const auto* create = reinterpret_cast<const CREATESTRUCTW*>(lParam); // NOLINT(performance-no-int-to-ptr)
+            const auto* create =
+                reinterpret_cast<const CREATESTRUCTW*>(lParam); // NOLINT(performance-no-int-to-ptr)
             auto* creating = static_cast<DeskWindow*>(create->lpCreateParams);
             creating->m_window = hwnd;
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(creating));
@@ -83,13 +84,14 @@ void DeskWindow::create()
     RegisterClassExW(&windowClass); // fails harmlessly when it already exists
     // Owned by the desktop: over it always, also when everything else is put away (Win+D).
     HWND desktop = GetShellWindow();
-    CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED, kClassName, L"Ricing Manager widget", WS_POPUP, 0, 0,
-                    0, 0, desktop, nullptr, GetModuleHandleW(nullptr), this);
+    CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED, kClassName, L"Ricing Manager widget",
+                    WS_POPUP, 0, 0, 0, 0, desktop, nullptr, GetModuleHandleW(nullptr), this);
     if (m_window == nullptr)
     {
         // Without the desktop's window (Explorer is not there yet), on its own at the bottom.
-        CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED, kClassName, L"Ricing Manager widget", WS_POPUP,
-                        0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), this);
+        CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED, kClassName,
+                        L"Ricing Manager widget", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                        GetModuleHandleW(nullptr), this);
     }
     if (m_window == nullptr)
     {
@@ -215,8 +217,8 @@ void DeskWindow::placeAt(const bar::Rect& rect, double scale, double radius, boo
     m_dc = dc;
     m_bitmap = section;
     window().dispatch_scale_factor_change_event(static_cast<float>(scale * factor));
-    window().dispatch_resize_event(
-        slint::LogicalSize({static_cast<float>(rect.width() / scale), static_cast<float>(rect.height() / scale)}));
+    window().dispatch_resize_event(slint::LogicalSize(
+        {static_cast<float>(rect.width() / scale), static_cast<float>(rect.height() / scale)}));
     request_redraw();
 }
 
@@ -264,7 +266,8 @@ void DeskWindow::draw()
             [this](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) {
                 [[maybe_unused]] const auto region = m_renderer.render(buffer, stride);
             },
-            true, [this](bool white) {
+            true,
+            [this](bool white) {
                 if (m_matte)
                 {
                     m_matte(white);
@@ -295,8 +298,10 @@ void DeskWindow::present()
     POINT position{m_rect.left - m_shape.margin, m_rect.top - m_shape.margin};
     SIZE extent{static_cast<LONG>(m_outerWidth), static_cast<LONG>(m_outerHeight)};
     POINT origin{0, 0};
-    BLENDFUNCTION blend{AC_SRC_OVER, 0, static_cast<BYTE>(std::lround(std::clamp(there, 0.0, 1.0) * 255.0)), AC_SRC_ALPHA};
-    UpdateLayeredWindow(hwnd, nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0, &blend, ULW_ALPHA);
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, static_cast<BYTE>(std::lround(std::clamp(there, 0.0, 1.0) * 255.0)),
+                        AC_SRC_ALPHA};
+    UpdateLayeredWindow(hwnd, nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0, &blend,
+                        ULW_ALPHA);
 }
 
 void DeskWindow::frame()
@@ -311,7 +316,8 @@ void DeskWindow::frame()
     const bool fading = m_seen != m_target;
     if (fading)
     {
-        m_seen = m_target > m_seen ? std::min(m_target, m_seen + (passed / kFadeMs)) : std::max(m_target, m_seen - (passed / kFadeMs));
+        m_seen = m_target > m_seen ? std::min(m_target, m_seen + (passed / kFadeMs))
+                                   : std::max(m_target, m_seen - (passed / kFadeMs));
     }
     const auto hwnd = static_cast<HWND>(m_window);
     if (m_seen <= 0.0 && m_target <= 0.0)
@@ -330,7 +336,8 @@ void DeskWindow::frame()
     }
     if (IsWindowVisible(hwnd) == FALSE)
     {
-        SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
     if (m_seen != m_target || m_drawPending || window().has_active_animations())
     {

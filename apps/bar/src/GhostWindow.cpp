@@ -25,8 +25,9 @@ GhostWindow::GhostWindow()
     windowClass.hInstance = GetModuleHandleW(nullptr);
     windowClass.lpszClassName = kClassName;
     RegisterClassExW(&windowClass); // fails harmlessly when it already exists
-    m_window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
-                               kClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    m_window = CreateWindowExW(
+        WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, kClassName,
+        L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (m_window == nullptr)
     {
         log::error("bar: no window for what is dragged ({})", GetLastError());
@@ -58,13 +59,17 @@ void GhostWindow::draw(int width, int height, double radius, const domain::Color
         for (int x = std::max(0, -left); x < std::min(picture.width, width - left); ++x)
         {
             const std::size_t from =
-                ((static_cast<std::size_t>(y) * static_cast<std::size_t>(picture.width)) + static_cast<std::size_t>(x)) * 4;
+                ((static_cast<std::size_t>(y) * static_cast<std::size_t>(picture.width)) +
+                 static_cast<std::size_t>(x)) *
+                4;
             const unsigned alpha = picture.rgba[from + 3];
-            auto& to = drawn[(static_cast<std::size_t>(top + y) * static_cast<std::size_t>(width)) + static_cast<std::size_t>(left + x)];
+            auto& to = drawn[(static_cast<std::size_t>(top + y) * static_cast<std::size_t>(width)) +
+                             static_cast<std::size_t>(left + x)];
             const auto over = [alpha](std::uint8_t above, std::uint8_t below) {
                 return static_cast<std::uint8_t>(((above * alpha) + (below * (255U - alpha)) + 127U) / 255U);
             };
-            to = {over(picture.rgba[from], to.r), over(picture.rgba[from + 1], to.g), over(picture.rgba[from + 2], to.b)};
+            to = {over(picture.rgba[from], to.r), over(picture.rgba[from + 1], to.g),
+                  over(picture.rgba[from + 2], to.b)};
         }
     }
     m_pixels.assign(std::size_t{m_frame.outerWidth()} * m_frame.outerHeight(), 0);

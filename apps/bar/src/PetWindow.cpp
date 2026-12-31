@@ -7,6 +7,7 @@
 #include "rmw/base/Log.hpp"
 
 #include <windows.h>
+
 #include <windowsx.h>
 
 #include <algorithm>
@@ -66,8 +67,9 @@ PetWindow::PetWindow(domain::PetConfig pet, Host host)
     windowClass.hCursor = LoadCursorW(nullptr, IDC_HAND);
     windowClass.lpszClassName = kClassName;
     RegisterClassExW(&windowClass); // fails harmlessly when it already exists
-    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_NOACTIVATE, kClassName,
-                                L"Ricing Manager pet", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_NOACTIVATE,
+                                kClassName, L"Ricing Manager pet", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                                GetModuleHandleW(nullptr), nullptr);
     if (hwnd == nullptr)
     {
         log::error("pet: CreateWindowEx failed ({})", GetLastError());
@@ -75,7 +77,8 @@ PetWindow::PetWindow(domain::PetConfig pet, Host host)
     }
     m_window = hwnd;
     SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
-    log::info("pet: a {} came", m_pet.kind == "cat" && !m_pet.coat.empty() ? m_pet.coat + " cat" : m_pet.kind);
+    log::info("pet: a {} came",
+              m_pet.kind == "cat" && !m_pet.coat.empty() ? m_pet.coat + " cat" : m_pet.kind);
     wake();
 }
 
@@ -148,9 +151,9 @@ void PetWindow::tick()
     }
     const PetDoing doing = m_mind.look().doing;
     SetTimer(hwnd, kTick,
-             doing == PetDoing::Walk || doing == PetDoing::Loved     ? kWalkMs
-             : m_pet.kind == "eyes" && doing == PetDoing::Sit ? kEyesMs
-                                                              : kRestMs,
+             doing == PetDoing::Walk || doing == PetDoing::Loved ? kWalkMs
+             : m_pet.kind == "eyes" && doing == PetDoing::Sit    ? kEyesMs
+                                                                 : kRestMs,
              nullptr);
 }
 
@@ -208,11 +211,14 @@ void PetWindow::draw()
             m_height = picture.height;
         }
         const std::span bits(static_cast<std::uint32_t*>(m_bits),
-                             static_cast<std::size_t>(picture.width) * static_cast<std::size_t>(picture.height));
+                             static_cast<std::size_t>(picture.width) *
+                                 static_cast<std::size_t>(picture.height));
         for (std::size_t i = 0; i < bits.size(); ++i)
         {
             const std::uint32_t alpha = picture.rgba[(i * 4) + 3];
-            const auto times = [&](std::size_t channel) { return ((picture.rgba[(i * 4) + channel] * alpha) + 127U) / 255U; };
+            const auto times = [&](std::size_t channel) {
+                return ((picture.rgba[(i * 4) + channel] * alpha) + 127U) / 255U;
+            };
             bits[i] = (alpha << 24U) | (times(0) << 16U) | (times(1) << 8U) | times(2);
         }
         m_drawn = std::move(picture);
@@ -220,7 +226,8 @@ void PetWindow::draw()
         SIZE extent{m_width, m_height};
         POINT origin{0, 0};
         BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-        UpdateLayeredWindow(hwnd, nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0, &blend, ULW_ALPHA);
+        UpdateLayeredWindow(hwnd, nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0, &blend,
+                            ULW_ALPHA);
     }
     else if (left != m_left || top != m_top)
     {
@@ -230,7 +237,8 @@ void PetWindow::draw()
     m_top = top;
     if (!std::exchange(m_shown, true))
     {
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
 }
 

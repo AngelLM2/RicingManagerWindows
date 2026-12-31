@@ -104,7 +104,8 @@ TEST(DeskPlan, ARiceChangesWhatItMentionsAndTheRestStays)
 {
     rmw::domain::Diagnostics diagnostics;
     const auto planOf = [&](std::string_view text) {
-        const auto rice = rmw::domain::parseRice(std::string("schema = 1\n[meta]\nname = \"x\"\n") + std::string(text), diagnostics);
+        const auto rice = rmw::domain::parseRice(
+            std::string("schema = 1\n[meta]\nname = \"x\"\n") + std::string(text), diagnostics);
         EXPECT_TRUE(rice.has_value());
         return *rmw::bar::planFromRice(*rice);
     };
@@ -124,15 +125,19 @@ TEST(DeskPlan, ARiceChangesWhatItMentionsAndTheRestStays)
     const auto third = rmw::bar::after(first, planOf("[[bar]]\n"), a);
     EXPECT_TRUE(third.widgets.empty());
     EXPECT_FALSE(third.pet.has_value());
-    // A rice that says it has none of them takes the ones of the rice before off, and says so when it is written.
+    // A rice that says it has none of them takes the ones of the rice before off, and says so when it is
+    // written.
     const auto bare = planOf("[[bar]]\n[desk]\nnone = [\"widgets\", \"pet\"]\n");
     const auto fourth = rmw::bar::after(first, bare, b);
     EXPECT_TRUE(fourth.widgets.empty());
     EXPECT_FALSE(fourth.pet.has_value());
-    const auto said = rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[desk]\nnone = [\"pet\"]\n", diagnostics);
+    const auto said =
+        rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[desk]\nnone = [\"pet\"]\n", diagnostics);
     ASSERT_TRUE(said.has_value());
     EXPECT_NE(rmw::domain::writeRice(*said).find("none = [\"pet\"]"), std::string::npos);
-    EXPECT_FALSE(rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[desk]\nnone = [\"sun\"]\n", diagnostics).has_value());
+    EXPECT_FALSE(
+        rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[desk]\nnone = [\"sun\"]\n", diagnostics)
+            .has_value());
     // Switched off, only the bars go.
     auto off = first;
     off.barsOff = true;
@@ -191,7 +196,8 @@ TEST(DeskPlace, ANewOneFindsRoom)
         const Rect next = rmw::bar::freeDeskRect(DeskSize::Small, others, work, 1.0);
         for (const Rect& other : others)
         {
-            EXPECT_FALSE(next.left < other.right && other.left < next.right && next.top < other.bottom && other.top < next.bottom);
+            EXPECT_FALSE(next.left < other.right && other.left < next.right && next.top < other.bottom &&
+                         other.top < next.bottom);
         }
         EXPECT_GE(next.left, work.left);
         EXPECT_LE(next.bottom, work.bottom);

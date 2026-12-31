@@ -21,10 +21,10 @@ namespace rmw::barapp
 {
 
 // "Personalizar": changing the bar on the bar itself, and what else is on the screen from one panel
-// (apps/bar/ui/customize.slint). The bar's widgets become pictures one drags to another place, out of the bar to
-// take them off it, or from the panel into it; its inner edge is pulled to make it thicker, and the bar itself is
-// carried to another edge of the screen. Everything shows at once and is written into the rice; "undo" goes back
-// one step at a time.
+// (apps/bar/ui/customize.slint). The bar's widgets become pictures one drags to another place, out of the bar
+// to take them off it, or from the panel into it; its inner edge is pulled to make it thicker, and the bar
+// itself is carried to another edge of the screen. Everything shows at once and is written into the rice;
+// "undo" goes back one step at a time.
 class Customizer
 {
 public:
@@ -33,8 +33,9 @@ public:
     {
         Instance instance;
         BarWindow* window = nullptr;
-        domain::BarConfig config;                    // with its style and skin applied
-        std::array<std::vector<std::string>, 3> slots; // each item's prefix in the bar's source; "": it has none
+        domain::BarConfig config; // with its style and skin applied
+        std::array<std::vector<std::string>, 3>
+            slots; // each item's prefix in the bar's source; "": it has none
     };
     struct Host
     {
@@ -94,13 +95,13 @@ private:
     using Zones = std::array<std::vector<Piece>, 3>;
 
     bool ensure();
-    void takeUp();              // the bar, with the mouse on it
-    void picture();             // its widgets, as they look now
+    void takeUp();  // the bar, with the mouse on it
+    void picture(); // its widgets, as they look now
     void placePanel(bool opening);
     void letGo();
-    void tell();                // the panel: how the bar is now
+    void tell(); // the panel: how the bar is now
     void tellSliders();
-    void lay(bool withGap);     // the pictures on the strip
+    void lay(bool withGap); // the pictures on the strip
     void onBar(const BarWindow::Pointer& pointer);
     void press(std::int32_t x, std::int32_t y);
     void drag(std::int32_t x, std::int32_t y);
@@ -137,21 +138,21 @@ private:
     int m_hot = -1;
 
     Hold m_hold = Hold::Nothing;
-    bool m_moved = false; // since the button went down
+    bool m_moved = false;  // since the button went down
     bool m_lifted = false; // the strip still shows the one in the hand
     std::int32_t m_pressX = 0;
     std::int32_t m_pressY = 0;
     std::optional<std::pair<std::size_t, std::size_t>> m_pressed; // the piece under it then
     std::optional<Piece> m_held;
-    std::optional<bar::StripPlace> m_gap; // where it would go
-    domain::BarConfig m_before;           // the bar when the edge was taken
+    std::optional<bar::StripPlace> m_gap;      // where it would go
+    domain::BarConfig m_before;                // the bar when the edge was taken
     std::optional<domain::BarPosition> m_edge; // where the bar would go
     bool m_sliding = false;
 
     std::unique_ptr<GhostWindow> m_ghost;
     std::unique_ptr<GhostWindow> m_hint;
     std::size_t m_colors = 0; // Backdrop's subscription
-    slint::Timer m_retake; // what a bar just made shows comes a moment later (icons, names)
+    slint::Timer m_retake;    // what a bar just made shows comes a moment later (icons, names)
     std::shared_ptr<int> m_alive = std::make_shared<int>(0);
 };
 

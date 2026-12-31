@@ -18,7 +18,8 @@ bool isApps(std::string_view id) noexcept
     return id == "dock" || id == "windows";
 }
 
-// What a widget of the bar before was told goes to the one like it in the new bar, unless that one says otherwise.
+// What a widget of the bar before was told goes to the one like it in the new bar, unless that one says
+// otherwise.
 void inherit(BarItem& item, const BarConfig& from)
 {
     for (const auto zone : kZones)
@@ -37,7 +38,8 @@ void inherit(BarItem& item, const BarConfig& from)
             auto& own = std::get<domain::Value::Table>(item.config.data);
             for (const domain::ValueMember& member : *told)
             {
-                // How the apps look belongs to the bar's shape: a thin one draws them, a thick one shows them.
+                // How the apps look belongs to the bar's shape: a thin one draws them, a thick one shows
+                // them.
                 if (isApps(item.id) && other.id != item.id && member.key != "pinned")
                 {
                     continue;
@@ -58,7 +60,8 @@ void inherit(BarItem& item, const BarConfig& from)
 
 } // namespace
 
-std::optional<domain::ColorRef> named(const std::optional<domain::ColorRef>& color, std::span<const domain::PaletteEntry> palette)
+std::optional<domain::ColorRef> named(const std::optional<domain::ColorRef>& color,
+                                      std::span<const domain::PaletteEntry> palette)
 {
     const auto* exact = color ? std::get_if<domain::Color>(&color->value) : nullptr;
     if (exact == nullptr)
@@ -69,8 +72,8 @@ std::optional<domain::ColorRef> named(const std::optional<domain::ColorRef>& col
     return entry == palette.end() ? color : domain::ColorRef{entry->name};
 }
 
-void writeChange(BarConfig& raw, const BarConfig& before, const BarConfig& now, std::span<const std::string> keys,
-                 std::span<const domain::PaletteEntry> palette)
+void writeChange(BarConfig& raw, const BarConfig& before, const BarConfig& now,
+                 std::span<const std::string> keys, std::span<const domain::PaletteEntry> palette)
 {
     const bool all = raw.keys.empty() && raw.skin.empty() && !raw.style; // a bar that writes everything
     for (const std::string& key : keys)
@@ -172,7 +175,8 @@ BarConfig inStyle(const BarConfig& bar, domain::BarStyle style)
     return out;
 }
 
-void writeStyle(BarConfig& raw, const BarConfig& shown, domain::BarStyle style, std::span<const domain::PaletteEntry> palette)
+void writeStyle(BarConfig& raw, const BarConfig& shown, domain::BarStyle style,
+                std::span<const domain::PaletteEntry> palette)
 {
     const BarConfig ready = domain::barStyle(style);
     const domain::MonitorSelector monitor = raw.monitor;

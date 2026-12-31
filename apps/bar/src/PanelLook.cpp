@@ -14,7 +14,8 @@ namespace
 
 using slint::interpreter::Value;
 
-slint::Color colorOf(const slint::interpreter::ComponentInstance& bar, const char* property, slint::Color otherwise)
+slint::Color colorOf(const slint::interpreter::ComponentInstance& bar, const char* property,
+                     slint::Color otherwise)
 {
     const auto value = bar.get_property(property);
     const auto brush = value ? value->to_brush() : std::nullopt;
@@ -40,7 +41,8 @@ PanelLook lookOf(const slint::interpreter::ComponentInstance& bar)
 {
     PanelLook look;
     // The bar's color, whatever shows through the bar: words over any window must be read.
-    look.tint = colorOf(bar, "bar-background", slint::Color::from_rgb_uint8(0x20, 0x20, 0x20)).with_alpha(1.0F);
+    look.tint =
+        colorOf(bar, "bar-background", slint::Color::from_rgb_uint8(0x20, 0x20, 0x20)).with_alpha(1.0F);
     look.foreground = colorOf(bar, "bar-foreground", slint::Color::from_rgb_uint8(0xF3, 0xF3, 0xF3));
     look.accent = colorOf(bar, "bar-accent", slint::Color::from_rgb_uint8(0x60, 0xCD, 0xFF));
     if (const auto radius = bar.get_property("bar-radius"))
@@ -65,8 +67,9 @@ void wear(const slint::interpreter::ComponentInstance& panel, const PanelLook& l
     panel.set_property("radius", Value(radius));
 }
 
-bar::Rect panelRect(domain::BarPosition edge, const bar::Rect& barRect, const bar::Rect& work, std::int32_t atX,
-                    std::int32_t atY, std::int32_t width, std::int32_t height, std::int32_t gap) noexcept
+bar::Rect panelRect(domain::BarPosition edge, const bar::Rect& barRect, const bar::Rect& work,
+                    std::int32_t atX, std::int32_t atY, std::int32_t width, std::int32_t height,
+                    std::int32_t gap) noexcept
 {
     // A panel larger than the screen starts at its first corner.
     const auto along = [](std::int32_t wanted, std::int32_t from, std::int32_t to, std::int32_t side) {
@@ -110,7 +113,8 @@ PanelAnchor anchorAtMouse(domain::BarPosition& edge)
     anchor.bar = {cursor.x, cursor.y, cursor.x + 1, cursor.y + 1};
     anchor.work = fromRect(info.rcWork);
     anchor.scale = dpiX / 96.0;
-    edge = cursor.y > (info.rcWork.top + info.rcWork.bottom) / 2 ? domain::BarPosition::Bottom : domain::BarPosition::Top;
+    edge = cursor.y > (info.rcWork.top + info.rcWork.bottom) / 2 ? domain::BarPosition::Bottom
+                                                                 : domain::BarPosition::Top;
     return anchor;
 }
 

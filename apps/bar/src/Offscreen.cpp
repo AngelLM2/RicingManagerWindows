@@ -26,7 +26,8 @@ public:
     {
         m_size = slint::PhysicalSize({static_cast<std::uint32_t>(side), static_cast<std::uint32_t>(side)});
         window().dispatch_scale_factor_change_event(1.0F);
-        window().dispatch_resize_event(slint::LogicalSize({static_cast<float>(side), static_cast<float>(side)}));
+        window().dispatch_resize_event(
+            slint::LogicalSize({static_cast<float>(side), static_cast<float>(side)}));
     }
     void draw(std::span<slint::Rgb8Pixel> buffer, std::size_t stride)
     {
@@ -34,7 +35,8 @@ public:
     }
 
 private:
-    slint::platform::SoftwareRenderer m_renderer{slint::platform::SoftwareRenderer::RepaintBufferType::NewBuffer};
+    slint::platform::SoftwareRenderer m_renderer{
+        slint::platform::SoftwareRenderer::RepaintBufferType::NewBuffer};
     slint::PhysicalSize m_size{slint::Size<std::uint32_t>{1, 1}};
 };
 
@@ -86,17 +88,20 @@ export component Shot inherits Window {
         return {};
     }
     instance->set_property("name", Value(slint::SharedString(icon)));
-    instance->set_property("ink", Value(slint::Brush(slint::Color::from_rgb_uint8(color.r, color.g, color.b))));
+    instance->set_property("ink",
+                           Value(slint::Brush(slint::Color::from_rgb_uint8(color.r, color.g, color.b))));
     instance->show();
     constexpr int kFactor = 2;
     window->resize(side * kFactor);
     Surface surface;
     surface.resize(static_cast<std::uint32_t>(side), static_cast<std::uint32_t>(side), kFactor);
-    surface.paint([&](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) { window->draw(buffer, stride); }, true,
-                  [&](bool white) {
-                      instance->set_property("matte", Value(slint::Brush(white ? slint::Color::from_rgb_uint8(255, 255, 255)
-                                                                               : slint::Color::from_rgb_uint8(0, 0, 0))));
-                  });
+    surface.paint(
+        [&](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) { window->draw(buffer, stride); }, true,
+        [&](bool white) {
+            instance->set_property("matte",
+                                   Value(slint::Brush(white ? slint::Color::from_rgb_uint8(255, 255, 255)
+                                                            : slint::Color::from_rgb_uint8(0, 0, 0))));
+        });
     instance->hide();
     providers::IconPixels out;
     out.width = side;
@@ -105,9 +110,11 @@ export component Shot inherits Window {
     for (const std::uint32_t p : surface.pixels())
     {
         const std::uint32_t a = p >> 24U;
-        const auto straight = [a](std::uint32_t c) { return static_cast<std::uint8_t>(a == 0 ? 0 : std::min(255U, c * 255U / a)); };
-        out.rgba.insert(out.rgba.end(), {straight((p >> 16U) & 0xFFU), straight((p >> 8U) & 0xFFU), straight(p & 0xFFU),
-                                         static_cast<std::uint8_t>(a)});
+        const auto straight = [a](std::uint32_t c) {
+            return static_cast<std::uint8_t>(a == 0 ? 0 : std::min(255U, c * 255U / a));
+        };
+        out.rgba.insert(out.rgba.end(), {straight((p >> 16U) & 0xFFU), straight((p >> 8U) & 0xFFU),
+                                         straight(p & 0xFFU), static_cast<std::uint8_t>(a)});
     }
     return out;
 }

@@ -4,8 +4,8 @@
 
 #include <windows.h>
 
-#include <wincodec.h>
 #include <wil/com.h>
+#include <wincodec.h>
 
 #include <objbase.h>
 
@@ -58,11 +58,12 @@ providers::IconPixels read(const std::wstring& file, int width, int height)
     UINT fullWidth = 0;
     UINT fullHeight = 0;
     constexpr UINT kMaxSide = 30'000;
-    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(wic.put()))) ||
-        FAILED(wic->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand,
-                                              decoder.put())) ||
-        FAILED(decoder->GetFrame(0, frame.put())) || FAILED(frame->GetSize(&fullWidth, &fullHeight)) || fullWidth == 0 ||
-        fullHeight == 0 || fullWidth > kMaxSide || fullHeight > kMaxSide)
+    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(wic.put()))) ||
+        FAILED(wic->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ,
+                                              WICDecodeMetadataCacheOnDemand, decoder.put())) ||
+        FAILED(decoder->GetFrame(0, frame.put())) || FAILED(frame->GetSize(&fullWidth, &fullHeight)) ||
+        fullWidth == 0 || fullHeight == 0 || fullWidth > kMaxSide || fullHeight > kMaxSide)
     {
         return {};
     }
@@ -78,10 +79,12 @@ providers::IconPixels read(const std::wstring& file, int width, int height)
     UINT shownHeight = 0;
     if (FAILED(wic->CreateBitmapScaler(scaler.put())) ||
         FAILED(scaler->Initialize(frame.get(), scaledWidth, scaledHeight, WICBitmapInterpolationModeFant)) ||
-        FAILED(wic->CreateBitmapFlipRotator(turner.put())) || FAILED(turner->Initialize(scaler.get(), upright)) ||
-        FAILED(turner->GetSize(&shownWidth, &shownHeight)) || FAILED(wic->CreateFormatConverter(converter.put())) ||
-        FAILED(converter->Initialize(turner.get(), GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0.0,
-                                     WICBitmapPaletteTypeMedianCut)))
+        FAILED(wic->CreateBitmapFlipRotator(turner.put())) ||
+        FAILED(turner->Initialize(scaler.get(), upright)) ||
+        FAILED(turner->GetSize(&shownWidth, &shownHeight)) ||
+        FAILED(wic->CreateFormatConverter(converter.put())) ||
+        FAILED(converter->Initialize(turner.get(), GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone,
+                                     nullptr, 0.0, WICBitmapPaletteTypeMedianCut)))
     {
         return {};
     }
@@ -89,7 +92,8 @@ providers::IconPixels read(const std::wstring& file, int width, int height)
     out.width = static_cast<int>(shownWidth);
     out.height = static_cast<int>(shownHeight);
     out.rgba.resize(static_cast<std::size_t>(shownWidth) * shownHeight * 4);
-    if (FAILED(converter->CopyPixels(nullptr, shownWidth * 4, static_cast<UINT>(out.rgba.size()), out.rgba.data())))
+    if (FAILED(converter->CopyPixels(nullptr, shownWidth * 4, static_cast<UINT>(out.rgba.size()),
+                                     out.rgba.data())))
     {
         return {};
     }

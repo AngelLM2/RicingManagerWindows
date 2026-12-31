@@ -71,7 +71,8 @@ WeatherNow weatherFromJson(std::string_view text)
         const int hour = ((time[11] - '0') * 10) + (time[12] - '0');
         now.hours.push_back({std::clamp(hour, 0, 23),
                              codes.is_array() && i < codes.size() ? static_cast<int>(numberOf(codes[i])) : 0,
-                             numberOf(degrees[i]), !days.is_array() || i >= days.size() || numberOf(days[i], 1.0) != 0.0});
+                             numberOf(degrees[i]),
+                             !days.is_array() || i >= days.size() || numberOf(days[i], 1.0) != 0.0});
     }
     return now;
 }
@@ -80,7 +81,8 @@ std::vector<WeatherPlace> placesFromJson(std::string_view text)
 {
     std::vector<WeatherPlace> out;
     const auto parsed = json::parse(text, {.maxBytes = std::size_t{1} << 20});
-    const Json results = parsed && parsed->is_object() ? json::memberOr(*parsed, "results", Json::array()) : Json::array();
+    const Json results =
+        parsed && parsed->is_object() ? json::memberOr(*parsed, "results", Json::array()) : Json::array();
     if (!results.is_array())
     {
         return out;

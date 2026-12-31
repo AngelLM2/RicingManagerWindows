@@ -11,9 +11,10 @@
 namespace rmw::barapp
 {
 
-// One of our line icons (apps/bar/ui/icons) as pixels, `side` across, in that color: for what is drawn without
-// Slint (a widget in the hand).
-[[nodiscard]] providers::IconPixels lineIconPixels(std::string_view icon, int side, const domain::Color& color);
+// One of our line icons (apps/bar/ui/icons) as pixels, `side` across, in that color: for what is drawn
+// without Slint (a widget in the hand).
+[[nodiscard]] providers::IconPixels lineIconPixels(std::string_view icon, int side,
+                                                   const domain::Color& color);
 
 // While it draws one, the window Slint asks for is no window at all.
 [[nodiscard]] bool offscreenWantsWindow() noexcept;

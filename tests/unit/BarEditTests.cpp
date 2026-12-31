@@ -42,8 +42,10 @@ TEST(BarStrip, ItsMarginsGoAlongToAnotherEdge)
 {
     // A dock 10 above the bottom, taken to the top and to the left.
     const std::array<std::uint32_t, 4> dock = {0, 0, 10, 0};
-    EXPECT_EQ(marginsOn(dock, BarPosition::Bottom, BarPosition::Top), (std::array<std::uint32_t, 4>{10, 0, 0, 0}));
-    EXPECT_EQ(marginsOn(dock, BarPosition::Bottom, BarPosition::Left), (std::array<std::uint32_t, 4>{0, 0, 0, 10}));
+    EXPECT_EQ(marginsOn(dock, BarPosition::Bottom, BarPosition::Top),
+              (std::array<std::uint32_t, 4>{10, 0, 0, 0}));
+    EXPECT_EQ(marginsOn(dock, BarPosition::Bottom, BarPosition::Left),
+              (std::array<std::uint32_t, 4>{0, 0, 0, 10}));
     EXPECT_EQ(marginsOn(dock, BarPosition::Bottom, BarPosition::Bottom), dock);
 }
 
@@ -58,7 +60,10 @@ struct Both
 Both barOf(std::string_view text)
 {
     Diagnostics diagnostics;
-    const auto rice = parseRice("schema = 1\n[meta]\nname = \"x\"\n[palette]\nnight = \"#101020\"\nteal = \"#2CD5C4\"\n" + std::string(text), diagnostics);
+    const auto rice =
+        parseRice("schema = 1\n[meta]\nname = \"x\"\n[palette]\nnight = \"#101020\"\nteal = \"#2CD5C4\"\n" +
+                      std::string(text),
+                  diagnostics);
     EXPECT_TRUE(rice.has_value());
     const auto plan = planFromRice(*rice);
     EXPECT_TRUE(plan.has_value());
@@ -72,7 +77,8 @@ bool writes(const BarConfig& bar, std::string_view key)
 
 TEST(BarEdit, WritesWhatChangedAndNothingElse)
 {
-    auto [raw, shown, palette] = barOf("[[bar]]\nstyle = \"dock\"\nbackground = { kind = \"acrylic\", tint = \"palette.night\", opacity = 0.8 }\n");
+    auto [raw, shown, palette] = barOf("[[bar]]\nstyle = \"dock\"\nbackground = { kind = \"acrylic\", tint = "
+                                       "\"palette.night\", opacity = 0.8 }\n");
     BarConfig now = shown;
     now.thickness = 70;
     now.background.opacity = 0.5;
@@ -101,8 +107,10 @@ TEST(BarEdit, WritesWhatChangedAndNothingElse)
 
 TEST(BarEdit, AnotherStyleKeepsTheColorsAndTheApps)
 {
-    auto [raw, shown, palette] = barOf("[[bar]]\nmonitor = \"left\"\nstyle = \"dock\"\nbackground = { kind = \"acrylic\", tint = \"palette.night\" }\n"
-                                       "center = [\"start\", { id = \"dock\", pinned = [\"notepad.exe\"] }]\n");
+    auto [raw, shown, palette] =
+        barOf("[[bar]]\nmonitor = \"left\"\nstyle = \"dock\"\nbackground = { kind = \"acrylic\", tint = "
+              "\"palette.night\" }\n"
+              "center = [\"start\", { id = \"dock\", pinned = [\"notepad.exe\"] }]\n");
     writeStyle(raw, shown, BarStyle::Status, palette);
     EXPECT_EQ(raw.style, BarStyle::Status);
     EXPECT_EQ(raw.background.tint->toString(), "palette.night");

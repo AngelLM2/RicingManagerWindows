@@ -11,175 +11,87 @@ namespace rmw::barapp
 namespace
 {
 
-// ---- the cat -------------------------------------------------------------------------------------------------
+// ---- the cat
+// -------------------------------------------------------------------------------------------------
 //
-// Letters are colors of its coat: K outline, O fur, S stripes, W the light parts, P pink, E eyes, G their light.
+// Letters are colors of its coat: K outline, O fur, S stripes, W the light parts, P pink, E eyes, G their
+// light.
 
 constexpr int kCatWidth = 25;
 constexpr int kCatHeight = 17;
 constexpr int kAbove = 10; // rows over it, for hearts and dreams
 using Frame = std::array<std::string_view, kCatHeight>;
 
-constexpr Frame kWalk1 = {".........................",
-                          ".........................",
-                          ".KK...........K.....K....",
-                          "KOOK.........KOK...KOK...",
-                          "KOSK.........KPOKKKOPK...",
-                          "KOOK........KOOOSOSOOOK..",
-                          ".KOOK.......KOOOOOOOOOK..",
-                          ".KSOK.......KOGEOOOGEOK..",
-                          "..KOOKKKKKKKKOEEOOOEEOK..",
-                          "..KOOOSOOSOOOKOOOPOOOOK..",
-                          "...KOOSOOSOOOOKOWWWOOK...",
-                          "...KOOSOOSOOOOOKKKKKK....",
-                          "...KOOOOOOOOOOOOK........",
-                          "...KWWWWWWWWWWOOK........",
-                          "...KOKKOKKKKOKKOK........",
-                          "...KOK.KOK.KOK.KOK.......",
-                          "...KWK..KWK.KWK.KWK......"};
-constexpr Frame kWalk2 = {".........................",
-                          "..KK..........K.....K....",
-                          ".KOOK........KOK...KOK...",
-                          ".KSOK........KPOKKKOPK...",
-                          ".KOOK.......KOOOSOSOOOK..",
-                          "..KOOK......KOOOOOOOOOK..",
-                          "..KSOK......KOGEOOOGEOK..",
-                          "...KOOKKKKKKKOEEOOOEEOK..",
-                          "...KOOSOOSOOOKOOOPOOOOK..",
-                          "...KOOSOOSOOOOKOWWWOOK...",
-                          "...KOOSOOSOOOOOKKKKKK....",
-                          "...KOOOOOOOOOOOOK........",
-                          "...KOOOOOOOOOOOOK........",
-                          "...KWWWWWWWWWWOOK........",
-                          "....KOKOKKKKOKOK.........",
-                          "....KOKOK..KOKOK.........",
-                          "....KWKWK..KWKWK........."};
-constexpr Frame kWalk3 = {".........................",
-                          ".........................",
-                          "..KK..........K.....K....",
-                          ".KOOK........KOK...KOK...",
-                          ".KSOK........KPOKKKOPK...",
-                          ".KOOK.......KOOOSOSOOOK..",
-                          "..KOOK......KOOOOOOOOOK..",
-                          "..KSOK......KOGEOOOGEOK..",
-                          "...KOOKKKKKKKOEEOOOEEOK..",
-                          "...KOOSOOSOOOKOOOPOOOOK..",
-                          "...KOOSOOSOOOOKOWWWOOK...",
-                          "...KOOSOOSOOOOOKKKKKK....",
-                          "...KOOOOOOOOOOOOK........",
-                          "...KWWWWWWWWWWOOK........",
-                          "...KOOKOKKKKOOKOK........",
-                          "..KOK..KOK.KOK..KOK......",
-                          "..KWK...KWKKWK...KWK....."};
-constexpr Frame kSit1 = {".........................",
-                         ".....K.....K.............",
-                         "....KOK...KOK............",
-                         "....KPOKKKOPK............",
-                         "...KOOOSOSOOOK...........",
-                         "...KOOOOOOOOOK...........",
-                         "...KOGEOOOGEOK...........",
-                         "...KOEEOOOEEOK...........",
-                         "...KOOOOPOOOOK...........",
-                         "....KOOWWWOOK............",
-                         ".....KKKKKKK.............",
-                         "....KOOWWWOOK....KK......",
-                         "...KOOOWWWOOOK..KOOK.....",
-                         "...KOSOWWWOSOK..KSOK.....",
-                         "...KOSOWWWOSOK.KOOK......",
-                         "...KOOKOWOKOOKKOOK.......",
-                         "...KWWKWWWKWWKKKK........"};
-constexpr Frame kSit2 = {".........................",
-                         ".....K.....K.............",
-                         "....KOK...KOK............",
-                         "....KPOKKKOPK............",
-                         "...KOOOSOSOOOK...........",
-                         "...KOOOOOOOOOK...........",
-                         "...KOGEOOOGEOK...........",
-                         "...KOEEOOOEEOK...........",
-                         "...KOOOOPOOOOK...........",
-                         "....KOOWWWOOK............",
-                         ".....KKKKKKK.............",
-                         "....KOOWWWOOK............",
-                         "...KOOOWWWOOOK...........",
-                         "...KOSOWWWOSOK..KKK......",
-                         "...KOSOWWWOSOK.KOSOK.....",
-                         "...KOOKOWOKOOKKOOKK......",
-                         "...KWWKWWWKWWKKKK........"};
-constexpr Frame kSleep1 = {".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........K.....K.........",
-                           "........KOKKKKKOK........",
-                           ".....KKKKOOSOSOOKKKK.....",
-                           "...KKOOOKOKKOKKOKOOOKK...",
-                           "..KOOSOOKOOOPOOOKOSOOOK..",
-                           "..KOOSOOOKOWWWOKOOSOOOK..",
-                           ".KOOOSOOOOKKKKKOOOSOOOOK.",
-                           ".KOOOOOWWWWWWWWWOOOOKOOK.",
-                           "..KKKKKKKKKKKKKKKKKKKKK.."};
-constexpr Frame kSleep2 = {".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........................",
-                           ".........K.....K.........",
-                           ".....KKKKOKKKKKOKKKK.....",
-                           "...KKOOOKOOSOSOOKOOOKK...",
-                           "..KOOSOOKOKKOKKOKOSOOOK..",
-                           "..KOOSOOKOOOPOOOKOSOOOK..",
-                           ".KOOOSOOOKOWWWOKOOSOOOOK.",
-                           ".KOOOOOWWWKKKKKWOOOOKOOK.",
-                           "..KKKKKKKKKKKKKKKKKKKKK.."};
-constexpr Frame kFall = {".........................",
-                         ".KK...........K.....K....",
-                         "KOOK.........KOK...KOK...",
-                         "KOSK.........KPOKKKOPK...",
-                         ".KOOK.......KOOOSOSOOOK..",
-                         ".KSOK.......KOOOOOOOOOK..",
-                         "..KOOK......KOGEOOOGEOK..",
-                         "..KOOKKKKKKKKOEEOOOEEOK..",
-                         "..KOOOSOOSOOOKOOOPOOOOK..",
-                         "...KOOSOOSOOOOKOWPWOOK...",
-                         "...KOOSOOSOOOOOKKKKKKK...",
-                         "..KOOOOOOOOOOOOOKKOOWK...",
-                         ".KOOKWWWWWWWWWOOOOKKK....",
-                         "KWOK.KKKKKKKKKKOOWK......",
-                         ".KK............KKK.......",
-                         ".........................",
-                         "........................."};
-constexpr Frame kHeld = {".........K.....K.........",
-                         "........KOK...KOK........",
-                         "........KPOKKKOPK........",
-                         ".......KOOOSOSOOOK.......",
-                         ".......KOOOOOOOOOK.......",
-                         ".......KOGEOOOGEOK.......",
-                         ".......KOEEOOOEEOK.......",
-                         ".......KOOOOPOOOOK.......",
-                         "........KOOWPWOOK........",
-                         ".........KKKKKKK.........",
-                         "........KOKWWWKOK........",
-                         "........KOKWWWKOK........",
-                         "........KWKWWWKWK........",
-                         ".........KKWWWKK..KK.....",
-                         ".........KOKWKOKKKOSK....",
-                         ".........KOK.KOK.KKK.....",
-                         ".........KWK.KWK........."};
+constexpr Frame kWalk1 = {
+    ".........................", ".........................", ".KK...........K.....K....",
+    "KOOK.........KOK...KOK...", "KOSK.........KPOKKKOPK...", "KOOK........KOOOSOSOOOK..",
+    ".KOOK.......KOOOOOOOOOK..", ".KSOK.......KOGEOOOGEOK..", "..KOOKKKKKKKKOEEOOOEEOK..",
+    "..KOOOSOOSOOOKOOOPOOOOK..", "...KOOSOOSOOOOKOWWWOOK...", "...KOOSOOSOOOOOKKKKKK....",
+    "...KOOOOOOOOOOOOK........", "...KWWWWWWWWWWOOK........", "...KOKKOKKKKOKKOK........",
+    "...KOK.KOK.KOK.KOK.......", "...KWK..KWK.KWK.KWK......"};
+constexpr Frame kWalk2 = {
+    ".........................", "..KK..........K.....K....", ".KOOK........KOK...KOK...",
+    ".KSOK........KPOKKKOPK...", ".KOOK.......KOOOSOSOOOK..", "..KOOK......KOOOOOOOOOK..",
+    "..KSOK......KOGEOOOGEOK..", "...KOOKKKKKKKOEEOOOEEOK..", "...KOOSOOSOOOKOOOPOOOOK..",
+    "...KOOSOOSOOOOKOWWWOOK...", "...KOOSOOSOOOOOKKKKKK....", "...KOOOOOOOOOOOOK........",
+    "...KOOOOOOOOOOOOK........", "...KWWWWWWWWWWOOK........", "....KOKOKKKKOKOK.........",
+    "....KOKOK..KOKOK.........", "....KWKWK..KWKWK........."};
+constexpr Frame kWalk3 = {
+    ".........................", ".........................", "..KK..........K.....K....",
+    ".KOOK........KOK...KOK...", ".KSOK........KPOKKKOPK...", ".KOOK.......KOOOSOSOOOK..",
+    "..KOOK......KOOOOOOOOOK..", "..KSOK......KOGEOOOGEOK..", "...KOOKKKKKKKOEEOOOEEOK..",
+    "...KOOSOOSOOOKOOOPOOOOK..", "...KOOSOOSOOOOKOWWWOOK...", "...KOOSOOSOOOOOKKKKKK....",
+    "...KOOOOOOOOOOOOK........", "...KWWWWWWWWWWOOK........", "...KOOKOKKKKOOKOK........",
+    "..KOK..KOK.KOK..KOK......", "..KWK...KWKKWK...KWK....."};
+constexpr Frame kSit1 = {
+    ".........................", ".....K.....K.............", "....KOK...KOK............",
+    "....KPOKKKOPK............", "...KOOOSOSOOOK...........", "...KOOOOOOOOOK...........",
+    "...KOGEOOOGEOK...........", "...KOEEOOOEEOK...........", "...KOOOOPOOOOK...........",
+    "....KOOWWWOOK............", ".....KKKKKKK.............", "....KOOWWWOOK....KK......",
+    "...KOOOWWWOOOK..KOOK.....", "...KOSOWWWOSOK..KSOK.....", "...KOSOWWWOSOK.KOOK......",
+    "...KOOKOWOKOOKKOOK.......", "...KWWKWWWKWWKKKK........"};
+constexpr Frame kSit2 = {
+    ".........................", ".....K.....K.............", "....KOK...KOK............",
+    "....KPOKKKOPK............", "...KOOOSOSOOOK...........", "...KOOOOOOOOOK...........",
+    "...KOGEOOOGEOK...........", "...KOEEOOOEEOK...........", "...KOOOOPOOOOK...........",
+    "....KOOWWWOOK............", ".....KKKKKKK.............", "....KOOWWWOOK............",
+    "...KOOOWWWOOOK...........", "...KOSOWWWOSOK..KKK......", "...KOSOWWWOSOK.KOSOK.....",
+    "...KOOKOWOKOOKKOOKK......", "...KWWKWWWKWWKKKK........"};
+constexpr Frame kSleep1 = {
+    ".........................", ".........................", ".........................",
+    ".........................", ".........................", ".........................",
+    ".........................", ".........................", ".........K.....K.........",
+    "........KOKKKKKOK........", ".....KKKKOOSOSOOKKKK.....", "...KKOOOKOKKOKKOKOOOKK...",
+    "..KOOSOOKOOOPOOOKOSOOOK..", "..KOOSOOOKOWWWOKOOSOOOK..", ".KOOOSOOOOKKKKKOOOSOOOOK.",
+    ".KOOOOOWWWWWWWWWOOOOKOOK.", "..KKKKKKKKKKKKKKKKKKKKK.."};
+constexpr Frame kSleep2 = {
+    ".........................", ".........................", ".........................",
+    ".........................", ".........................", ".........................",
+    ".........................", ".........................", ".........................",
+    ".........K.....K.........", ".....KKKKOKKKKKOKKKK.....", "...KKOOOKOOSOSOOKOOOKK...",
+    "..KOOSOOKOKKOKKOKOSOOOK..", "..KOOSOOKOOOPOOOKOSOOOK..", ".KOOOSOOOKOWWWOKOOSOOOOK.",
+    ".KOOOOOWWWKKKKKWOOOOKOOK.", "..KKKKKKKKKKKKKKKKKKKKK.."};
+constexpr Frame kFall = {
+    ".........................", ".KK...........K.....K....", "KOOK.........KOK...KOK...",
+    "KOSK.........KPOKKKOPK...", ".KOOK.......KOOOSOSOOOK..", ".KSOK.......KOOOOOOOOOK..",
+    "..KOOK......KOGEOOOGEOK..", "..KOOKKKKKKKKOEEOOOEEOK..", "..KOOOSOOSOOOKOOOPOOOOK..",
+    "...KOOSOOSOOOOKOWPWOOK...", "...KOOSOOSOOOOOKKKKKKK...", "..KOOOOOOOOOOOOOKKOOWK...",
+    ".KOOKWWWWWWWWWOOOOKKK....", "KWOK.KKKKKKKKKKOOWK......", ".KK............KKK.......",
+    ".........................", "........................."};
+constexpr Frame kHeld = {
+    ".........K.....K.........", "........KOK...KOK........", "........KPOKKKOPK........",
+    ".......KOOOSOSOOOK.......", ".......KOOOOOOOOOK.......", ".......KOGEOOOGEOK.......",
+    ".......KOEEOOOEEOK.......", ".......KOOOOPOOOOK.......", "........KOOWPWOOK........",
+    ".........KKKKKKK.........", "........KOKWWWKOK........", "........KOKWWWKOK........",
+    "........KWKWWWKWK........", ".........KKWWWKK..KK.....", ".........KOKWKOKKKOSK....",
+    ".........KOK.KOK.KKK.....", ".........KWK.KWK........."};
 
 constexpr bool whole(const Frame& frame)
 {
     return std::ranges::all_of(frame, [](std::string_view row) { return row.size() == kCatWidth; });
 }
-static_assert(whole(kWalk1) && whole(kWalk2) && whole(kWalk3) && whole(kSit1) && whole(kSit2) && whole(kSleep1) &&
-              whole(kSleep2) && whole(kFall) && whole(kHeld));
+static_assert(whole(kWalk1) && whole(kWalk2) && whole(kWalk3) && whole(kSit1) && whole(kSit2) &&
+              whole(kSleep1) && whole(kSleep2) && whole(kFall) && whole(kHeld));
 
 struct Coat
 {
@@ -188,12 +100,66 @@ struct Coat
 };
 
 constexpr std::array<Coat, 6> kCoats = {{
-    {"orange", "Laranja", "Orange", {74, 38, 22}, {244, 160, 72}, {214, 116, 40}, {255, 236, 206}, {255, 150, 150}, {38, 24, 20}, {255, 255, 255}},
-    {"black", "Preto", "Black", {16, 16, 24}, {54, 54, 70}, {42, 42, 56}, {88, 88, 108}, {232, 140, 160}, {250, 214, 84}, {20, 20, 20}},
-    {"white", "Branco", "White", {92, 84, 100}, {250, 248, 252}, {230, 226, 236}, {255, 255, 255}, {255, 168, 184}, {66, 120, 190}, {255, 255, 255}},
-    {"gray", "Cinza", "Gray", {46, 50, 62}, {150, 158, 176}, {112, 120, 140}, {222, 228, 238}, {255, 160, 170}, {34, 38, 48}, {255, 255, 255}},
-    {"siamese", "Siam\u00EAs", "Siamese", {62, 44, 38}, {240, 224, 200}, {224, 204, 176}, {250, 240, 224}, {240, 160, 160}, {58, 140, 214}, {255, 255, 255}},
-    {"calico", "Tricolor", "Calico", {70, 48, 40}, {252, 246, 238}, {236, 150, 70}, {255, 255, 255}, {255, 160, 170}, {44, 30, 26}, {255, 255, 255}},
+    {"orange",
+     "Laranja",
+     "Orange",
+     {74, 38, 22},
+     {244, 160, 72},
+     {214, 116, 40},
+     {255, 236, 206},
+     {255, 150, 150},
+     {38, 24, 20},
+     {255, 255, 255}},
+    {"black",
+     "Preto",
+     "Black",
+     {16, 16, 24},
+     {54, 54, 70},
+     {42, 42, 56},
+     {88, 88, 108},
+     {232, 140, 160},
+     {250, 214, 84},
+     {20, 20, 20}},
+    {"white",
+     "Branco",
+     "White",
+     {92, 84, 100},
+     {250, 248, 252},
+     {230, 226, 236},
+     {255, 255, 255},
+     {255, 168, 184},
+     {66, 120, 190},
+     {255, 255, 255}},
+    {"gray",
+     "Cinza",
+     "Gray",
+     {46, 50, 62},
+     {150, 158, 176},
+     {112, 120, 140},
+     {222, 228, 238},
+     {255, 160, 170},
+     {34, 38, 48},
+     {255, 255, 255}},
+    {"siamese",
+     "Siam\u00EAs",
+     "Siamese",
+     {62, 44, 38},
+     {240, 224, 200},
+     {224, 204, 176},
+     {250, 240, 224},
+     {240, 160, 160},
+     {58, 140, 214},
+     {255, 255, 255}},
+    {"calico",
+     "Tricolor",
+     "Calico",
+     {70, 48, 40},
+     {252, 246, 238},
+     {236, 150, 70},
+     {255, 255, 255},
+     {255, 160, 170},
+     {44, 30, 26},
+     {255, 255, 255}},
 }};
 
 const Coat& coatOf(std::string_view name) noexcept
@@ -225,7 +191,8 @@ const domain::Color* colorIn(const Coat& coat, char letter) noexcept
     }
 }
 
-// ---- painting ------------------------------------------------------------------------------------------------
+// ---- painting
+// ------------------------------------------------------------------------------------------------
 
 class Canvas
 {
@@ -245,12 +212,15 @@ public:
             return;
         }
         std::uint8_t* const to =
-            &pixels.rgba[((static_cast<std::size_t>(y) * static_cast<std::size_t>(pixels.width)) + static_cast<std::size_t>(x)) * 4];
+            &pixels.rgba[((static_cast<std::size_t>(y) * static_cast<std::size_t>(pixels.width)) +
+                          static_cast<std::size_t>(x)) *
+                         4];
         const double above = std::min(cover, 1.0) * color.a / 255.0;
         const double below = to[3] / 255.0;
         const double alpha = above + (below * (1.0 - above));
         const auto mix = [&](std::uint8_t over, std::uint8_t under) {
-            return static_cast<std::uint8_t>(std::lround(((over * above) + (under * below * (1.0 - above))) / alpha));
+            return static_cast<std::uint8_t>(
+                std::lround(((over * above) + (under * below * (1.0 - above))) / alpha));
         };
         to[0] = mix(color.r, to[0]);
         to[1] = mix(color.g, to[1]);
@@ -270,16 +240,19 @@ public:
     }
 
     // An ellipse, smooth at its edge. Pixels.
-    void oval(double x, double y, double radiusX, double radiusY, const domain::Color& color, double cover = 1.0)
+    void oval(double x, double y, double radiusX, double radiusY, const domain::Color& color,
+              double cover = 1.0)
     {
         if (radiusX <= 0.0 || radiusY <= 0.0)
         {
             return;
         }
         constexpr int kSamples = 4;
-        for (int row = static_cast<int>(std::floor(y - radiusY)); row <= static_cast<int>(std::ceil(y + radiusY)); ++row)
+        for (int row = static_cast<int>(std::floor(y - radiusY));
+             row <= static_cast<int>(std::ceil(y + radiusY)); ++row)
         {
-            for (int column = static_cast<int>(std::floor(x - radiusX)); column <= static_cast<int>(std::ceil(x + radiusX)); ++column)
+            for (int column = static_cast<int>(std::floor(x - radiusX));
+                 column <= static_cast<int>(std::ceil(x + radiusX)); ++column)
             {
                 int inside = 0;
                 for (int sample = 0; sample < kSamples * kSamples; ++sample)
@@ -301,8 +274,8 @@ constexpr std::array<std::string_view, 5> kHeart = {".X.X.", "XXXXX", "XXXXX", "
 constexpr std::array<std::string_view, 4> kDream = {"XXX", ".X.", "X..", "XXX"};
 
 template <std::size_t N>
-void stamp(Canvas& canvas, const std::array<std::string_view, N>& shape, double x, double y, int side, const domain::Color& color,
-           double cover)
+void stamp(Canvas& canvas, const std::array<std::string_view, N>& shape, double x, double y, int side,
+           const domain::Color& color, double cover)
 {
     for (std::size_t row = 0; row < N; ++row)
     {
@@ -311,7 +284,8 @@ void stamp(Canvas& canvas, const std::array<std::string_view, N>& shape, double 
             if (shape[row][column] == 'X')
             {
                 canvas.block(static_cast<int>(std::lround(x)) + (static_cast<int>(column) * side),
-                             static_cast<int>(std::lround(y)) + (static_cast<int>(row) * side), side, color, cover);
+                             static_cast<int>(std::lround(y)) + (static_cast<int>(row) * side), side, color,
+                             cover);
             }
         }
     }
@@ -340,11 +314,13 @@ void aura(Canvas& canvas, const PetLook& look, double headX, double headY, int s
         const double y = headY - (part * away) - (2.0 * side);
         if (loved)
         {
-            stamp(canvas, kHeart, headX + sway + ((i == 0 ? -4.0 : 1.0) * side), y - side, side, {255, 92, 128, 255}, cover);
+            stamp(canvas, kHeart, headX + sway + ((i == 0 ? -4.0 : 1.0) * side), y - side, side,
+                  {255, 92, 128, 255}, cover);
         }
         else
         {
-            stamp(canvas, kDream, headX + sway + ((2.0 + i) * side), y, side, {255, 255, 255, 230}, cover * 0.9);
+            stamp(canvas, kDream, headX + sway + ((2.0 + i) * side), y, side, {255, 255, 255, 230},
+                  cover * 0.9);
         }
     }
 }
@@ -389,15 +365,19 @@ providers::IconPixels drawCat(const Coat& coat, const PetLook& look, int side)
     {
         for (int column = 0; column < kCatWidth; ++column)
         {
-            char letter = (*frame)[static_cast<std::size_t>(row)][static_cast<std::size_t>(look.left ? kCatWidth - 1 - column : column)];
+            char letter = (*frame)[static_cast<std::size_t>(row)]
+                                  [static_cast<std::size_t>(look.left ? kCatWidth - 1 - column : column)];
             if (blinks && (letter == 'E' || letter == 'G'))
             {
                 // Closed: a line where the eye's lower half was.
-                const bool lower = row > 0 && std::ranges::any_of(std::array{-1, 0, 1}, [&](int by) {
-                    const int at = std::clamp((look.left ? kCatWidth - 1 - column : column) + by, 0, kCatWidth - 1);
-                    const char over = (*frame)[static_cast<std::size_t>(row - 1)][static_cast<std::size_t>(at)];
-                    return over == 'E' || over == 'G';
-                });
+                const bool lower =
+                    row > 0 && std::ranges::any_of(std::array{-1, 0, 1}, [&](int by) {
+                        const int at =
+                            std::clamp((look.left ? kCatWidth - 1 - column : column) + by, 0, kCatWidth - 1);
+                        const char over =
+                            (*frame)[static_cast<std::size_t>(row - 1)][static_cast<std::size_t>(at)];
+                        return over == 'E' || over == 'G';
+                    });
                 letter = lower ? 'K' : 'O';
             }
             if (const domain::Color* color = colorIn(coat, letter))
@@ -411,7 +391,8 @@ providers::IconPixels drawCat(const Coat& coat, const PetLook& look, int side)
     return std::move(canvas.pixels);
 }
 
-// ---- the eyes ------------------------------------------------------------------------------------------------
+// ---- the eyes
+// ------------------------------------------------------------------------------------------------
 //
 // Two big eyes on a round little body, as in Ricing Manager's own mark: they follow the mouse.
 
@@ -422,9 +403,12 @@ constexpr double kEyesAbove = 20.0;
 providers::IconPixels drawEyes(const domain::Color& body, const PetLook& look, double scale)
 {
     const auto px = [scale](double length) { return length * scale; };
-    Canvas canvas(static_cast<int>(std::lround(px(kEyesWidth))), static_cast<int>(std::lround(px(kEyesHeight + kEyesAbove))));
+    Canvas canvas(static_cast<int>(std::lround(px(kEyesWidth))),
+                  static_cast<int>(std::lround(px(kEyesHeight + kEyesAbove))));
     const auto shade = [&](double part) {
-        const auto channel = [part](std::uint8_t c) { return static_cast<std::uint8_t>(std::lround(std::clamp(c * part, 0.0, 255.0))); };
+        const auto channel = [part](std::uint8_t c) {
+            return static_cast<std::uint8_t>(std::lround(std::clamp(c * part, 0.0, 255.0)));
+        };
         return domain::Color{channel(body.r), channel(body.g), channel(body.b), 255};
     };
     const double turn = look.since * 2.0 * std::numbers::pi;
@@ -467,12 +451,13 @@ providers::IconPixels drawEyes(const domain::Color& body, const PetLook& look, d
     // Feet, then the body over them, lighter at the top.
     for (const double foot : {-1.0, 1.0})
     {
-        canvas.oval(middle + px(foot * 7.5) + px(feet * foot * 2.5 * way), ground - px(2.6) - px(std::max(0.0, feet * foot) * 2.2), px(4.6),
-                    px(2.6), shade(0.62));
+        canvas.oval(middle + px(foot * 7.5) + px(feet * foot * 2.5 * way),
+                    ground - px(2.6) - px(std::max(0.0, feet * foot) * 2.2), px(4.6), px(2.6), shade(0.62));
     }
     canvas.oval(middle, y, radiusX, radiusY, shade(0.78));
     canvas.oval(middle, y - px(0.8), radiusX - px(1.2), radiusY - px(1.2), shade(1.0));
-    canvas.oval(middle - (radiusX * 0.12), y - (radiusY * 0.55), radiusX * 0.56, radiusY * 0.26, {255, 255, 255, 255}, 0.16);
+    canvas.oval(middle - (radiusX * 0.12), y - (radiusY * 0.55), radiusX * 0.56, radiusY * 0.26,
+                {255, 255, 255, 255}, 0.16);
     const double turned = look.doing == PetDoing::Walk ? way * 0.7 : look.lookX;
     for (const double side : {-1.0, 1.0})
     {
@@ -485,13 +470,16 @@ providers::IconPixels drawEyes(const domain::Color& body, const PetLook& look, d
             for (int step = -8; step <= 8; ++step)
             {
                 const double at = step / 8.0;
-                canvas.oval(eyeX + px(at * 4.4), eyeY + px(1.4) + px(bend * 1.8 * (1.0 - (at * at))), px(0.95), px(0.95), {24, 22, 34, 255});
+                canvas.oval(eyeX + px(at * 4.4), eyeY + px(1.4) + px(bend * 1.8 * (1.0 - (at * at))),
+                            px(0.95), px(0.95), {24, 22, 34, 255});
             }
             continue;
         }
         canvas.oval(eyeX, eyeY, px(6.2), px(7.0) * open, {255, 255, 255, 255});
-        canvas.oval(eyeX + px(turned * 2.5), eyeY + px(look.lookY * 2.8), px(3.1), px(3.4) * open, {24, 22, 34, 255});
-        canvas.oval(eyeX + px(turned * 2.5) - px(1.0), eyeY + px(look.lookY * 2.8) - px(1.3), px(0.95), px(0.95), {255, 255, 255, 255});
+        canvas.oval(eyeX + px(turned * 2.5), eyeY + px(look.lookY * 2.8), px(3.1), px(3.4) * open,
+                    {24, 22, 34, 255});
+        canvas.oval(eyeX + px(turned * 2.5) - px(1.0), eyeY + px(look.lookY * 2.8) - px(1.3), px(0.95),
+                    px(0.95), {255, 255, 255, 255});
     }
     aura(canvas, look, middle, y - radiusY, std::max(1, static_cast<int>(std::lround(1.6 * scale))));
     return std::move(canvas.pixels);
@@ -503,7 +491,8 @@ domain::Color bodyOf(const domain::PetConfig& pet)
     return color != nullptr ? *color : domain::Color{124, 108, 240, 255};
 }
 
-// ---- what it does --------------------------------------------------------------------------------------------
+// ---- what it does
+// --------------------------------------------------------------------------------------------
 
 constexpr double kWalks = 36.0; // logical pixels a second
 constexpr double kFalls = 2400.0;
@@ -552,14 +541,20 @@ providers::IconPixels petPortrait(std::string_view kind, std::string_view coat, 
         {
             const int fromX = x - beside + left;
             const int fromY = y + over;
-            if (fromX < left || fromX >= left + width || fromX >= whole.width || fromY < 0 || fromY >= whole.height)
+            if (fromX < left || fromX >= left + width || fromX >= whole.width || fromY < 0 ||
+                fromY >= whole.height)
             {
                 continue;
             }
             const std::size_t from =
-                ((static_cast<std::size_t>(fromY) * static_cast<std::size_t>(whole.width)) + static_cast<std::size_t>(fromX)) * 4;
-            const std::size_t to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(side)) + static_cast<std::size_t>(x)) * 4;
-            std::copy_n(whole.rgba.begin() + static_cast<std::ptrdiff_t>(from), 4, out.rgba.begin() + static_cast<std::ptrdiff_t>(to));
+                ((static_cast<std::size_t>(fromY) * static_cast<std::size_t>(whole.width)) +
+                 static_cast<std::size_t>(fromX)) *
+                4;
+            const std::size_t to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(side)) +
+                                    static_cast<std::size_t>(x)) *
+                                   4;
+            std::copy_n(whole.rgba.begin() + static_cast<std::ptrdiff_t>(from), 4,
+                        out.rgba.begin() + static_cast<std::ptrdiff_t>(to));
         }
     }
     return out;
@@ -578,7 +573,8 @@ PetMind::PetMind(std::uint32_t seed)
 
 double PetMind::between(double least, double most)
 {
-    // Not std::uniform_real_distribution: its numbers differ from one library to the other, and the tests' would too.
+    // Not std::uniform_real_distribution: its numbers differ from one library to the other, and the tests'
+    // would too.
     return least + ((most - least) * (m_random() / 4294967296.0));
 }
 

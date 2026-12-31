@@ -80,7 +80,8 @@ void Prompt::open(const PanelLook& look, const PanelAnchor& anchor, Ask ask, con
     instance->set_property("on", Value(slint::Brush(slint::Color::from_rgb_uint8(on.r, on.g, on.b))));
     instance->set_property("heading", text(m_ask.heading));
     instance->set_property("icon", text(m_ask.icon));
-    instance->set_property("save", text(m_ask.save.empty() ? (portuguese() ? "Salvar" : "Save") : m_ask.save));
+    instance->set_property("save",
+                           text(m_ask.save.empty() ? (portuguese() ? "Salvar" : "Save") : m_ask.save));
     instance->set_property("label-1", text(m_ask.label1));
     instance->set_property("label-2", text(m_ask.label2));
     instance->set_property("placeholder-1", text(m_ask.placeholder1));
@@ -88,15 +89,17 @@ void Prompt::open(const PanelLook& look, const PanelAnchor& anchor, Ask ask, con
     instance->set_property("value-1", text(m_ask.value1));
     instance->set_property("value-2", text(m_ask.value2));
     instance->set_property("note", text(""));
-    instance->set_property("choices", Value(std::shared_ptr<slint::Model<Value>>(std::make_shared<slint::VectorModel<Value>>())));
+    instance->set_property("choices", Value(std::shared_ptr<slint::Model<Value>>(
+                                          std::make_shared<slint::VectorModel<Value>>())));
     MenuPlace place;
     place.scale = anchor.scale;
     place.radius = radius;
     place.from = look.edge;
-    place.rect = panelRect(look.edge, anchor.bar, anchor.work, (anchor.bar.left + anchor.bar.right) / 2,
-                           (anchor.bar.top + anchor.bar.bottom) / 2, pixelsOf(*instance, "want-width", anchor.scale),
-                           pixelsOf(*instance, "want-height", anchor.scale),
-                           static_cast<std::int32_t>(std::lround(kGap * anchor.scale)));
+    place.rect =
+        panelRect(look.edge, anchor.bar, anchor.work, (anchor.bar.left + anchor.bar.right) / 2,
+                  (anchor.bar.top + anchor.bar.bottom) / 2, pixelsOf(*instance, "want-width", anchor.scale),
+                  pixelsOf(*instance, "want-height", anchor.scale),
+                  static_cast<std::int32_t>(std::lround(kGap * anchor.scale)));
     m_window->showAt(place);
     instance->invoke("start", {});
 }
@@ -159,7 +162,8 @@ void Prompt::finish(const std::string& problem)
     }
     const bool waiting = problem == kWait;
     (*m_instance)->set_property("trouble", Value(!waiting));
-    (*m_instance)->set_property("note", text(waiting ? (portuguese() ? "Procurando..." : "Looking...") : problem));
+    (*m_instance)
+        ->set_property("note", text(waiting ? (portuguese() ? "Procurando..." : "Looking...") : problem));
     refit();
 }
 

@@ -29,9 +29,10 @@ struct MonthDay
 
 // "2027-03-01"; nothing for anything else.
 [[nodiscard]] std::optional<std::chrono::year_month_day> parseDay(std::string_view text) noexcept;
-// What a person writes: "1/3/2027", "01/03" (the next one), "2027-03-01". Day first in Portuguese, month first in
-// English when both could be.
-[[nodiscard]] std::optional<std::chrono::year_month_day> readDay(std::string_view text, std::chrono::year_month_day today,
+// What a person writes: "1/3/2027", "01/03" (the next one), "2027-03-01". Day first in Portuguese, month
+// first in English when both could be.
+[[nodiscard]] std::optional<std::chrono::year_month_day> readDay(std::string_view text,
+                                                                 std::chrono::year_month_day today,
                                                                  bool portuguese) noexcept;
 [[nodiscard]] std::string dayText(std::chrono::year_month_day day);
 
@@ -42,6 +43,7 @@ struct MonthDay
 [[nodiscard]] std::string_view weekdayLetter(unsigned weekday, bool portuguese) noexcept;
 
 // Days from one to the other; below 0 when it was before.
-[[nodiscard]] std::int64_t daysBetween(std::chrono::year_month_day from, std::chrono::year_month_day to) noexcept;
+[[nodiscard]] std::int64_t daysBetween(std::chrono::year_month_day from,
+                                       std::chrono::year_month_day to) noexcept;
 
 } // namespace rmw::barapp

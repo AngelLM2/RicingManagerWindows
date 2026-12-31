@@ -18,9 +18,9 @@ struct PetGround
     void* monitor = nullptr; // HMONITOR
 };
 
-// The pet on the screen: a small window with nothing of itself but the pet, over the others. A click pets it, a
-// drag lifts it, a right click opens its menu. While it sits or sleeps it is drawn a few times a second; away
-// (behind a fullscreen app) not at all.
+// The pet on the screen: a small window with nothing of itself but the pet, over the others. A click pets it,
+// a drag lifts it, a right click opens its menu. While it sits or sleeps it is drawn a few times a second;
+// away (behind a fullscreen app) not at all.
 class PetWindow
 {
 public:

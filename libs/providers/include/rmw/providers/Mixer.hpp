@@ -30,13 +30,14 @@ struct MixerState
     friend bool operator==(const MixerState&, const MixerState&) = default;
 };
 
-// The volume of each app, as Windows' own mixer has it. Asked on a thread of its own (Core Audio's service may take
-// its time), again and again while somebody looks (Windows tells only of the sessions one already holds).
+// The volume of each app, as Windows' own mixer has it. Asked on a thread of its own (Core Audio's service
+// may take its time), again and again while somebody looks (Windows tells only of the sessions one already
+// holds).
 class Mixer
 {
 public:
-    // `changed` runs on that thread, whenever something is different. It may run once more while the mixer is being
-    // destroyed: capture only what outlives it (a shared handle).
+    // `changed` runs on that thread, whenever something is different. It may run once more while the mixer is
+    // being destroyed: capture only what outlives it (a shared handle).
     explicit Mixer(std::function<void(const MixerState&)> changed);
     ~Mixer();
     Mixer(const Mixer&) = delete;

@@ -21,9 +21,10 @@
 namespace rmw::barapp
 {
 
-// The island at the top of the screen (apps/bar/ui/island.slint): a pill with what is going on, or just its two eyes,
-// which opens under the mouse into what is playing, the volume of each app, a timer, the tasks of the day and a shelf
-// where files are left to be picked up elsewhere. Behind the edge while a window is where it would be.
+// The island at the top of the screen (apps/bar/ui/island.slint): a pill with what is going on, or just its
+// two eyes, which opens under the mouse into what is playing, the volume of each app, a timer, the tasks of
+// the day and a shelf where files are left to be picked up elsewhere. Behind the edge while a window is where
+// it would be.
 class Island
 {
 public:
@@ -37,7 +38,7 @@ public:
     };
     struct Host
     {
-        std::function<PanelLook()> look; // for the colors the rice leaves out
+        std::function<PanelLook()> look;                          // for the colors the rice leaves out
         std::function<void(std::vector<std::string> shows)> show; // which of its parts, chosen in its menu
         std::function<void()> remove;
         std::function<void()> customize;
@@ -76,12 +77,12 @@ private:
 
     bool ensure();
     void dress();
-    void settle();     // the pill or all of it, where it belongs
+    void settle(); // the pill or all of it, where it belongs
     void close();
     void hovered(bool over);
     void leaving();
-    void beat();       // every second
-    void restless();   // the eyes, and the bars of the music
+    void beat();     // every second
+    void restless(); // the eyes, and the bars of the music
     [[nodiscard]] bool covered() const;
     [[nodiscard]] std::vector<std::string_view> tabs() const;
     void menu();
@@ -138,12 +139,12 @@ private:
 
     Clock m_clock = Clock::Set;
     std::chrono::steady_clock::time_point m_ends;
-    std::chrono::seconds m_left{0}; // held
+    std::chrono::seconds m_left{0};                 // held
     std::map<std::string, slint::Image> m_pictures; // of the shelf's files
     bool m_ole = false;
     void* m_target = nullptr; // DropTarget
 
-    std::unique_ptr<providers::Mixer> m_mixer;         // last: they stop before the rest goes away
+    std::unique_ptr<providers::Mixer> m_mixer; // last: they stop before the rest goes away
     std::unique_ptr<providers::MediaWatcher> m_player;
 };
 

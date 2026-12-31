@@ -36,7 +36,8 @@ providers::IconPixels cropped(const providers::IconPixels& picture, int width, i
     cut.rgba.reserve(static_cast<std::size_t>(cutWidth) * static_cast<std::size_t>(cutHeight) * 4);
     for (int y = 0; y < cutHeight; ++y)
     {
-        const auto from = picture.rgba.begin() + ((static_cast<std::ptrdiff_t>(top + y) * picture.width) + left) * 4;
+        const auto from =
+            picture.rgba.begin() + ((static_cast<std::ptrdiff_t>(top + y) * picture.width) + left) * 4;
         cut.rgba.insert(cut.rgba.end(), from, from + (static_cast<std::ptrdiff_t>(cutWidth) * 4));
     }
     return providers::fitPixels(cut, std::max(width, height));
@@ -51,10 +52,11 @@ void roundCorners(providers::IconPixels& picture, double radius)
             const double solid = roundedCover(x, y, picture.width, picture.height, radius);
             if (solid < 1.0)
             {
-                auto& alpha = picture.rgba[(((static_cast<std::size_t>(y) * static_cast<std::size_t>(picture.width)) +
-                                             static_cast<std::size_t>(x)) *
-                                            4) +
-                                           3];
+                auto& alpha =
+                    picture.rgba[(((static_cast<std::size_t>(y) * static_cast<std::size_t>(picture.width)) +
+                                   static_cast<std::size_t>(x)) *
+                                  4) +
+                                 3];
                 alpha = static_cast<std::uint8_t>(std::lround(alpha * solid));
             }
         }
@@ -105,15 +107,19 @@ providers::IconPixels moonPicture(int side, double age)
             // Tycho, and its rays.
             const double tycho = std::hypot(nx + 0.06, ny - 0.70);
             grey += 0.10 * std::exp(-tycho * tycho * 160.0);
-            // Which side of that edge: waxing it is lit from the right, waning from the left (seen from the north).
+            // Which side of that edge: waxing it is lit from the right, waning from the left (seen from the
+            // north).
             const double half = std::sqrt(std::max(0.0, 1.0 - (ny * ny)));
             const double line = edge * half;
             const double inLight = age < 0.5 ? nx - line : -line - nx;
             const double lit = std::clamp((inLight * r / std::max(1.5, side * 0.035)) + 0.5, 0.0, 1.0);
             const double light = 0.13 + (0.87 * lit);
-            const auto at = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(side)) + static_cast<std::size_t>(x)) * 4;
+            const auto at = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(side)) +
+                             static_cast<std::size_t>(x)) *
+                            4;
             const auto channel = [&](double tone) {
-                return static_cast<std::uint8_t>(std::clamp(std::lround(grey * light * tone * 255.0), 0L, 255L));
+                return static_cast<std::uint8_t>(
+                    std::clamp(std::lround(grey * light * tone * 255.0), 0L, 255L));
             };
             out.rgba[at] = channel(1.0);
             out.rgba[at + 1] = channel(0.985);

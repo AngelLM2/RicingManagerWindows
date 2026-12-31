@@ -13,7 +13,8 @@ namespace
 
 using namespace rmw::domain;
 
-constexpr std::array kStyles = {CursorStyle::Classic, CursorStyle::Soft, CursorStyle::Heart, CursorStyle::Pixel};
+constexpr std::array kStyles = {CursorStyle::Classic, CursorStyle::Soft, CursorStyle::Heart,
+                                CursorStyle::Pixel};
 
 TEST(CursorArt, EveryPointerIsAFileWindowsReads)
 {
@@ -24,14 +25,17 @@ TEST(CursorArt, EveryPointerIsAFileWindowsReads)
             const auto role = static_cast<CursorRole>(i);
             const auto bytes = drawCursorFile(style, {}, role);
             const auto valid = validateCursorFile(bytes, cursorFileType(role));
-            ASSERT_TRUE(valid.has_value()) << static_cast<int>(style) << ", " << riceName(role) << ": " << valid.error().message();
+            ASSERT_TRUE(valid.has_value())
+                << static_cast<int>(style) << ", " << riceName(role) << ": " << valid.error().message();
             const bool waits = role == CursorRole::Working || role == CursorRole::Busy;
             EXPECT_EQ(*valid, waits ? CursorFormat::Animated : CursorFormat::Static);
             EXPECT_EQ(cursorFileType(role), waits ? "ani" : "cur");
-            EXPECT_TRUE(shrinkCursorFile(bytes, cursorFileType(role), 0.5).has_value()) << "24 and 16 px are drawn from it";
+            EXPECT_TRUE(shrinkCursorFile(bytes, cursorFileType(role), 0.5).has_value())
+                << "24 and 16 px are drawn from it";
         }
     }
-    EXPECT_EQ(drawCursorFile(CursorStyle::Soft, {}, CursorRole::Link), drawCursorFile(CursorStyle::Soft, {}, CursorRole::Link));
+    EXPECT_EQ(drawCursorFile(CursorStyle::Soft, {}, CursorRole::Link),
+              drawCursorFile(CursorStyle::Soft, {}, CursorRole::Link));
 }
 
 TEST(CursorArt, IsInItsColors)
@@ -68,7 +72,10 @@ ink  = "#0B1026"
 TEST(CursorArt, ARiceAsksForThemByName)
 {
     Diagnostics diagnostics;
-    const auto rice = parseRice(std::string(kHead) + "[cursors]\nstyle = \"heart\"\nfill = \"palette.teal\"\noutline = \"palette.ink\"\nsize = 48\n", diagnostics);
+    const auto rice = parseRice(
+        std::string(kHead) +
+            "[cursors]\nstyle = \"heart\"\nfill = \"palette.teal\"\noutline = \"palette.ink\"\nsize = 48\n",
+        diagnostics);
     ASSERT_TRUE(rice.has_value()) << rice.error().message();
     ASSERT_TRUE(rice->cursors.has_value());
     EXPECT_EQ(rice->cursors->style, CursorStyle::Heart);
@@ -83,7 +90,9 @@ TEST(CursorArt, ARiceAsksForThemByName)
     ASSERT_TRUE(again.has_value()) << written;
     EXPECT_EQ(writeRice(*again), written);
 
-    const auto refused = [&](const std::string& text) { return !parseRice(std::string(kHead) + text, diagnostics).has_value(); };
+    const auto refused = [&](const std::string& text) {
+        return !parseRice(std::string(kHead) + text, diagnostics).has_value();
+    };
     EXPECT_TRUE(refused("[cursors]\nstyle = \"glitter\"\n"));
     EXPECT_TRUE(refused("[cursors]\nsize = 32\n")) << "files or a style";
     EXPECT_TRUE(refused("[cursors]\nstyle = \"soft\"\nsource = \"assets/cursors\"\n")) << "not both";
@@ -94,7 +103,9 @@ TEST(CursorArt, LeftOutColorsAreReadOnAnything)
 {
     Diagnostics diagnostics;
     const auto colorsOf = [&](const std::string& accent) {
-        const auto rice = parseRice(std::string(kHead) + "[appearance]\naccent = \"" + accent + "\"\n[cursors]\nstyle = \"soft\"\n", diagnostics);
+        const auto rice = parseRice(std::string(kHead) + "[appearance]\naccent = \"" + accent +
+                                        "\"\n[cursors]\nstyle = \"soft\"\n",
+                                    diagnostics);
         EXPECT_TRUE(rice.has_value());
         return cursorColorsOf(*rice);
     };

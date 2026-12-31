@@ -16,8 +16,8 @@ void editRice(std::filesystem::path folder, std::function<void(domain::Rice&)> h
 // Every change asked for is on the disk (before the process leaves). Waits a little.
 void finishRiceEdits();
 
-// The bar `raw`, as its file writes it, made to hold by itself what `shown` (its style and skin applied) puts in
-// its three zones: what is on the screen is what is changed.
+// The bar `raw`, as its file writes it, made to hold by itself what `shown` (its style and skin applied) puts
+// in its three zones: what is on the screen is what is changed.
 void ownZones(domain::BarConfig& raw, const domain::BarConfig& shown);
 
 } // namespace rmw::barapp

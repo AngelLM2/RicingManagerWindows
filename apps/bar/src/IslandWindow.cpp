@@ -6,6 +6,7 @@
 #include "rmw/base/Log.hpp"
 
 #include <windows.h>
+
 #include <windowsx.h>
 
 #include <algorithm>
@@ -58,9 +59,9 @@ IslandWindow::IslandWindow()
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     windowClass.lpszClassName = kClassName;
     RegisterClassExW(&windowClass); // fails harmlessly when it already exists
-    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_NOACTIVATE, kClassName,
-                                L"Ricing Manager island", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr),
-                                nullptr);
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_NOACTIVATE,
+                                kClassName, L"Ricing Manager island", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                                GetModuleHandleW(nullptr), nullptr);
     if (hwnd == nullptr)
     {
         log::error("island: CreateWindowEx failed ({})", GetLastError());
@@ -87,7 +88,8 @@ IslandWindow::~IslandWindow()
 
 slint::PhysicalSize IslandWindow::size()
 {
-    return slint::PhysicalSize({static_cast<std::uint32_t>(m_wide) * m_factor, static_cast<std::uint32_t>(m_tall) * m_factor});
+    return slint::PhysicalSize(
+        {static_cast<std::uint32_t>(m_wide) * m_factor, static_cast<std::uint32_t>(m_tall) * m_factor});
 }
 
 void IslandWindow::set_visible(bool visible)
@@ -169,7 +171,8 @@ void IslandWindow::placeAt(std::int32_t middle, std::int32_t line, double scale,
         m_bitmap = section;
         m_whole = true;
         window().dispatch_scale_factor_change_event(static_cast<float>(scale * m_factor));
-        window().dispatch_resize_event(slint::LogicalSize({static_cast<float>(width), static_cast<float>(height)}));
+        window().dispatch_resize_event(
+            slint::LogicalSize({static_cast<float>(width), static_cast<float>(height)}));
     }
     m_drawPending = true;
     wantFrame();
@@ -246,7 +249,9 @@ void IslandWindow::showUp(bool shown)
 
 bar::Rect IslandWindow::rect() const noexcept
 {
-    const auto pixels = [this](double length) { return static_cast<std::int32_t>(std::lround(length * m_scale)); };
+    const auto pixels = [this](double length) {
+        return static_cast<std::int32_t>(std::lround(length * m_scale));
+    };
     const std::int32_t half = pixels(m_to[0] / 2.0);
     const std::int32_t top = m_line + pixels(m_to[3]);
     return {m_middle - half, top, m_middle + half, top + pixels(m_to[1])};
@@ -308,7 +313,8 @@ void IslandWindow::frame()
     const auto hwnd = static_cast<HWND>(m_window);
     if (IsWindowVisible(hwnd) == FALSE)
     {
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
     if (m_moving || m_drawPending || window().has_active_animations())
     {
@@ -326,10 +332,12 @@ void IslandWindow::draw()
     const auto extent = region.bounding_box_size();
     if (std::exchange(m_whole, false) || origin.x < 0 || origin.y < 0)
     {
-        m_card.painted({0, 0, static_cast<std::uint32_t>(m_wide) * m_factor, static_cast<std::uint32_t>(m_tall) * m_factor});
+        m_card.painted({0, 0, static_cast<std::uint32_t>(m_wide) * m_factor,
+                        static_cast<std::uint32_t>(m_tall) * m_factor});
         return;
     }
-    m_card.painted({static_cast<std::uint32_t>(origin.x), static_cast<std::uint32_t>(origin.y), extent.width, extent.height});
+    m_card.painted({static_cast<std::uint32_t>(origin.x), static_cast<std::uint32_t>(origin.y), extent.width,
+                    extent.height});
 }
 
 void IslandWindow::present()
@@ -340,17 +348,18 @@ void IslandWindow::present()
     shape.left = (wide - shape.width) / 2.0;
     shape.height = std::max(0.0, m_now[1] * m_scale);
     shape.radius = std::max(0.0, m_now[2] * m_scale);
-    shape.shadow = kShade * std::clamp((m_now[1] + m_now[3]) / 16.0, 0.0, 1.0); // none for what is behind the edge
+    shape.shadow =
+        kShade * std::clamp((m_now[1] + m_now[3]) / 16.0, 0.0, 1.0); // none for what is behind the edge
     shape.spread = m_margin * 0.8;
     const auto top = static_cast<std::int32_t>(std::lround(m_now[3] * m_scale));
-    m_card.compose(std::span(static_cast<std::uint32_t*>(m_bits), std::size_t{m_outerWidth} * m_outerHeight), m_outerWidth,
-                   m_outerHeight, m_margin, top, shape);
+    m_card.compose(std::span(static_cast<std::uint32_t*>(m_bits), std::size_t{m_outerWidth} * m_outerHeight),
+                   m_outerWidth, m_outerHeight, m_margin, top, shape);
     POINT position{m_middle - (m_wide / 2) - m_margin, m_line};
     SIZE extent{static_cast<LONG>(m_outerWidth), static_cast<LONG>(m_outerHeight)};
     POINT origin{0, 0};
     BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-    UpdateLayeredWindow(static_cast<HWND>(m_window), nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0, &blend,
-                        ULW_ALPHA);
+    UpdateLayeredWindow(static_cast<HWND>(m_window), nullptr, &position, &extent, static_cast<HDC>(m_dc),
+                        &origin, 0, &blend, ULW_ALPHA);
 }
 
 slint::LogicalPosition IslandWindow::logical(std::intptr_t parameter) const
@@ -375,7 +384,8 @@ std::intptr_t IslandWindow::handle(unsigned message, std::uintptr_t wParam, std:
         POINT at{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
         const double half = m_now[0] * m_scale / 2.0;
         const double top = m_line + (m_now[3] * m_scale);
-        const bool inside = std::abs(at.x - m_middle) <= half && at.y >= top && at.y <= top + (m_now[1] * m_scale);
+        const bool inside =
+            std::abs(at.x - m_middle) <= half && at.y >= top && at.y <= top + (m_now[1] * m_scale);
         return inside ? HTCLIENT : HTTRANSPARENT;
     }
     case WM_MOUSEACTIVATE:

@@ -66,7 +66,8 @@ Rect deskRect(const domain::DeskWidget& widget, const Rect& work, double scale) 
     const std::int32_t width = px(extent.width, scale);
     const std::int32_t height = px(extent.height, scale);
     const auto at = static_cast<int>(widget.anchor);
-    const auto along = [&](int third, std::int32_t size, std::int32_t low, std::int32_t high, std::int32_t offset) {
+    const auto along = [&](int third, std::int32_t size, std::int32_t low, std::int32_t high,
+                           std::int32_t offset) {
         return third == 0   ? low + px(offset, scale)
                : third == 2 ? high - px(offset, scale) - size
                             : low + ((high - low - size) / 2) + px(offset, scale);
@@ -83,7 +84,8 @@ DeskPlace deskPlaceOf(const Rect& rect, const Rect& work, double scale) noexcept
 {
     const int column = third(rect.left, rect.right, work.left, work.right);
     const int row = third(rect.top, rect.bottom, work.top, work.bottom);
-    const auto from = [&](int third, std::int32_t low, std::int32_t high, std::int32_t start, std::int32_t end) {
+    const auto from = [&](int third, std::int32_t low, std::int32_t high, std::int32_t start,
+                          std::int32_t end) {
         const double pixels = third == 0   ? start - low
                               : third == 2 ? high - end
                                            : ((start + end) - (low + high)) / 2.0;
@@ -136,7 +138,8 @@ Rect snapped(const Rect& rect, std::span<const Rect> others, const Rect& work, d
     return moved(rect, std::abs(dx) <= pull ? dx : 0, std::abs(dy) <= pull ? dy : 0);
 }
 
-Rect freeDeskRect(domain::DeskSize size, std::span<const Rect> others, const Rect& work, double scale) noexcept
+Rect freeDeskRect(domain::DeskSize size, std::span<const Rect> others, const Rect& work,
+                  double scale) noexcept
 {
     const DeskExtent extent = deskExtent(size);
     const std::int32_t width = px(extent.width, scale);
@@ -150,8 +153,8 @@ Rect freeDeskRect(domain::DeskSize size, std::span<const Rect> others, const Rec
         {
             const Rect rect{left, top, left + width, top + height};
             if (std::ranges::none_of(others, [&](const Rect& other) {
-                    return rect.left < other.right + gap && other.left < rect.right + gap && rect.top < other.bottom + gap &&
-                           other.top < rect.bottom + gap;
+                    return rect.left < other.right + gap && other.left < rect.right + gap &&
+                           rect.top < other.bottom + gap && other.top < rect.bottom + gap;
                 }))
             {
                 return rect;

@@ -41,8 +41,8 @@ struct PanelAnchor
     std::int32_t x = 0; // the mouse
     std::int32_t y = 0;
 };
-// At the mouse, for what is on no bar: a point that opens to the side of the screen with more room (`edge`: where
-// it opens from).
+// At the mouse, for what is on no bar: a point that opens to the side of the screen with more room (`edge`:
+// where it opens from).
 [[nodiscard]] PanelAnchor anchorAtMouse(domain::BarPosition& edge);
 // From a bar's window (HWND), where the mouse is now. Its rectangle is empty when there is no such window.
 [[nodiscard]] PanelAnchor anchorOf(void* barWindow);

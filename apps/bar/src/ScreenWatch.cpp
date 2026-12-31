@@ -16,7 +16,8 @@ using namespace std::chrono_literals;
 constexpr auto kLookEvery = 50ms;
 constexpr auto kSwitcherSettles = 130ms; // a quick Alt+Tab is over before the bar would have moved
 
-ScreenWatch* g_watch = nullptr; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread; hooks carry no context
+ScreenWatch* g_watch =
+    nullptr; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread; hooks carry no context
 
 } // namespace
 
@@ -63,8 +64,10 @@ bool fullscreenOn(void* monitor) noexcept
     MONITORINFO info{};
     info.cbSize = sizeof(info);
     RECT rect{};
-    if (front == nullptr || IsZoomed(front) != FALSE || MonitorFromWindow(front, MONITOR_DEFAULTTONULL) != monitor ||
-        GetMonitorInfoW(static_cast<HMONITOR>(monitor), &info) == FALSE || GetWindowRect(front, &rect) == FALSE)
+    if (front == nullptr || IsZoomed(front) != FALSE ||
+        MonitorFromWindow(front, MONITOR_DEFAULTTONULL) != monitor ||
+        GetMonitorInfoW(static_cast<HMONITOR>(monitor), &info) == FALSE ||
+        GetWindowRect(front, &rect) == FALSE)
     {
         return false;
     }
@@ -79,7 +82,8 @@ bool fullscreenOn(void* monitor) noexcept
                                                            L"Windows.UI.Core.CoreWindow",
                                                            L"ForegroundStaging"};
     return std::ranges::find(kNotApps, kind) == kNotApps.end() && rect.left <= info.rcMonitor.left &&
-           rect.top <= info.rcMonitor.top && rect.right >= info.rcMonitor.right && rect.bottom >= info.rcMonitor.bottom;
+           rect.top <= info.rcMonitor.top && rect.right >= info.rcMonitor.right &&
+           rect.bottom >= info.rcMonitor.bottom;
 }
 
 ScreenWatch::ScreenWatch(std::function<void(const State&)> changed, std::function<void()> front)

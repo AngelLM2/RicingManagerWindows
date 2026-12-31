@@ -25,8 +25,8 @@ struct DeskForm
     std::function<void(int)> choose;
 };
 
-// What a widget of the desktop shows, kept current: the time, the music, the person's tasks. One for each card
-// (Desk.cpp), of the card's kind.
+// What a widget of the desktop shows, kept current: the time, the music, the person's tasks. One for each
+// card (Desk.cpp), of the card's kind.
 class DeskFeed
 {
 public:
@@ -61,7 +61,10 @@ protected:
         : m_context(std::move(context))
     {
     }
-    void set(const char* property, const slint::interpreter::Value& value) const { m_context.instance->set_property(property, value); }
+    void set(const char* property, const slint::interpreter::Value& value) const
+    {
+        m_context.instance->set_property(property, value);
+    }
     void setText(const char* property, std::string_view words) const
     {
         set(property, slint::interpreter::Value(slint::SharedString(words)));

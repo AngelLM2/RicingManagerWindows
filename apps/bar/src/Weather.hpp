@@ -10,8 +10,8 @@
 namespace rmw::barapp
 {
 
-// The weather widget's: open-meteo.com, which asks for no account and no key. Nothing goes there but the name typed
-// into the search and the place chosen; and nothing at all while no weather widget is on the desktop.
+// The weather widget's: open-meteo.com, which asks for no account and no key. Nothing goes there but the name
+// typed into the search and the place chosen; and nothing at all while no weather widget is on the desktop.
 struct WeatherHour
 {
     int hour = 0; // 0..23, of the place
@@ -39,6 +39,7 @@ struct WeatherNow
 
 // Both ask on a thread of their own and answer on the UI thread; nothing found or no network: empty.
 void askWeather(const WeatherPlace& place, bool fahrenheit, std::function<void(WeatherNow)> done);
-void searchPlaces(const std::string& name, bool portuguese, std::function<void(std::vector<WeatherPlace>, bool reached)> done);
+void searchPlaces(const std::string& name, bool portuguese,
+                  std::function<void(std::vector<WeatherPlace>, bool reached)> done);
 
 } // namespace rmw::barapp

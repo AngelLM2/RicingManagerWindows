@@ -42,7 +42,8 @@ double roundedCover(double x, double y, double width, double height, double radi
     return std::clamp(radius + 0.5 - std::hypot(dx, dy), 0.0, 1.0);
 }
 
-void PanelFrame::resize(std::uint32_t width, std::uint32_t height, std::uint32_t factor, const PanelShape& shape)
+void PanelFrame::resize(std::uint32_t width, std::uint32_t height, std::uint32_t factor,
+                        const PanelShape& shape)
 {
     factor = std::max<std::uint32_t>(1, factor);
     if (width != m_width || height != m_height || factor != m_factor || m_drawn.empty())
@@ -98,7 +99,8 @@ void PanelFrame::compose(std::span<std::uint32_t> out, const Region& region) con
             std::uint32_t b = 0;
             for (std::uint32_t dy = 0; dy < m_factor; ++dy)
             {
-                std::size_t at = (((std::size_t{y} * m_factor) + dy) * rowOfDrawn) + (std::size_t{x} * m_factor);
+                std::size_t at =
+                    (((std::size_t{y} * m_factor) + dy) * rowOfDrawn) + (std::size_t{x} * m_factor);
                 for (std::uint32_t dx = 0; dx < m_factor; ++dx, ++at)
                 {
                     const slint::Rgb8Pixel& p = m_drawn[at];
@@ -177,7 +179,8 @@ void CropFrame::painted(const PanelFrame::Region& region)
             std::uint32_t b = area / 2;
             for (std::uint32_t dy = 0; dy < m_factor; ++dy)
             {
-                const std::size_t row = (((std::size_t{y} * m_factor) + dy) * stride()) + (std::size_t{x} * m_factor);
+                const std::size_t row =
+                    (((std::size_t{y} * m_factor) + dy) * stride()) + (std::size_t{x} * m_factor);
                 for (std::uint32_t dx = 0; dx < m_factor; ++dx)
                 {
                     const slint::Rgb8Pixel& p = m_drawn[row + dx];
@@ -186,13 +189,14 @@ void CropFrame::painted(const PanelFrame::Region& region)
                     b += p.b;
                 }
             }
-            m_pixels[(std::size_t{y} * m_width) + x] = 0xFF000000U | ((r / area) << 16U) | ((g / area) << 8U) | (b / area);
+            m_pixels[(std::size_t{y} * m_width) + x] =
+                0xFF000000U | ((r / area) << 16U) | ((g / area) << 8U) | (b / area);
         }
     }
 }
 
-void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::uint32_t height, std::int32_t atX, std::int32_t atY,
-                        const Shape& shape) const
+void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::uint32_t height,
+                        std::int32_t atX, std::int32_t atY, const Shape& shape) const
 {
     if (out.size() < std::size_t{width} * height || m_pixels.empty())
     {
@@ -220,9 +224,11 @@ void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::
         const std::int64_t fromY = std::clamp<std::int64_t>(std::int64_t{y} - atY, 0, m_height - 1);
         for (std::uint32_t x = 0; x < width; ++x)
         {
-            const std::uint32_t under = shadowX.empty() ? 0 : static_cast<std::uint32_t>((shadowX[x] * shade) + 0.5F);
+            const std::uint32_t under =
+                shadowX.empty() ? 0 : static_cast<std::uint32_t>((shadowX[x] * shade) + 0.5F);
             const double dx = std::abs(x + 0.5 - middleX) - ((shape.width / 2.0) - radius);
-            const double away = dx > 0.0 && dy > 0.0 ? std::hypot(dx, dy) - radius : std::max(dx, dy) - radius;
+            const double away =
+                dx > 0.0 && dy > 0.0 ? std::hypot(dx, dy) - radius : std::max(dx, dy) - radius;
             // Wider than what is drawn for a moment (it swings): its edge goes on.
             const std::int64_t fromX = std::clamp<std::int64_t>(std::int64_t{x} - atX, 0, m_width - 1);
             if (away >= 0.5 || shape.width <= 0.0 || shape.height <= 0.0)
@@ -230,7 +236,8 @@ void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::
                 row[x] = under << 24U;
                 continue;
             }
-            const std::uint32_t pixel = m_pixels[(static_cast<std::size_t>(fromY) * m_width) + static_cast<std::size_t>(fromX)];
+            const std::uint32_t pixel =
+                m_pixels[(static_cast<std::size_t>(fromY) * m_width) + static_cast<std::size_t>(fromX)];
             if (away <= -0.5)
             {
                 row[x] = pixel;
@@ -239,7 +246,8 @@ void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::
             const auto cover = static_cast<std::uint32_t>(std::lround((0.5 - away) * 255.0));
             const auto part = [cover](std::uint32_t channel) { return ((channel * cover) + 127) / 255; };
             const std::uint32_t alpha = cover + ((under * (255 - cover)) + 127) / 255;
-            row[x] = (alpha << 24U) | (part((pixel >> 16U) & 0xFFU) << 16U) | (part((pixel >> 8U) & 0xFFU) << 8U) | part(pixel & 0xFFU);
+            row[x] = (alpha << 24U) | (part((pixel >> 16U) & 0xFFU) << 16U) |
+                     (part((pixel >> 8U) & 0xFFU) << 8U) | part(pixel & 0xFFU);
         }
     }
 }

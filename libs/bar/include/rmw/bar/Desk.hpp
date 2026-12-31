@@ -36,10 +36,11 @@ struct DeskPlace
 
 // A widget being moved stops at the lines the others make: their edges, the space next to them, the screen's
 // margins. `rect`, moved by at most a few pixels.
-[[nodiscard]] Rect snapped(const Rect& rect, std::span<const Rect> others, const Rect& work, double scale) noexcept;
+[[nodiscard]] Rect snapped(const Rect& rect, std::span<const Rect> others, const Rect& work,
+                           double scale) noexcept;
 
-// Where a new one of that size fits: the first free place from the top right corner down, then to the left; the
-// middle of the screen when it is full.
+// Where a new one of that size fits: the first free place from the top right corner down, then to the left;
+// the middle of the screen when it is full.
 [[nodiscard]] Rect freeDeskRect(domain::DeskSize size, std::span<const Rect> others, const Rect& work,
                                 double scale) noexcept;
 

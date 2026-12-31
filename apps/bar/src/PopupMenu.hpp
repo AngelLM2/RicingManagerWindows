@@ -42,7 +42,10 @@ public:
               std::function<void(std::string_view id)> chosen, const void* owner);
     // `owner` goes: nothing of its menu is called anymore.
     void forget(const void* owner);
-    [[nodiscard]] bool openFor(const void* owner) const noexcept { return m_window != nullptr && m_window->shown() && m_owner == owner; }
+    [[nodiscard]] bool openFor(const void* owner) const noexcept
+    {
+        return m_window != nullptr && m_window->shown() && m_owner == owner;
+    }
     void warmUp();
     void hide();
     // Before the platform goes.

@@ -8,8 +8,8 @@
 #include <string>
 #include <string_view>
 
-// The pet that walks on the bar: how it looks (drawn here, pixel by pixel: no files) and what it does with its
-// time. No Windows: the tests and tools/preview draw it anywhere.
+// The pet that walks on the bar: how it looks (drawn here, pixel by pixel: no files) and what it does with
+// its time. No Windows: the tests and tools/preview draw it anywhere.
 namespace rmw::barapp
 {
 

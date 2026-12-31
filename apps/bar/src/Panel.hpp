@@ -29,7 +29,8 @@ struct PanelShape
 class PanelFrame
 {
 public:
-    // `width` x `height`: the panel's pixels on the screen; Slint draws `factor` times that in each direction.
+    // `width` x `height`: the panel's pixels on the screen; Slint draws `factor` times that in each
+    // direction.
     void resize(std::uint32_t width, std::uint32_t height, std::uint32_t factor, const PanelShape& shape);
 
     // Where Slint draws: factor * width pixels a row.
@@ -68,8 +69,8 @@ private:
     std::vector<float> m_shadowY;
 };
 
-// A card that changes shape as it goes (the island opening): Slint draws the whole of it, and each frame shows a
-// rounded part of that, with a shadow of its own.
+// A card that changes shape as it goes (the island opening): Slint draws the whole of it, and each frame
+// shows a rounded part of that, with a shadow of its own.
 class CropFrame
 {
 public:
@@ -91,9 +92,10 @@ public:
     [[nodiscard]] std::size_t stride() const noexcept { return std::size_t{m_width} * m_factor; }
     // Slint painted that part of it (drawn pixels).
     void painted(const PanelFrame::Region& region);
-    // Into a window of `width` x `height` (premultiplied BGRA, all of it), where the whole starts at `atX`, `atY`.
-    void compose(std::span<std::uint32_t> out, std::uint32_t width, std::uint32_t height, std::int32_t atX, std::int32_t atY,
-                 const Shape& shape) const;
+    // Into a window of `width` x `height` (premultiplied BGRA, all of it), where the whole starts at `atX`,
+    // `atY`.
+    void compose(std::span<std::uint32_t> out, std::uint32_t width, std::uint32_t height, std::int32_t atX,
+                 std::int32_t atY, const Shape& shape) const;
 
 private:
     std::uint32_t m_width = 0;

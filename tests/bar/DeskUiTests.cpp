@@ -1,4 +1,5 @@
-// The widgets of the desktop without a desktop: the almanac, the glass, the weather's answers, the person's notes.
+// The widgets of the desktop without a desktop: the almanac, the glass, the weather's answers, the person's
+// notes.
 
 #include "Almanac.hpp"
 #include "Glass.hpp"
@@ -67,7 +68,8 @@ TEST(Glass, IsTheColorOfWhatIsBehindIt)
     for (int i = 0; i < 800; ++i)
     {
         const bool left = i % 40 < 20;
-        picture.rgb.insert(picture.rgb.end(), {static_cast<std::uint8_t>(left ? 200 : 20), 40, static_cast<std::uint8_t>(left ? 20 : 200)});
+        picture.rgb.insert(picture.rgb.end(), {static_cast<std::uint8_t>(left ? 200 : 20), 40,
+                                               static_cast<std::uint8_t>(left ? 20 : 200)});
     }
     const GlassPicture glass(picture, 2.0);
     const auto left = glass.mean({0.0, 0.0, 0.3, 1.0});
@@ -110,7 +112,8 @@ TEST(Pictures, AreCutToTheirPlace)
 
 TEST(Weather, ReadsTheAnswers)
 {
-    const auto now = weatherFromJson(R"({"current": {"time": "2026-12-31T23:45", "temperature_2m": 21.4, "weather_code": 2, "is_day": 0},
+    const auto now = weatherFromJson(
+        R"({"current": {"time": "2026-12-31T23:45", "temperature_2m": 21.4, "weather_code": 2, "is_day": 0},
         "hourly": {"time": ["2026-12-31T22:00", "2027-01-01T00:00", "2027-01-01T01:00", "2027-01-01T02:00", "2027-01-01T03:00"],
                    "temperature_2m": [22, 20.6, 20, 19, 18.2], "weather_code": [2, 3, 3, 3, 61], "is_day": [0, 0, 0, 0, 0]},
         "daily": {"temperature_2m_max": [27.1, 28], "temperature_2m_min": [17.9, 18]}})");

@@ -28,16 +28,18 @@ struct DeskScreen
     double scale = 1.0;
 };
 
-// The widgets of the desktop: a card each (apps/bar/ui/desk.slint), over glass, where the rice puts them. They are
-// changed right there: dragged to another place, resized and restyled by a right click; each change goes to the
-// rice's file.
+// The widgets of the desktop: a card each (apps/bar/ui/desk.slint), over glass, where the rice puts them.
+// They are changed right there: dragged to another place, resized and restyled by a right click; each change
+// goes to the rice's file.
 class Desk
 {
 public:
     struct Host
     {
         // Changes the applied rice's widgets, `shown` being the ones on the screen now.
-        std::function<void(std::vector<domain::DeskWidget> shown, std::function<void(std::vector<domain::DeskWidget>&)> how)> edit;
+        std::function<void(std::vector<domain::DeskWidget> shown,
+                           std::function<void(std::vector<domain::DeskWidget>&)> how)>
+            edit;
         std::function<void()> addMore; // opens the panel with the widgets to add
     };
 
@@ -63,17 +65,18 @@ private:
     struct Card
     {
         domain::DeskWidget widget;
-        std::string key;    // what it was made from: another text, another card
+        std::string key;       // what it was made from: another text, another card
         std::size_t index = 0; // in the plan's list, the ones of absent monitors counted
-        int number = 0;     // among those of its kind
+        int number = 0;        // among those of its kind
         std::size_t screen = 0;
         std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> instance;
-        DeskWindow* window = nullptr; // Slint owns it
-        PanelLook look; // its menu's and form's
+        DeskWindow* window = nullptr;   // Slint owns it
+        PanelLook look;                 // its menu's and form's
         std::unique_ptr<DeskFeed> feed; // last: it goes before what it feeds
     };
 
-    [[nodiscard]] std::unique_ptr<Card> make(const domain::DeskWidget& widget, std::size_t screen, int number);
+    [[nodiscard]] std::unique_ptr<Card> make(const domain::DeskWidget& widget, std::size_t screen,
+                                             int number);
     void place(Card& card, const bar::Rect& rect);
     void dress(Card& card); // its colors, by what is behind it
     void glaze(Card& card); // the glass alone
@@ -96,10 +99,10 @@ private:
     Host m_host;
     std::optional<slint::interpreter::ComponentDefinition> m_definition;
     std::vector<DeskScreen> m_screens;
-    std::vector<std::unique_ptr<Card>> m_cards; // in the plan's order
+    std::vector<std::unique_ptr<Card>> m_cards;                       // in the plan's order
     std::vector<std::pair<std::size_t, domain::DeskWidget>> m_absent; // of monitors that are not there now
-    std::optional<domain::Color> m_accent;      // the rice's
-    std::size_t m_glass = 0;                    // Backdrop's subscription
+    std::optional<domain::Color> m_accent;                            // the rice's
+    std::size_t m_glass = 0;                                          // Backdrop's subscription
     std::string m_language;
     std::shared_ptr<int> m_alive = std::make_shared<int>(0); // what was put off asks for it
 };

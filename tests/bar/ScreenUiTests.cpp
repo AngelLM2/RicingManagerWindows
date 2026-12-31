@@ -1,4 +1,5 @@
-// What is new on the screen, without one: the pet, the island, "Personalizar" and the pointer of a card that moves.
+// What is new on the screen, without one: the pet, the island, "Personalizar" and the pointer of a card that
+// moves.
 
 #include "EmbeddedUi.hpp"
 #include "Panel.hpp"
@@ -7,7 +8,6 @@
 #include "rmw/domain/Rice.hpp"
 
 #include <gtest/gtest.h>
-
 #include <slint-interpreter.h>
 
 #include <algorithm>
@@ -40,10 +40,12 @@ TEST(Pet, IsDrawnInEveryPoseAndCoat)
         rmw::domain::PetConfig cat;
         cat.kind = "cat";
         cat.coat = std::string(coat);
-        for (const PetDoing doing : {PetDoing::Walk, PetDoing::Sit, PetDoing::Sleep, PetDoing::Fall, PetDoing::Held, PetDoing::Loved})
+        for (const PetDoing doing : {PetDoing::Walk, PetDoing::Sit, PetDoing::Sleep, PetDoing::Fall,
+                                     PetDoing::Held, PetDoing::Loved})
         {
             const auto picture = drawPet(cat, {doing, 0.6, false, 0.0, 0.0}, 1.25);
-            EXPECT_EQ(picture.rgba.size(), static_cast<std::size_t>(picture.width) * static_cast<std::size_t>(picture.height) * 4);
+            EXPECT_EQ(picture.rgba.size(),
+                      static_cast<std::size_t>(picture.width) * static_cast<std::size_t>(picture.height) * 4);
             EXPECT_GT(solid(picture), 300) << coat;
         }
         coats.insert(drawPet(cat, {}, 1.0).rgba);
@@ -60,7 +62,8 @@ TEST(Pet, IsDrawnInEveryPoseAndCoat)
     // The eyes look where the mouse is.
     rmw::domain::PetConfig eyes;
     eyes.kind = "eyes";
-    EXPECT_NE(drawPet(eyes, {PetDoing::Sit, 0.5, false, 1.0, 0.0}, 1.0).rgba, drawPet(eyes, {PetDoing::Sit, 0.5, false, -1.0, 0.0}, 1.0).rgba);
+    EXPECT_NE(drawPet(eyes, {PetDoing::Sit, 0.5, false, 1.0, 0.0}, 1.0).rgba,
+              drawPet(eyes, {PetDoing::Sit, 0.5, false, -1.0, 0.0}, 1.0).rgba);
 }
 
 TEST(Pet, KeepsToItsLedge)
@@ -121,7 +124,9 @@ TEST(CropFrame, ShowsTheShapeItIsAskedFor)
     shape.height = 10.0;
     shape.radius = 5.0;
     frame.compose(out, 60, 40, 10, 10, shape);
-    const auto at = [&](int x, int y) { return out[(static_cast<std::size_t>(y) * 60) + static_cast<std::size_t>(x)]; };
+    const auto at = [&](int x, int y) {
+        return out[(static_cast<std::size_t>(y) * 60) + static_cast<std::size_t>(x)];
+    };
     EXPECT_EQ(at(30, 15), 0xFFC86432U) << "its middle, in its color";
     EXPECT_EQ(at(20, 10) >> 24U, 0U) << "its corner is cut round";
     EXPECT_EQ(at(12, 15), 0U) << "and the rest is not there";
@@ -137,7 +142,8 @@ TEST(CropFrame, ShowsTheShapeItIsAskedFor)
 }
 
 // A panel's source compiles as it is, and has what the program sets.
-void compiles(const char* name, const std::vector<const char*>& properties, const std::vector<const char*>& callbacks)
+void compiles(const char* name, const std::vector<const char*>& properties,
+              const std::vector<const char*>& callbacks)
 {
     slint::interpreter::ComponentCompiler compiler;
     const auto definition = compiler.build_from_source(std::string(uiSource(name)), name);
@@ -172,15 +178,21 @@ void compiles(const char* name, const std::vector<const char*>& properties, cons
 TEST(ScreenUi, TheIslandAndThePanelAreWhole)
 {
     compiles("island",
-             {"tint", "foreground", "accent", "on", "open", "rest", "rest-text", "levels", "look-x", "look-y", "shut", "tabs", "tab", "now", "words",
-              "music", "level", "muted", "has-volume", "apps", "remaining", "part", "timer-state", "minutes", "tasks", "files", "files-over",
-              "want-width", "want-height", "rest-width", "rest-height"},
-             {"chosen", "act", "set-level", "mute", "toggle-task", "remove-task", "add-task", "open-file", "drag-file", "remove-file"});
+             {"tint",        "foreground",  "accent",     "on",    "open",       "rest",       "rest-text",
+              "levels",      "look-x",      "look-y",     "shut",  "tabs",       "tab",        "now",
+              "words",       "music",       "level",      "muted", "has-volume", "apps",       "remaining",
+              "part",        "timer-state", "minutes",    "tasks", "files",      "files-over", "want-width",
+              "want-height", "rest-width",  "rest-height"},
+             {"chosen", "act", "set-level", "mute", "toggle-task", "remove-task", "add-task", "open-file",
+              "drag-file", "remove-file"});
     compiles("customize",
-             {"tint", "foreground", "accent", "on", "radius", "words", "tab", "has-bar", "can-undo", "pieces", "desk", "styles", "pets", "thickness",
-              "corners", "margin", "clear", "grounds", "letters", "ground", "letter", "line-icons", "names", "edge", "reserve", "hides", "fits",
-              "pet-pictures", "island", "want-width", "want-height"},
-             {"done", "undo", "piece", "piece-dragged", "piece-dropped", "desk-piece", "style", "slide", "slid", "paint", "flip", "move", "pet"});
+             {"tint",       "foreground", "accent",     "on",      "radius",  "words",  "tab",
+              "has-bar",    "can-undo",   "pieces",     "desk",    "styles",  "pets",   "thickness",
+              "corners",    "margin",     "clear",      "grounds", "letters", "ground", "letter",
+              "line-icons", "names",      "edge",       "reserve", "hides",   "fits",   "pet-pictures",
+              "island",     "want-width", "want-height"},
+             {"done", "undo", "piece", "piece-dragged", "piece-dropped", "desk-piece", "style", "slide",
+              "slid", "paint", "flip", "move", "pet"});
 }
 
 } // namespace

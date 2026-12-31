@@ -15,9 +15,10 @@
 namespace rmw::barapp
 {
 
-// The window of a widget of the desktop: over the wallpaper and its icons, under every other window. It belongs to
-// the desktop itself, so "show the desktop" (Win+D) leaves it there. Drawn as the menus are (Panel.hpp), or, a
-// clear one, as the bars (Surface.hpp). Dragged, it moves: a click is only a click while the mouse stays.
+// The window of a widget of the desktop: over the wallpaper and its icons, under every other window. It
+// belongs to the desktop itself, so "show the desktop" (Win+D) leaves it there. Drawn as the menus are
+// (Panel.hpp), or, a clear one, as the bars (Surface.hpp). Dragged, it moves: a click is only a click while
+// the mouse stays.
 class DeskWindow final : public slint::platform::WindowAdapter
 {
 public:

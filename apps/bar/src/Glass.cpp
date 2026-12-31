@@ -102,7 +102,8 @@ GlassPicture::GlassPicture(const SmallPicture& picture, double spread)
         m_rgb[i + 2] = static_cast<float>(std::clamp(grey + ((b - grey) * kVivid), 0.0, 255.0));
     }
     // Three running means are as good as a Gaussian.
-    const int reach = std::clamp(static_cast<int>(std::lround(spread)), 1, std::max(1, std::min(m_width, m_height) / 2));
+    const int reach =
+        std::clamp(static_cast<int>(std::lround(spread)), 1, std::max(1, std::min(m_width, m_height) / 2));
     std::vector<float> other(m_rgb.size());
     for (int pass = 0; pass < 3; ++pass)
     {
@@ -113,8 +114,9 @@ GlassPicture::GlassPicture(const SmallPicture& picture, double spread)
         }
         for (int x = 0; x < m_width; ++x)
         {
-            smoothLine(other.data() + (static_cast<std::ptrdiff_t>(x) * 3), m_rgb.data() + (static_cast<std::ptrdiff_t>(x) * 3),
-                       m_height, static_cast<std::ptrdiff_t>(m_width) * 3, reach);
+            smoothLine(other.data() + (static_cast<std::ptrdiff_t>(x) * 3),
+                       m_rgb.data() + (static_cast<std::ptrdiff_t>(x) * 3), m_height,
+                       static_cast<std::ptrdiff_t>(m_width) * 3, reach);
         }
     }
 }
@@ -125,11 +127,14 @@ slint::Image GlassPicture::behind(const GlassRect& part, int width, int height) 
     {
         return {};
     }
-    slint::SharedPixelBuffer<slint::Rgb8Pixel> out(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
+    slint::SharedPixelBuffer<slint::Rgb8Pixel> out(static_cast<std::uint32_t>(width),
+                                                   static_cast<std::uint32_t>(height));
     auto* pixel = out.begin();
     // A pattern of small steps: 8 bits a channel are too few for so slow a change of color.
-    constexpr std::array<std::array<float, 4>, 4> kBayer = {
-        {{0.0F, 8.0F, 2.0F, 10.0F}, {12.0F, 4.0F, 14.0F, 6.0F}, {3.0F, 11.0F, 1.0F, 9.0F}, {15.0F, 7.0F, 13.0F, 5.0F}}};
+    constexpr std::array<std::array<float, 4>, 4> kBayer = {{{0.0F, 8.0F, 2.0F, 10.0F},
+                                                             {12.0F, 4.0F, 14.0F, 6.0F},
+                                                             {3.0F, 11.0F, 1.0F, 9.0F},
+                                                             {15.0F, 7.0F, 13.0F, 5.0F}}};
     for (int y = 0; y < height; ++y)
     {
         const double v = part.top + ((part.bottom - part.top) * (y + 0.5) / height);
@@ -145,10 +150,13 @@ slint::Image GlassPicture::behind(const GlassRect& part, int width, int height) 
             const int x1 = std::min(x0 + 1, m_width - 1);
             const auto fx = static_cast<float>(sx - x0);
             const auto at = [&](int px, int py, int c) {
-                return m_rgb[(((static_cast<std::size_t>(py) * static_cast<std::size_t>(m_width)) + static_cast<std::size_t>(px)) * 3) +
+                return m_rgb[(((static_cast<std::size_t>(py) * static_cast<std::size_t>(m_width)) +
+                               static_cast<std::size_t>(px)) *
+                              3) +
                              static_cast<std::size_t>(c)];
             };
-            const float dither = (kBayer[static_cast<std::size_t>(y % 4)][static_cast<std::size_t>(x % 4)] + 0.5F) / 16.0F;
+            const float dither =
+                (kBayer[static_cast<std::size_t>(y % 4)][static_cast<std::size_t>(x % 4)] + 0.5F) / 16.0F;
             std::array<std::uint8_t, 3> rgb{};
             for (int c = 0; c < 3; ++c)
             {
@@ -169,7 +177,9 @@ domain::Color GlassPicture::mean(const GlassRect& part) const
     {
         return {0x40, 0x40, 0x48, 255};
     }
-    const auto within = [](double share, int size) { return std::clamp(static_cast<int>(share * size), 0, size - 1); };
+    const auto within = [](double share, int size) {
+        return std::clamp(static_cast<int>(share * size), 0, size - 1);
+    };
     const int left = within(part.left, m_width);
     const int right = std::max(left, within(part.right, m_width));
     const int top = within(part.top, m_height);
@@ -181,12 +191,17 @@ domain::Color GlassPicture::mean(const GlassRect& part) const
         {
             for (std::size_t c = 0; c < 3; ++c)
             {
-                sum[c] += m_rgb[(((static_cast<std::size_t>(y) * static_cast<std::size_t>(m_width)) + static_cast<std::size_t>(x)) * 3) + c];
+                sum[c] += m_rgb[(((static_cast<std::size_t>(y) * static_cast<std::size_t>(m_width)) +
+                                  static_cast<std::size_t>(x)) *
+                                 3) +
+                                c];
             }
         }
     }
     const double count = (bottom - top + 1.0) * (right - left + 1.0);
-    const auto channel = [&](std::size_t c) { return static_cast<std::uint8_t>(std::clamp(std::lround(sum[c] / count), 0L, 255L)); };
+    const auto channel = [&](std::size_t c) {
+        return static_cast<std::uint8_t>(std::clamp(std::lround(sum[c] / count), 0L, 255L));
+    };
     return {channel(0), channel(1), channel(2), 255};
 }
 
@@ -224,7 +239,8 @@ std::vector<domain::Color> colorsOf(const SmallPicture& picture, std::size_t cou
         return {};
     }
     // A few thousand points say as much as all of them.
-    const std::size_t total = static_cast<std::size_t>(picture.width) * static_cast<std::size_t>(picture.height);
+    const std::size_t total =
+        static_cast<std::size_t>(picture.width) * static_cast<std::size_t>(picture.height);
     const std::size_t step = std::max<std::size_t>(1, total / 4096);
     std::vector<Lab> points;
     points.reserve((total / step) + 1);
@@ -284,7 +300,8 @@ std::vector<domain::Color> colorsOf(const SmallPicture& picture, std::size_t cou
             }
         }
     }
-    // Colorful ones first, by how much of the picture they are (a small bright flower counts, a speck does not).
+    // Colorful ones first, by how much of the picture they are (a small bright flower counts, a speck does
+    // not).
     std::vector<std::size_t> order(middles.size());
     std::iota(order.begin(), order.end(), std::size_t{0});
     const auto score = [&](std::size_t i) {

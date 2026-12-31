@@ -50,7 +50,8 @@ int sizeNumber(domain::DeskSize size) noexcept
 domain::DeskSize firstSize(std::string_view kind) noexcept
 {
     constexpr std::array<std::string_view, 4> kSmall = {"water", "moon", "eyes", "system"};
-    return std::ranges::find(kSmall, kind) != kSmall.end() ? domain::DeskSize::Small : domain::DeskSize::Medium;
+    return std::ranges::find(kSmall, kind) != kSmall.end() ? domain::DeskSize::Small
+                                                           : domain::DeskSize::Medium;
 }
 
 } // namespace
@@ -111,13 +112,14 @@ std::string Desk::keyOf(const domain::DeskWidget& widget, std::size_t screen) co
     bar::Plan alone;
     alone.widgets.push_back(widget);
     const DeskScreen& at = m_screens[screen];
-    return std::format("{}|{}|{},{},{},{}|{}|{}", bar::toJson(alone), at.facts.identityKey, at.work.left, at.work.top,
-                       at.work.right, at.work.bottom, at.scale, m_language);
+    return std::format("{}|{}|{},{},{},{}|{}|{}", bar::toJson(alone), at.facts.identityKey, at.work.left,
+                       at.work.top, at.work.right, at.work.bottom, at.scale, m_language);
 }
 
 std::size_t Desk::indexOf(const Card* card) const
 {
-    return static_cast<std::size_t>(std::ranges::find(m_cards, card, &std::unique_ptr<Card>::get) - m_cards.begin());
+    return static_cast<std::size_t>(std::ranges::find(m_cards, card, &std::unique_ptr<Card>::get) -
+                                    m_cards.begin());
 }
 
 std::vector<domain::DeskWidget> Desk::widgets() const
@@ -193,11 +195,12 @@ void Desk::show(const bar::Plan& plan, std::vector<DeskScreen> screens, bool aga
             }
             screen = static_cast<std::size_t>(owner - owners.begin());
         }
-        const auto before = static_cast<int>(
-            std::ranges::count_if(m_cards, [&](const auto& card) { return card->widget.kind == widget.kind; }));
+        const auto before = static_cast<int>(std::ranges::count_if(
+            m_cards, [&](const auto& card) { return card->widget.kind == widget.kind; }));
         const std::string key = keyOf(widget, screen);
-        const auto same = std::ranges::find_if(
-            old, [&](const auto& card) { return card && card->key == key && card->number == before && card->window->hwnd() != nullptr; });
+        const auto same = std::ranges::find_if(old, [&](const auto& card) {
+            return card && card->key == key && card->number == before && card->window->hwnd() != nullptr;
+        });
         if (same != old.end())
         {
             (*same)->screen = screen;
@@ -257,12 +260,13 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
     useBarFont(card->window->window());
     Card* const self = card.get();
     card->window->setEvents({
-        .moving = [this, self](const bar::Rect& rect) {
-            const bar::Rect to = moving(*self, rect);
-            (*self->instance)->set_property("card-x", Value((to.left + to.right) / 2.0));
-            (*self->instance)->set_property("card-y", Value((to.top + to.bottom) / 2.0));
-            return to;
-        },
+        .moving =
+            [this, self](const bar::Rect& rect) {
+                const bar::Rect to = moving(*self, rect);
+                (*self->instance)->set_property("card-x", Value((to.left + to.right) / 2.0));
+                (*self->instance)->set_property("card-y", Value((to.top + to.bottom) / 2.0));
+                return to;
+            },
         .moved = [this, self](const bar::Rect& rect) { moved(*self, rect); },
         .held = [self](bool held) { (*self->instance)->set_property("held", Value(held)); },
         .context = [this, self] { menu(*self); },
@@ -291,12 +295,13 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
     });
     instance->show(); // prepared: showUp() brings it in
     place(*card, bar::deskRect(widget, m_screens[screen].work, m_screens[screen].scale));
-    card->feed = makeDeskFeed({.widget = widget,
-                               .number = number,
-                               .instance = instance,
-                               .scale = card->window->drawnScale(),
-                               .edit = [this, self](const std::function<void(domain::DeskWidget&)>& how) { change(*self, how); },
-                               .ask = [this, self](int what) { ask(*self, what); }});
+    card->feed = makeDeskFeed(
+        {.widget = widget,
+         .number = number,
+         .instance = instance,
+         .scale = card->window->drawnScale(),
+         .edit = [this, self](const std::function<void(domain::DeskWidget&)>& how) { change(*self, how); },
+         .ask = [this, self](int what) { ask(*self, what); }});
     dress(*card);
     card->window->showUp(true);
     return card;
@@ -306,13 +311,15 @@ void Desk::place(Card& card, const bar::Rect& rect)
 {
     const DeskScreen& screen = m_screens[card.screen];
     const slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> weak(*card.instance);
-    card.window->placeAt(rect, screen.scale, kRadius, card.widget.style == domain::DeskStyle::Clear, [weak](bool white) {
-        if (auto strong = weak.lock())
-        {
-            (*strong)->set_property("matte", Value(slint::Brush(white ? slint::Color::from_rgb_uint8(255, 255, 255)
-                                                                       : slint::Color::from_rgb_uint8(0, 0, 0))));
-        }
-    });
+    card.window->placeAt(
+        rect, screen.scale, kRadius, card.widget.style == domain::DeskStyle::Clear, [weak](bool white) {
+            if (auto strong = weak.lock())
+            {
+                (*strong)->set_property("matte",
+                                        Value(slint::Brush(white ? slint::Color::from_rgb_uint8(255, 255, 255)
+                                                                 : slint::Color::from_rgb_uint8(0, 0, 0))));
+            }
+        });
     (*card.instance)->set_property("card-x", Value((rect.left + rect.right) / 2.0));
     (*card.instance)->set_property("card-y", Value((rect.top + rect.bottom) / 2.0));
 }
@@ -325,8 +332,9 @@ void Desk::glaze(Card& card)
     }
     const bar::Rect& rect = card.window->rect();
     const double drawn = card.window->drawnScale() / card.window->scale();
-    const slint::Image glass = Backdrop::instance().behind(rect, static_cast<int>(std::lround(rect.width() * drawn)),
-                                                           static_cast<int>(std::lround(rect.height() * drawn)));
+    const slint::Image glass =
+        Backdrop::instance().behind(rect, static_cast<int>(std::lround(rect.width() * drawn)),
+                                    static_cast<int>(std::lround(rect.height() * drawn)));
     (*card.instance)->set_property("glass", Value(glass));
     (*card.instance)->set_property("has-glass", Value(glass.size().width > 0));
 }
@@ -337,17 +345,21 @@ void Desk::dress(Card& card)
         Backdrop::instance().colorBehind(card.window->rect()).value_or(domain::Color{0x2A, 0x2C, 0x38, 255});
     const bool light = luminanceOf(behind) > 0.42;
     const domain::Color tint = colorIn(card.widget.tint)
-                                   .value_or(light ? blend(behind, {255, 255, 255, 255}, 0.72) : blend(behind, {8, 8, 16, 255}, 0.66));
-    const domain::Color ground = card.widget.style == domain::DeskStyle::Clear   ? behind
-                                 : card.widget.style == domain::DeskStyle::Solid ? tint
-                                                                                 : blend(behind, tint, kGlassTint);
+                                   .value_or(light ? blend(behind, {255, 255, 255, 255}, 0.72)
+                                                   : blend(behind, {8, 8, 16, 255}, 0.66));
+    const domain::Color ground = card.widget.style == domain::DeskStyle::Clear ? behind
+                                 : card.widget.style == domain::DeskStyle::Solid
+                                     ? tint
+                                     : blend(behind, tint, kGlassTint);
     domain::Color ink = colorIn(card.widget.foreground).value_or(inkOver(ground));
     if (contrastOf(ink, ground) < 3.0)
     {
         ink = inkOver(ground); // the rice's own would not be read here
     }
-    domain::Color accent = colorIn(card.widget.accent).value_or(m_accent.value_or(domain::Color{0x60, 0xCD, 0xFF, 255}));
-    const domain::Color away = luminanceOf(ground) > 0.4 ? domain::Color{0, 0, 0, 255} : domain::Color{255, 255, 255, 255};
+    domain::Color accent =
+        colorIn(card.widget.accent).value_or(m_accent.value_or(domain::Color{0x60, 0xCD, 0xFF, 255}));
+    const domain::Color away =
+        luminanceOf(ground) > 0.4 ? domain::Color{0, 0, 0, 255} : domain::Color{255, 255, 255, 255};
     for (int step = 0; step < 6 && contrastOf(accent, ground) < 2.0; ++step)
     {
         accent = blend(accent, away, 0.16);
@@ -410,16 +422,17 @@ void Desk::moved(Card& card, const bar::Rect& rect)
     const auto& facts = m_screens[screen].facts;
     const bar::DeskPlace at = bar::deskPlaceOf(rect, m_screens[screen].work, m_screens[screen].scale);
     change(card, [&](domain::DeskWidget& widget) {
-        widget.monitor = facts.primary ? domain::MonitorSelector{domain::MonitorSelector::Kind::Primary, {}}
-                                       : domain::MonitorSelector{domain::MonitorSelector::Kind::Edid, facts.identityKey};
+        widget.monitor =
+            facts.primary ? domain::MonitorSelector{domain::MonitorSelector::Kind::Primary, {}}
+                          : domain::MonitorSelector{domain::MonitorSelector::Kind::Edid, facts.identityKey};
         widget.anchor = at.anchor;
         widget.x = at.x;
         widget.y = at.y;
     });
     if (!sameScale)
     {
-        // On a monitor of another scale everything in it has other sizes: made again, once its window is done telling
-        // us it was let go of.
+        // On a monitor of another scale everything in it has other sizes: made again, once its window is done
+        // telling us it was let go of.
         slint::invoke_from_event_loop([this, alive = std::weak_ptr<int>(m_alive), raw = &card] {
             if (!alive.expired())
             {
@@ -506,7 +519,8 @@ void Desk::remove(Card& card)
 
 void Desk::add(std::string_view kind)
 {
-    if (m_screens.empty() || std::ranges::find(domain::deskWidgetKinds(), kind) == domain::deskWidgetKinds().end())
+    if (m_screens.empty() ||
+        std::ranges::find(domain::deskWidgetKinds(), kind) == domain::deskWidgetKinds().end())
     {
         return;
     }
@@ -528,8 +542,8 @@ void Desk::add(std::string_view kind)
         widget.accent = like.accent;
     }
     const DeskScreen& at = m_screens[screen];
-    const bar::DeskPlace place =
-        bar::deskPlaceOf(bar::freeDeskRect(widget.size, othersThan(nullptr), at.work, at.scale), at.work, at.scale);
+    const bar::DeskPlace place = bar::deskPlaceOf(
+        bar::freeDeskRect(widget.size, othersThan(nullptr), at.work, at.scale), at.work, at.scale);
     widget.anchor = place.anchor;
     widget.x = place.x;
     widget.y = place.y;
@@ -546,7 +560,8 @@ void Desk::add(std::string_view kind)
     m_cards.push_back(std::move(card));
     if (m_host.edit)
     {
-        m_host.edit(std::move(before), [widget](std::vector<domain::DeskWidget>& theirs) { theirs.push_back(widget); });
+        m_host.edit(std::move(before),
+                    [widget](std::vector<domain::DeskWidget>& theirs) { theirs.push_back(widget); });
     }
     log::info("desk: a {} was added", kind);
 }
@@ -556,7 +571,9 @@ void Desk::menu(Card& card)
     const bool pt = portuguese();
     using domain::DeskSize;
     using domain::DeskStyle;
-    std::vector<PopupRow> rows = {{.label = std::string(deskName(card.widget.kind, pt)), .icon = deskIcon(card.widget.kind), .heading = true}};
+    std::vector<PopupRow> rows = {{.label = std::string(deskName(card.widget.kind, pt)),
+                                   .icon = deskIcon(card.widget.kind),
+                                   .heading = true}};
     if (card.feed)
     {
         auto own = card.feed->rows();
@@ -587,12 +604,14 @@ void Desk::menu(Card& card)
     style("style:solid", pt ? "Cor cheia" : "Solid", DeskStyle::Solid);
     style("style:clear", pt ? "Sem fundo" : "No ground", DeskStyle::Clear);
     rows.emplace_back();
-    rows.push_back({.id = "more", .label = pt ? "Adicionar outro widget" : "Add another widget", .icon = "plus"});
+    rows.push_back(
+        {.id = "more", .label = pt ? "Adicionar outro widget" : "Add another widget", .icon = "plus"});
     rows.push_back({.id = "remove", .label = pt ? "Tirar daqui" : "Remove", .icon = "trash", .danger = true});
     PanelLook look = card.look;
     const PanelAnchor anchor = anchorAtMouse(look.edge);
-    PopupMenu::instance().show(look, anchor, nullptr, std::move(rows),
-                               [this, raw = &card](std::string_view id) { chosen(raw, id); }, &card);
+    PopupMenu::instance().show(
+        look, anchor, nullptr, std::move(rows), [this, raw = &card](std::string_view id) { chosen(raw, id); },
+        &card);
 }
 
 void Desk::chosen(const Card* raw, std::string_view id)
@@ -658,7 +677,8 @@ void Desk::ask(Card& card, int what)
     beside.x = (beside.bar.left + beside.bar.right) / 2;
     beside.y = (beside.bar.top + beside.bar.bottom) / 2;
     PanelLook look = card.look;
-    look.edge = beside.y > (beside.work.top + beside.work.bottom) / 2 ? domain::BarPosition::Bottom : domain::BarPosition::Top;
+    look.edge = beside.y > (beside.work.top + beside.work.bottom) / 2 ? domain::BarPosition::Bottom
+                                                                      : domain::BarPosition::Top;
     Prompt::Ask question;
     question.heading = std::move(form.heading);
     question.icon = form.icon;

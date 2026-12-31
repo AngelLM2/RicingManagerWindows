@@ -18,13 +18,14 @@
 #include <windows.h>
 
 #include <dwmapi.h>
-#include <mmsystem.h>
-#include <ole2.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <wil/com.h>
 #include <wil/resource.h>
+
+#include <mmsystem.h>
+#include <ole2.h>
 
 #include <algorithm>
 #include <array>
@@ -46,10 +47,10 @@ using slint::interpreter::Value;
 using namespace std::chrono_literals;
 using SteadyClock = std::chrono::steady_clock;
 
-constexpr double kGap = 7.0;        // from the edge, or the bar over it; logical pixels
-constexpr double kStrip = 5.0;      // what is left of it behind the edge
+constexpr double kGap = 7.0;   // from the edge, or the bar over it; logical pixels
+constexpr double kStrip = 5.0; // what is left of it behind the edge
 constexpr double kStripWide = 116.0;
-constexpr double kCorner = 26.0;    // open
+constexpr double kCorner = 26.0; // open
 constexpr double kCoverSide = 118.0;
 constexpr double kSmallCover = 22.0;
 constexpr double kAppSide = 24.0;
@@ -80,7 +81,8 @@ Value text(std::string_view words)
 
 Value modelOf(std::vector<Value> rows)
 {
-    return Value(std::shared_ptr<slint::Model<Value>>(std::make_shared<slint::VectorModel<Value>>(std::move(rows))));
+    return Value(
+        std::shared_ptr<slint::Model<Value>>(std::make_shared<slint::VectorModel<Value>>(std::move(rows))));
 }
 
 // "3:57", "1:02:03".
@@ -95,9 +97,10 @@ std::string lengthText(double seconds)
 std::string timeText()
 {
     std::array<wchar_t, 32> buffer{};
-    const int count = GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, TIME_NOSECONDS, nullptr, nullptr, buffer.data(),
-                                      static_cast<int>(buffer.size()));
-    return count > 1 ? utf16To8Lossy(std::wstring_view(buffer.data(), static_cast<std::size_t>(count - 1))) : std::string();
+    const int count = GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, TIME_NOSECONDS, nullptr, nullptr,
+                                      buffer.data(), static_cast<int>(buffer.size()));
+    return count > 1 ? utf16To8Lossy(std::wstring_view(buffer.data(), static_cast<std::size_t>(count - 1)))
+                     : std::string();
 }
 
 const domain::Color* fixedColor(const std::optional<domain::ColorRef>& ref)
@@ -132,8 +135,8 @@ std::vector<std::wstring> filesOf(IDataObject* data)
     return files;
 }
 
-// Says when what is dragged from the shelf is let go of, and keeps the worker's heart beating meanwhile: the drag
-// runs a loop of its own.
+// Says when what is dragged from the shelf is let go of, and keeps the worker's heart beating meanwhile: the
+// drag runs a loop of its own.
 class DragSource final : public IDropSource
 {
 public:
@@ -266,7 +269,8 @@ private:
         if (effect != nullptr)
         {
             // The files stay where they are: the shelf only remembers them.
-            *effect = taken ? ((*effect & DROPEFFECT_LINK) != 0 ? DROPEFFECT_LINK : DROPEFFECT_COPY) : DROPEFFECT_NONE;
+            *effect = taken ? ((*effect & DROPEFFECT_LINK) != 0 ? DROPEFFECT_LINK : DROPEFFECT_COPY)
+                            : DROPEFFECT_NONE;
         }
         if (taken)
         {
@@ -363,7 +367,8 @@ bool Island::ensure()
     {
         for (const auto& diagnostic : compiler.diagnostics())
         {
-            log::error("island {}:{}: {}", diagnostic.line, diagnostic.column, std::string_view(diagnostic.message));
+            log::error("island {}:{}: {}", diagnostic.line, diagnostic.column,
+                       std::string_view(diagnostic.message));
         }
         return false;
     }
@@ -431,20 +436,22 @@ bool Island::ensure()
         }
     });
     on("toggle-task", [number](auto arguments) {
-        Personal::instance().change([index = static_cast<std::size_t>(std::max(0.0, number(arguments, 0)))](PersonalData& data) {
-            if (index < data.tasks.size())
-            {
-                data.tasks[index].done = !data.tasks[index].done;
-            }
-        });
+        Personal::instance().change(
+            [index = static_cast<std::size_t>(std::max(0.0, number(arguments, 0)))](PersonalData& data) {
+                if (index < data.tasks.size())
+                {
+                    data.tasks[index].done = !data.tasks[index].done;
+                }
+            });
     });
     on("remove-task", [number](auto arguments) {
-        Personal::instance().change([index = static_cast<std::size_t>(std::max(0.0, number(arguments, 0)))](PersonalData& data) {
-            if (index < data.tasks.size())
-            {
-                data.tasks.erase(data.tasks.begin() + static_cast<std::ptrdiff_t>(index));
-            }
-        });
+        Personal::instance().change(
+            [index = static_cast<std::size_t>(std::max(0.0, number(arguments, 0)))](PersonalData& data) {
+                if (index < data.tasks.size())
+                {
+                    data.tasks.erase(data.tasks.begin() + static_cast<std::ptrdiff_t>(index));
+                }
+            });
     });
     on("add-task", [this](auto) { addTask(); });
     on("open-file", [number](auto arguments) {
@@ -456,16 +463,18 @@ bool Island::ensure()
         }
     });
     on("remove-file", [number](auto arguments) {
-        Personal::instance().change([index = static_cast<std::size_t>(std::max(0.0, number(arguments, 0)))](PersonalData& data) {
-            if (index < data.shelf.size())
-            {
-                data.shelf.erase(data.shelf.begin() + static_cast<std::ptrdiff_t>(index));
-            }
-        });
+        Personal::instance().change(
+            [index = static_cast<std::size_t>(std::max(0.0, number(arguments, 0)))](PersonalData& data) {
+                if (index < data.shelf.size())
+                {
+                    data.shelf.erase(data.shelf.begin() + static_cast<std::ptrdiff_t>(index));
+                }
+            });
     });
     on("drag-file", [this, number](auto arguments) {
         // Not inside the press Slint is still telling of: the drag runs a loop of its own.
-        tellFrom(m_owner, [index = static_cast<int>(number(arguments, 0))](Island& self) { self.drag(index); });
+        tellFrom(m_owner,
+                 [index = static_cast<int>(number(arguments, 0))](Island& self) { self.drag(index); });
     });
 
     IslandWindow::Events events;
@@ -482,8 +491,11 @@ bool Island::ensure()
 
     const bool pt = portuguese();
     instance->set_property(
-        "words", Value(Struct{{"tasks-empty", text(pt ? "Nada por fazer. Toque em + para anotar algo." : "Nothing to do. Click + to write something down.")},
-                              {"files-empty", text(pt ? "Arraste arquivos para c\u00E1 e pegue de volta quando precisar" : "Drag files here, and take them back when you need them")},
+        "words", Value(Struct{{"tasks-empty", text(pt ? "Nada por fazer. Toque em + para anotar algo."
+                                                      : "Nothing to do. Click + to write something down.")},
+                              {"files-empty",
+                               text(pt ? "Arraste arquivos para c\u00E1 e pegue de volta quando precisar"
+                                       : "Drag files here, and take them back when you need them")},
                               {"files-drop", text(pt ? "Solte aqui" : "Drop here")},
                               {"start", text(pt ? "Come\u00E7ar" : "Start")},
                               {"pause", text(pt ? "Pausar" : "Pause")},
@@ -518,7 +530,9 @@ bool Island::ensure()
         }
     });
     m_player = std::make_unique<providers::MediaWatcher>(
-        [owner = m_owner](const providers::MediaState& state) { tellFrom(owner, [state](Island& self) { self.played(state); }); },
+        [owner = m_owner](const providers::MediaState& state) {
+            tellFrom(owner, [state](Island& self) { self.played(state); });
+        },
         providers::MediaDetails::Large);
     instance->show(); // prepared, not shown
     m_beat.start(slint::TimerMode::Repeated, 1s, [this] { beat(); });
@@ -542,7 +556,9 @@ void Island::show(const domain::IslandConfig& config, const Place& place)
         const auto kind = std::ranges::find(kTabs, id, &TabKind::id);
         if (kind != kTabs.end())
         {
-            rows.emplace_back(Struct{{"id", text(kind->id)}, {"icon", text(kind->icon)}, {"name", text(portuguese() ? kind->pt : kind->en)}});
+            rows.emplace_back(Struct{{"id", text(kind->id)},
+                                     {"icon", text(kind->icon)},
+                                     {"name", text(portuguese() ? kind->pt : kind->en)}});
         }
     }
     instance->set_property("tabs", modelOf(std::move(rows)));
@@ -554,7 +570,8 @@ void Island::show(const domain::IslandConfig& config, const Place& place)
     dress();
     const auto width = instance->get_property("want-width");
     const auto height = instance->get_property("want-height");
-    m_window->placeAt(place.middle, place.line, place.scale, width ? width->to_number().value_or(476.0) : 476.0,
+    m_window->placeAt(place.middle, place.line, place.scale,
+                      width ? width->to_number().value_or(476.0) : 476.0,
                       height ? height->to_number().value_or(200.0) : 200.0);
     m_coverOf.reset(); // made for another scale, maybe
     played(m_music);
@@ -611,9 +628,13 @@ std::vector<std::string_view> Island::tabs() const
 
 bool Island::covered() const
 {
-    // The first window from the front that lies where the pill would be, ours and what is no window of an app aside.
-    const auto pixels = [this](double length) { return static_cast<LONG>(std::lround(length * m_place.scale)); };
-    const RECT pill{m_place.middle - pixels(100.0), m_place.line, m_place.middle + pixels(100.0), m_place.line + pixels(kGap + 30.0)};
+    // The first window from the front that lies where the pill would be, ours and what is no window of an app
+    // aside.
+    const auto pixels = [this](double length) {
+        return static_cast<LONG>(std::lround(length * m_place.scale));
+    };
+    const RECT pill{m_place.middle - pixels(100.0), m_place.line, m_place.middle + pixels(100.0),
+                    m_place.line + pixels(kGap + 30.0)};
     for (HWND hwnd = GetTopWindow(nullptr); hwnd != nullptr; hwnd = GetWindow(hwnd, GW_HWNDNEXT))
     {
         if (IsWindowVisible(hwnd) == FALSE || IsIconic(hwnd) != FALSE)
@@ -638,7 +659,8 @@ bool Island::covered() const
         RECT rect{};
         RECT shared{};
         if ((style & (WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)) != 0 ||
-            (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked != FALSE) ||
+            (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) &&
+             cloaked != FALSE) ||
             FAILED(DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &rect, sizeof(rect))) ||
             IntersectRect(&shared, &rect, &pill) == FALSE)
         {
@@ -692,10 +714,10 @@ void Island::settle()
     }
     auto& instance = *m_instance;
     const bool plays = m_music.session && m_music.playing;
-    const std::string_view rest = m_filesOver ? "drop"
+    const std::string_view rest = m_filesOver                                           ? "drop"
                                   : m_clock == Clock::Running || m_clock == Clock::Held ? "timer"
-                                  : plays                                              ? "music"
-                                                                                       : "";
+                                  : plays                                               ? "music"
+                                                                                        : "";
     instance->set_property("rest", text(rest));
     const auto length = [&](const char* property) {
         const auto value = instance->get_property(property);
@@ -758,7 +780,8 @@ void Island::open(std::string_view tab)
     m_hover.stop();
     if (!std::exchange(m_open, true))
     {
-        SetWindowPos(static_cast<HWND>(m_window->hwnd()), HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        SetWindowPos(static_cast<HWND>(m_window->hwnd()), HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         (*m_instance)->set_property("now", text(timeText()));
         tellMusic();
         tellClock();
@@ -852,7 +875,8 @@ void Island::restless()
     }
 }
 
-// ---- its menu ----------------------------------------------------------------------------------------------
+// ---- its menu
+// ----------------------------------------------------------------------------------------------
 
 void Island::menu()
 {
@@ -868,7 +892,10 @@ void Island::menu()
     }
     rows.emplace_back();
     rows.push_back({.id = "customize", .label = pt ? "Personalizar" : "Customize", .icon = "paint"});
-    rows.push_back({.id = "remove", .label = pt ? "Tirar a ilha" : "Remove the island", .icon = "trash", .danger = true});
+    rows.push_back({.id = "remove",
+                    .label = pt ? "Tirar a ilha" : "Remove the island",
+                    .icon = "trash",
+                    .danger = true});
     PanelLook look = m_look;
     PanelAnchor anchor = anchorAtMouse(look.edge);
     PopupMenu::instance().show(
@@ -902,7 +929,8 @@ void Island::menu()
         this);
 }
 
-// ---- what is playing ---------------------------------------------------------------------------------------
+// ---- what is playing
+// ---------------------------------------------------------------------------------------
 
 void Island::played(const providers::MediaState& state)
 {
@@ -953,7 +981,8 @@ void Island::tellMusic()
     instance->set_property(
         "music",
         Value(Struct{{"title", text(nothing ? m_music.artist : m_music.title)},
-                     {"artist", text(nothing ? std::string_view(pt ? "Toque algo e ele aparece aqui" : "Play something and it shows here")
+                     {"artist", text(nothing ? std::string_view(pt ? "Toque algo e ele aparece aqui"
+                                                                   : "Play something and it shows here")
                                              : std::string_view(m_music.artist))},
                      {"has-cover", Value(m_cover.size().width > 0)},
                      {"cover", Value(m_cover)},
@@ -966,7 +995,8 @@ void Island::tellMusic()
     instance->set_property("rest-text", text(nothing ? m_music.artist : m_music.title));
 }
 
-// ---- the volume of each app --------------------------------------------------------------------------------
+// ---- the volume of each app
+// --------------------------------------------------------------------------------
 
 void Island::mixed(const providers::MixerState& state)
 {
@@ -1033,7 +1063,8 @@ void Island::tellApps()
     instance->set_property("apps", Value(std::shared_ptr<slint::Model<Value>>(m_appRows)));
 }
 
-// ---- the timer ----------------------------------------------------------------------------------------------
+// ---- the timer
+// ----------------------------------------------------------------------------------------------
 
 std::chrono::seconds Island::remaining() const
 {
@@ -1078,8 +1109,9 @@ void Island::act(std::string_view what)
     }
     else if (what == "start")
     {
-        m_ends = SteadyClock::now() + (m_clock == Clock::Over ? std::chrono::seconds(Personal::instance().data().timerMinutes * 60)
-                                                              : remaining());
+        m_ends = SteadyClock::now() +
+                 (m_clock == Clock::Over ? std::chrono::seconds(Personal::instance().data().timerMinutes * 60)
+                                         : remaining());
         m_clock = Clock::Running;
     }
     else if (what == "pause")
@@ -1099,7 +1131,8 @@ void Island::act(std::string_view what)
             minutes = c >= '0' && c <= '9' && minutes < 1000 ? (minutes * 10) + (c - '0') : minutes;
         }
         m_clock = Clock::Set;
-        Personal::instance().change([minutes](PersonalData& data) { data.timerMinutes = std::clamp(minutes, 1, 600); });
+        Personal::instance().change(
+            [minutes](PersonalData& data) { data.timerMinutes = std::clamp(minutes, 1, 600); });
     }
     tellClock();
     settle();
@@ -1125,7 +1158,8 @@ void Island::ring()
     log::info("island: the timer is over");
 }
 
-// ---- tasks and files ------------------------------------------------------------------------------------------
+// ---- tasks and files
+// ------------------------------------------------------------------------------------------
 
 void Island::tellTasks()
 {
@@ -1179,22 +1213,25 @@ void Island::tellFiles()
         {
             known = m_pictures.emplace(file, slint::Image()).first;
             std::wstring type = path.extension().native();
-            std::ranges::transform(type, type.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
-            constexpr std::array<std::wstring_view, 6> kPictures = {L".jpg", L".jpeg", L".png", L".bmp", L".webp", L".gif"};
+            std::ranges::transform(type, type.begin(),
+                                   [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+            constexpr std::array<std::wstring_view, 6> kPictures = {L".jpg", L".jpeg", L".png",
+                                                                    L".bmp", L".webp", L".gif"};
             if (std::ranges::find(kPictures, type) != kPictures.end())
             {
-                loadPicture(path.native(), side, side, [owner = m_owner, file, side](providers::IconPixels pixels) {
-                    tellFrom(owner, [file, side, pixels = std::move(pixels)](Island& self) {
-                        if (pixels.empty())
-                        {
-                            return;
-                        }
-                        auto round = pixels;
-                        roundCorners(round, side * 0.18);
-                        self.m_pictures[file] = imageFromPixels(round);
-                        self.tellFiles();
-                    });
-                });
+                loadPicture(path.native(), side, side,
+                            [owner = m_owner, file, side](providers::IconPixels pixels) {
+                                tellFrom(owner, [file, side, pixels = std::move(pixels)](Island& self) {
+                                    if (pixels.empty())
+                                    {
+                                        return;
+                                    }
+                                    auto round = pixels;
+                                    roundCorners(round, side * 0.18);
+                                    self.m_pictures[file] = imageFromPixels(round);
+                                    self.tellFiles();
+                                });
+                            });
             }
         }
         slint::Image picture = known->second;

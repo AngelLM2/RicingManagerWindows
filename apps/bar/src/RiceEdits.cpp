@@ -116,8 +116,9 @@ void finishRiceEdits()
 
 void ownZones(domain::BarConfig& raw, const domain::BarConfig& shown)
 {
-    for (const auto& [key, zone] : {std::pair{"left", &domain::BarConfig::left}, std::pair{"center", &domain::BarConfig::center},
-                                    std::pair{"right", &domain::BarConfig::right}})
+    for (const auto& [key, zone] :
+         {std::pair{"left", &domain::BarConfig::left}, std::pair{"center", &domain::BarConfig::center},
+          std::pair{"right", &domain::BarConfig::right}})
     {
         if ((!raw.skin.empty() || raw.style) && std::ranges::find(raw.keys, key) == raw.keys.end())
         {

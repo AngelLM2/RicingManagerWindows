@@ -14,12 +14,16 @@ namespace
 
 using namespace std::chrono;
 
-constexpr std::array<std::string_view, 12> kMonthsEn = {"January", "February", "March",     "April",   "May",      "June",
-                                                        "July",    "August",   "September", "October", "November", "December"};
-constexpr std::array<std::string_view, 12> kMonthsPt = {"janeiro", "fevereiro", "mar\u00E7o", "abril",   "maio",     "junho",
-                                                        "julho",   "agosto",    "setembro",   "outubro", "novembro", "dezembro"};
-constexpr std::array<std::string_view, 7> kDaysEn = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-constexpr std::array<std::string_view, 7> kDaysPt = {"domingo", "segunda", "ter\u00E7a", "quarta", "quinta", "sexta", "s\u00E1bado"};
+constexpr std::array<std::string_view, 12> kMonthsEn = {"January",   "February", "March",    "April",
+                                                        "May",       "June",     "July",     "August",
+                                                        "September", "October",  "November", "December"};
+constexpr std::array<std::string_view, 12> kMonthsPt = {"janeiro",  "fevereiro", "mar\u00E7o", "abril",
+                                                        "maio",     "junho",     "julho",      "agosto",
+                                                        "setembro", "outubro",   "novembro",   "dezembro"};
+constexpr std::array<std::string_view, 7> kDaysEn = {"Sunday",   "Monday", "Tuesday", "Wednesday",
+                                                     "Thursday", "Friday", "Saturday"};
+constexpr std::array<std::string_view, 7> kDaysPt = {"domingo", "segunda", "ter\u00E7a", "quarta",
+                                                     "quinta",  "sexta",   "s\u00E1bado"};
 constexpr std::array<std::string_view, 7> kLettersEn = {"S", "M", "T", "W", "T", "F", "S"};
 constexpr std::array<std::string_view, 7> kLettersPt = {"D", "S", "T", "Q", "Q", "S", "S"};
 
@@ -49,7 +53,8 @@ std::optional<year_month_day> dayFrom(int y, int m, int d) noexcept
     {
         return std::nullopt;
     }
-    const year_month_day day{year{y}, month{static_cast<unsigned>(m)}, std::chrono::day{static_cast<unsigned>(d)}};
+    const year_month_day day{year{y}, month{static_cast<unsigned>(m)},
+                             std::chrono::day{static_cast<unsigned>(d)}};
     return day.ok() ? std::optional(day) : std::nullopt;
 }
 
@@ -70,7 +75,8 @@ std::array<MonthDay, 42> monthOf(year_month_day today, unsigned firstWeekday)
 
 double moonAge(sys_seconds when) noexcept
 {
-    // How far the Moon is ahead of the Sun along the sky (Meeus' formulas, their largest terms): good to an hour.
+    // How far the Moon is ahead of the Sun along the sky (Meeus' formulas, their largest terms): good to an
+    // hour.
     constexpr sys_seconds kEpoch = sys_days(year{2000} / 1 / 1) + hours(12);
     const double d = duration<double, days::period>(when - kEpoch).count();
     const auto wave = [](double degrees) { return std::sin(degrees * std::numbers::pi / 180.0); };
@@ -80,7 +86,8 @@ double moonAge(sys_seconds when) noexcept
     const double moon = 218.3165 + (13.17639648 * d);
     const double apart = moon - (280.4665 + (0.98564736 * d));
     const double there = moon + (6.2888 * wave(moonMean)) + (1.2740 * wave((2.0 * apart) - moonMean)) +
-                         (0.6583 * wave(2.0 * apart)) + (0.2136 * wave(2.0 * moonMean)) - (0.1851 * wave(sunMean));
+                         (0.6583 * wave(2.0 * apart)) + (0.2136 * wave(2.0 * moonMean)) -
+                         (0.1851 * wave(sunMean));
     const double age = (there - sun) / 360.0;
     return age - std::floor(age);
 }
@@ -92,10 +99,12 @@ double moonLight(double age) noexcept
 
 std::string_view moonName(double age, bool portuguese) noexcept
 {
-    constexpr std::array<std::string_view, 8> kEn = {"New moon",  "Waxing crescent", "First quarter", "Waxing gibbous",
-                                                     "Full moon", "Waning gibbous",  "Last quarter",  "Waning crescent"};
-    constexpr std::array<std::string_view, 8> kPt = {"Lua nova",  "Lua crescente",       "Quarto crescente", "Crescente gibosa",
-                                                     "Lua cheia", "Minguante gibosa",    "Quarto minguante", "Lua minguante"};
+    constexpr std::array<std::string_view, 8> kEn = {"New moon",       "Waxing crescent", "First quarter",
+                                                     "Waxing gibbous", "Full moon",       "Waning gibbous",
+                                                     "Last quarter",   "Waning crescent"};
+    constexpr std::array<std::string_view, 8> kPt = {"Lua nova",         "Lua crescente", "Quarto crescente",
+                                                     "Crescente gibosa", "Lua cheia",     "Minguante gibosa",
+                                                     "Quarto minguante", "Lua minguante"};
     const auto at = static_cast<std::size_t>(std::floor((age * 8.0) + 0.5)) % 8;
     return portuguese ? kPt[at] : kEn[at];
 }

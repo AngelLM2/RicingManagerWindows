@@ -46,7 +46,8 @@ double stripLength(const ZoneLengths& lengths, double inset)
     {
         return start + end + kApart;
     }
-    return sum(lengths[1]) + (2.0 * std::max({start > 0.0 ? start + kApart : 0.0, end > 0.0 ? end + kApart : 0.0, inset}));
+    return sum(lengths[1]) +
+           (2.0 * std::max({start > 0.0 ? start + kApart : 0.0, end > 0.0 ? end + kApart : 0.0, inset}));
 }
 
 StripLayout layoutStrip(const ZoneLengths& lengths, double length, double inset)
@@ -97,8 +98,8 @@ std::array<std::uint32_t, 4> marginsOn(const std::array<std::uint32_t, 4>& margi
         return margin;
     }
     const std::size_t side = sideOf(from);
-    const std::uint32_t away = margin[side];                                       // from the screen's edge
-    const std::uint32_t inner = margin[(side + 2) % 4];                            // on its inner side
+    const std::uint32_t away = margin[side];            // from the screen's edge
+    const std::uint32_t inner = margin[(side + 2) % 4]; // on its inner side
     const std::uint32_t ends = std::max(margin[(side + 1) % 4], margin[(side + 3) % 4]);
     const std::size_t next = sideOf(to);
     std::array<std::uint32_t, 4> out{};

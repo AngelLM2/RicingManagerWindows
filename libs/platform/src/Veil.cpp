@@ -50,7 +50,8 @@ struct Pane
 
 LRESULT CALLBACK paneProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    const auto* pane = reinterpret_cast<const Pane*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA)); // NOLINT(performance-no-int-to-ptr)
+    const auto* pane = reinterpret_cast<const Pane*>(
+        GetWindowLongPtrW(hwnd, GWLP_USERDATA)); // NOLINT(performance-no-int-to-ptr)
     switch (message)
     {
     case WM_ERASEBKGND:
@@ -78,7 +79,8 @@ BOOL CALLBACK addMonitor(HMONITOR monitor, HDC, LPRECT, LPARAM list)
     info.cbSize = sizeof(info);
     if (GetMonitorInfoW(monitor, &info) != FALSE)
     {
-        reinterpret_cast<std::vector<RECT>*>(list)->push_back(info.rcMonitor); // NOLINT(performance-no-int-to-ptr)
+        reinterpret_cast<std::vector<RECT>*>(list)->push_back(
+            info.rcMonitor); // NOLINT(performance-no-int-to-ptr)
     }
     return TRUE;
 }
@@ -139,7 +141,8 @@ void run(const std::shared_ptr<Veil::Shared>& shared)
         if (good)
         {
             pane.old = SelectObject(pane.dc, pane.bitmap);
-            good = BitBlt(pane.dc, 0, 0, pane.width, pane.height, screen, at.left, at.top, SRCCOPY | CAPTUREBLT) != FALSE;
+            good = BitBlt(pane.dc, 0, 0, pane.width, pane.height, screen, at.left, at.top,
+                          SRCCOPY | CAPTUREBLT) != FALSE;
         }
     }
     if (screen != nullptr)
@@ -150,9 +153,10 @@ void run(const std::shared_ptr<Veil::Shared>& shared)
     {
         const RECT& at = monitors[i];
         Pane& pane = panes[i];
-        pane.window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE,
-                                      kClassName, L"", WS_POPUP, at.left, at.top, pane.width, pane.height, nullptr, nullptr,
-                                      GetModuleHandleW(nullptr), nullptr);
+        pane.window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT |
+                                          WS_EX_NOACTIVATE,
+                                      kClassName, L"", WS_POPUP, at.left, at.top, pane.width, pane.height,
+                                      nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         good = pane.window != nullptr;
         if (good)
         {
@@ -189,7 +193,8 @@ void run(const std::shared_ptr<Veil::Shared>& shared)
         }
         if (fading != Clock::time_point{})
         {
-            const double part = std::chrono::duration<double>(now - fading) / std::chrono::duration<double>(kFade);
+            const double part =
+                std::chrono::duration<double>(now - fading) / std::chrono::duration<double>(kFade);
             if (part >= 1.0)
             {
                 break;
@@ -197,7 +202,8 @@ void run(const std::shared_ptr<Veil::Shared>& shared)
             const double left = (1.0 - part) * (1.0 - part); // quick at first
             for (const Pane& pane : panes)
             {
-                SetLayeredWindowAttributes(pane.window, 0, static_cast<BYTE>(std::lround(left * 255.0)), LWA_ALPHA);
+                SetLayeredWindowAttributes(pane.window, 0, static_cast<BYTE>(std::lround(left * 255.0)),
+                                           LWA_ALPHA);
             }
             if (FAILED(DwmFlush()))
             {
@@ -235,7 +241,8 @@ std::unique_ptr<Veil> Veil::cover(std::chrono::milliseconds most)
     }
     QUERY_USER_NOTIFICATION_STATE state = QUNS_ACCEPTS_NOTIFICATIONS;
     if (SUCCEEDED(SHQueryUserNotificationState(&state)) &&
-        (state == QUNS_NOT_PRESENT || state == QUNS_BUSY || state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE))
+        (state == QUNS_NOT_PRESENT || state == QUNS_BUSY || state == QUNS_RUNNING_D3D_FULL_SCREEN ||
+         state == QUNS_PRESENTATION_MODE))
     {
         return nullptr;
     }

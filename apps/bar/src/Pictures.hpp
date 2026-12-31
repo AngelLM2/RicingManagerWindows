@@ -8,8 +8,8 @@
 #include <memory>
 #include <string>
 
-// Pictures made for the exact place they are drawn in: Slint's renderer scales by the nearest pixel and does not
-// cut them to round corners.
+// Pictures made for the exact place they are drawn in: Slint's renderer scales by the nearest pixel and does
+// not cut them to round corners.
 namespace rmw::barapp
 {
 

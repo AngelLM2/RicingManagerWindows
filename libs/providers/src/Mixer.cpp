@@ -68,8 +68,9 @@ std::wstring identityOf(DWORD process)
     }
     std::array<wchar_t, 1024> path{};
     auto size = static_cast<DWORD>(path.size());
-    return QueryFullProcessImageNameW(handle.get(), 0, path.data(), &size) != FALSE ? std::wstring(path.data(), size)
-                                                                                     : std::wstring();
+    return QueryFullProcessImageNameW(handle.get(), 0, path.data(), &size) != FALSE
+               ? std::wstring(path.data(), size)
+               : std::wstring();
 }
 
 struct Session
@@ -94,13 +95,16 @@ std::optional<Device> look()
     wil::com_ptr<IAudioSessionManager2> manager;
     wil::com_ptr<IAudioSessionEnumerator> sessions;
     int count = 0;
-    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(devices.put()))) ||
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(devices.put()))) ||
         FAILED(devices->GetDefaultAudioEndpoint(eRender, eConsole, device.put())) ||
-        FAILED(device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_INPROC_SERVER, nullptr, found.volume.put_void())))
+        FAILED(device->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_INPROC_SERVER, nullptr,
+                                found.volume.put_void())))
     {
         return std::nullopt;
     }
-    if (FAILED(device->Activate(__uuidof(IAudioSessionManager2), CLSCTX_INPROC_SERVER, nullptr, manager.put_void())) ||
+    if (FAILED(device->Activate(__uuidof(IAudioSessionManager2), CLSCTX_INPROC_SERVER, nullptr,
+                                manager.put_void())) ||
         FAILED(manager->GetSessionEnumerator(sessions.put())) || FAILED(sessions->GetCount(&count)))
     {
         return found; // the device alone

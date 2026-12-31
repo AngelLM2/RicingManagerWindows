@@ -31,7 +31,8 @@ double segmentDistance(Point p, Point a, Point b)
     const double dx = b.x - a.x;
     const double dy = b.y - a.y;
     const double length = (dx * dx) + (dy * dy);
-    const double along = length > 0.0 ? std::clamp((((p.x - a.x) * dx) + ((p.y - a.y) * dy)) / length, 0.0, 1.0) : 0.0;
+    const double along =
+        length > 0.0 ? std::clamp((((p.x - a.x) * dx) + ((p.y - a.y) * dy)) / length, 0.0, 1.0) : 0.0;
     return std::hypot(p.x - a.x - (along * dx), p.y - a.y - (along * dy));
 }
 
@@ -85,7 +86,8 @@ Path turned(Path path, double degrees, Point around = {16, 16})
     {
         const double x = p.x - around.x;
         const double y = p.y - around.y;
-        p = {around.x + (x * std::cos(angle)) - (y * std::sin(angle)), around.y + (x * std::sin(angle)) + (y * std::cos(angle))};
+        p = {around.x + (x * std::cos(angle)) - (y * std::sin(angle)),
+             around.y + (x * std::sin(angle)) + (y * std::cos(angle))};
     }
     return path;
 }
@@ -152,8 +154,9 @@ private:
         {
             return;
         }
-        std::uint8_t* const to =
-            &m_pixels[((static_cast<std::size_t>(y) * static_cast<std::size_t>(m_side)) + static_cast<std::size_t>(x)) * 4];
+        std::uint8_t* const to = &m_pixels[((static_cast<std::size_t>(y) * static_cast<std::size_t>(m_side)) +
+                                            static_cast<std::size_t>(x)) *
+                                           4];
         const double above = cover * color.a / 255.0;
         const double below = to[3] / 255.0;
         const double alpha = above + (below * (1.0 - above));
@@ -162,7 +165,8 @@ private:
             return;
         }
         const auto mix = [&](std::uint8_t over, std::uint8_t under) {
-            return static_cast<std::uint8_t>(std::lround(((over * above) + (under * below * (1.0 - above))) / alpha));
+            return static_cast<std::uint8_t>(
+                std::lround(((over * above) + (under * below * (1.0 - above))) / alpha));
         };
         to[0] = mix(color.r, to[0]);
         to[1] = mix(color.g, to[1]);
@@ -191,7 +195,8 @@ public:
     // A filled shape with its line around it; `round` makes its corners so.
     void shape(const Path& path, const Color& inside, double round) const
     {
-        m_painter->paint(m_colors->outline, [&](Point p) { return polygonDistance(p, path) - round - (m_line / 2.0); });
+        m_painter->paint(m_colors->outline,
+                         [&](Point p) { return polygonDistance(p, path) - round - (m_line / 2.0); });
         m_painter->paint(inside, [&](Point p) { return polygonDistance(p, path) - round + (m_line / 2.0); });
     }
     void shape(const Path& path, const Color& inside) const { shape(path, inside, m_round); }
@@ -221,7 +226,9 @@ public:
     }
     void ring(Point center, double radius, double width, const Color& color) const
     {
-        const auto away = [&](Point p) { return std::abs(std::hypot(p.x - center.x, p.y - center.y) - radius); };
+        const auto away = [&](Point p) {
+            return std::abs(std::hypot(p.x - center.x, p.y - center.y) - radius);
+        };
         m_painter->paint(m_colors->outline, [&](Point p) { return away(p) - (width / 2.0) - m_line; });
         m_painter->paint(color, [&](Point p) { return away(p) - (width / 2.0); });
     }
@@ -318,14 +325,16 @@ Path hand()
 }
 
 // A classic arrow and a cat's paw, cell by cell: K line, F fill, A accent.
-constexpr std::array<std::string_view, 16> kPixelArrow = {"KK..............", "KFK.............", "KFFK............", "KFFFK...........",
-                                                          "KFFFFK..........", "KFFFFFK.........", "KFFFFFFK........", "KFFFFFFFK.......",
-                                                          "KFFFFFKKKK......", "KFFKFFK.........", "KFK.KFFK........", "KK..KFFK........",
-                                                          "K....KFFK.......", ".....KFFK.......", "......KK........", "................"};
-constexpr std::array<std::string_view, 16> kPixelPaw = {"....KK..KK......", "...KAAKKAAK.....", "...KAAKKAAK.....", ".KKKAAKKAAKKK...",
-                                                        "KAAKKKFFKKKAAK..", "KAAKFFFFFFKAAK..", "KAAKFFFFFFKAAK..", ".KKFFAAAAFFKK...",
-                                                        "..KFAAAAAAFK....", ".KFFAAAAAAFFK...", ".KFFAAAAAAFFK...", ".KFFFAAAAFFFK...",
-                                                        ".KFFFFFFFFFFK...", "..KFFFFFFFFK....", "...KKKKKKKK.....", "................"};
+constexpr std::array<std::string_view, 16> kPixelArrow = {
+    "KK..............", "KFK.............", "KFFK............", "KFFFK...........",
+    "KFFFFK..........", "KFFFFFK.........", "KFFFFFFK........", "KFFFFFFFK.......",
+    "KFFFFFKKKK......", "KFFKFFK.........", "KFK.KFFK........", "KK..KFFK........",
+    "K....KFFK.......", ".....KFFK.......", "......KK........", "................"};
+constexpr std::array<std::string_view, 16> kPixelPaw = {
+    "....KK..KK......", "...KAAKKAAK.....", "...KAAKKAAK.....", ".KKKAAKKAAKKK...",
+    "KAAKKKFFKKKAAK..", "KAAKFFFFFFKAAK..", "KAAKFFFFFFKAAK..", ".KKFFAAAAFFKK...",
+    "..KFAAAAAAFK....", ".KFFAAAAAAFFK...", ".KFFAAAAAAFFK...", ".KFFFAAAAFFFK...",
+    ".KFFFFFFFFFFK...", "..KFFFFFFFFK....", "...KKKKKKKK.....", "................"};
 
 void cells(Painter& painter, std::span<const std::string_view, 16> rows, const CursorColors& colors)
 {
@@ -337,7 +346,10 @@ void cells(Painter& painter, std::span<const std::string_view, 16> rows, const C
             const char letter = rows[static_cast<std::size_t>(y)][static_cast<std::size_t>(x)];
             if (letter != '.')
             {
-                painter.cell(x, y, cell, letter == 'K' ? colors.outline : letter == 'A' ? colors.accent : colors.fill);
+                painter.cell(x, y, cell,
+                             letter == 'K'   ? colors.outline
+                             : letter == 'A' ? colors.accent
+                                             : colors.fill);
             }
         }
     }
@@ -347,7 +359,10 @@ void cells(Painter& painter, std::span<const std::string_view, 16> rows, const C
 Point hotspotOf(CursorStyle style, CursorRole role)
 {
     const bool pixel = style == CursorStyle::Pixel;
-    const Point tip = pixel ? Point{0.5, 0.5} : style == CursorStyle::Classic ? Point{3, 2} : style == CursorStyle::Heart ? Point{4, 3} : Point{3.6, 2.6};
+    const Point tip = pixel                           ? Point{0.5, 0.5}
+                      : style == CursorStyle::Classic ? Point{3, 2}
+                      : style == CursorStyle::Heart   ? Point{4, 3}
+                                                      : Point{3.6, 2.6};
     switch (role)
     {
     case CursorRole::Normal:
@@ -379,7 +394,8 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
             return;
         }
         const Path path = arrow(style);
-        pen.shape(scale == 1.0 ? path : moved(path, scale, path.front(), path.front()), inside, style == CursorStyle::Classic ? 0.0 : 1.35);
+        pen.shape(scale == 1.0 ? path : moved(path, scale, path.front(), path.front()), inside,
+                  style == CursorStyle::Classic ? 0.0 : 1.35);
     };
     const auto spinner = [&](Point center, double radius, double width) {
         pen.ring(center, radius, width, colors.fill);
@@ -388,8 +404,10 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
     // A double arrow along x, turned.
     const auto twoWay = [&](double degrees) {
         const Path path = style == CursorStyle::Classic || pixel
-                              ? Path{{4, 16}, {10, 10}, {10, 14}, {22, 14}, {22, 10}, {28, 16}, {22, 22}, {22, 18}, {10, 18}, {10, 22}}
-                              : Path{{5.5, 16}, {10.4, 11.4}, {10.4, 15}, {21.6, 15}, {21.6, 11.4}, {26.5, 16}, {21.6, 20.6}, {21.6, 17}, {10.4, 17}, {10.4, 20.6}};
+                              ? Path{{4, 16},  {10, 10}, {10, 14}, {22, 14}, {22, 10},
+                                     {28, 16}, {22, 22}, {22, 18}, {10, 18}, {10, 22}}
+                              : Path{{5.5, 16},  {10.4, 11.4}, {10.4, 15}, {21.6, 15}, {21.6, 11.4},
+                                     {26.5, 16}, {21.6, 20.6}, {21.6, 17}, {10.4, 17}, {10.4, 20.6}};
         pen.shape(turned(path, degrees), colors.fill, pixel ? 0.0 : form.round * 0.8);
     };
     const auto small = [&] { return pixel ? 1.0 : 0.86; };
@@ -430,13 +448,15 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
         spinner({16, 16}, 9.6, 4.2);
         break;
     case CursorRole::Precision: {
-        const std::array<std::pair<Point, Point>, 4> lines = {{{{16, 4}, {16, 11.5}}, {{16, 20.5}, {16, 28}}, {{4, 16}, {11.5, 16}}, {{20.5, 16}, {28, 16}}}};
+        const std::array<std::pair<Point, Point>, 4> lines = {
+            {{{16, 4}, {16, 11.5}}, {{16, 20.5}, {16, 28}}, {{4, 16}, {11.5, 16}}, {{20.5, 16}, {28, 16}}}};
         pen.strokes(lines, form.thick * 0.8, colors.fill);
         pen.disc({16, 16}, 1.7, colors.accent, false);
         break;
     }
     case CursorRole::Text: {
-        const std::array<std::pair<Point, Point>, 3> lines = {{{{16, 6}, {16, 26}}, {{12.5, 5}, {19.5, 5}}, {{12.5, 27}, {19.5, 27}}}};
+        const std::array<std::pair<Point, Point>, 3> lines = {
+            {{{16, 6}, {16, 26}}, {{12.5, 5}, {19.5, 5}}, {{12.5, 27}, {19.5, 27}}}};
         pen.strokes(lines, form.thick * 0.85, colors.fill);
         break;
     }
@@ -464,12 +484,15 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
         twoWay(-45);
         break;
     case CursorRole::Move:
-        pen.shape({{16, 3}, {20.6, 7.6}, {17.6, 7.6}, {17.6, 14.4}, {24.4, 14.4}, {24.4, 11.4}, {29, 16}, {24.4, 20.6}, {24.4, 17.6}, {17.6, 17.6}, {17.6, 24.4}, {20.6, 24.4},
-                   {16, 29}, {11.4, 24.4}, {14.4, 24.4}, {14.4, 17.6}, {7.6, 17.6}, {7.6, 20.6}, {3, 16}, {7.6, 11.4}, {7.6, 14.4}, {14.4, 14.4}, {14.4, 7.6}, {11.4, 7.6}},
+        pen.shape({{16, 3},  {20.6, 7.6},  {17.6, 7.6},  {17.6, 14.4}, {24.4, 14.4}, {24.4, 11.4},
+                   {29, 16}, {24.4, 20.6}, {24.4, 17.6}, {17.6, 17.6}, {17.6, 24.4}, {20.6, 24.4},
+                   {16, 29}, {11.4, 24.4}, {14.4, 24.4}, {14.4, 17.6}, {7.6, 17.6},  {7.6, 20.6},
+                   {3, 16},  {7.6, 11.4},  {7.6, 14.4},  {14.4, 14.4}, {14.4, 7.6},  {11.4, 7.6}},
                   colors.fill, pixel ? 1.0 : form.round * 0.5);
         break;
     case CursorRole::Alternate:
-        pen.shape({{16, 4}, {24, 13}, {18.6, 13}, {18.6, 27}, {13.4, 27}, {13.4, 13}, {8, 13}}, colors.fill, pixel ? 0.0 : form.round * 0.7);
+        pen.shape({{16, 4}, {24, 13}, {18.6, 13}, {18.6, 27}, {13.4, 27}, {13.4, 13}, {8, 13}}, colors.fill,
+                  pixel ? 0.0 : form.round * 0.7);
         break;
     case CursorRole::Link:
         if (pixel)
@@ -483,7 +506,8 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
         else
         {
             pen.shape(hand(), colors.fill, form.round * 0.25);
-            const std::array<std::pair<Point, Point>, 2> folds = {{{{18, 15.6}, {18, 19}}, {{22, 16.6}, {22, 19.4}}}};
+            const std::array<std::pair<Point, Point>, 2> folds = {
+                {{{18, 15.6}, {18, 19}}, {{22, 16.6}, {22, 19.4}}}};
             for (const auto& [a, b] : folds)
             {
                 painter.paint(colors.outline, [&](Point p) { return segmentDistance(p, a, b) - 0.6; });
@@ -512,7 +536,8 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
     }
 }
 
-std::vector<std::uint8_t> pixelsOf(CursorStyle style, const CursorColors& colors, CursorRole role, int side, double turn)
+std::vector<std::uint8_t> pixelsOf(CursorStyle style, const CursorColors& colors, CursorRole role, int side,
+                                   double turn)
 {
     if (style != CursorStyle::Pixel)
     {
@@ -531,9 +556,13 @@ std::vector<std::uint8_t> pixelsOf(CursorStyle style, const CursorColors& colors
     {
         for (int x = 0; x < std::min(side, kCells * cell); ++x)
         {
-            const std::size_t from = ((static_cast<std::size_t>(y / cell) * kCells) + static_cast<std::size_t>(x / cell)) * 4;
-            const std::size_t to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(side)) + static_cast<std::size_t>(x)) * 4;
-            std::copy_n(drawn.begin() + static_cast<std::ptrdiff_t>(from), 4, out.begin() + static_cast<std::ptrdiff_t>(to));
+            const std::size_t from =
+                ((static_cast<std::size_t>(y / cell) * kCells) + static_cast<std::size_t>(x / cell)) * 4;
+            const std::size_t to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(side)) +
+                                    static_cast<std::size_t>(x)) *
+                                   4;
+            std::copy_n(drawn.begin() + static_cast<std::ptrdiff_t>(from), 4,
+                        out.begin() + static_cast<std::ptrdiff_t>(to));
         }
     }
     return out;
@@ -571,7 +600,8 @@ void putTag(std::vector<std::byte>& out, std::string_view tag)
 }
 
 // A .cur: one 32-bit bitmap for each size, with its mask (set where nothing is drawn).
-std::vector<std::byte> stillFile(CursorStyle style, const CursorColors& colors, CursorRole role, std::span<const int> sizes, double turn)
+std::vector<std::byte> stillFile(CursorStyle style, const CursorColors& colors, CursorRole role,
+                                 std::span<const int> sizes, double turn)
 {
     const Point hotspot = hotspotOf(style, role);
     std::vector<std::vector<std::byte>> images;
@@ -628,7 +658,8 @@ std::vector<std::byte> stillFile(CursorStyle style, const CursorColors& colors, 
     for (std::size_t i = 0; i < images.size(); ++i)
     {
         const auto at = [&](double grid) {
-            return static_cast<std::uint32_t>(std::clamp(std::floor(grid * sizes[i] / 32.0), 0.0, sizes[i] - 1.0));
+            return static_cast<std::uint32_t>(
+                std::clamp(std::floor(grid * sizes[i] / 32.0), 0.0, sizes[i] - 1.0));
         };
         put8(out, static_cast<std::uint32_t>(sizes[i]));
         put8(out, static_cast<std::uint32_t>(sizes[i]));
@@ -707,18 +738,28 @@ CursorColors cursorColorsOf(const Rice& rice)
         return entry != nullptr ? std::optional(entry->color) : std::nullopt;
     };
     const auto mixed = [](const Color& from, const Color& to, double share) {
-        const auto channel = [share](std::uint8_t a, std::uint8_t b) { return static_cast<std::uint8_t>(std::lround(a + ((b - a) * share))); };
+        const auto channel = [share](std::uint8_t a, std::uint8_t b) {
+            return static_cast<std::uint8_t>(std::lround(a + ((b - a) * share)));
+        };
         return Color{channel(from.r, to.r), channel(from.g, to.g), channel(from.b, to.b), 255};
     };
-    const std::optional<Color> accent = rice.appearance && rice.appearance->accent ? rice.appearance->accent : resolved(ColorRef{std::string("accent")});
+    const std::optional<Color> accent = rice.appearance && rice.appearance->accent
+                                            ? rice.appearance->accent
+                                            : resolved(ColorRef{std::string("accent")});
     const CursorConfig config = rice.cursors.value_or(CursorConfig{});
     CursorColors colors;
     colors.fill = resolved(config.fill).value_or(accent.value_or(colors.fill));
-    const double bright = ((0.299 * colors.fill.r) + (0.587 * colors.fill.g) + (0.114 * colors.fill.b)) / 255.0;
+    const double bright =
+        ((0.299 * colors.fill.r) + (0.587 * colors.fill.g) + (0.114 * colors.fill.b)) / 255.0;
     const Color dark{0, 0, 0, 255};
     const Color light{255, 255, 255, 255};
-    colors.outline = resolved(config.outline).value_or(bright > 0.42 ? mixed(colors.fill, dark, 0.82) : mixed(colors.fill, light, 0.92));
-    colors.accent = resolved(config.accent).value_or(accent && *accent != colors.fill ? *accent : mixed(colors.fill, bright > 0.6 ? dark : light, 0.38));
+    colors.outline =
+        resolved(config.outline)
+            .value_or(bright > 0.42 ? mixed(colors.fill, dark, 0.82) : mixed(colors.fill, light, 0.92));
+    colors.accent = resolved(config.accent)
+                        .value_or(accent && *accent != colors.fill
+                                      ? *accent
+                                      : mixed(colors.fill, bright > 0.6 ? dark : light, 0.38));
     return colors;
 }
 
@@ -732,7 +773,8 @@ std::string_view cursorFileType(CursorRole role) noexcept
     return moves(role) ? "ani" : "cur";
 }
 
-std::vector<std::uint8_t> drawCursorPicture(CursorStyle style, const CursorColors& colors, CursorRole role, int side)
+std::vector<std::uint8_t> drawCursorPicture(CursorStyle style, const CursorColors& colors, CursorRole role,
+                                            int side)
 {
     return pixelsOf(style, colors, role, std::clamp(side, 8, 512), 0.1);
 }

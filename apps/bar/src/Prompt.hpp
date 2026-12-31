@@ -11,7 +11,8 @@
 namespace rmw::barapp
 {
 
-// A small form over a widget or the bar (apps/bar/ui/prompt.slint): one or two fields and a button. One at a time.
+// A small form over a widget or the bar (apps/bar/ui/prompt.slint): one or two fields and a button. One at a
+// time.
 class Prompt
 {
 public:
@@ -26,8 +27,8 @@ public:
         std::string placeholder2;
         std::string value2;
         std::string save;
-        // Called with the two values: "" when they are good (the form closes), else what is wrong with them, which it
-        // shows. kWait: still looking; finish() says how it went.
+        // Called with the two values: "" when they are good (the form closes), else what is wrong with them,
+        // which it shows. kWait: still looking; finish() says how it went.
         std::function<std::string(const std::string& value1, const std::string& value2)> accept;
         std::function<void(int which)> choose; // of the choices offer() gave
     };
@@ -39,12 +40,16 @@ public:
     Prompt(Prompt&&) = delete;
     Prompt& operator=(Prompt&&) = delete;
 
-    // `look`: whose colors; `near`: the part of the screen it is about (physical pixels). `owner`: for forget().
+    // `look`: whose colors; `near`: the part of the screen it is about (physical pixels). `owner`: for
+    // forget().
     void open(const PanelLook& look, const PanelAnchor& anchor, Ask ask, const void* owner);
     void offer(const std::vector<std::string>& choices);
     void finish(const std::string& problem); // "": done, it closes
     void forget(const void* owner);
-    [[nodiscard]] bool openFor(const void* owner) const noexcept { return m_window != nullptr && m_window->shown() && m_owner == owner; }
+    [[nodiscard]] bool openFor(const void* owner) const noexcept
+    {
+        return m_window != nullptr && m_window->shown() && m_owner == owner;
+    }
     void shutdown();
 
 private:

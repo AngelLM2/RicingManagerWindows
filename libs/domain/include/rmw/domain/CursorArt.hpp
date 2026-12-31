@@ -21,17 +21,19 @@ struct CursorColors
     friend bool operator==(const CursorColors&, const CursorColors&) = default;
 };
 
-// The colors a rice's drawn pointers have: its own, by their names in the palette, and for the ones it leaves out
-// the accent, a line that is seen around it, and another shade of it.
+// The colors a rice's drawn pointers have: its own, by their names in the palette, and for the ones it leaves
+// out the accent, a line that is seen around it, and another shade of it.
 [[nodiscard]] CursorColors cursorColorsOf(const Rice& rice);
 
-// The pointer for `role`, as a file Windows reads: a .cur with the sizes it asks for, or, for the two that wait
-// (working and busy), an .ani whose ring turns.
-[[nodiscard]] std::vector<std::byte> drawCursorFile(CursorStyle style, const CursorColors& colors, CursorRole role);
+// The pointer for `role`, as a file Windows reads: a .cur with the sizes it asks for, or, for the two that
+// wait (working and busy), an .ani whose ring turns.
+[[nodiscard]] std::vector<std::byte> drawCursorFile(CursorStyle style, const CursorColors& colors,
+                                                    CursorRole role);
 // "ani" or "cur".
 [[nodiscard]] std::string_view cursorFileType(CursorRole role) noexcept;
 
 // A picture of it `side` x `side` pixels, straight RGBA, for whoever offers it.
-[[nodiscard]] std::vector<std::uint8_t> drawCursorPicture(CursorStyle style, const CursorColors& colors, CursorRole role, int side);
+[[nodiscard]] std::vector<std::uint8_t> drawCursorPicture(CursorStyle style, const CursorColors& colors,
+                                                          CursorRole role, int side);
 
 } // namespace rmw::domain

@@ -6,19 +6,20 @@
 #include "Prompt.hpp"
 #include "Weather.hpp"
 
+#include "rmw/bar/Desk.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
-#include "rmw/bar/Desk.hpp"
 #include "rmw/providers/Media.hpp"
 #include "rmw/providers/System.hpp"
 
 #include <windows.h>
 
-#include <knownfolders.h>
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <wil/com.h>
 #include <wil/resource.h>
+
+#include <knownfolders.h>
 
 #include <algorithm>
 #include <array>
@@ -50,7 +51,8 @@ Value text(std::string_view words)
 template <class Rows>
 Value modelOf(Rows&& rows)
 {
-    return Value(std::shared_ptr<slint::Model<Value>>(std::make_shared<slint::VectorModel<Value>>(std::forward<Rows>(rows))));
+    return Value(std::shared_ptr<slint::Model<Value>>(
+        std::make_shared<slint::VectorModel<Value>>(std::forward<Rows>(rows))));
 }
 
 struct LocalTime
@@ -65,8 +67,8 @@ LocalTime localTime()
 {
     SYSTEMTIME now{};
     GetLocalTime(&now);
-    return {std::chrono::year{now.wYear} / std::chrono::month{now.wMonth} / std::chrono::day{now.wDay}, now.wHour, now.wMinute,
-            now.wSecond};
+    return {std::chrono::year{now.wYear} / std::chrono::month{now.wMonth} / std::chrono::day{now.wDay},
+            now.wHour, now.wMinute, now.wSecond};
 }
 
 unsigned weekdayOf(std::chrono::year_month_day day)
@@ -78,14 +80,16 @@ unsigned weekdayOf(std::chrono::year_month_day day)
 bool twelveHours()
 {
     std::array<wchar_t, 80> picture{};
-    return GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_SSHORTTIME, picture.data(), static_cast<int>(picture.size())) > 0 &&
+    return GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_SSHORTTIME, picture.data(),
+                           static_cast<int>(picture.size())) > 0 &&
            std::wstring_view(picture.data()).find(L'h') != std::wstring_view::npos;
 }
 
 bool mondayFirst()
 {
     std::array<wchar_t, 4> first{};
-    return GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_IFIRSTDAYOFWEEK, first.data(), static_cast<int>(first.size())) > 0 &&
+    return GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_IFIRSTDAYOFWEEK, first.data(),
+                           static_cast<int>(first.size())) > 0 &&
            first[0] == L'0';
 }
 
@@ -106,9 +110,18 @@ public:
     {
         const bool pt = portuguese();
         const std::string face = setting("face", "digital");
-        return {{.id = "face:digital", .label = pt ? "N\u00FAmeros" : "Digits", .icon = "text", .checked = face == "digital"},
-                {.id = "face:dots", .label = pt ? "Pontinhos" : "Dots", .icon = "grip", .checked = face == "dots"},
-                {.id = "face:analog", .label = pt ? "Ponteiros" : "Hands", .icon = "clock", .checked = face == "analog"}};
+        return {{.id = "face:digital",
+                 .label = pt ? "N\u00FAmeros" : "Digits",
+                 .icon = "text",
+                 .checked = face == "digital"},
+                {.id = "face:dots",
+                 .label = pt ? "Pontinhos" : "Dots",
+                 .icon = "grip",
+                 .checked = face == "dots"},
+                {.id = "face:analog",
+                 .label = pt ? "Ponteiros" : "Hands",
+                 .icon = "clock",
+                 .checked = face == "analog"}};
     }
 
     void chosen(std::string_view id) override
@@ -127,7 +140,8 @@ private:
         const LocalTime now = localTime();
         const std::string face = setting("face", "digital");
         // The hands move every ten seconds; the rest once a minute.
-        std::string shown = std::format("{}:{}:{}", now.hour, now.minute, face == "analog" ? now.second / 10 : 0);
+        std::string shown =
+            std::format("{}:{}:{}", now.hour, now.minute, face == "analog" ? now.second / 10 : 0);
         if (shown == m_shown)
         {
             return;
@@ -193,7 +207,9 @@ private:
         std::vector<Value> days;
         for (const MonthDay& day : monthOf(now.day, first))
         {
-            days.emplace_back(Struct{{"text", text(std::to_string(day.day))}, {"today", Value(day.today)}, {"faint", Value(day.faint)}});
+            days.emplace_back(Struct{{"text", text(std::to_string(day.day))},
+                                     {"today", Value(day.today)},
+                                     {"faint", Value(day.faint)}});
         }
         const auto month = static_cast<unsigned>(now.day.month());
         set("calendar", Value(Struct{{"month", text(monthName(month, pt))},
@@ -244,12 +260,14 @@ public:
         form.value1 = known != all.end() ? known->second.title : std::string();
         form.label2 = pt ? "Quando" : "When";
         form.placeholder2 = pt ? "dia/m\u00EAs/ano" : "month/day/year";
-        form.value2 = day ? (pt ? std::format("{:02}/{:02}/{}", static_cast<unsigned>(day->day()), static_cast<unsigned>(day->month()),
-                                              static_cast<int>(day->year()))
-                                : std::format("{:02}/{:02}/{}", static_cast<unsigned>(day->month()), static_cast<unsigned>(day->day()),
-                                              static_cast<int>(day->year())))
-                          : std::string();
-        form.accept = [number = m_context.number, pt](const std::string& title, const std::string& when) -> std::string {
+        form.value2 =
+            day ? (pt ? std::format("{:02}/{:02}/{}", static_cast<unsigned>(day->day()),
+                                    static_cast<unsigned>(day->month()), static_cast<int>(day->year()))
+                      : std::format("{:02}/{:02}/{}", static_cast<unsigned>(day->month()),
+                                    static_cast<unsigned>(day->day()), static_cast<int>(day->year())))
+                : std::string();
+        form.accept = [number = m_context.number, pt](const std::string& title,
+                                                      const std::string& when) -> std::string {
             const auto today = localTime().day;
             const auto to = readDay(when, today, pt);
             if (title.empty())
@@ -258,11 +276,11 @@ public:
             }
             if (!to)
             {
-                return pt ? "N\u00E3o entendi a data. Exemplo: 25/12/2027." : "That is not a day. For example: 12/25/2027.";
+                return pt ? "N\u00E3o entendi a data. Exemplo: 25/12/2027."
+                          : "That is not a day. For example: 12/25/2027.";
             }
-            Personal::instance().change([&](PersonalData& data) {
-                data.countdowns[number] = {title, dayText(*to), dayText(today)};
-            });
+            Personal::instance().change(
+                [&](PersonalData& data) { data.countdowns[number] = {title, dayText(*to), dayText(today)}; });
             return {};
         };
         return form;
@@ -276,7 +294,8 @@ private:
         const auto& all = Personal::instance().data().countdowns;
         const auto known = all.find(m_context.number);
         std::string title = pt ? "Ano-novo" : "New Year";
-        auto day = std::chrono::year_month_day{(today.year() + std::chrono::years(1)) / std::chrono::January / 1};
+        auto day =
+            std::chrono::year_month_day{(today.year() + std::chrono::years(1)) / std::chrono::January / 1};
         auto since = std::chrono::year_month_day{today.year() / std::chrono::January / 1};
         if (known != all.end())
         {
@@ -291,13 +310,19 @@ private:
         const std::int64_t whole = std::max<std::int64_t>(1, daysBetween(since, day));
         const std::int64_t shown = std::abs(left);
         const std::string unit = left == 0 ? (pt ? "\u00E9 hoje!" : "today!")
-                                 : left < 0 ? (pt ? (shown == 1 ? "dia atr\u00E1s" : "dias atr\u00E1s") : (shown == 1 ? "day ago" : "days ago"))
-                                            : (pt ? (shown == 1 ? "dia" : "dias") : (shown == 1 ? "day" : "days"));
-        set("count", Value(Struct{{"title", text(title)},
-                                  {"days", text(std::to_string(shown))},
-                                  {"unit", text(unit)},
-                                  {"date", text(longDay(day, pt))},
-                                  {"part", Value(std::clamp(1.0 - (static_cast<double>(std::max<std::int64_t>(0, left)) / static_cast<double>(whole)), 0.0, 1.0))}}));
+                                 : left < 0
+                                     ? (pt ? (shown == 1 ? "dia atr\u00E1s" : "dias atr\u00E1s")
+                                           : (shown == 1 ? "day ago" : "days ago"))
+                                     : (pt ? (shown == 1 ? "dia" : "dias") : (shown == 1 ? "day" : "days"));
+        set("count",
+            Value(
+                Struct{{"title", text(title)},
+                       {"days", text(std::to_string(shown))},
+                       {"unit", text(unit)},
+                       {"date", text(longDay(day, pt))},
+                       {"part", Value(std::clamp(1.0 - (static_cast<double>(std::max<std::int64_t>(0, left)) /
+                                                        static_cast<double>(whole)),
+                                                 0.0, 1.0))}}));
     }
 
     std::size_t m_subscription = 0;
@@ -318,13 +343,16 @@ private:
     void show()
     {
         const bool pt = portuguese();
-        const double age = moonAge(std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+        const double age =
+            moonAge(std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
         const double side = m_context.widget.size == domain::DeskSize::Small    ? 84.0
                             : m_context.widget.size == domain::DeskSize::Medium ? 112.0
                                                                                 : 220.0;
-        set("moon", Value(imageFromPixels(moonPicture(static_cast<int>(std::lround(side * m_context.scale)), age))));
+        set("moon",
+            Value(imageFromPixels(moonPicture(static_cast<int>(std::lround(side * m_context.scale)), age))));
         setText("heading", moonName(age, pt));
-        setText("words", std::format("{}% {}", std::lround(moonLight(age) * 100.0), pt ? "iluminada" : "lit"));
+        setText("words",
+                std::format("{}% {}", std::lround(moonLight(age) * 100.0), pt ? "iluminada" : "lit"));
     }
 
     slint::Timer m_timer;
@@ -338,7 +366,8 @@ public:
     explicit MusicFeed(Context context)
         : DeskFeed(std::move(context))
         , m_owner(std::make_shared<Owner>())
-        , m_watcher([owner = m_owner](const providers::MediaState& state) { publish(owner, state); }, providers::MediaDetails::Large)
+        , m_watcher([owner = m_owner](const providers::MediaState& state) { publish(owner, state); },
+                    providers::MediaDetails::Large)
     {
         m_owner->feed = this;
         show({});
@@ -433,14 +462,17 @@ private:
             done = std::clamp(position / m_state.lengthSeconds, 0.0, 1.0);
         }
         const bool pt = portuguese();
-        set("music", Value(Struct{{"title", text(m_state.title.empty() ? m_state.artist : m_state.title)},
-                                  {"artist", text(m_state.title.empty() ? std::string_view(pt ? "Toque algo e ele aparece aqui" : "Play something and it shows here")
-                                                                        : std::string_view(m_state.artist))},
-                                  {"cover", Value(m_cover)},
-                                  {"has-cover", Value(m_cover.size().width > 0)},
-                                  {"playing", Value(m_state.playing)},
-                                  {"progress", Value(done)},
-                                  {"empty", text(pt ? "Nada tocando" : "Nothing playing")}}));
+        set("music",
+            Value(Struct{{"title", text(m_state.title.empty() ? m_state.artist : m_state.title)},
+                         {"artist", text(m_state.title.empty()
+                                             ? std::string_view(pt ? "Toque algo e ele aparece aqui"
+                                                                   : "Play something and it shows here")
+                                             : std::string_view(m_state.artist))},
+                         {"cover", Value(m_cover)},
+                         {"has-cover", Value(m_cover.size().width > 0)},
+                         {"playing", Value(m_state.playing)},
+                         {"progress", Value(done)},
+                         {"empty", text(pt ? "Nada tocando" : "Nothing playing")}}));
     }
 
     std::shared_ptr<Owner> m_owner;
@@ -455,8 +487,10 @@ private:
 bool isPicture(const std::filesystem::path& file)
 {
     std::wstring type = file.extension().native();
-    std::ranges::transform(type, type.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
-    constexpr std::array<std::wstring_view, 7> kTypes = {L".jpg", L".jpeg", L".png", L".bmp", L".webp", L".heic", L".gif"};
+    std::ranges::transform(type, type.begin(),
+                           [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    constexpr std::array<std::wstring_view, 7> kTypes = {L".jpg",  L".jpeg", L".png", L".bmp",
+                                                         L".webp", L".heic", L".gif"};
     return std::ranges::find(kTypes, type) != kTypes.end();
 }
 
@@ -486,8 +520,10 @@ std::vector<std::wstring> findPictures(const std::vector<std::string>& from)
             out.push_back(place.native());
             continue;
         }
-        std::filesystem::recursive_directory_iterator it(place, std::filesystem::directory_options::skip_permission_denied, ec);
-        for (; !ec && it != std::filesystem::recursive_directory_iterator() && out.size() < kMost; it.increment(ec))
+        std::filesystem::recursive_directory_iterator it(
+            place, std::filesystem::directory_options::skip_permission_denied, ec);
+        for (; !ec && it != std::filesystem::recursive_directory_iterator() && out.size() < kMost;
+             it.increment(ec))
         {
             if (it.depth() > 4)
             {
@@ -585,21 +621,24 @@ private:
         m_last = m_files[which];
         m_loading = true;
         const bar::DeskExtent extent = bar::deskExtent(m_context.widget.size);
-        const auto pixels = [&](double length) { return static_cast<int>(std::lround(length * m_context.scale)) + 2; };
-        loadPicture(m_last, pixels(extent.width), pixels(extent.height),
-                    [alive = std::weak_ptr<int>(m_alive), this, file = m_last](providers::IconPixels picture) {
-                        if (alive.expired())
-                        {
-                            return;
-                        }
-                        m_loading = false;
-                        if (picture.empty())
-                        {
-                            std::erase(m_files, file); // not a picture after all
-                            return;
-                        }
-                        set("photo", Value(imageFromPixels(picture)));
-                    });
+        const auto pixels = [&](double length) {
+            return static_cast<int>(std::lround(length * m_context.scale)) + 2;
+        };
+        loadPicture(
+            m_last, pixels(extent.width), pixels(extent.height),
+            [alive = std::weak_ptr<int>(m_alive), this, file = m_last](providers::IconPixels picture) {
+                if (alive.expired())
+                {
+                    return;
+                }
+                m_loading = false;
+                if (picture.empty())
+                {
+                    std::erase(m_files, file); // not a picture after all
+                    return;
+                }
+                set("photo", Value(imageFromPixels(picture)));
+            });
     }
 
     void pickFolder()
@@ -611,9 +650,12 @@ private:
                 wil::com_ptr_nothrow<IFileOpenDialog> dialog;
                 wil::com_ptr_nothrow<IShellItem> item;
                 wil::unique_cotaskmem_string path;
-                if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(dialog.put()))) &&
-                    SUCCEEDED(dialog->SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)) &&
-                    SUCCEEDED(dialog->SetTitle(portuguese() ? L"Escolha a pasta das fotos" : L"Choose the photos' folder")) &&
+                if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
+                                               IID_PPV_ARGS(dialog.put()))) &&
+                    SUCCEEDED(
+                        dialog->SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)) &&
+                    SUCCEEDED(dialog->SetTitle(portuguese() ? L"Escolha a pasta das fotos"
+                                                            : L"Choose the photos' folder")) &&
                     SUCCEEDED(dialog->Show(nullptr)) && SUCCEEDED(dialog->GetResult(item.put())) &&
                     SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path)
                 {
@@ -675,7 +717,8 @@ public:
         , m_alive(std::make_shared<int>(0))
     {
         std::array<wchar_t, 4> measure{};
-        m_fahrenheit = GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_IMEASURE, measure.data(), static_cast<int>(measure.size())) > 0 &&
+        m_fahrenheit = GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_IMEASURE, measure.data(),
+                                       static_cast<int>(measure.size())) > 0 &&
                        measure[0] == L'1';
         show();
         look();
@@ -699,7 +742,8 @@ public:
     void act(std::string_view /*what*/) override { m_context.ask(0); }
     [[nodiscard]] std::vector<PopupRow> rows() const override
     {
-        return {{.id = "city", .label = portuguese() ? "Escolher a cidade" : "Choose the city", .icon = "home"}};
+        return {
+            {.id = "city", .label = portuguese() ? "Escolher a cidade" : "Choose the city", .icon = "home"}};
     }
     void chosen(std::string_view /*id*/) override { m_context.ask(0); }
 
@@ -711,7 +755,8 @@ public:
         form.icon = "partly";
         form.label1 = pt ? "Cidade" : "City";
         form.placeholder1 = pt ? "Florian\u00F3polis" : "Seattle";
-        form.accept = [alive = std::weak_ptr<int>(m_alive), this, pt](const std::string& name, const std::string&) -> std::string {
+        form.accept = [alive = std::weak_ptr<int>(m_alive), this, pt](const std::string& name,
+                                                                      const std::string&) -> std::string {
             if (name.empty())
             {
                 return pt ? "Escreva o nome da cidade." : "Write the city's name.";
@@ -723,9 +768,11 @@ public:
                 }
                 if (places.empty())
                 {
-                    Prompt::instance().finish(!reached ? (pt ? "Sem internet agora. Tente de novo daqui a pouco." : "No internet right now. Try again in a moment.")
-                                              : pt     ? "N\u00E3o achei essa cidade."
-                                                       : "No such city was found.");
+                    Prompt::instance().finish(!reached
+                                                  ? (pt ? "Sem internet agora. Tente de novo daqui a pouco."
+                                                        : "No internet right now. Try again in a moment.")
+                                              : pt ? "N\u00E3o achei essa cidade."
+                                                   : "No such city was found.");
                     return;
                 }
                 m_found = std::move(places);
@@ -800,14 +847,18 @@ private:
                                       {"degrees", text(degrees(hour.degrees))}});
         }
         const std::string city = m_name.substr(0, m_name.find(','));
-        set("weather", Value(Struct{{"city", text(city)},
-                                    {"degrees", text(m_now.known ? degrees(m_now.degrees) : std::string())},
-                                    {"words", text(weatherWords(m_now.code, m_now.day, pt))},
-                                    {"icon", text(weatherIcon(m_now.code, m_now.day))},
-                                    {"range", text(m_now.known ? degrees(m_now.highest) + " / " + degrees(m_now.lowest) : std::string())},
-                                    {"hours", modelOf(std::move(hours))},
-                                    {"empty", text(m_name.empty() ? (pt ? "Toque para escolher a cidade" : "Click to choose the city")
-                                                                  : (pt ? "Sem not\u00EDcias do tempo" : "No word of the weather"))}}));
+        set("weather",
+            Value(Struct{
+                {"city", text(city)},
+                {"degrees", text(m_now.known ? degrees(m_now.degrees) : std::string())},
+                {"words", text(weatherWords(m_now.code, m_now.day, pt))},
+                {"icon", text(weatherIcon(m_now.code, m_now.day))},
+                {"range",
+                 text(m_now.known ? degrees(m_now.highest) + " / " + degrees(m_now.lowest) : std::string())},
+                {"hours", modelOf(std::move(hours))},
+                {"empty",
+                 text(m_name.empty() ? (pt ? "Toque para escolher a cidade" : "Click to choose the city")
+                                     : (pt ? "Sem not\u00EDcias do tempo" : "No word of the weather"))}}));
     }
 
     std::shared_ptr<int> m_alive;
@@ -820,7 +871,8 @@ private:
     slint::Timer m_timer;
 };
 
-// ---- the person's own ----------------------------------------------------------------------------------------
+// ---- the person's own
+// ----------------------------------------------------------------------------------------
 
 class HabitsFeed final : public DeskFeed
 {
@@ -865,11 +917,14 @@ public:
     [[nodiscard]] std::vector<PopupRow> rows() const override
     {
         const bool pt = portuguese();
-        std::vector<PopupRow> rows = {{.id = "add", .label = pt ? "Novo h\u00E1bito" : "New habit", .icon = "plus"}};
+        std::vector<PopupRow> rows = {
+            {.id = "add", .label = pt ? "Novo h\u00E1bito" : "New habit", .icon = "plus"}};
         const auto& habits = Personal::instance().data().habits;
         for (std::size_t i = 0; i < std::min<std::size_t>(habits.size(), 6); ++i)
         {
-            rows.push_back({.id = std::format("drop:{}", i), .label = (pt ? "Tirar " : "Remove ") + habits[i].name, .icon = "trash"});
+            rows.push_back({.id = std::format("drop:{}", i),
+                            .label = (pt ? "Tirar " : "Remove ") + habits[i].name,
+                            .icon = "trash"});
         }
         return rows;
     }
@@ -924,10 +979,11 @@ private:
                 const std::chrono::year_month_day day{std::chrono::sys_days(today) - std::chrono::days(back)};
                 week.push_back(Value(std::ranges::find(habit.days, dayText(day)) != habit.days.end()));
             }
-            rows.emplace_back(Struct{{"name", text(habit.name)},
-                                     {"done", Value(std::ranges::find(habit.days, m_today) != habit.days.end())},
-                                     {"streak", text("")},
-                                     {"week", modelOf(std::move(week))}});
+            rows.emplace_back(
+                Struct{{"name", text(habit.name)},
+                       {"done", Value(std::ranges::find(habit.days, m_today) != habit.days.end())},
+                       {"streak", text("")},
+                       {"week", modelOf(std::move(week))}});
         }
         set("habits", modelOf(std::move(rows)));
     }
@@ -945,7 +1001,8 @@ public:
     {
         const bool pt = portuguese();
         setText("heading", pt ? "Tarefas" : "Tasks");
-        setText("empty", pt ? "Nada por fazer. Toque em + para anotar algo." : "Nothing to do. Click + to write something down.");
+        setText("empty", pt ? "Nada por fazer. Toque em + para anotar algo."
+                            : "Nothing to do. Click + to write something down.");
         show();
         m_subscription = Personal::instance().subscribe([this] { show(); });
     }
@@ -980,7 +1037,9 @@ public:
         }
         else if (id == "clear")
         {
-            Personal::instance().change([](PersonalData& data) { std::erase_if(data.tasks, [](const TaskItem& task) { return task.done; }); });
+            Personal::instance().change([](PersonalData& data) {
+                std::erase_if(data.tasks, [](const TaskItem& task) { return task.done; });
+            });
         }
     }
     [[nodiscard]] DeskForm form(int /*what*/) override
@@ -1052,8 +1111,9 @@ public:
         }
         else
         {
-            Personal::instance().change(
-                [&](PersonalData& data) { data.waterGoal = std::clamp(data.waterGoal + (id == "goal+" ? 1 : -1), 1, 30); });
+            Personal::instance().change([&](PersonalData& data) {
+                data.waterGoal = std::clamp(data.waterGoal + (id == "goal+" ? 1 : -1), 1, 30);
+            });
         }
     }
 
@@ -1108,7 +1168,8 @@ public:
         form.icon = "note";
         form.label1 = pt ? "O que escrever" : "What to write";
         form.value1 = current();
-        form.accept = [number = m_context.number](const std::string& words, const std::string&) -> std::string {
+        form.accept = [number = m_context.number](const std::string& words,
+                                                  const std::string&) -> std::string {
             Personal::instance().change([&](PersonalData& data) { data.notes[number] = words; });
             return {};
         };
@@ -1127,7 +1188,8 @@ private:
     std::size_t m_subscription = 0;
 };
 
-// ---- the PC, and our face ---------------------------------------------------------------------------------------
+// ---- the PC, and our face
+// ---------------------------------------------------------------------------------------
 
 class SystemFeed final : public DeskFeed
 {
@@ -1347,19 +1409,20 @@ std::string_view deskName(std::string_view kind, bool pt) noexcept
 
 std::string_view deskIcon(std::string_view kind) noexcept
 {
-    constexpr auto kIcons = std::to_array<std::pair<std::string_view, std::string_view>>({{"clock", "clock"},
-                                                                                          {"calendar", "calendar"},
-                                                                                          {"music", "music"},
-                                                                                          {"photos", "photo"},
-                                                                                          {"weather", "partly"},
-                                                                                          {"countdown", "countdown"},
-                                                                                          {"habits", "heart"},
-                                                                                          {"tasks", "tasks"},
-                                                                                          {"water", "drop"},
-                                                                                          {"moon", "moon"},
-                                                                                          {"system", "cpu"},
-                                                                                          {"note", "note"},
-                                                                                          {"eyes", "eye"}});
+    constexpr auto kIcons =
+        std::to_array<std::pair<std::string_view, std::string_view>>({{"clock", "clock"},
+                                                                      {"calendar", "calendar"},
+                                                                      {"music", "music"},
+                                                                      {"photos", "photo"},
+                                                                      {"weather", "partly"},
+                                                                      {"countdown", "countdown"},
+                                                                      {"habits", "heart"},
+                                                                      {"tasks", "tasks"},
+                                                                      {"water", "drop"},
+                                                                      {"moon", "moon"},
+                                                                      {"system", "cpu"},
+                                                                      {"note", "note"},
+                                                                      {"eyes", "eye"}});
     const auto known = std::ranges::find(kIcons, kind, &std::pair<std::string_view, std::string_view>::first);
     return known == kIcons.end() ? std::string_view("window") : known->second;
 }

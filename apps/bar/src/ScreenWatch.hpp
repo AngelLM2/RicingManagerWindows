@@ -1,13 +1,13 @@
 #pragma once
 
+#include <slint.h>
+
 #include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <string_view>
 #include <vector>
-
-#include <slint.h>
 
 namespace rmw::barapp
 {
@@ -26,9 +26,9 @@ enum class Switcher : std::uint8_t
 // A game or a video fills that monitor (HMONITOR), over everything of ours.
 [[nodiscard]] bool fullscreenOn(void* monitor) noexcept;
 
-// When the bars get out of Windows' way: its window switcher and Task View (a bar at the top of the screen lies
-// over them), and a window dragged to the top edge, where Windows 11 opens its snap layouts. WinEvent hooks out
-// of context, and a timer only while one of them is there. UI thread; one per process.
+// When the bars get out of Windows' way: its window switcher and Task View (a bar at the top of the screen
+// lies over them), and a window dragged to the top edge, where Windows 11 opens its snap layouts. WinEvent
+// hooks out of context, and a timer only while one of them is there. UI thread; one per process.
 class ScreenWatch
 {
 public:

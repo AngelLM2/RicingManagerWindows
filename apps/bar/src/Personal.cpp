@@ -35,7 +35,8 @@ std::string textOr(const Json& object, std::string_view key, std::size_t most = 
     return std::string(utf8Prefix(json::stringOr(object, key, ""), most));
 }
 
-std::vector<std::string> textsOr(const Json& object, std::string_view key, std::size_t count, std::size_t most = kMaxText)
+std::vector<std::string> textsOr(const Json& object, std::string_view key, std::size_t count,
+                                 std::size_t most = kMaxText)
 {
     std::vector<std::string> out;
     const Json list = json::memberOr(object, key, Json::array());
@@ -62,7 +63,8 @@ void eachNumbered(const Json& object, Read read)
     for (const auto& [key, value] : object.items())
     {
         int number = 0;
-        if (std::from_chars(key.data(), key.data() + key.size(), number).ec == std::errc{} && number >= 0 && number < 100)
+        if (std::from_chars(key.data(), key.data() + key.size(), number).ec == std::errc{} && number >= 0 &&
+            number < 100)
         {
             read(number, value);
         }
@@ -86,7 +88,8 @@ std::string personalToJson(const PersonalData& data)
     Json countdowns = Json::object();
     for (const auto& [number, count] : data.countdowns)
     {
-        countdowns[std::to_string(number)] = {{"title", count.title}, {"day", count.day}, {"since", count.since}};
+        countdowns[std::to_string(number)] = {
+            {"title", count.title}, {"day", count.day}, {"since", count.since}};
     }
     Json notes = Json::object();
     for (const auto& [number, note] : data.notes)
@@ -96,18 +99,21 @@ std::string personalToJson(const PersonalData& data)
     Json place;
     if (data.place)
     {
-        place = {{"name", data.place->name}, {"latitude", data.place->latitude}, {"longitude", data.place->longitude}};
+        place = {{"name", data.place->name},
+                 {"latitude", data.place->latitude},
+                 {"longitude", data.place->longitude}};
     }
-    return json::dumpPretty({{"version", 1},
-                             {"habits", std::move(habits)},
-                             {"tasks", std::move(tasks)},
-                             {"countdowns", std::move(countdowns)},
-                             {"notes", std::move(notes)},
-                             {"place", std::move(place)},
-                             {"photos", data.photos},
-                             {"water", {{"day", data.waterDay}, {"glasses", data.water}, {"goal", data.waterGoal}}},
-                             {"shelf", data.shelf},
-                             {"timerMinutes", data.timerMinutes}});
+    return json::dumpPretty(
+        {{"version", 1},
+         {"habits", std::move(habits)},
+         {"tasks", std::move(tasks)},
+         {"countdowns", std::move(countdowns)},
+         {"notes", std::move(notes)},
+         {"place", std::move(place)},
+         {"photos", data.photos},
+         {"water", {{"day", data.waterDay}, {"glasses", data.water}, {"goal", data.waterGoal}}},
+         {"shelf", data.shelf},
+         {"timerMinutes", data.timerMinutes}});
 }
 
 PersonalData personalFromJson(std::string_view text)
@@ -142,7 +148,8 @@ PersonalData personalFromJson(std::string_view text)
         }
     }
     eachNumbered(json::memberOr(root, "countdowns", Json()), [&](int number, const Json& entry) {
-        data.countdowns[number] = {textOr(entry, "title"), textOr(entry, "day", 10), textOr(entry, "since", 10)};
+        data.countdowns[number] = {textOr(entry, "title"), textOr(entry, "day", 10),
+                                   textOr(entry, "since", 10)};
     });
     eachNumbered(json::memberOr(root, "notes", Json()), [&](int number, const Json& entry) {
         if (entry.is_string())
@@ -166,7 +173,8 @@ PersonalData personalFromJson(std::string_view text)
     data.water = static_cast<int>(std::clamp<std::int64_t>(json::intOr(water, "glasses", 0), 0, 99));
     data.waterGoal = static_cast<int>(std::clamp<std::int64_t>(json::intOr(water, "goal", 8), 1, 30));
     data.shelf = textsOr(root, "shelf", kMaxFiles, 1'000);
-    data.timerMinutes = static_cast<int>(std::clamp<std::int64_t>(json::intOr(root, "timerMinutes", 25), 1, 600));
+    data.timerMinutes =
+        static_cast<int>(std::clamp<std::int64_t>(json::intOr(root, "timerMinutes", 25), 1, 600));
     return data;
 }
 
@@ -182,7 +190,8 @@ void Personal::open(std::filesystem::path file)
     auto bytes = platform::readFileLimited(m_file, kMaxBytes);
     if (bytes)
     {
-        m_data = personalFromJson(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()));
+        m_data =
+            personalFromJson(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()));
     }
 }
 
@@ -213,7 +222,8 @@ void Personal::save()
     }
     m_dirty = false;
     const std::string text = personalToJson(m_data);
-    if (auto written = platform::writeFileAtomic(m_file, std::as_bytes(std::span(text)), platform::Durability::Cached);
+    if (auto written =
+            platform::writeFileAtomic(m_file, std::as_bytes(std::span(text)), platform::Durability::Cached);
         !written)
     {
         log::warn("widgets: cannot keep what was written in them: {}", written.error().toString());

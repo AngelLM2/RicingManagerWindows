@@ -14,8 +14,9 @@
 namespace rmw::barapp
 {
 
-// The window of the island: over everything at the top of the screen, as large as the island gets, and clear (to
-// the mouse too) wherever the island is not at the moment. It goes from one shape to the next as if on a spring.
+// The window of the island: over everything at the top of the screen, as large as the island gets, and clear
+// (to the mouse too) wherever the island is not at the moment. It goes from one shape to the next as if on a
+// spring.
 class IslandWindow final : public slint::platform::WindowAdapter
 {
 public:

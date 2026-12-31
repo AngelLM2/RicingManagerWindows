@@ -12,8 +12,8 @@
 namespace rmw::barapp
 {
 
-// What goes with the mouse, or shows a place, while something is dragged: a rounded card over everything, which
-// the mouse goes through. Drawn once; moving it costs nothing.
+// What goes with the mouse, or shows a place, while something is dragged: a rounded card over everything,
+// which the mouse goes through. Drawn once; moving it costs nothing.
 class GhostWindow
 {
 public:
