@@ -957,7 +957,9 @@ void BarApp::barMenu(const Shown& shown)
         {.id = "desktop",
          .label = pt ? "Mostrar a \u00E1rea de trabalho" : "Show the desktop",
          .icon = "desktop"},
-        {.id = "tasks", .label = pt ? "Gerenciador de Tarefas" : "Task Manager", .icon = "pulse"}};
+        {.id = "tasks", .label = pt ? "Gerenciador de Tarefas" : "Task Manager", .icon = "pulse"},
+        {},
+        {.id = "off", .label = pt ? "Usar a barra do Windows" : "Use Windows' taskbar", .icon = "panel"}};
     PopupMenu::instance().show(
         *shown.instance, shown.window->hwnd(), std::move(rows), [this, raw = &shown](std::string_view id) {
             if (id == "customize" || id == "widgets")
@@ -979,6 +981,10 @@ void BarApp::barMenu(const Shown& shown)
             else if (id == "tasks")
             {
                 platform::openInBackground(L"taskmgr.exe", "bar: menu");
+            }
+            else if (id == "off")
+            {
+                switchPart("bar", false);
             }
             else if (id == "desktop")
             {
@@ -1087,7 +1093,7 @@ bool BarApp::rebuild(bool everything)
         m_island.reset();
         return leave();
     }
-    if (plan->barsOff)
+    if (plan->barsOff || plan->isOff("bar"))
     {
         plan->bars.clear(); // switched off: the rest stays
     }
@@ -1401,11 +1407,21 @@ void BarApp::makeDesk()
             [this](std::vector<domain::DeskWidget> shown,
                    std::function<void(std::vector<domain::DeskWidget>&)> how) {
                 const bool theirs = comesFromRice(m_plan.sources.widgets);
-                m_plan.widgets = shown;
-                how(m_plan.widgets); // the plan that says so comes later
-                editRice(m_plan.riceFolder, [shown = std::move(shown), how = std::move(how),
-                                             theirs](domain::Rice& rice) {
-                    if (!theirs || rice.widgets.size() != shown.size())
+                // Switched off, the screen shows none of the ones there are: they stay, and the new one turns them on.
+                const bool off = m_plan.isOff("widgets");
+                if (off)
+                {
+                    how(m_plan.widgets);
+                    switchPart("widgets", true);
+                }
+                else
+                {
+                    m_plan.widgets = shown;
+                    how(m_plan.widgets); // the plan that says so comes later
+                }
+                editRice(m_plan.riceFolder, [shown = std::move(shown), how = std::move(how), theirs,
+                                             off](domain::Rice& rice) {
+                    if (!off && (!theirs || rice.widgets.size() != shown.size()))
                     {
                         rice.widgets = shown; // they came with another rice: this one takes them over
                     }
@@ -1421,9 +1437,10 @@ void BarApp::makeDesk()
 
 void BarApp::showDesk(const std::vector<Screen>& monitors, bool again)
 {
+    const bool off = m_plan.isOff("widgets");
     if (!m_desk)
     {
-        if (m_plan.widgets.empty())
+        if (m_plan.widgets.empty() || off)
         {
             return;
         }
@@ -1438,6 +1455,13 @@ void BarApp::showDesk(const std::vector<Screen>& monitors, bool again)
         screens.push_back({screen.facts,
                            {info.rcWork.left, info.rcWork.top, info.rcWork.right, info.rcWork.bottom},
                            screen.dpi / 96.0});
+    }
+    if (off)
+    {
+        bar::Plan without = m_plan;
+        without.widgets.clear();
+        m_desk->show(without, std::move(screens), again);
+        return;
     }
     m_desk->show(m_plan, std::move(screens), again);
 }
@@ -1614,9 +1638,38 @@ PetGround BarApp::petGround() const
     return ground;
 }
 
+void BarApp::switchPart(std::string_view part, bool on)
+{
+    // The core keeps which parts are off, for every rice: asked through the command line, which waits for it.
+    if (on)
+    {
+        std::erase(m_plan.off, part);
+    }
+    const auto self = platform::currentExecutable();
+    if (!self)
+    {
+        return;
+    }
+    const std::filesystem::path data = m_planFile.parent_path().parent_path();
+    std::wstring line = std::format(LR"("{}" part {} {} --data-dir "{}")", (self->parent_path() / L"rmw.exe").native(),
+                                    utf8To16Lossy(part), on ? L"on" : L"off", data.native());
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &startup,
+                       &process) == FALSE)
+    {
+        log::warn("bar: cannot switch the {} {} ({})", part, on ? "on" : "off", GetLastError());
+        return;
+    }
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    log::info("bar: the {} switched {}", part, on ? "on" : "off");
+}
+
 void BarApp::showPet()
 {
-    if (!m_plan.pet)
+    if (!m_plan.pet || m_plan.isOff("pet"))
     {
         m_pet.reset();
         return;
@@ -1643,6 +1696,10 @@ void BarApp::changePet(std::optional<domain::PetConfig> pet)
         sayNone(rice, "pet", !pet && !theirs);
     });
     m_edited = std::chrono::steady_clock::now();
+    if (pet && m_plan.isOff("pet"))
+    {
+        switchPart("pet", true); // chosen: it is meant to be seen
+    }
     m_plan.pet = std::move(pet);
     m_plan.sources.pet = utf16To8Lossy(m_plan.riceFolder.native());
     showPet();
@@ -1656,6 +1713,10 @@ void BarApp::changeIsland(std::optional<domain::IslandConfig> island)
         sayNone(rice, "island", !island && !theirs);
     });
     m_edited = std::chrono::steady_clock::now();
+    if (island && m_plan.isOff("island"))
+    {
+        switchPart("island", true);
+    }
     m_plan.island = std::move(island);
     m_plan.sources.island = utf16To8Lossy(m_plan.riceFolder.native());
     // Not inside the island's own menu: it may be the one that goes.
@@ -1669,7 +1730,7 @@ void BarApp::changeIsland(std::optional<domain::IslandConfig> island)
 
 void BarApp::showIsland()
 {
-    if (!m_plan.island)
+    if (!m_plan.island || m_plan.isOff("island"))
     {
         m_island.reset();
         return;

@@ -4,6 +4,7 @@
 #include "rmw/base/Utf.hpp"
 #include "rmw/domain/CursorFiles.hpp"
 #include "rmw/domain/Images.hpp"
+#include "rmw/domain/Parts.hpp"
 #include "rmw/domain/PathRules.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
@@ -221,6 +222,13 @@ RiceEntry readEntry(const fs::path& folder, bool darkNow)
     if (!rice.bars.empty())
     {
         entry.bar = summaryOf(rice.bars.front(), rice, entry.theme);
+    }
+    for (const auto& part : domain::lookParts())
+    {
+        if (domain::hasPart(rice, part.id))
+        {
+            entry.parts.emplace_back(part.id);
+        }
     }
     entry.preview = previewOf(folder, rice);
     return entry;

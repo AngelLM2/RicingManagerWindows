@@ -2332,3 +2332,33 @@ msgstr "Apagar {}"
 
 msgid "Choose the rice"
 msgstr "Escolha o rice"
+
+msgid "Pet"
+msgstr "Pet"
+
+msgid "App windows"
+msgstr "Janelas dos apps"
+
+msgid "Switched off: {}"
+msgstr "Desligado: {}"
+
+msgid "Switched on: {}"
+msgstr "Ligado: {}"
+
+msgid "Use Windows' taskbar"
+msgstr "Usar a barra do Windows"
+
+msgid "Switched off, with every rice: {}"
+msgstr "Desligado, com qualquer rice: {}"
+
+msgid "Turn on: {}"
+msgstr "Ligar: {}"
+
+msgid "This rice has none"
+msgstr "Este rice não tem"
+
+msgid "What is on"
+msgstr "O que está ligado"
+
+msgid "Turn off what you do not want: Windows has it back, with this rice and with the next ones."
+msgstr "Desligue o que você não quer: o Windows volta a cuidar disso, com este rice e com os próximos."

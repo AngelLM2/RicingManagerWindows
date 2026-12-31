@@ -594,6 +594,7 @@ component EditThere inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
+            spacing: 8px;
             if root.can || !Api.edit-active || (Api.bar-state != "off" && Api.bar-state != "disabled"): Button {
                 text: @tr("Edit on the screen");
                 icon: Icons.edit;
@@ -601,6 +602,13 @@ component EditThere inherits Rectangle {
                 enabled: root.can;
                 clicked => {
                     Api.customize(0);
+                }
+            }
+
+            if root.can: Button {
+                text: @tr("Use Windows' taskbar");
+                clicked => {
+                    Api.set-part("bar", false);
                 }
             }
 

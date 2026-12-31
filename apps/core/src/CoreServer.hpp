@@ -131,6 +131,12 @@ public:
     [[nodiscard]] bool barOff() const;
     // The user's switch (bar.off, the emergency hotkey): saved, and the resident follows.
     void setBarOff(bool off);
+    // The parts of every look the user switched off (domain::lookParts()).
+    [[nodiscard]] std::vector<std::string> partsOff() const;
+    // Work queue: Windows' taskbar as it was before our bar put it in auto-hide, once the bar is off.
+    void giveTaskbarBackAfterOff();
+    // Work queue: the bar for good, as the switch in the tray says (part.set).
+    [[nodiscard]] Result<ipc::Json> switchPart(const std::string& part, bool on);
     // "Bar on" while the bar is on but its worker gave up (it failed too often): the resident starts it
     // again once (true, then false until asked again).
     [[nodiscard]] bool takeBarRetry() noexcept { return m_barRetry.exchange(false); }
@@ -211,6 +217,10 @@ private:
     [[nodiscard]] Result<ipc::Json> runAction(std::string_view name, const ipc::Json& params, Origin origin);
     [[nodiscard]] Result<ipc::Json> applyRice(const ipc::Json& params, Origin origin);
     [[nodiscard]] Result<ipc::Json> setAppearance(std::string_view action, Origin origin);
+    // One part of every look on or off ({"part", "on"}): off, Windows has it back; on, as the look says.
+    [[nodiscard]] Result<ipc::Json> setPart(const ipc::Json& params);
+    void keepPartsOff(std::vector<std::string> off);
+    [[nodiscard]] ipc::Json switchBar(bool off); // bar.on, bar.off: until another look
     [[nodiscard]] Result<ipc::Json> restore(const ipc::Json& params, bool original);
     // `rmw recover [--discard]`: undoes (or forgets) an operation a crash interrupted, now.
     [[nodiscard]] Result<ipc::Json> recoverInterrupted(const ipc::Json& params);
@@ -254,7 +264,10 @@ private:
     [[nodiscard]] static std::optional<std::filesystem::path> sourceOf(const bar::Plan& plan);
     [[nodiscard]] bool barHidesTaskbar() const;
     [[nodiscard]] std::optional<bool> originalAutoHide();
-    void giveTaskbarBack(const domain::Rice& rice);
+    void giveTaskbarBack(const domain::Rice* rice);
+    // After the bars changed: the auto-hide they need, or what there was before them. `hid`: whether they
+    // hid Windows' taskbar before the change.
+    void taskbarFollows(bool hid, const domain::Rice* rice);
     void setVideoPlan(const std::optional<std::string>& plan);
     // The rice's video wallpapers, their files copied into the store; nullopt when it plays none.
     [[nodiscard]] Result<std::optional<std::string>> videoPlanFor(const domain::Rice& rice,
@@ -284,6 +297,7 @@ private:
     bool m_startWinKey = true;                            // settings.toml [start] win_key
     std::string m_startLanguage = "en";                   // the words of our Start menu
     bool m_barOff = false;                                // mirrors meta "bar_off"
+    std::vector<std::string> m_partsOff;                  // mirrors meta "parts_off"
     std::atomic<bool> m_barRetry{false};                  // see takeBarRetry()
     std::optional<std::filesystem::path> m_barSource;     // mirrors meta "bar_source"
     std::optional<std::string> m_videoPlan;               // mirrors meta "video_plan"

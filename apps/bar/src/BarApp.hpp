@@ -121,6 +121,8 @@ private:
     void customize(Customizer::Tab tab, const Shown* bar = nullptr);
     [[nodiscard]] std::optional<Customizer::Target> customized() const;
     [[nodiscard]] PanelLook anyLook() const; // of what opens from no bar
+    // A part of the screen for every rice: "bar", "widgets", "pet", "island" (the core keeps it).
+    void switchPart(std::string_view part, bool on);
     void showPet();
     void petMenu();
     void changePet(std::optional<domain::PetConfig> pet);

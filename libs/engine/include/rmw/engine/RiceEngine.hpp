@@ -50,6 +50,8 @@ struct RestoreOptions
     bool force = false;
     // Only these modules (empty: every one). Uninstalling without a restore still gives the taskbar back.
     std::vector<std::string> modules;
+    // What the history calls it; empty: "Restored the original Windows".
+    std::string label;
 };
 
 // Transactional apply/undo (docs/03 §5). Not thread-safe: the core runs one operation at a
@@ -99,7 +101,7 @@ public:
     // core runs): a rice that changes nothing of the modules is then no mistake but an empty report
     // (historyId 0). Without it, such a rice fails: it would do nothing at all.
     [[nodiscard]] Result<OperationReport> apply(const domain::Rice& rice, const std::filesystem::path& packageRoot,
-                                                bool changesElsewhere = false);
+                                                bool changesElsewhere = false, std::string label = {});
 
     // Puts back the original value of every field we changed, except fields the user changed
     // after us (listed in `skipped`) unless `force`. Fails only when no module came back. A field

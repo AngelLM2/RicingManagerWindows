@@ -586,8 +586,12 @@ Result<bool> RiceEngine::ensureBaseSnapshot()
 // ---- operations -----------------------------------------------------------------------------
 
 Result<OperationReport> RiceEngine::apply(const domain::Rice& rice, const std::filesystem::path& packageRoot,
-                                          bool changesElsewhere)
+                                          bool changesElsewhere, std::string label)
 {
+    if (label.empty())
+    {
+        label = std::format("Applied \"{}\"", rice.meta.name);
+    }
     if (auto clean = undoOpenJournalIfAny(); !clean)
     {
         return propagate(clean);
@@ -609,7 +613,7 @@ Result<OperationReport> RiceEngine::apply(const domain::Rice& rice, const std::f
             return fail(ErrorCode::InvalidArgument, "this rice does not change anything");
         }
         // Bars or the window look only: in the history all the same, or an undo would go past it.
-        auto recorded = recordCoreChange(std::format("Applied \"{}\"", rice.meta.name));
+        auto recorded = recordCoreChange(label);
         if (!recorded)
         {
             return propagate(recorded);
@@ -618,8 +622,7 @@ Result<OperationReport> RiceEngine::apply(const domain::Rice& rice, const std::f
         report.historyId = *recorded;
         return report;
     }
-    return run("apply", std::format("Applied \"{}\"", rice.meta.name), std::move(*steps),
-               AppliedUpdate::Merge, {});
+    return run("apply", label, std::move(*steps), AppliedUpdate::Merge, {});
 }
 
 Result<std::vector<RiceEngine::Step>> RiceEngine::stepsFromRice(const domain::Rice& rice,
@@ -816,7 +819,9 @@ Result<OperationReport> RiceEngine::restoreOriginal(const RestoreOptions& option
     {
         return fail(ErrorCode::NotFound, "there is no original snapshot yet (nothing was ever applied)");
     }
-    return restoreTo(**base, kRestoreOriginal, "Restored the original Windows", options, AppliedUpdate::Remove);
+    return restoreTo(**base, kRestoreOriginal,
+                     options.label.empty() ? std::string("Restored the original Windows") : options.label, options,
+                     AppliedUpdate::Remove);
 }
 
 Result<OperationReport> RiceEngine::restoreHistory(std::int64_t historyId, const RestoreOptions& options)

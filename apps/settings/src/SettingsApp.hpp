@@ -113,6 +113,9 @@ private:
     void failed(const Error& error);
     // A history label the core recorded in English, as the user reads it (Words.history).
     [[nodiscard]] std::string historyLabel(std::string_view label) const;
+    // The switches of the parts of a look, as the core and the applied rice say.
+    void showParts();
+    void switchPart(const std::string& id, bool on);
     // Something the window does not do, and why, in the user's language (`why`: a Words.problem key).
     void refused(std::string_view why);
     void applyLanguage();
@@ -211,6 +214,7 @@ private:
     std::string m_selectedPlugin;                // the plugin whose settings show (its id)
     std::map<std::string, std::string> m_hotkeyProblems; // what the hotkey rows show, by keys
     std::vector<settings::RiceEntry> m_riceEntries;      // the library as last read
+    std::shared_ptr<slint::VectorModel<PartRow>> m_parts; // the switch of each part of a look
     int m_operations = 0;                        // running changes (the busy state)
     int m_appliedLanguage = -1;                  // what applyLanguage() last chose
     // One status, one library scan and one diagnostics read at a time: a slow core (or disk) would

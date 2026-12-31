@@ -14,6 +14,7 @@
 #include "rmw/base/Version.hpp"
 #include "rmw/domain/CursorFiles.hpp"
 #include "rmw/domain/Identifiers.hpp"
+#include "rmw/domain/Parts.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
 #include "rmw/modules/Export.hpp"
@@ -59,13 +60,13 @@ constexpr auto kOwnChangesGrace = 4s;
 constexpr auto kWindowAnswer = 10s;
 constexpr std::chrono::milliseconds kLookSettles{
     700}; // the bars and the video of a look just applied show up
-constexpr std::array<std::string_view, 26> kMethods = {
+constexpr std::array<std::string_view, 27> kMethods = {
     "status.get",       "rice.validate",   "rice.apply",     "restore.original", "snapshot.list",
     "snapshot.restore", "monitors.list",   "action.run",     "action.list",      "module.inspect",
     "rice.export",      "settings.reload", "autostart.get",  "autostart.set",    "plugin.list",
     "plugin.approve",   "plugin.enable",   "plugin.disable", "plugin.dev",       "plugin.install",
     "plugin.remove",    "plugin.status",   "plugin.report",  "apps.list",        "rice.import",
-    "recover",
+    "recover",          "part.set",
 };
 constexpr std::string_view kScheduleMeta = "appearance_schedule";
 constexpr std::string_view kRotationMeta = "wallpaper_rotation";
@@ -78,6 +79,7 @@ constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated 
 // "Restore the original" began and the core's own part (bars, video, schedule...) has not ended yet.
 constexpr std::string_view kRestorePendingMeta = "restore_pending";
 constexpr std::string_view kBarOffMeta = "bar_off";
+constexpr std::string_view kPartsOffMeta = "parts_off"; // "bar,sounds": what the user left out of every look
 constexpr std::string_view kPlannedByMeta = "bar_plan_version"; // the app that wrote the bars' plan
 // Other customizers that were running when the original Windows was taken at the first start: the first
 // apply says so (it used to be taken there).
@@ -289,6 +291,33 @@ Result<machine::Command> machineCommand(const domain::Rice& rice, const std::fil
         command.icons.push_back({icon, platform::toHex(*digest), source.native()});
     }
     return command;
+}
+
+// "bar,sounds" <-> the parts it names; one this version does not know is dropped.
+std::vector<std::string> partsFrom(std::string_view text)
+{
+    std::vector<std::string> parts;
+    for (std::size_t from = 0; from <= text.size();)
+    {
+        const std::size_t comma = std::min(text.find(',', from), text.size());
+        const std::string_view part = text.substr(from, comma - from);
+        if (domain::findLookPart(part) != nullptr && std::ranges::find(parts, part) == parts.end())
+        {
+            parts.emplace_back(part);
+        }
+        from = comma + 1;
+    }
+    return parts;
+}
+
+std::string partsText(std::span<const std::string> parts)
+{
+    std::string text;
+    for (const auto& part : parts)
+    {
+        text += (text.empty() ? "" : ",") + part;
+    }
+    return text;
 }
 
 } // namespace
@@ -510,6 +539,10 @@ Result<void> CoreServer::initialize()
     if (auto saved = m_state->meta(kBarOffMeta); saved && *saved)
     {
         m_barOff = **saved == "1";
+    }
+    if (auto saved = m_state->meta(kPartsOffMeta); saved && *saved)
+    {
+        m_partsOff = partsFrom(**saved);
     }
     if (auto saved = m_state->meta(kBarSourceMeta); saved && *saved)
     {
@@ -852,7 +885,32 @@ std::optional<std::string> CoreServer::barPlan() const
 bool CoreServer::barOff() const
 {
     const std::scoped_lock lock(m_scheduleMutex);
-    return m_barOff;
+    return m_barOff || std::ranges::find(m_partsOff, "bar") != m_partsOff.end();
+}
+
+std::vector<std::string> CoreServer::partsOff() const
+{
+    const std::scoped_lock lock(m_scheduleMutex);
+    return m_partsOff;
+}
+
+void CoreServer::keepPartsOff(std::vector<std::string> off)
+{
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        if (m_partsOff == off)
+        {
+            return;
+        }
+        m_partsOff = off;
+    }
+    const std::string text = partsText(off);
+    if (auto saved = m_state->setMeta(kPartsOffMeta, text.empty() ? std::nullopt : std::optional<std::string_view>(text));
+        !saved)
+    {
+        log::warn("cannot save the parts that are off: {}", saved.error().toString());
+    }
+    log::info("parts off: {}", text.empty() ? "none" : text);
 }
 
 void CoreServer::setStartOptions(bool winKey, std::string language)
@@ -892,6 +950,16 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
             (*parsed)["start"]["language"] = m_startLanguage;
             // Switched off, the bars go and the widgets stay. New bars are meant to be seen.
             (*parsed)["barsOff"] = m_barOff && !newBars;
+            // What the user left out of every look stays in the plan, and does not show.
+            Json off = Json::array();
+            for (const auto& part : m_partsOff)
+            {
+                if (std::ranges::find(bar::planParts(), part) != bar::planParts().end())
+                {
+                    off.push_back(part);
+                }
+            }
+            (*parsed)["off"] = std::move(off);
             plan = json::dumpPretty(*parsed);
         }
     }
@@ -977,16 +1045,14 @@ bool CoreServer::barWanted() const
     {
         return false;
     }
-    if (!barOff())
-    {
-        return true;
-    }
     auto plan = bar::planFromJson(*saved);
     if (!plan)
     {
-        return false;
+        return !barOff(); // rmw-bar says what is wrong with it
     }
-    plan->barsOff = true;
+    const std::scoped_lock lock(m_scheduleMutex);
+    plan->barsOff = m_barOff;
+    plan->off = m_partsOff;
     return !bar::isEmpty(*plan);
 }
 
@@ -1061,25 +1127,13 @@ Result<void> CoreServer::reloadBars()
     bar::addAppIcons(*plan, *loaded->rice, loaded->folder);
     const bool hid = barHidesTaskbar();
     const bar::Plan next = bar::after(shownPlan(), std::move(*plan), *source);
-    const bool hides = bar::hidesNativeTaskbar(next);
     // Bars that were switched off stay off when they change; the first ones of a rice are meant to be seen.
     const bool first =
         !next.sources.bars.empty() && barSource() != source && next.sources.bars == utf8Path(*source);
     writeBarPlan(bar::isEmpty(next) && next.bars.empty() ? std::nullopt : std::optional(bar::toJson(next)),
                  first);
     setBarSource(sourceOf(next));
-    if (hid && !hides)
-    {
-        giveTaskbarBack(*loaded->rice);
-    }
-    else if (!hid && hides)
-    {
-        // Without auto-hide the hidden taskbar would keep its strip of the screen.
-        if (auto applied = m_engine->applyFields("taskbar", Json{{"autohide", true}}, "Taskbar"); !applied)
-        {
-            log::warn("bar: {}", applied.error().toString());
-        }
-    }
+    taskbarFollows(hid, &*loaded->rice);
     return {};
 }
 
@@ -1129,9 +1183,37 @@ std::optional<bool> CoreServer::originalAutoHide()
     return value.is_boolean() ? std::optional(value.get<bool>()) : std::nullopt;
 }
 
-void CoreServer::giveTaskbarBack(const domain::Rice& rice)
+void CoreServer::taskbarFollows(bool hid, const domain::Rice* rice)
 {
-    const auto wanted = rice.taskbar && rice.taskbar->autohide ? rice.taskbar->autohide : originalAutoHide();
+    const bool hides = barHidesTaskbar();
+    if (hid && !hides)
+    {
+        giveTaskbarBack(rice);
+    }
+    else if (!hid && hides)
+    {
+        // Without auto-hide the hidden taskbar would keep its strip of the screen.
+        if (auto applied = m_engine->applyFields("taskbar", Json{{"autohide", true}}, "Taskbar"); !applied)
+        {
+            log::warn("bar: {}", applied.error().toString());
+        }
+    }
+}
+
+void CoreServer::giveTaskbarBackAfterOff()
+{
+    const std::scoped_lock lock(m_operation);
+    const OperationMark mark(*this);
+    if (barPlan() && !barHidesTaskbar())
+    {
+        giveTaskbarBack(nullptr);
+    }
+}
+
+void CoreServer::giveTaskbarBack(const domain::Rice* rice)
+{
+    const auto wanted = rice != nullptr && rice->taskbar && rice->taskbar->autohide ? rice->taskbar->autohide
+                                                                                    : originalAutoHide();
     if (auto applied =
             m_engine->applyFields("taskbar", Json{{"autohide", wanted.value_or(false)}}, "Taskbar");
         !applied)
@@ -2148,6 +2230,10 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
     {
         return exclusive([&] { return restore(request.params, true); });
     }
+    if (method == "part.set")
+    {
+        return exclusive([&] { return setPart(request.params); });
+    }
     if (method == "snapshot.restore")
     {
         return exclusive([&] { return restore(request.params, false); });
@@ -2306,6 +2392,7 @@ Result<Json> CoreServer::status()
                 {"safeMode", std::move(safeMode)},
                 {"schedule", std::move(schedule)},
                 {"slideshows", slideshows},
+                {"partsOff", partsOff()},
                 {"bar", barStatus()},
                 {"video", videoStatus()},
                 {"tiler", tilerStatus()},
@@ -2340,15 +2427,9 @@ Result<Json> CoreServer::runAction(std::string_view name, const Json& params, Or
     {
         return setAppearance(name, origin);
     }
-    if (name == "bar.on" || name == "bar.off")
+    if (name == "bar.on" || name == "bar.off" || name == "bar.toggle")
     {
-        setBarOff(name == "bar.off");
-        return Json{{"bar", name == "bar.off" ? "off" : "on"}};
-    }
-    if (name == "bar.toggle")
-    {
-        setBarOff(!barOff());
-        return Json{{"bar", barOff() ? "off" : "on"}};
+        return switchBar(name == "bar.off" || (name == "bar.toggle" && !barOff()));
     }
     if (name == "rice.undo")
     {
@@ -2416,10 +2497,19 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     {
         return std::unexpected(std::move(loaded->rice.error()));
     }
-    domain::Rice rice = *loaded->rice;
+    // The whole look; and what of it goes on now: without the parts the user switched off, or only the one
+    // switched on again (part.set).
+    const domain::Rice& whole = *loaded->rice;
+    const std::string only = json::stringOr(params, "only", "");
+    std::vector<std::string> leftOut = partsOff();
+    std::erase(leftOut, only);
+    domain::Rice rice = only.empty() ? domain::withoutParts(whole, leftOut) : domain::onlyPart(whole, only);
     // The values of the tweak plugins it requires go through the engine like any module.
     std::vector<std::string> tweakNotes;
-    rice.tweaks = m_plugins->tweaksFor(rice, tweakNotes);
+    if (only.empty())
+    {
+        rice.tweaks = m_plugins->tweaksFor(whole, tweakNotes);
+    }
     // The first apply captures "my original Windows": say if it was already customized.
     const auto base = m_state->baseSnapshot();
     const bool firstApply = base && !base->has_value();
@@ -2481,13 +2571,16 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
 
     // Ricing Manager's bars and the window look are the core's, not a module's: a rice of bars (or
     // [windows]) only still does something.
-    const bool onScreen = !rice.bars.empty() || !rice.widgets.empty() || rice.pet || rice.island;
+    const bool onScreen =
+        only.empty() && (!whole.bars.empty() || !whole.widgets.empty() || whole.pet || whole.island);
     // One look goes, another comes: what changes one after another underneath is seen as one change.
-    const auto veil = origin == Origin::User ? platform::Veil::cover() : nullptr;
-    const bool bars =
-        onScreen || (rice.windows && !rice.windows->empty()) || (rice.icons && !rice.icons->machine.empty());
+    const auto veil = origin == Origin::User && only.empty() ? platform::Veil::cover() : nullptr;
+    // (All that a look has may be switched off: it is the applied one all the same.)
+    const bool bars = onScreen || !only.empty() || !leftOut.empty() || (rice.windows && !rice.windows->empty()) ||
+                      (rice.icons && !rice.icons->machine.empty());
     auto report = origin == Origin::User
-                      ? m_engine->apply(rice, loaded->folder, bars)
+                      ? m_engine->apply(rice, loaded->folder, bars,
+                                        only.empty() ? std::string() : std::format("Switched on: {}", only))
                       : m_engine->applyAutomatic(rice, loaded->folder,
                                                  std::format("Automatic: {}", rice.meta.name), bars);
     if (!report)
@@ -2508,7 +2601,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         report->warnings.push_back(std::move(note));
     }
     // What the rice asks of plugins; and which rice to go back to (rice.undo).
-    m_plugins->setRicePlugins(RicePlugins::of(rice));
+    m_plugins->setRicePlugins(RicePlugins::of(whole));
     const std::string folderText = utf8Path(loaded->folder);
     if (auto current = m_state->meta(kRiceCurrentMeta); current && *current && **current != folderText)
     {
@@ -2545,17 +2638,18 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
                 "icons: Windows asks for administrator to change the folder and drive icons of the whole PC");
         }
     }
-    if (onScreen || barPlan())
+    if (only.empty() && (onScreen || barPlan()))
     {
         // The custom taskbar, the widgets, the pet and the island: rmw-bar shows this plan (palette resolved,
-        // skins applied, plugin widgets found), and follows the rice's file as its author edits it.
-        if (auto plan = m_plugins->barPlan(rice))
+        // skins applied, plugin widgets found), and follows the rice's file as its author edits it. The parts
+        // that are off are in it too: switched on, they are there at once.
+        if (auto plan = m_plugins->barPlan(whole))
         {
-            bar::addAppIcons(*plan, rice, loaded->folder);
+            bar::addAppIcons(*plan, whole, loaded->folder);
             const bar::Plan next = bar::after(shownPlan(), std::move(*plan), loaded->folder);
             writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt
                                                                  : std::optional(bar::toJson(next)),
-                         !rice.bars.empty());
+                         !whole.bars.empty());
             setBarSource(sourceOf(next));
         }
         else
@@ -2617,10 +2711,137 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         veil->lift(kLookSettles);
     }
     Json result = reportJson(*report);
-    result["name"] = rice.meta.name;
+    result["name"] = whole.meta.name;
     result["bars"] = rice.bars.size();
+    Json notOn = Json::array(); // what the look has and the user keeps off
+    for (const auto& part : leftOut)
+    {
+        if (only.empty() && domain::hasPart(whole, part))
+        {
+            notOn.push_back(part);
+        }
+    }
+    result["partsOff"] = std::move(notOn);
     result["windowLook"] = rice.windows && !rice.windows->empty();
     result["machineIcons"] = machineAsked;
+    return result;
+}
+
+Json CoreServer::switchBar(bool off)
+{
+    const bool hid = barHidesTaskbar();
+    auto parts = partsOff();
+    if (!off && std::erase(parts, "bar") > 0)
+    {
+        keepPartsOff(std::move(parts)); // on is on, whatever put it off
+        bool switched = false;
+        {
+            const std::scoped_lock lock(m_scheduleMutex);
+            switched = m_barOff;
+        }
+        if (switched)
+        {
+            setBarOff(false);
+        }
+        else if (const auto plan = barPlan())
+        {
+            writeBarPlan(plan, false);
+        }
+        notifyResident();
+    }
+    else
+    {
+        setBarOff(off);
+    }
+    taskbarFollows(hid, nullptr);
+    return Json{{"bar", off ? "off" : "on"}};
+}
+
+Result<Json> CoreServer::switchPart(const std::string& part, bool on)
+{
+    const std::scoped_lock lock(m_operation);
+    const OperationMark mark(*this);
+    return setPart(Json{{"part", part}, {"on", on}});
+}
+
+Result<Json> CoreServer::setPart(const Json& params)
+{
+    const std::string id = json::stringOr(params, "part", "");
+    const domain::LookPart* const part = domain::findLookPart(id);
+    if (part == nullptr)
+    {
+        return fail(ErrorCode::InvalidArgument, std::format("a look has no part '{}'", id));
+    }
+    const bool on = json::boolOr(params, "on", true);
+    auto off = partsOff();
+    std::erase(off, id);
+    if (!on)
+    {
+        off.push_back(id);
+    }
+    Json result = Json::object();
+    if (std::ranges::find(bar::planParts(), id) != bar::planParts().end())
+    {
+        // Ours, on the screen: the plan says what shows.
+        if (id == "bar" && on)
+        {
+            return Json{{"part", id}, {"on", on}, {"bar", switchBar(false)["bar"]}};
+        }
+        const bool hid = barHidesTaskbar();
+        keepPartsOff(off);
+        if (const auto plan = barPlan())
+        {
+            writeBarPlan(plan, false);
+        }
+        if (id == "bar")
+        {
+            taskbarFollows(hid, nullptr);
+        }
+        notifyResident();
+    }
+    else
+    {
+        const auto live = liveRice();
+        auto loaded = on && live ? loadRice(Json{{"path", utf8Path(*live)}}) : Result<LoadedRice>(LoadedRice{});
+        const bool has = loaded && loaded->rice && domain::hasPart(*loaded->rice, id);
+        if (id == "windows")
+        {
+            if (!on)
+            {
+                setWindowLook(std::nullopt);
+            }
+            else if (has)
+            {
+                setWindowLook(tiling::lookFromRice(*loaded->rice->windows, loaded->rice->palette, systemAccent()));
+            }
+        }
+        else if (on && has)
+        {
+            auto applied = applyRice(Json{{"path", utf8Path(*live)}, {"only", id}}, Origin::User);
+            if (!applied)
+            {
+                return applied;
+            }
+            result = std::move(*applied);
+        }
+        else if (const auto base = m_state->baseSnapshot(); !on && base && *base)
+        {
+            // As Windows had it on the first day (the snapshot is of before the first look).
+            auto back = restore(Json{{"modules", Json::array({std::string(part->module)})},
+                                     {"label", std::format("Switched off: {}", id)}},
+                                true);
+            if (!back)
+            {
+                return back;
+            }
+            result = std::move(*back);
+        }
+        // After it worked: what an undo of it brings back is the switch as it was.
+        keepPartsOff(off);
+        notifyResident();
+    }
+    result["part"] = id;
+    result["on"] = on;
     return result;
 }
 
@@ -2658,7 +2879,9 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
     // "Restore the original Windows" puts every field back, also one Windows or the person changed while a
     // rice was on: Windows itself rewrites the current theme, and the restore left the rice's look behind
     // (only `rmw restore --force` brought it back). Going back in the history still keeps what was changed.
-    engine::RestoreOptions options{.force = json::boolOr(params, "force", original), .modules = {}};
+    engine::RestoreOptions options{.force = json::boolOr(params, "force", original),
+                                   .modules = {},
+                                   .label = json::stringOr(params, "label", "")};
     if (const auto modules = params.find("modules"); modules != params.end() && modules->is_array())
     {
         for (const auto& module : *modules)
@@ -2756,6 +2979,7 @@ Json CoreServer::coreState() const
         core["rotation"] = m_rotation;
         core["barPlan"] = text(m_barPlan);
         core["barOff"] = m_barOff;
+        core["partsOff"] = m_partsOff;
         core["barSource"] = m_barSource ? Json(utf8Path(*m_barSource)) : Json(nullptr);
         core["videoPlan"] = text(m_videoPlan);
         core["windowLook"] = m_windowLook ? Json(tiling::toJson(*m_windowLook)) : Json(nullptr);
@@ -2777,6 +3001,19 @@ void CoreServer::bringBack(const Json& core)
     setSchedule(schedule ? parseScheduleText(*schedule) : std::nullopt);
     const Json rotation = json::memberOr(core, "rotation", Json::object());
     setRotation(rotation.is_object() ? rotation : Json::object());
+    // The switches as they were then; the original Windows (nothing was kept) has them all on again.
+    std::vector<std::string> off;
+    if (const Json parts = json::memberOr(core, "partsOff", Json::array()); parts.is_array())
+    {
+        for (const auto& part : parts)
+        {
+            if (part.is_string() && domain::findLookPart(part.get<std::string>()) != nullptr)
+            {
+                off.push_back(part.get<std::string>());
+            }
+        }
+    }
+    keepPartsOff(std::move(off));
     setBarPlan(text("barPlan"));
     std::optional<std::filesystem::path> source;
     if (const auto saved = text("barSource"))
@@ -2963,6 +3200,7 @@ Result<Json> CoreServer::exportRice(const Json& params)
         auto whole = domain::parseRice(exported->toml, ignored);
         if (applied && applied->rice && whole)
         {
+            const auto off = partsOff(); // what is off is not on the screen
             domain::Rice now = *applied->rice;
             // Parts that stayed from a rice before it: as they are on the screen.
             const bar::Plan shown = shownPlan();
@@ -2983,7 +3221,7 @@ Result<Json> CoreServer::exportRice(const Json& params)
             {
                 now.island = shown.island;
             }
-            const auto files = modules::addOwnLook(*whole, now);
+            const auto files = modules::addOwnLook(*whole, domain::withoutParts(std::move(now), off));
             for (const std::string& file : files)
             {
                 const auto relative = utf8To16(file);

@@ -8,6 +8,7 @@
 #include "rmw/base/Utf.hpp"
 #include "rmw/base/Version.hpp"
 #include "rmw/client/CoreClient.hpp"
+#include "rmw/domain/Parts.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/ipc/JsonRpc.hpp"
 #include "rmw/package/Package.hpp"
@@ -60,6 +61,10 @@ Commands:
   recover [--discard]                   Undo an operation a crash interrupted, now (safe mode
                                         leaves it); --discard forgets it without undoing it
                                         (restore --original puts back what it changed)
+  part                                  The parts of a look, and which are on
+  part <name> on|off [--wait]           Leave a part out of every look (bar, widgets, pet, island,
+                                        wallpaper, cursors, appearance, windows, icons, sounds,
+                                        lockscreen): Windows has it back; on brings it again
   export <folder> [--name <name>]       Save the current look as a rice in a new folder
   pack <folder> [--out <file>]          Make the .rice to share the rice in <folder>
   import <file.rice>                    Add a shared rice to your library (every file is
@@ -1005,6 +1010,49 @@ int waitUntilStopped(const Options& options)
     return Ok;
 }
 
+// `rmw part`: which parts of a look are on. `rmw part bar off`: that one out of every look.
+int partCommand(CoreClient& client, const Options& options)
+{
+    const auto& words = options.positional;
+    if (words.empty())
+    {
+        auto status = client.call("status.get", Json::object(), 30s);
+        if (!status)
+        {
+            return failure(status.error());
+        }
+        const Json off = json::memberOr(*status, "partsOff", Json::array());
+        const bool barOff = json::boolOr(json::memberOr(*status, "bar", Json::object()), "off", false);
+        for (const auto& part : domain::lookParts())
+        {
+            const bool isOff = std::find(off.begin(), off.end(), Json(std::string(part.id))) != off.end() ||
+                               (part.id == "bar" && barOff);
+            out(std::format("{:<12}{}", part.id, isOff ? "off" : "on"));
+        }
+        return Ok;
+    }
+    if (words.size() != 2 || domain::findLookPart(words[0]) == nullptr || (words[1] != "on" && words[1] != "off"))
+    {
+        err("rmw: usage: rmw part <name> on|off (rmw part lists the names)");
+        return Usage;
+    }
+    auto done = operation(client, "part.set", Json{{"part", words[0]}, {"on", words[1] == "on"}}, options.wait);
+    if (!done)
+    {
+        return failure(done.error());
+    }
+    const std::string said = std::format("{}: {}", words[0], words[1]);
+    if (json::intOr(*done, "historyId", 0) == 0)
+    {
+        out(said); // Ricing Manager's own: nothing of Windows to report
+    }
+    else
+    {
+        printReport(*done, said);
+    }
+    return Ok;
+}
+
 int run(std::span<const std::string> args)
 {
     if (args.empty() || args[0] == "--help" || args[0] == "-h" || args[0] == "help")
@@ -1028,8 +1076,8 @@ int run(std::span<const std::string> args)
     {
         return pluginCommand(*options);
     }
-    constexpr std::array<std::string_view, 16> kCommands = {
-        "apps",     "apply",   "validate", "status",   "history",   "restore",  "export", "import",
+    constexpr std::array<std::string_view, 17> kCommands = {
+        "apps",     "apply",   "validate", "status",   "history",   "restore",  "export", "import", "part",
         "monitors", "inspect", "action",   "settings", "autostart", "shutdown", "pack",   "recover",
     };
     if (std::ranges::find(kCommands, command) == kCommands.end())
@@ -1462,6 +1510,10 @@ int run(std::span<const std::string> args)
         }
         printReport(*done, std::format("Done ({})", options->positional[0]));
         return Ok;
+    }
+    if (command == "part")
+    {
+        return partCommand(client, *options);
     }
     if (command == "settings")
     {

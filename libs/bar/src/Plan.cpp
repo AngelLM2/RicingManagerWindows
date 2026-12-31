@@ -507,6 +507,7 @@ std::string toJson(const Plan& plan)
                              {"pet", std::move(pet)},
                              {"island", std::move(island)},
                              {"palette", std::move(palette)},
+                             {"off", plan.off},
                              {"sources",
                               {{"bars", plan.sources.bars},
                                {"widgets", plan.sources.widgets},
@@ -559,6 +560,17 @@ Result<Plan> planFromJson(std::string_view text)
         plan.start.pinned.push_back(id.get<std::string>());
     }
     plan.barsOff = json::boolOr(root, "barsOff", false);
+    if (const Json off = json::memberOr(root, "off", Json::array()); off.is_array())
+    {
+        for (const auto& part : off)
+        {
+            if (part.is_string() &&
+                std::ranges::find(planParts(), part.get<std::string>()) != planParts().end())
+            {
+                plan.off.push_back(part.get<std::string>());
+            }
+        }
+    }
     const Json sources = json::memberOr(root, "sources", Json::object());
     plan.sources = {json::stringOr(sources, "bars", ""), json::stringOr(sources, "widgets", ""),
                     json::stringOr(sources, "pet", ""), json::stringOr(sources, "island", "")};
@@ -706,17 +718,32 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
     part(next.island.has_value() || none("island"), &PlanSources::island,
          [&] { next.island = before.island; });
     next.barsOff = before.barsOff;
+    next.off = before.off;
     return next;
+}
+
+std::span<const std::string_view> planParts() noexcept
+{
+    static constexpr auto kParts = std::to_array<std::string_view>({"bar", "widgets", "pet", "island"});
+    return kParts;
+}
+
+bool Plan::isOff(std::string_view part) const noexcept
+{
+    return std::ranges::find(off, part) != off.end();
 }
 
 bool isEmpty(const Plan& plan) noexcept
 {
-    return (plan.bars.empty() || plan.barsOff) && plan.widgets.empty() && !plan.pet && !plan.island;
+    return (plan.bars.empty() || plan.barsOff || plan.isOff("bar")) &&
+           (plan.widgets.empty() || plan.isOff("widgets")) && (!plan.pet || plan.isOff("pet")) &&
+           (!plan.island || plan.isOff("island"));
 }
 
 bool hidesNativeTaskbar(const Plan& plan) noexcept
 {
-    return std::ranges::any_of(plan.bars, [](const domain::BarConfig& bar) { return bar.hideNativeTaskbar; });
+    return !plan.barsOff && !plan.isOff("bar") &&
+           std::ranges::any_of(plan.bars, [](const domain::BarConfig& bar) { return bar.hideNativeTaskbar; });
 }
 
 } // namespace rmw::bar

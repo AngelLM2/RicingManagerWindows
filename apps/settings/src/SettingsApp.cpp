@@ -12,6 +12,7 @@
 #include "rmw/domain/Color.hpp"
 #include "rmw/domain/CursorArt.hpp"
 #include "rmw/domain/MonitorSelector.hpp"
+#include "rmw/domain/Parts.hpp"
 #include "rmw/domain/PathRules.hpp"
 #include "rmw/domain/PluginApi.hpp"
 #include "rmw/domain/RiceWriter.hpp"
@@ -1053,6 +1054,7 @@ void SettingsApp::refreshStatus()
             lines.push_back({shared("tools"), shared("running"), shared(tools)});
         }
         api.set_status_lines(modelOf(std::move(lines)));
+        showParts();
 
         if (m_edit)
         {
@@ -1168,6 +1170,7 @@ void SettingsApp::showRices(const std::vector<fs::path>& remembered)
     api.set_rices(model);
     showLook();
     showSeen();
+    showParts();
     for (std::size_t i = 0; i < entries.size(); ++i)
     {
         const std::weak_ptr<slint::VectorModel<RiceRow>> weak = model;
@@ -1182,6 +1185,77 @@ void SettingsApp::showRices(const std::vector<fs::path>& remembered)
                                  }
                              });
     }
+}
+
+void SettingsApp::showParts()
+{
+    const auto& api = m_ui->global<Api>();
+    const fs::path current = pathOf(api.get_active_folder());
+    const auto applied = std::ranges::find_if(m_riceEntries, [&](const settings::RiceEntry& e) {
+        return !current.empty() && sameFolder(e.folder, current);
+    });
+    const Json off = json::memberOr(m_status, "partsOff", Json::array());
+    const bool barOff = json::boolOr(json::memberOr(m_status, "bar", Json::object()), "off", false);
+    std::vector<PartRow> rows;
+    for (const auto& part : domain::lookParts())
+    {
+        const std::string id(part.id);
+        const bool isOff =
+            std::any_of(off.begin(), off.end(), [&](const Json& name) { return name == id; }) || (id == "bar" && barOff);
+        const Page page = id == "bar"          ? Page::Bar
+                          : id == "widgets"    ? Page::Desk
+                          : id == "wallpaper"  ? Page::Wallpapers
+                          : id == "cursors"    ? Page::Cursors
+                          : id == "icons"      ? Page::Icons
+                          : id == "sounds"     ? Page::Sounds
+                          : id == "lockscreen" ? Page::Lockscreen
+                          : id == "appearance" || id == "windows" ? Page::Appearance
+                                                                  : Page::Friends;
+        PartRow row{};
+        row.id = shared(id);
+        row.page = page;
+        row.on = !isOff;
+        row.has =
+            applied != m_riceEntries.end() && std::ranges::find(applied->parts, id) != applied->parts.end();
+        rows.push_back(std::move(row));
+    }
+    // The same rows as before, changed in place: a new model would take the keyboard off the switch under it.
+    if (m_parts && m_parts->row_count() == rows.size())
+    {
+        for (std::size_t i = 0; i < rows.size(); ++i)
+        {
+            if (!(*m_parts->row_data(i) == rows[i]))
+            {
+                m_parts->set_row_data(i, rows[i]);
+            }
+        }
+        return;
+    }
+    m_parts = std::make_shared<slint::VectorModel<PartRow>>(std::move(rows));
+    api.set_parts(m_parts);
+}
+
+void SettingsApp::switchPart(const std::string& id, bool on)
+{
+    // At once on the switch: Windows takes a second or two with some of them.
+    for (std::size_t i = 0; m_parts && i < m_parts->row_count(); ++i)
+    {
+        if (auto row = *m_parts->row_data(i); text(row.id) == id)
+        {
+            row.on = on;
+            m_parts->set_row_data(i, row);
+        }
+    }
+    call(
+        "part.set", Json{{"part", id}, {"on", on}},
+        [this](Reply reply) {
+            if (!reply)
+            {
+                failed(reply.error());
+            }
+            refreshStatus();
+        },
+        true);
 }
 
 void SettingsApp::showLook()
@@ -2723,6 +2797,14 @@ std::string SettingsApp::historyLabel(std::string_view label) const
     {
         return say("automatic", label.substr(automatic.size()));
     }
+    for (const auto& [prefix, kind] :
+         {std::pair{std::string_view("Switched off: "), "switched-off"}, std::pair{std::string_view("Switched on: "), "switched-on"}})
+    {
+        if (label.starts_with(prefix))
+        {
+            return say(kind, text(words.invoke_part(shared(std::string(label.substr(prefix.size()))))));
+        }
+    }
     for (const auto& [english, kind] : {std::pair{"Restored the original Windows", "restored-original"},
                                         std::pair{"Reapplied after a system change", "reapplied"},
                                         std::pair{"Slideshow", "slideshow"},
@@ -4195,6 +4277,7 @@ void SettingsApp::bind()
     });
     api.on_pick_color([this](const slint::SharedString& what) { pickColor(text(what)); });
     api.on_customize([this](int tab) { customize(tab); });
+    api.on_set_part([this](const slint::SharedString& id, bool on) { switchPart(text(id), on); });
     api.on_bar_on([this] {
         call(
             "action.run", Json{{"name", "bar.on"}, {"params", Json::object()}},

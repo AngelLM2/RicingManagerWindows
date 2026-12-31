@@ -1,5 +1,6 @@
-import { Api, Page } from "../api.slint";
-import { Button, Empty, Hint, IconButton, Icons, LineEdit, Mood, Problem, Theme } from "../common.slint";
+import { Api, Page, PartRow } from "../api.slint";
+import { Button, Empty, Hint, IconButton, Icons, LineEdit, Metrics, Mood, Problem, Theme } from "../common.slint";
+import { Words } from "../words.slint";
 
 // The edited rice's name, and changing it: Enter keeps the new one, Esc leaves it as it was.
 component RiceName inherits VerticalLayout {
@@ -129,9 +130,53 @@ export component EditingStrip inherits Rectangle {
     }
 }
 
+// What this page changes is switched off for every rice: said where the person wonders why nothing shows.
+component PartOff inherits VerticalLayout {
+    in property <PartRow> part;
+
+    if !root.part.on && root.part.page == Api.page: VerticalLayout {
+        padding-bottom: 12px;
+        Rectangle {
+            background: Theme.panel;
+            border-radius: Metrics.radius;
+            HorizontalLayout {
+                padding: 10px;
+                padding-left: 18px;
+                spacing: 16px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("Switched off, with every rice: {}", Words.part(root.part.id));
+                    color: Theme.ink;
+                    font-size: Metrics.body-text;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("Turn on");
+                        accessible-label: @tr("Turn on: {}", Words.part(root.part.id));
+                        clicked => {
+                            Api.set-part(root.part.id, true);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // On the pages themselves: what to start from when nothing is being changed, and what the rice's file warns of.
 export component EditingBanner inherits VerticalLayout {
     spacing: 12px;
+
+    VerticalLayout {
+        for part in Api.parts: PartOff {
+            part: part;
+        }
+    }
 
     if !Api.editing && Api.preparing-edit: Empty {
         mood: Mood.thinking;

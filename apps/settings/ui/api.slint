@@ -101,6 +101,14 @@ export struct RiceRow {
     bar: BarLook,
 }
 
+// A part of every look, on or off on its own.
+export struct PartRow {
+    id: string,         // "bar", "widgets", "pet"...
+    page: Page,         // where it is changed
+    on: bool,
+    has: bool,          // the applied rice has it
+}
+
 export struct MonitorBox {
     key: string,
     label: string,
@@ -370,6 +378,8 @@ export global Api {
     in property <bool> original-captured;
     in property <string> original-when;  // when it was taken, as the user reads it ("" unknown)
     in property <[StatusLine]> status-lines;
+    in property <[PartRow]> parts;
+    callback set-part(string /* id */, bool /* on */);
     in property <[HistoryRow]> history;
     in property <bool> can-undo;
 

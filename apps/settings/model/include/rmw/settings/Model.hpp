@@ -39,6 +39,7 @@ struct RiceEntry
     Theme theme;                   // what the window wears while it shows it
     std::vector<domain::Color> colors; // its palette, a few of them
     std::optional<BarSummary> bar; // its first bar
+    std::vector<std::string> parts; // of domain::lookParts(): the ones it has
 };
 
 // The picture that stands for a rice (its first wallpaper's), absolute; empty: it has none.

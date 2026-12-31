@@ -1,4 +1,4 @@
-import { Api, Page, RiceRow } from "../api.slint";
+import { Api, Page, PartRow, RiceRow } from "../api.slint";
 import {
     Button, Card, Chip, Corners, Grid, Heading, Hint, Icon, IconButton, Icons, Mascot, Metrics, Mood, Picture, Pressable,
     Problem, ScrollView, Section, SettingRow, Theme,
@@ -409,6 +409,82 @@ component Hero inherits VerticalLayout {
     }
 }
 
+// A part of the look with a switch of its own: off, Windows has it back.
+component PartTile inherits Pressable {
+    in property <PartRow> part;
+    property <bool> lit: root.part.on && root.part.has;
+    label: Words.part(root.part.id);
+    accessible-role: AccessibleRole.switch;
+    accessible-checkable: true;
+    accessible-checked: root.part.on;
+    accessible-description: root.part.has ? "" : @tr("This rice has none");
+    border-radius: 14px;
+    ring-radius: 14px;
+    background: root.has-hover ? Theme.line : Theme.panel;
+    animate background { duration: Theme.quick; }
+    clicked => {
+        Api.set-part(root.part.id, !root.part.on);
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 10px;
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 19px;
+                source: root.part.id == "bar" ? Icons.panel
+                    : root.part.id == "widgets" ? Icons.layers
+                    : root.part.id == "pet" ? Icons.paw
+                    : root.part.id == "island" ? Icons.sparkles
+                    : root.part.id == "wallpaper" ? Icons.photo
+                    : root.part.id == "cursors" ? Icons.cursor
+                    : root.part.id == "appearance" ? Icons.palette
+                    : root.part.id == "windows" ? Icons.window
+                    : root.part.id == "icons" ? Icons.icons
+                    : root.part.id == "sounds" ? Icons.volume
+                    : Icons.lock;
+                color: root.lit ? Theme.accent : Theme.dim;
+            }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: root.lit ? Theme.ink : Theme.dim;
+            font-size: 14px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: AccessibleRole.none;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 38px;
+                height: 22px;
+                border-radius: 11px;
+                border-width: root.part.on ? 0px : 2px;
+                border-color: Theme.dim;
+                background: root.part.on ? (root.part.has ? Theme.accent : Theme.dim) : transparent;
+                animate background { duration: Theme.quick; }
+
+                Rectangle {
+                    x: root.part.on ? parent.width - self.width - 3px : 5px;
+                    width: root.part.on ? 16px : 12px;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: root.part.on ? (root.part.has ? Theme.on : Theme.bg) : Theme.dim;
+                    animate x { duration: Theme.quick; }
+                }
+            }
+        }
+    }
+}
+
 // One rice of the row: a click shows it above; nothing changes in Windows. A double click applies it,
 // like opening a file.
 component RiceTile inherits Pressable {
@@ -549,6 +625,37 @@ export component HomePage inherits VerticalLayout {
                 Hero {
                     rice: root.rice;
                     any: root.any;
+                }
+            }
+
+            // Each part of it, on or off: the bar without the widgets, the wallpaper without the sounds.
+            if Api.parts.length > 0 && Api.active-name != "" && !Api.trying: VerticalLayout {
+                spacing: 14px;
+
+                VerticalLayout {
+                    spacing: 4px;
+                    Heading {
+                        text: @tr("What is on");
+                    }
+
+                    Hint {
+                        text: @tr("Turn off what you do not want: Windows has it back, with this rice and with the next ones.");
+                    }
+                }
+
+                switches := Grid {
+                    item-min: Api.narrow ? 156px : 190px;
+                    count: Api.parts.length;
+                    item-height: 52px;
+                    gap: 10px;
+
+                    for part[i] in Api.parts: PartTile {
+                        x: switches.at-x(i);
+                        y: switches.at-y(i);
+                        width: switches.item-width;
+                        height: switches.item-height;
+                        part: part;
+                    }
                 }
             }
 

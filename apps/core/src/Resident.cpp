@@ -383,8 +383,13 @@ void Resident::onTray(std::uint32_t id)
         return;
     }
     case kTrayBar:
-        queueAction({.name = m_core->barOff() ? "bar.on" : "bar.off", .ricePath = {}, .app = {}},
-                    Origin::User);
+        // For good, as in Settings: not until the next look, as the hotkey does.
+        m_work->push([this, on = m_core->barOff()] {
+            if (auto done = m_core->switchPart("bar", on); !done)
+            {
+                log::warn("bar: {}", done.error().toString());
+            }
+        });
         return;
     case kTrayExit:
         log::info("exit from the tray");
@@ -1003,6 +1008,7 @@ void Resident::emergency()
     m_barStartedFor.reset();
     platform::showNativeTaskbars();
     m_core->setBarOff(true);
+    m_work->push([this] { m_core->giveTaskbarBackAfterOff(); });
     const UiStrings& text = uiStrings();
     notify(text.barOffTitle, std::wstring(text.barOffText));
 }

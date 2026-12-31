@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -68,6 +69,9 @@ struct Plan
     StartPlan start;
     std::vector<domain::BarConfig> bars; // every ColorRef holds a Color (or nothing)
     bool barsOff = false;                // the user switched the bars off; the rest stays
+    // The parts the user switched off, whatever the rice: "bar", "widgets", "pet", "island". What they have stays
+    // here, and does not show.
+    std::vector<std::string> off;
     std::vector<domain::DeskWidget> widgets;
     std::optional<domain::PetConfig> pet;
     std::optional<domain::IslandConfig> island;
@@ -78,7 +82,12 @@ struct Plan
     PlanSources sources;
     std::vector<PlanPlugin> plugins;
     std::vector<PlanAppIcon> appIcons;
+
+    [[nodiscard]] bool isOff(std::string_view part) const noexcept;
 };
+
+// What `Plan::off` may name.
+[[nodiscard]] std::span<const std::string_view> planParts() noexcept;
 
 // Resolves palette references. The rice parser checked the rice's own; a name only a skin uses and
 // the rice does not define is left out (the bar's default color shows). "palette.accent" always is a color:

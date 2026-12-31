@@ -13,6 +13,22 @@ export global Words {
             : name;
     }
 
+    // A part of a look, as its switch says it.
+    public pure function part(id: string) -> string {
+        return id == "bar" ? @tr("Bar")
+            : id == "widgets" ? @tr("Widgets")
+            : id == "pet" ? @tr("Pet")
+            : id == "island" ? @tr("Island")
+            : id == "wallpaper" ? @tr("Wallpaper")
+            : id == "cursors" ? @tr("Cursors")
+            : id == "appearance" ? @tr("Colors")
+            : id == "windows" ? @tr("App windows")
+            : id == "icons" ? @tr("Icons")
+            : id == "sounds" ? @tr("Sounds")
+            : id == "lockscreen" ? @tr("Lock screen")
+            : id;
+    }
+
     public pure function worker(key: string) -> string {
         return key == "bar" ? @tr("Bar")
             : key == "video" ? @tr("Live wallpaper")
@@ -296,6 +312,8 @@ export global Words {
         return kind == "applied" ? @tr("Applied “{}”", detail)
             : kind == "automatic" ? @tr("Automatic: “{}”", detail)
             : kind == "went-back" ? @tr("Went back to before: {}", detail)
+            : kind == "switched-off" ? @tr("Switched off: {}", detail)
+            : kind == "switched-on" ? @tr("Switched on: {}", detail)
             : kind == "restored-original" ? @tr("Restored the original Windows")
             : kind == "reapplied" ? @tr("Reapplied after a system change")
             : kind == "slideshow" ? @tr("Slideshow")

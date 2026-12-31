@@ -13,6 +13,7 @@ rmw_add_library(domain
         src/Identifiers.cpp
         src/Images.cpp
         src/MonitorSelector.cpp
+        src/Parts.cpp
         src/PathRules.cpp
         src/PluginApi.cpp
         src/PluginManifest.cpp
