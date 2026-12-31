@@ -65,7 +65,7 @@ component Desktop inherits Picture {
     accessible-role: AccessibleRole.image;
     accessible-label: @tr("The desktop with {}", root.rice.name);
 
-    if root.any: BarView {
+    if root.any && Api.bar-part: BarView {
         width: 100%;
         height: 100%;
         bar: root.rice.bar;
@@ -131,7 +131,7 @@ component Desktop inherits Picture {
 
             Fact {
                 name: @tr("bar");
-                value: !root.rice.bar.shown ? "Windows" : root.rice.bar.thickness + " px";
+                value: !root.rice.bar.shown || !Api.bar-part ? "Windows" : root.rice.bar.thickness + " px";
             }
 
             Fact {
@@ -166,7 +166,7 @@ component Desktop inherits Picture {
         }
     }
 
-    if root.any && Api.editing && root.rice.folder == Api.edit-folder: Tag {
+    if root.any && Api.editing && Api.bar-part && root.rice.folder == Api.edit-folder: Tag {
         x: root.width - self.width - 20px;
         y: root.rice.bar.shown && root.rice.bar.position == 1 ? root.height - root.rice.bar.thickness * 1px - 68px : root.rice.bar.thickness * 1px + 36px;
         text: @tr("Bar");

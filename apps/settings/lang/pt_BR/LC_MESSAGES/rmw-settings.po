@@ -969,7 +969,7 @@ msgid "Customize my Windows"
 msgstr "Personalizar meu Windows"
 
 msgid "Apply again"
-msgstr "Aplicar de novo"
+msgstr "Reaplicar"
 
 msgid "Drawn by Ricing Manager while the rice is on; Windows keeps the plain picture underneath."
 msgstr "Desenhados pelo Ricing Manager enquanto o rice está aplicado; o Windows mantém a imagem simples por baixo."
