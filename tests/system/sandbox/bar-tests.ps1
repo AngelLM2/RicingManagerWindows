@@ -179,6 +179,9 @@ Shot 'bar-0-before'
 # ---- 1. a solid bottom bar replaces the native taskbar --------------------------------------------
 $solid = Join-Path $Work 'rice-solid'
 Write-Rice $solid @'
+[start]
+menu = "windows" # the bar by itself: ours is measured below
+
 [[bar]]
 position = "bottom"
 thickness = 44
@@ -401,7 +404,7 @@ $max = Maximized-Clear
 Check 'bar:top-and-dock-maximized-clear' ($r.code -eq 0 -and $max.clear) "$($max.detail) apply=$($r.code)"
 Shot 'bar-4b-top-and-dock'
 # Icons only: a name that folds in as another app comes to the front would change the length too.
-Write-Rice $styled "[[bar]]`nstyle = `"dock`"`ncenter = [`"start`", { id = `"dock`", labels = false }, `"separator`", `"tray`", `"clock`"]`n"
+Write-Rice $styled "[start]`nmenu = `"windows`"`n`n[[bar]]`nstyle = `"dock`"`ncenter = [`"start`", { id = `"dock`", labels = false }, `"separator`", `"tray`", `"clock`"]`n"
 [void](Invoke-Rmw @('apply', $styled, '--wait'))
 Start-Sleep -Seconds 2
 
@@ -513,8 +516,8 @@ Shot 'bar-4c-start-win-key'
 [Rmw.Win]::keybd_event(0x5B, 0, 2, [UIntPtr]::Zero)
 Start-Sleep -Seconds 1
 Check 'start:win-shortcuts-stay-windows' (-not (Start-Visible)) ''
-# Off again: the Win key is Windows' (its own Start opens; Esc closes it).
-"schema = 1`n`n[core]`nkeep_in_tray = true`n" | Out-File $settingsFile -Encoding ascii
+# Off: the Win key is Windows' (its own Start opens; Esc closes it).
+"schema = 1`n`n[core]`nkeep_in_tray = true`n`n[start]`nwin_key = false`n" | Out-File $settingsFile -Encoding ascii
 [void](Wait-Until { (Get-Content (Join-Path $data 'bar\bars.json') -Raw -ErrorAction SilentlyContinue) -match '"winKey":\s*false' } 15)
 Start-Sleep -Seconds 3
 [Rmw.Win]::keybd_event(0x5B, 0, 0, [UIntPtr]::Zero)
