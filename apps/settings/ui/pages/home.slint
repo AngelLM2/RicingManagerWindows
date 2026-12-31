@@ -38,11 +38,77 @@ component Hero inherits Rectangle {
     }
 
     // What is written over it is read: the look's own ground comes in from the side.
-    Rectangle {
-        border-radius: 28px;
-        background: !root.any ? transparent : Api.narrow
-            ? @linear-gradient(180deg, Theme.bg.with-alpha(0.35) 0%, Theme.bg.with-alpha(0.86) 62%, Theme.bg.with-alpha(0.92) 100%)
-            : @linear-gradient(90deg, Theme.bg.with-alpha(0.97) 0%, Theme.bg.with-alpha(0.93) 27%, Theme.bg.with-alpha(0.46) 46%, Theme.bg.with-alpha(0) 62%);
+    // (A gradient gets no round corners from the renderer: one plain color at each end that has them, cut
+    // straight where the gradient begins.)
+    if root.any && !Api.narrow: Rectangle {
+        Rectangle {
+            x: 0px;
+            width: 28px;
+            clip: true;
+            Rectangle {
+                x: 0px;
+                width: 84px;
+                border-radius: 28px;
+                background: Theme.bg.with-alpha(0.97);
+            }
+        }
+
+        // Three of two colors each: where one of more colors turned, a thin line was drawn twice.
+        first := Rectangle {
+            x: 28px;
+            width: floor(parent.width * 0.24 / 1px) * 1px;
+            background: @linear-gradient(90deg, Theme.bg.with-alpha(0.97) 0%, Theme.bg.with-alpha(0.93) 100%);
+        }
+
+        second := Rectangle {
+            x: first.x + first.width;
+            width: floor(parent.width * 0.19 / 1px) * 1px;
+            background: @linear-gradient(90deg, Theme.bg.with-alpha(0.93) 0%, Theme.bg.with-alpha(0.46) 100%);
+        }
+
+        Rectangle {
+            x: second.x + second.width;
+            width: floor(parent.width * 0.16 / 1px) * 1px;
+            background: @linear-gradient(90deg, Theme.bg.with-alpha(0.46) 0%, Theme.bg.with-alpha(0) 100%);
+        }
+    }
+
+    if root.any && Api.narrow: Rectangle {
+        Rectangle {
+            y: 0px;
+            height: 28px;
+            clip: true;
+            Rectangle {
+                y: 0px;
+                height: 84px;
+                border-radius: 28px;
+                background: Theme.bg.with-alpha(0.35);
+            }
+        }
+
+        upper := Rectangle {
+            y: 28px;
+            height: floor((parent.height - 56px) * 0.6 / 1px) * 1px;
+            background: @linear-gradient(180deg, Theme.bg.with-alpha(0.35) 0%, Theme.bg.with-alpha(0.86) 100%);
+        }
+
+        middle := Rectangle {
+            y: upper.y + upper.height;
+            height: floor((parent.height - 56px) * 0.4 / 1px) * 1px;
+            background: @linear-gradient(180deg, Theme.bg.with-alpha(0.86) 0%, Theme.bg.with-alpha(0.92) 100%);
+        }
+
+        Rectangle {
+            y: middle.y + middle.height;
+            height: parent.height - self.y;
+            clip: true;
+            Rectangle {
+                y: parent.height - self.height;
+                height: 84px;
+                border-radius: 28px;
+                background: Theme.bg.with-alpha(0.92);
+            }
+        }
     }
 
     Rectangle {
