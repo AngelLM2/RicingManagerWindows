@@ -55,6 +55,16 @@ public:
     // Its own rows in the card's menu, and one of them chosen.
     [[nodiscard]] virtual std::vector<PopupRow> rows() const { return {}; }
     virtual void chosen(std::string_view /*id*/) {}
+    // For a picture of it that stays as it is (LockWidgets.hpp): whether what it shows has come, and what of
+    // it is worth another picture when it changes.
+    enum class Still
+    {
+        Waiting, // a photo being read, the weather asked for
+        Ready,
+        Nothing, // there is none to show
+    };
+    [[nodiscard]] virtual Still still() const { return Still::Ready; }
+    [[nodiscard]] virtual std::string gist() const { return {}; }
     // Its form (Context::ask).
     [[nodiscard]] virtual DeskForm form(int what);
 

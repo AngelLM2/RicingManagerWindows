@@ -130,6 +130,7 @@ scheme = "none"
 
 [lockscreen]                 # M14
 image = "assets/lock.jpg"
+widgets = ["calendar", "moon"] # desenhados na foto: nada roda na tela de bloqueio
 
 [windows]                    # M14: as janelas de todos os apps (Windows 11)
 corners = "small"
@@ -250,7 +251,7 @@ fill = "palette.pink"
 outline = "palette.night"
 ```
 
-O que você escreve nos widgets (tarefas, hábitos, notas, cidade) fica no seu PC, fora do rice. Dos widgets, só o de clima usa a internet (open-meteo.com), e só enquanto está na tela. Fora isso, o app olha cerca de uma vez por dia, no GitHub, se há uma versão nova; isso se desliga em Configurações.
+O que você escreve nos widgets (tarefas, hábitos, notas, cidade) fica no seu PC, fora do rice. Dos widgets, só o de clima usa a internet (open-meteo.com), e só enquanto está na tela ou na foto da tela de bloqueio. Fora isso, o app olha cerca de uma vez por dia, no GitHub, se há uma versão nova; isso se desliga em Configurações.
 
 **Wallpaper em vídeo** — MP4 (H.264; HEVC/AV1 se a extensão da Microsoft Store estiver instalada) atrás dos ícones, por monitor, decodificado pela GPU:
 
@@ -378,7 +379,7 @@ If the app stops unexpectedly 3 starts in a row (or `Shift` is held at sign-in),
 
 **Changing it on the screen** — a right click on the bar has **Customize**: drag its pieces, pull its edge to make it thicker, carry it to another side. What changes goes into the applied rice's `rice.toml`, only the keys that changed.
 
-**Widgets, a pet, an island and pointers** — see the example in the Portuguese section above: `[[widget]]` (thirteen kinds, in glass, solid or clear, dragged on the desktop itself), `[pet]` (a cat with eight coats, detailed or in large pixels, or a pair of eyes), `[island]` (music, the volume of each app, a timer, tasks and a shelf for files, at the top of the screen) and `[cursors] style` (pointers drawn by the app in any colors). What you write in the widgets stays on your PC, out of the rice; only the weather widget uses the internet (open-meteo.com), and only while it is there.
+**Widgets, a pet, an island and pointers** — see the example in the Portuguese section above: `[[widget]]` (thirteen kinds, in glass, solid or clear, dragged on the desktop itself), `[pet]` (a cat with eight coats, detailed or in large pixels, or a pair of eyes), `[island]` (music, the volume of each app, a timer, tasks and a shelf for files, at the top of the screen) and `[cursors] style` (pointers drawn by the app in any colors). What you write in the widgets stays on your PC, out of the rice; only the weather widget uses the internet (open-meteo.com), and only while it is there or in the lock screen picture.
 
 **Tiling** — off until you turn it on (the **Windows** page, or `[tiling] enabled = true` in `settings.toml`): app windows side by side with gaps (halves that turn, a main window and a stack, columns, one at a time), workspaces 1 to 9 on each monitor like Linux or Windows' own virtual desktops like a Mac, a colored border on the window in focus (Windows 11), per-app rules, and keys with Ctrl you can change (Ctrl+Alt+arrows to focus, Ctrl+Win+# for a workspace; AltGr keeps typing); in advanced mode,
 the windows of apps running as administrator too (Windows asks for your permission each time). Nothing is injected into other apps: turning it off, or the tiler stopping for any reason, puts every window back.

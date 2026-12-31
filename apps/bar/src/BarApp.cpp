@@ -1,5 +1,6 @@
 #include "BarApp.hpp"
 
+#include "AskCore.hpp"
 #include "Backdrop.hpp"
 #include "EmbeddedUi.hpp"
 #include "Material.hpp"
@@ -512,6 +513,7 @@ BarApp::~BarApp()
     m_island.reset();
     m_pet.reset();
     m_desk.reset();
+    m_lock.reset();
     clear(); // every app bar removed, every strip given back
     setBarWindowLookup({});
     forgetSpace();
@@ -1170,6 +1172,7 @@ bool BarApp::rebuild(bool everything)
     if (bar::isEmpty(*plan))
     {
         m_desk.reset();
+        m_lock.reset();
         m_pet.reset();
         m_island.reset();
         return leave();
@@ -1473,6 +1476,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     sendInstances();
     m_plan = std::move(plan);
     showDesk(monitors, everything);
+    showLock(monitors);
     writeSpace(); // every new bar in (each told of its own as it was placed, before it was listed)
     dressPanels();
     // Ready before the first right click.
@@ -1523,6 +1527,27 @@ void BarApp::makeDesk()
             },
         .addMore = [this] { customize(Customizer::Tab::Desk); },
     });
+}
+
+void BarApp::showLock(const std::vector<Screen>& monitors)
+{
+    if (!m_plan.lock)
+    {
+        m_lock.reset();
+        return;
+    }
+    const auto first =
+        std::ranges::find_if(monitors, [](const Screen& screen) { return screen.facts.primary; });
+    const Screen& screen = first != monitors.end() ? *first : monitors.front(); // present() has one at least
+    if (!m_lock)
+    {
+        m_lock = std::make_unique<LockWidgets>(m_planFile.parent_path().parent_path());
+    }
+    m_lock->show(*m_plan.lock,
+                 {{screen.facts.right - screen.facts.left, screen.facts.bottom - screen.facts.top,
+                   screen.dpi / 96.0, platform::isWindows11()},
+                  screen.handle},
+                 m_plan.start.language);
 }
 
 void BarApp::showDesk(const std::vector<Screen>& monitors, bool again)
@@ -1757,26 +1782,12 @@ void BarApp::switchPart(std::string_view part, bool on)
     {
         std::erase(m_plan.off, part);
     }
-    const auto self = platform::currentExecutable();
-    if (!self)
+    if (!askCore(m_planFile.parent_path().parent_path(),
+                 std::format(L"part {} {}", utf8To16Lossy(part), on ? L"on" : L"off")))
     {
+        log::warn("bar: cannot switch the {} {}", part, on ? "on" : "off");
         return;
     }
-    const std::filesystem::path data = m_planFile.parent_path().parent_path();
-    std::wstring line =
-        std::format(LR"("{}" part {} {} --wait --data-dir "{}")", (self->parent_path() / L"rmw.exe").native(),
-                    utf8To16Lossy(part), on ? L"on" : L"off", data.native());
-    STARTUPINFOW startup{};
-    startup.cb = sizeof(startup);
-    PROCESS_INFORMATION process{};
-    if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr,
-                       &startup, &process) == FALSE)
-    {
-        log::warn("bar: cannot switch the {} {} ({})", part, on ? "on" : "off", GetLastError());
-        return;
-    }
-    CloseHandle(process.hThread);
-    CloseHandle(process.hProcess);
     log::info("bar: the {} switched {}", part, on ? "on" : "off");
 }
 

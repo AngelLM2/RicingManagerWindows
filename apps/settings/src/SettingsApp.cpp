@@ -4,6 +4,7 @@
 
 #include "rmw/bar/Desk.hpp"
 #include "rmw/bar/Edit.hpp"
+#include "rmw/bar/Lock.hpp"
 #include "rmw/base/Limits.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/base/ScopeExit.hpp"
@@ -2489,6 +2490,7 @@ void SettingsApp::showEdited()
                              });
     }
     api.set_lock_tips(lock && lock->tips ? (*lock->tips ? 1 : 2) : 0);
+    showLockWidgets(rice);
 
     // Icons (M14): every desktop icon and folder, the programs the rice names.
     const auto iconOf = [&rice](const auto& entries, const auto& key) {
@@ -3054,6 +3056,41 @@ void SettingsApp::engineScan()
                                      });
             }
         });
+}
+
+// The widgets of the lock screen, and a sketch of where they go: worked out as rmw-bar does it, for a picture
+// twice as wide as it is high.
+void SettingsApp::showLockWidgets(const domain::Rice& rice)
+{
+    const auto& api = m_ui->global<Api>();
+    const domain::LockScreenConfig config = rice.lockscreen.value_or(domain::LockScreenConfig{});
+    std::vector<LockKind> kinds;
+    for (const std::string_view kind : domain::lockWidgetKinds())
+    {
+        kinds.push_back({shared(kind), std::ranges::find(config.widgets, kind) != config.widgets.end()});
+    }
+    std::vector<domain::DeskSize> sizes;
+    for (const std::string& kind : config.widgets)
+    {
+        sizes.push_back(bar::lockSize(kind));
+    }
+    const bar::LockCanvas canvas{2160, 1080, 1.0, platform::isWindows11()};
+    const bar::LockLayout layout = bar::lockPlaces(canvas, config.side, sizes);
+    const auto share = [&](std::int32_t length) {
+        return static_cast<float>(length) / static_cast<float>(canvas.height);
+    };
+    std::vector<LockCard> cards;
+    for (std::size_t i = 0; i < layout.rects.size() && i < config.widgets.size(); ++i)
+    {
+        const bar::Rect& at = layout.rects[i];
+        const std::int32_t edge = config.side == domain::LockSide::Right ? canvas.width - at.right : at.left;
+        cards.push_back(
+            {shared(config.widgets[i]), share(edge), share(at.top), share(at.width()), share(at.height())});
+    }
+    api.set_lock_kinds(modelOf(std::move(kinds)));
+    api.set_lock_cards(modelOf(std::move(cards)));
+    api.set_lock_widgets(!config.widgets.empty());
+    api.set_lock_side(config.side == domain::LockSide::Left ? 0 : 1);
 }
 
 void SettingsApp::saveEdited(bool show)
@@ -5174,7 +5211,7 @@ void SettingsApp::bind()
     const auto tidyLock = [this] {
         domain::Rice* rice = edited();
         if (rice != nullptr && rice->lockscreen && rice->lockscreen->image.empty() &&
-            !rice->lockscreen->spotlight && !rice->lockscreen->tips)
+            !rice->lockscreen->spotlight && !rice->lockscreen->tips && rice->lockscreen->widgets.empty())
         {
             rice->lockscreen.reset();
         }
@@ -5207,6 +5244,7 @@ void SettingsApp::bind()
             rice->lockscreen.emplace();
         }
         rice->lockscreen->image.clear();
+        rice->lockscreen->widgets.clear(); // Windows changes that picture by itself
         rice->lockscreen->spotlight = true;
         saveEdited();
     });
@@ -5237,6 +5275,41 @@ void SettingsApp::bind()
             rice->lockscreen->tips = tips == 0 ? std::nullopt : std::optional(tips == 1);
         }
         tidyLock();
+        saveEdited();
+    });
+
+    api.on_lock_widget([this, tidyLock](const slint::SharedString& id, bool on) {
+        domain::Rice* rice = edited();
+        if (rice == nullptr)
+        {
+            return;
+        }
+        if (!rice->lockscreen)
+        {
+            rice->lockscreen.emplace();
+        }
+        // In the order they are offered in, whichever came first.
+        std::vector<std::string> widgets;
+        for (const std::string_view kind : domain::lockWidgetKinds())
+        {
+            const bool there =
+                std::ranges::find(rice->lockscreen->widgets, kind) != rice->lockscreen->widgets.end();
+            if (kind == text(id) ? on : there)
+            {
+                widgets.emplace_back(kind);
+            }
+        }
+        rice->lockscreen->widgets = std::move(widgets);
+        tidyLock();
+        saveEdited();
+    });
+    api.on_lock_side_chosen([this](int side) {
+        domain::Rice* rice = edited();
+        if (rice == nullptr || !rice->lockscreen)
+        {
+            return;
+        }
+        rice->lockscreen->side = side == 0 ? domain::LockSide::Left : domain::LockSide::Right;
         saveEdited();
     });
 

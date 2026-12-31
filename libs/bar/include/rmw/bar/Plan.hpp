@@ -3,6 +3,7 @@
 #include "rmw/base/Error.hpp"
 #include "rmw/domain/Rice.hpp"
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <span>
@@ -62,6 +63,19 @@ struct PlanSources
     friend bool operator==(const PlanSources&, const PlanSources&) = default;
 };
 
+// The widgets drawn into the lock screen's picture (Lock.hpp, ADR-0032): rmw-bar draws it, the core puts it
+// on.
+struct LockPlan
+{
+    std::vector<domain::DeskWidget>
+        widgets; // their looks resolved; where they are on the desktop says nothing
+    domain::LockSide side = domain::LockSide::Right;
+    // What they are drawn on; empty: the wallpaper of the main monitor, whatever it is then.
+    std::filesystem::path picture;
+    std::string source;    // the folder of the rice that has them, as text
+    std::int64_t turn = 0; // another number each time a look goes on: drawn again
+};
+
 struct Plan
 {
     std::string riceName;
@@ -75,6 +89,7 @@ struct Plan
     std::vector<domain::DeskWidget> widgets;
     std::optional<domain::PetConfig> pet;
     std::optional<domain::IslandConfig> island;
+    std::optional<LockPlan> lock;
     // What the rice says the screen has none of (domain::Rice::none): for after(); not written.
     std::vector<std::string> none;
     // The rice's palette, "accent" first: what a color on the screen is chosen from.
@@ -97,11 +112,17 @@ struct Plan
 // The rice's [icons.apps], its files in `riceFolder` (the parser checked their paths).
 void addAppIcons(Plan& plan, const domain::Rice& rice, const std::filesystem::path& riceFolder);
 
+// The rice's [lockscreen] widgets, dressed as its widgets on the desktop (the first of the same kind, else
+// the first there is); nullopt when it has none. The core says the picture, the source and the turn.
+[[nodiscard]] std::optional<LockPlan> lockFromRice(const domain::Rice& rice,
+                                                   std::optional<domain::Color> accent = std::nullopt);
+
 [[nodiscard]] std::string toJson(const Plan& plan);
 [[nodiscard]] Result<Plan> planFromJson(std::string_view text);
 
 // What the screen shows once `next`, the plan of the rice in `folder`, comes after `before`: its parts, and
-// the parts it does not have as they were, unless they were its own (it had them, and has them no more).
+// the parts it does not have as they were, unless they were its own (it had them, and has them no more). The
+// lock screen stays as it was: it is Windows', and changes only when a look is applied.
 [[nodiscard]] Plan after(const Plan& before, Plan next, const std::filesystem::path& folder);
 // Nothing to put on the screen: no process is needed for it.
 [[nodiscard]] bool isEmpty(const Plan& plan) noexcept;

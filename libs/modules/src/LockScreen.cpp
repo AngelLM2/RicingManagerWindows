@@ -107,6 +107,10 @@ Result<Json> LockScreenLogic::desiredFromRice(const domain::Rice& rice, engine::
         }
         desired["picture"] = Json{{"spotlight", false}, {"file", *stored}};
     }
+    else if (!config.widgets.empty())
+    {
+        desired["picture"] = Json{{"keep", true}};
+    }
     else if (config.spotlight)
     {
         desired["picture"] = Json{{"spotlight", *config.spotlight}};
@@ -154,6 +158,10 @@ bool LockScreenLogic::fieldEquivalent(std::string_view field, const Json& a, con
     if (field != "picture" || !a.is_object() || !b.is_object())
     {
         return a == b;
+    }
+    if (json::boolOr(a, "keep", false) || json::boolOr(b, "keep", false))
+    {
+        return false;
     }
     const Json spotlight = json::memberOr(a, "spotlight", nullptr);
     if (spotlight != json::memberOr(b, "spotlight", nullptr))
@@ -208,6 +216,7 @@ Result<engine::CaptureResult> LockScreenSystem::capture()
 
 Result<void> LockScreenSystem::apply(const Json& desired)
 {
+    // ({"keep": true} names no file and no Spotlight: nothing below is done for it.)
     if (const auto picture = desired.find("picture"); picture != desired.end())
     {
         if (!picture->is_object())
@@ -215,9 +224,10 @@ Result<void> LockScreenSystem::apply(const Json& desired)
             return fail(ErrorCode::InvalidArgument, "lock screen field 'picture' is malformed");
         }
         const std::string file = json::stringOr(*picture, "file", "");
-        // The picture first (the one Windows keeps for "Picture"; setting it turns Spotlight off, and setImage
-        // waits until Windows took it), then Spotlight's switch. v1.9's first take skipped the picture when
-        // Spotlight came back, and the system suite saw the rice's picture stay as the person's "Picture".
+        // The picture first (the one Windows keeps for "Picture"; setting it turns Spotlight off, and
+        // setImage waits until Windows took it), then Spotlight's switch. v1.9's first take skipped the
+        // picture when Spotlight came back, and the system suite saw the rice's picture stay as the person's
+        // "Picture".
         const auto wantsSpotlight = picture->find("spotlight");
         if (!file.empty())
         {

@@ -1,5 +1,6 @@
 #include "DeskWindow.hpp"
 
+#include "DeskCard.hpp"
 #include "MenuWindow.hpp"
 #include "SlintPlatform.hpp"
 
@@ -25,8 +26,7 @@ namespace
 
 constexpr const wchar_t* kClassName = L"RicingManagerWindows.Widget";
 constexpr double kFadeMs = 260.0;
-constexpr double kShadow = 18.0; // logical pixels around it
-constexpr int kDragFrom = 6;     // logical pixels the mouse moves before a click becomes a drag
+constexpr int kDragFrom = 6; // logical pixels the mouse moves before a click becomes a drag
 
 // The window the desktop's icons are in: the shell's own, or one of Explorer's over it (a WorkerW, once
 // something is drawn behind the icons).
@@ -215,9 +215,9 @@ void DeskWindow::placeAt(const bar::Rect& rect, double scale, double radius, boo
     const auto pixels = [&](double length) { return static_cast<std::int32_t>(std::lround(length * scale)); };
     const std::uint32_t factor = scale < 1.75 ? 2 : 1; // from 175% on, the pixels are small enough
     PanelShape shape;
-    shape.margin = clear ? 0 : pixels(kShadow);
+    shape.margin = clear ? 0 : pixels(kCardShadow);
     shape.radius = radius * scale;
-    shape.shadow = 0.34;
+    shape.shadow = kCardShadowDepth;
     const bool same = m_dc != nullptr && rect.width() == m_rect.width() && rect.height() == m_rect.height() &&
                       scale == m_scale && clear == m_clear && shape == m_shape;
     m_rect = rect;

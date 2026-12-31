@@ -273,6 +273,21 @@ private:
     // language of the same bars changed.
     void writeBarPlan(const std::optional<std::string>& plan, bool newBars);
     void setBarSource(const std::optional<std::filesystem::path>& folder);
+    // ---- the widgets of the lock screen (ADR-0032), all under the operation lock
+    // What the plan has of them once the rice in `folder` is on: `whole` as its file says, `rice` what of it
+    // goes on now. The picture they go over: the rice's, its wallpaper, or the person's own.
+    [[nodiscard]] std::optional<bar::LockPlan> lockPlanAfter(const domain::Rice& whole,
+                                                             const domain::Rice& rice,
+                                                             const std::filesystem::path& folder);
+    [[nodiscard]] std::filesystem::path lockGround(const domain::Rice& whole,
+                                                   const std::filesystem::path& folder);
+    // rmw-bar drew them: that picture goes on, unless the person chose another one since.
+    [[nodiscard]] Result<ipc::Json> lockScreenDrawn();
+    // The plan has them no more: the picture with them goes, and the person's own comes back. Nothing to do
+    // when another picture is on by now.
+    void giveLockScreenBack();
+    // The plan has them again (an undo): the picture is ours again, for them to be drawn into.
+    void holdLockScreen();
     // Whether the bars there are now take the place of Windows' taskbar (which is in auto-hide then); its
     // auto-hide on the first day; and back to that, or to what the rice says.
     [[nodiscard]] bar::Plan shownPlan() const; // what barPlan() says, read; empty when there is none

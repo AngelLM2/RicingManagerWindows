@@ -194,6 +194,11 @@ inline constexpr auto kIslandShapeNames = std::to_array<EnumName<IslandShape>>({
     {IslandShape::Pill, "pill"},
 });
 
+inline constexpr auto kLockSideNames = std::to_array<EnumName<LockSide>>({
+    {LockSide::Left, "left"},
+    {LockSide::Right, "right"},
+});
+
 inline constexpr auto kDeskStyleNames = std::to_array<EnumName<DeskStyle>>({
     {DeskStyle::Glass, "glass"},
     {DeskStyle::Crystal, "crystal"},

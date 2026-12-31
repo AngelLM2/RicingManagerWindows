@@ -415,12 +415,33 @@ struct IconsConfig
 
 // ---- lock screen (M14) ------------------------------------------------------------------------
 
+// Which side of the lock screen the widgets are on: Windows' own clock has the middle, or the bottom left.
+enum class LockSide : std::uint8_t
+{
+    Left,
+    Right,
+};
+
 struct LockScreenConfig
 {
     std::string image;             // a .jpg/.png of the package; "" leaves the picture alone
     std::optional<bool> spotlight; // true: Windows Spotlight (no image); false: the picture stays
     std::optional<bool> tips;      // fun facts, tips and more over the lock screen
+    // Drawn into the picture (nothing of ours runs there): of lockWidgetKinds(), in order. Without an image
+    // they go over the rice's wallpaper, or the person's own lock screen picture.
+    std::vector<std::string> widgets;
+    LockSide side = LockSide::Right;
+
+    // Whether it says what the picture is ("tips" alone, or spotlight = false, leaves it).
+    [[nodiscard]] bool setsPicture() const noexcept
+    {
+        return !image.empty() || spotlight == true || !widgets.empty();
+    }
 };
+
+// What may be on the lock screen: what a still picture can say and is nobody's secret. Never a clock: Windows
+// draws its own.
+[[nodiscard]] std::span<const std::string_view> lockWidgetKinds() noexcept;
 
 // ---- other apps' windows (M14) ----------------------------------------------------------------
 
@@ -780,6 +801,7 @@ std::string_view toString(DeskAnchor value) noexcept;
 std::string_view toString(DeskSize value) noexcept;
 std::string_view toString(DeskStyle value) noexcept;
 std::string_view toString(IslandShape value) noexcept;
+std::string_view toString(LockSide value) noexcept;
 std::optional<DeskAnchor> deskAnchorFromName(std::string_view name) noexcept;
 std::optional<DeskSize> deskSizeFromName(std::string_view name) noexcept;
 std::optional<DeskStyle> deskStyleFromName(std::string_view name) noexcept;

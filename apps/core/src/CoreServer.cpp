@@ -14,6 +14,7 @@
 #include "rmw/base/Version.hpp"
 #include "rmw/domain/CursorFiles.hpp"
 #include "rmw/domain/Identifiers.hpp"
+#include "rmw/domain/Images.hpp"
 #include "rmw/domain/Parts.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
@@ -40,6 +41,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <format>
 #include <future>
 #include <iterator>
@@ -63,13 +65,14 @@ constexpr auto kOwnChangesGrace = 4s;
 constexpr auto kWindowAnswer = 10s;
 constexpr std::chrono::milliseconds kLookSettles{
     700}; // the bars and the video of a look just applied show up
-constexpr std::array<std::string_view, 30> kMethods = {
+constexpr std::array<std::string_view, 31> kMethods = {
     "status.get",       "rice.validate",   "rice.apply",     "restore.original", "snapshot.list",
     "snapshot.restore", "monitors.list",   "action.run",     "action.list",      "module.inspect",
     "rice.export",      "settings.reload", "autostart.get",  "autostart.set",    "plugin.list",
     "plugin.approve",   "plugin.enable",   "plugin.disable", "plugin.dev",       "plugin.install",
     "plugin.remove",    "plugin.status",   "plugin.report",  "apps.list",        "rice.import",
     "recover",          "part.set",        "rice.applied",   "update.look",      "update.install",
+    "lockscreen.drawn",
 };
 constexpr std::string_view kScheduleMeta = "appearance_schedule";
 constexpr std::string_view kRotationMeta = "wallpaper_rotation";
@@ -87,6 +90,9 @@ constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated 
 constexpr std::string_view kRestorePendingMeta = "restore_pending";
 constexpr std::string_view kBarOffMeta = "bar_off";
 constexpr std::string_view kPartsOffMeta = "parts_off"; // "bar,sounds": what the user left out of every look
+// The last lock screen picture with widgets (its place in the store): tells it from any other that is on.
+constexpr std::string_view kLockDrawnMeta = "lock_drawn";
+constexpr std::wstring_view kLockDrawnFile = L"lockscreen.jpg"; // in <data>\bar, from rmw-bar
 constexpr std::string_view kPlannedByMeta = "bar_plan_version"; // the app that wrote the bars' plan
 // Other customizers that were running when the original Windows was taken at the first start: the first
 // apply says so (it used to be taken there).
@@ -171,6 +177,25 @@ void writeStartupAttempts(const std::filesystem::path& file, int attempts)
 }
 
 // Windows' accent color (DWM keeps it as ABGR), for particles in "palette.accent".
+// A picture's name in the store, in small letters: Windows may write the rest of its path in another way.
+std::string storedName(std::string_view path)
+{
+    const auto slash = path.find_last_of("\\/");
+    std::string name(slash == std::string_view::npos ? path : path.substr(slash + 1));
+    std::ranges::transform(name, name.begin(), [](char c) {
+        return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
+    });
+    return name;
+}
+
+// The name of the lock screen's picture in a state of its module; "" with Windows Spotlight on.
+std::string lockFileOn(const Json& state)
+{
+    const Json picture = json::memberOr(state, "picture", Json::object());
+    return json::boolOr(picture, "spotlight", false) ? std::string()
+                                                     : storedName(json::stringOr(picture, "file", ""));
+}
+
 domain::Color systemAccent()
 {
     DWORD value = 0;
@@ -1191,6 +1216,263 @@ std::optional<std::filesystem::path> CoreServer::sourceOf(const bar::Plan& plan)
     auto folder = utf8To16(plan.sources.bars);
     return folder && !folder->empty() ? std::optional(std::filesystem::path(std::move(*folder)))
                                       : std::nullopt;
+}
+
+std::filesystem::path CoreServer::lockGround(const domain::Rice& whole, const std::filesystem::path& folder)
+{
+    if (whole.lockscreen && !whole.lockscreen->image.empty())
+    {
+        engine::StoreAssetSink assets(*m_store, folder);
+        if (auto stored = assets.fromPackage(whole.lockscreen->image)) // there already: the module checked it
+        {
+            return *stored;
+        }
+    }
+    const auto off = partsOff();
+    if (whole.wallpaper && std::ranges::find(off, "wallpaper") == off.end() &&
+        (whole.wallpaper->layout == domain::WallpaperLayout::Span || !whole.wallpaper->monitors.empty()))
+    {
+        return {}; // the one on the screen (of a video, the still under it)
+    }
+    // The person's own, as it was before any look.
+    const auto original = m_engine->originalSnapshot();
+    if (!original || !*original)
+    {
+        return {};
+    }
+    const Json state = json::memberOr(json::memberOr((*original)->modules, "lockscreen", Json::object()),
+                                      "state", Json::object());
+    const Json picture = json::memberOr(state, "picture", Json::object());
+    std::error_code ec;
+    for (const std::string_view key : {"copy", "file"})
+    {
+        const auto wide = utf8To16(json::stringOr(picture, key, ""));
+        if (!wide || wide->empty())
+        {
+            continue;
+        }
+        std::filesystem::path file(*wide);
+        if (file.is_absolute() && std::filesystem::is_regular_file(file, ec))
+        {
+            return file;
+        }
+    }
+    return {};
+}
+
+std::optional<bar::LockPlan> CoreServer::lockPlanAfter(const domain::Rice& whole, const domain::Rice& rice,
+                                                       const std::filesystem::path& folder)
+{
+    const std::string from = utf8Path(folder);
+    std::optional<bar::LockPlan> lock = shownPlan().lock;
+    if (rice.lockscreen && rice.lockscreen->setsPicture())
+    {
+        lock = bar::lockFromRice(whole, systemAccent());
+        if (lock)
+        {
+            lock->source = from;
+            lock->picture = lockGround(whole, folder);
+        }
+    }
+    else if (lock && lock->source == from)
+    {
+        lock.reset(); // it had them, and has them no more
+    }
+    if (lock)
+    {
+        // Drawn again with every look: the wallpaper under them may be another, and the module may have put
+        // the plain picture on.
+        lock->turn = std::chrono::duration_cast<std::chrono::milliseconds>(
+                         std::chrono::system_clock::now().time_since_epoch())
+                         .count();
+    }
+    return lock;
+}
+
+Result<Json> CoreServer::lockScreenDrawn()
+{
+    bar::Plan plan = shownPlan();
+    if (!plan.lock)
+    {
+        return Json{{"set", false}}; // switched off while it was being drawn
+    }
+    auto applied = m_state->applied("lockscreen");
+    if (!applied)
+    {
+        return std::unexpected(std::move(applied.error()));
+    }
+    bool theirs = !applied->contains("picture");
+    if (!theirs)
+    {
+        auto drifted = m_engine->driftedFields("lockscreen");
+        if (!drifted)
+        {
+            return std::unexpected(std::move(drifted.error()));
+        }
+        if (std::ranges::find(*drifted, "picture") != drifted->end())
+        {
+            // Windows may name our picture only after we stopped waiting for it: that is no choice of theirs.
+            auto now = runner().capture("lockscreen", {});
+            if (!now)
+            {
+                return std::unexpected(std::move(now.error()));
+            }
+            const auto drawn = m_state->meta(kLockDrawnMeta);
+            const std::string shown = lockFileOn(now->state);
+            const bool ours = !shown.empty() && ((drawn && *drawn && shown == storedName(**drawn)) ||
+                                                 (plan.lock->picture.parent_path() == m_store->directory() &&
+                                                  shown == storedName(utf8Path(plan.lock->picture))));
+            theirs = !ours;
+            if (theirs)
+            {
+                if (auto detached = m_engine->detach("lockscreen", {"picture"}); !detached)
+                {
+                    return std::unexpected(std::move(detached.error()));
+                }
+            }
+        }
+    }
+    if (theirs)
+    {
+        log::info("lock screen: another picture was chosen; ours are not drawn anymore");
+        plan.lock.reset();
+        writeBarPlan(
+            plan.bars.empty() && bar::isEmpty(plan) ? std::nullopt : std::optional(bar::toJson(plan)), false);
+        return Json{{"set", false}};
+    }
+    auto bytes =
+        platform::readFileLimited(m_options.dataDirectory / L"bar" / kLockDrawnFile, limits::kImageMaxBytes);
+    if (!bytes)
+    {
+        return std::unexpected(std::move(bytes.error()).withContext("the lock screen's picture"));
+    }
+    const auto size = domain::rasterImageSize(*bytes);
+    if (!size || size->width == 0 || size->height == 0 || size->width > limits::kImageMaxSide ||
+        size->height > limits::kImageMaxSide ||
+        static_cast<std::uint64_t>(size->width) * size->height > limits::kImageMaxPixels)
+    {
+        return fail(ErrorCode::InvalidData, "the lock screen's picture is not one");
+    }
+    auto stored = m_store->importBytes(*bytes, "jpg");
+    if (!stored)
+    {
+        return std::unexpected(std::move(stored.error()));
+    }
+    const std::string file = utf8Path(*stored);
+    // Written down first: the one before it is let go of when this one is on.
+    if (auto noted = m_state->setMeta(kLockDrawnMeta, file); !noted)
+    {
+        return std::unexpected(std::move(noted.error()));
+    }
+    auto report = m_engine->applyFields(
+        "lockscreen", Json{{"picture", Json{{"spotlight", false}, {"file", file}}}}, "Lock screen widgets");
+    if (!report)
+    {
+        return std::unexpected(std::move(report.error()));
+    }
+    log::info("lock screen: {}", report->modules.empty() ? "as it was drawn before" : "drawn again");
+    return Json{{"set", true}};
+}
+
+void CoreServer::giveLockScreenBack()
+{
+    const auto drawn = m_state->meta(kLockDrawnMeta);
+    if (!drawn || !*drawn)
+    {
+        return;
+    }
+    const auto done = [this] {
+        if (auto cleared = m_state->setMeta(kLockDrawnMeta, std::nullopt); !cleared)
+        {
+            log::warn("lock screen: {}", cleared.error().toString());
+        }
+    };
+    const auto applied = m_state->applied("lockscreen");
+    if (!applied)
+    {
+        return;
+    }
+    const auto now = runner().capture("lockscreen", {});
+    if (!now)
+    {
+        log::warn("lock screen: {}", now.error().toString()); // still noted: looked at again the next time
+        return;
+    }
+    const bool held = applied->contains("picture");
+    const std::string name = storedName(**drawn);
+    if (lockFileOn(now->state) != name)
+    {
+        // Another picture is on. Chosen by the person over ours: theirs from now on.
+        if (held && lockFileOn(*applied) == name)
+        {
+            if (auto detached = m_engine->detach("lockscreen", {"picture"}); !detached)
+            {
+                log::warn("lock screen: {}", detached.error().toString());
+            }
+        }
+        done();
+        return;
+    }
+    const auto original = m_engine->originalSnapshot();
+    const Json state =
+        original && *original
+            ? json::memberOr(json::memberOr((*original)->modules, "lockscreen", Json::object()), "state",
+                             Json::object())
+            : Json::object();
+    const Json picture = json::memberOr(state, "picture", Json());
+    if (!picture.is_object())
+    {
+        log::warn("lock screen: how it was is not known; the picture stays");
+        return;
+    }
+    const Json fields{{"picture", picture}};
+    Result<void> back;
+    if (held)
+    {
+        if (auto applying = m_engine->applyFields("lockscreen", fields, "Lock screen widgets off"); !applying)
+        {
+            back = std::unexpected(std::move(applying.error()));
+        }
+    }
+    else
+    {
+        // Not through the engine: it would take our picture for the person's, and keep it as the
+        // original.
+        back = runner().apply("lockscreen", fields);
+    }
+    if (!back)
+    {
+        // Restoring the original Windows still brings it back.
+        log::warn("lock screen: the picture from before did not come back: {}", back.error().toString());
+        return;
+    }
+    log::info("lock screen: the picture from before is back");
+    if (held)
+    {
+        if (auto detached = m_engine->detach("lockscreen", {"picture"}); !detached)
+        {
+            log::warn("lock screen: {}", detached.error().toString());
+        }
+    }
+    done();
+}
+
+void CoreServer::holdLockScreen()
+{
+    if (!shownPlan().lock)
+    {
+        return;
+    }
+    if (const auto applied = m_state->applied("lockscreen"); !applied || applied->contains("picture"))
+    {
+        return;
+    }
+    if (auto held = m_engine->applyFields("lockscreen", Json{{"picture", Json{{"keep", true}}}},
+                                          "Lock screen widgets");
+        !held)
+    {
+        log::warn("lock screen: {}", held.error().toString());
+    }
 }
 
 bool CoreServer::barHidesTaskbar() const
@@ -2504,6 +2786,10 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
     {
         return exclusive([&] { return setPart(request.params); });
     }
+    if (method == "lockscreen.drawn")
+    {
+        return exclusive([&] { return lockScreenDrawn(); });
+    }
     if (method == "snapshot.restore")
     {
         return exclusive([&] { return restore(request.params, false); });
@@ -2880,7 +3166,10 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         }
         // What the rice asks of plugins.
         m_plugins->setRicePlugins(RicePlugins::of(whole));
-        if (only.empty() && (onScreen || barPlan()))
+        // (After the modules: what the person's own lock screen picture is, is written down by then.)
+        const auto lock = only.empty() || only == "lockscreen" ? lockPlanAfter(whole, rice, loaded->folder)
+                                                               : shownPlan().lock;
+        if (only.empty() && (onScreen || barPlan() || lock))
         {
             // The custom taskbar, the widgets, the pet and the island: rmw-bar shows this plan (palette
             // resolved, skins applied, plugin widgets found), and follows the rice's file as its author edits
@@ -2888,7 +3177,8 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
             if (auto plan = m_plugins->barPlan(whole))
             {
                 bar::addAppIcons(*plan, whole, loaded->folder);
-                const bar::Plan next = bar::after(shownPlan(), std::move(*plan), loaded->folder);
+                bar::Plan next = bar::after(shownPlan(), std::move(*plan), loaded->folder);
+                next.lock = lock;
                 writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt
                                                                      : std::optional(bar::toJson(next)),
                              !whole.bars.empty());
@@ -2898,6 +3188,14 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
             {
                 notes.push_back(std::format("bar: {}", plan.error().message()));
             }
+        }
+        else if (only == "lockscreen" && (barPlan() || lock))
+        {
+            bar::Plan next = shownPlan(); // all the rest as it is
+            next.lock = lock;
+            writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt
+                                                                 : std::optional(bar::toJson(next)),
+                         false);
         }
         if (pictures)
         {
@@ -2929,6 +3227,10 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         return std::unexpected(std::move(report.error()));
     }
     show(); // nothing of Windows' own changed
+    if (!shownPlan().lock)
+    {
+        giveLockScreenBack();
+    }
     std::ranges::move(notes, std::back_inserter(report->warnings));
     if (rotationPlan)
     {
@@ -3225,9 +3527,30 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
     // original Windows, or an entry older than v1.8 that did not keep it, ends all of that.
     // Of some modules only: what goes with the others stays.
     const Json before = coreState();
-    const Json then = engine::coreAfterRestore(before, report && !original ? report->core : Json::object(),
-                                               options.modules);
+    Json then = engine::coreAfterRestore(before, report && !original ? report->core : Json::object(),
+                                         options.modules);
+    // The lock screen came back, or has a picture the person chose since: no widgets are drawn over it.
+    if (std::ranges::find(options.modules, "lockscreen") != options.modules.end() ||
+        (report && std::ranges::any_of(report->skipped, [](const engine::SkippedField& skipped) {
+             return skipped.module == "lockscreen" && skipped.field == "picture";
+         })))
+    {
+        if (auto plan = bar::planFromJson(json::stringOr(then, "barPlan", "")); plan && plan->lock)
+        {
+            plan->lock.reset();
+            then["barPlan"] =
+                plan->bars.empty() && bar::isEmpty(*plan) ? Json(nullptr) : Json(bar::toJson(*plan));
+        }
+    }
     bringBack(then);
+    if (!shownPlan().lock)
+    {
+        giveLockScreenBack();
+    }
+    else if (!original)
+    {
+        holdLockScreen();
+    }
     if (all)
     {
         [[maybe_unused]] auto done = m_state->setMeta(kRestorePendingMeta, std::nullopt);
@@ -3500,6 +3823,18 @@ Result<Json> CoreServer::exportRice(const Json& params)
         }
         *slot = std::move(captured->state);
     }
+    // With widgets drawn on it, the lock screen's picture is the one under them: they go as what they are.
+    const auto lock = shownPlan().lock;
+    if (const auto drawn = m_state->meta(kLockDrawnMeta); lock && drawn && *drawn &&
+                                                          look.lockscreen.contains("picture") &&
+                                                          lockFileOn(look.lockscreen) == storedName(**drawn))
+    {
+        look.lockscreen.erase("picture");
+        if (!lock->picture.empty())
+        {
+            look.lockscreen["picture"] = Json{{"spotlight", false}, {"file", utf8Path(lock->picture)}};
+        }
+    }
     auto monitors = m_logic->topology.monitors();
     if (!monitors)
     {
@@ -3556,6 +3891,18 @@ Result<Json> CoreServer::exportRice(const Json& params)
             if (shown.sources.island != here)
             {
                 now.island = shown.island;
+            }
+            if (lock && !(whole->lockscreen && whole->lockscreen->spotlight == true))
+            {
+                if (!whole->lockscreen)
+                {
+                    whole->lockscreen.emplace();
+                }
+                whole->lockscreen->side = lock->side;
+                for (const auto& widget : lock->widgets)
+                {
+                    whole->lockscreen->widgets.push_back(widget.kind);
+                }
             }
             const auto files = modules::addOwnLook(*whole, domain::withoutParts(std::move(now), off));
             for (const std::string& file : files)

@@ -166,6 +166,15 @@ it cannot be shared or packed.
   theirs.
 - **Lock screen:** in **Visual → Lock screen**, a rice can give the lock screen its own picture
   (`.jpg` or `.png`) or turn **Windows Spotlight** on, and show or hide the fun facts and tips.
+- **Widgets on the lock screen:** on the same page, switch on the calendar, the weather, the moon, a
+  countdown or your photos, and choose the left or the right side. They are drawn into the picture,
+  dressed as the rice's widgets: nothing of ours runs on the lock screen and nothing there can be
+  clicked. Whoever turns the PC on sees what is in the picture, so choose what you do not mind showing.
+  Windows draws its own clock. The picture is made again when the day, the look, your photos or the
+  screen change, and at most about once an hour for the weather; while the PC sleeps it stays as it was.
+  Without a picture of its own, the rice's wallpaper is used, or your own lock screen picture. Windows
+  Spotlight changes the picture by itself, so it does not go with widgets. If you choose another
+  picture in Windows' Settings, yours stays.
 - Restoring brings back the sounds, icons and lock screen picture you had (with Spotlight, your
   "Picture" comes back first, then Spotlight is turned on again and moves on to its next picture
   when Windows gets one). Windows' own sounds, icons and pictures are never copied
@@ -275,7 +284,8 @@ turn off **Keep the icon in the tray** in Settings.
 Ricing Manager sends nothing about you anywhere. The only network requests are: the look for a new version, about
 once a day (GitHub is asked for a file and is told only "RicingManager", with nothing about you or your PC; like any site, it sees your IP address;
 **Settings → New versions → Never** ends it); the weather widget's, while one is on your
-desktop (open-meteo.com gets the place you wrote, rounded to about a kilometer, and nothing else); the words of what
+desktop or in the lock screen picture (open-meteo.com gets the place you wrote, rounded to about a kilometer, and
+nothing else); the words of what
 plays, only after you turn them on (lrclib.net, an open site without accounts, gets the song's name and the artist's,
 and nothing else); and those of plugins you allowed to reach a site, made for them by Ricing Manager, within limits.
 

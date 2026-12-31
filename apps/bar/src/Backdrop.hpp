@@ -18,6 +18,11 @@
 namespace rmw::barapp
 {
 
+// What a card (or a bar) made like that looks like, `width` x `height` pixels, over that part of the picture
+// behind it; over its own color while there is none (`glass` null).
+[[nodiscard]] slint::Image groundOver(const GlassPicture* glass, const GlassRect& share, int width,
+                                      int height, const Finish& finish);
+
 // The wallpaper behind our glass, blurred once for each monitor. Asked of Windows and read from its file on a
 // thread of its own; until it comes, there is none. One per process, UI thread.
 class Backdrop

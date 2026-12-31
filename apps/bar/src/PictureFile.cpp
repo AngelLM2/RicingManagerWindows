@@ -102,6 +102,58 @@ providers::IconPixels read(const std::wstring& file, int width, int height)
 
 } // namespace
 
+std::vector<std::uint8_t> coverPicture(const std::wstring& file, int width, int height)
+{
+    wil::com_ptr_nothrow<IWICImagingFactory> wic;
+    wil::com_ptr_nothrow<IWICBitmapDecoder> decoder;
+    wil::com_ptr_nothrow<IWICBitmapFrameDecode> frame;
+    wil::com_ptr_nothrow<IWICBitmapScaler> scaler;
+    wil::com_ptr_nothrow<IWICBitmapFlipRotator> turner;
+    wil::com_ptr_nothrow<IWICBitmapClipper> clipper;
+    wil::com_ptr_nothrow<IWICFormatConverter> converter;
+    UINT fullWidth = 0;
+    UINT fullHeight = 0;
+    constexpr UINT kMaxSide = 30'000;
+    if (width <= 0 || height <= 0 ||
+        FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(wic.put()))) ||
+        FAILED(wic->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ,
+                                              WICDecodeMetadataCacheOnDemand, decoder.put())) ||
+        FAILED(decoder->GetFrame(0, frame.put())) || FAILED(frame->GetSize(&fullWidth, &fullHeight)) ||
+        fullWidth == 0 || fullHeight == 0 || fullWidth > kMaxSide || fullHeight > kMaxSide)
+    {
+        return {};
+    }
+    const WICBitmapTransformOptions upright = uprightOf(*frame);
+    const bool sideways = upright == WICBitmapTransformRotate90 || upright == WICBitmapTransformRotate270;
+    const double scale = std::max(static_cast<double>(sideways ? height : width) / fullWidth,
+                                  static_cast<double>(sideways ? width : height) / fullHeight);
+    // (Never smaller than what is cut out of it, whatever the rounding says.)
+    const auto scaledWidth = std::max(static_cast<UINT>(sideways ? height : width),
+                                      static_cast<UINT>(std::lround(fullWidth * scale)));
+    const auto scaledHeight = std::max(static_cast<UINT>(sideways ? width : height),
+                                       static_cast<UINT>(std::lround(fullHeight * scale)));
+    const int shownWidth = static_cast<int>(sideways ? scaledHeight : scaledWidth);
+    const int shownHeight = static_cast<int>(sideways ? scaledWidth : scaledHeight);
+    const WICRect middle{(shownWidth - width) / 2, (shownHeight - height) / 2, width, height};
+    const UINT stride = static_cast<UINT>(width) * 3;
+    std::vector<std::uint8_t> out(static_cast<std::size_t>(stride) * static_cast<std::size_t>(height));
+    if (FAILED(wic->CreateBitmapScaler(scaler.put())) ||
+        FAILED(scaler->Initialize(frame.get(), scaledWidth, scaledHeight, WICBitmapInterpolationModeFant)) ||
+        FAILED(wic->CreateBitmapFlipRotator(turner.put())) ||
+        FAILED(turner->Initialize(scaler.get(), upright)) ||
+        FAILED(wic->CreateBitmapClipper(clipper.put())) ||
+        FAILED(clipper->Initialize(turner.get(), &middle)) ||
+        FAILED(wic->CreateFormatConverter(converter.put())) ||
+        FAILED(converter->Initialize(clipper.get(), GUID_WICPixelFormat24bppBGR, WICBitmapDitherTypeNone,
+                                     nullptr, 0.0, WICBitmapPaletteTypeMedianCut)) ||
+        FAILED(converter->CopyPixels(nullptr, stride, static_cast<UINT>(out.size()), out.data())))
+    {
+        return {};
+    }
+    return out;
+}
+
 void loadPicture(std::wstring file, int width, int height, std::function<void(providers::IconPixels)> done)
 {
     try

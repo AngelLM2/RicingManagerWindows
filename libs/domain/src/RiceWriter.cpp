@@ -394,6 +394,16 @@ void writeLockScreen(Writer& w, const LockScreenConfig& lockscreen)
     {
         w.boolean("tips", *lockscreen.tips);
     }
+    if (!lockscreen.widgets.empty())
+    {
+        std::string list;
+        for (const auto& kind : lockscreen.widgets)
+        {
+            list += (list.empty() ? "" : ", ") + tomlQuote(kind);
+        }
+        w.key("widgets", "[" + list + "]");
+        w.string("side", toString(lockscreen.side));
+    }
 }
 
 void writeWindows(Writer& w, const WindowsLookConfig& windows)

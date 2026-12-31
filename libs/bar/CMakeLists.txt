@@ -8,6 +8,7 @@ rmw_add_library(bar
         src/Desk.cpp
         src/Edit.cpp
         src/Geometry.cpp
+        src/Lock.cpp
         src/Plan.cpp
         src/Source.cpp
         src/Space.cpp

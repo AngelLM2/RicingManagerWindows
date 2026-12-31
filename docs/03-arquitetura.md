@@ -286,6 +286,8 @@ drive  = "assets/icons/drive.ico"
 [lockscreen]                        # M14
 image = "assets/lock.jpg"           # .jpg | .png; ou spotlight = true (o Destaque do Windows), não os dois
 tips  = false                       # curiosidades, dicas e mais na tela de bloqueio
+widgets = ["calendar", "weather", "moon", "countdown", "photos"]  # desenhados na foto (ADR-0032);
+side  = "right"                     # left | right; sem image, vão sobre o wallpaper do rice
 
 [windows]                           # M14: as janelas dos outros apps (Windows 11), pintadas pelo rmw-tiler
 corners  = "small"                  # round | small | square

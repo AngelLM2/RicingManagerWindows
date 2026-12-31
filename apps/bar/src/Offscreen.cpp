@@ -22,12 +22,12 @@ class OffscreenWindow final : public slint::platform::WindowAdapter
 public:
     slint::platform::AbstractRenderer& renderer() override { return m_renderer; }
     slint::PhysicalSize size() override { return m_size; }
-    void resize(int side)
+    void resize(int width, int height, double scale)
     {
-        m_size = slint::PhysicalSize({static_cast<std::uint32_t>(side), static_cast<std::uint32_t>(side)});
-        window().dispatch_scale_factor_change_event(1.0F);
+        m_size = slint::PhysicalSize({static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)});
+        window().dispatch_scale_factor_change_event(static_cast<float>(scale));
         window().dispatch_resize_event(
-            slint::LogicalSize({static_cast<float>(side), static_cast<float>(side)}));
+            slint::LogicalSize({static_cast<float>(width / scale), static_cast<float>(height / scale)}));
     }
     void draw(std::span<slint::Rgb8Pixel> buffer, std::size_t stride)
     {
@@ -60,6 +60,36 @@ std::unique_ptr<slint::platform::WindowAdapter> makeOffscreenWindow()
     return window;
 }
 
+std::unique_ptr<OffscreenView> OffscreenView::make(const slint::interpreter::ComponentDefinition& definition)
+{
+    g_wantsWindow = true;
+    g_created = nullptr;
+    auto instance = definition.create();
+    g_wantsWindow = false;
+    OffscreenWindow* const window = std::exchange(g_created, nullptr);
+    if (window == nullptr)
+    {
+        return nullptr;
+    }
+    instance->show();
+    return std::unique_ptr<OffscreenView>(new OffscreenView(std::move(instance), window));
+}
+
+OffscreenView::~OffscreenView()
+{
+    m_instance->hide();
+}
+
+void OffscreenView::resize(int width, int height, double scale)
+{
+    static_cast<OffscreenWindow*>(m_window)->resize(width, height, scale);
+}
+
+void OffscreenView::draw(std::span<slint::Rgb8Pixel> buffer, std::size_t stride)
+{
+    static_cast<OffscreenWindow*>(m_window)->draw(buffer, stride);
+}
+
 providers::IconPixels lineIconPixels(std::string_view icon, int side, const domain::Color& color)
 {
     side = std::clamp(side, 8, 512);
@@ -78,31 +108,26 @@ export component Shot inherits Window {
     {
         return {};
     }
-    g_wantsWindow = true;
-    g_created = nullptr;
-    auto instance = definition->create();
-    g_wantsWindow = false;
-    OffscreenWindow* const window = std::exchange(g_created, nullptr);
-    if (window == nullptr)
+    const auto view = OffscreenView::make(*definition);
+    if (!view)
     {
         return {};
     }
+    const auto& instance = view->instance();
     instance->set_property("name", Value(slint::SharedString(icon)));
     instance->set_property("ink",
                            Value(slint::Brush(slint::Color::from_rgb_uint8(color.r, color.g, color.b))));
-    instance->show();
     constexpr int kFactor = 2;
-    window->resize(side * kFactor);
+    view->resize(side * kFactor, side * kFactor, 1.0);
     Surface surface;
     surface.resize(static_cast<std::uint32_t>(side), static_cast<std::uint32_t>(side), kFactor);
-    surface.paint(
-        [&](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) { window->draw(buffer, stride); }, true,
-        [&](bool white) {
-            instance->set_property("matte",
-                                   Value(slint::Brush(white ? slint::Color::from_rgb_uint8(255, 255, 255)
+    surface.paint([&](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) { view->draw(buffer, stride); },
+                  true,
+                  [&](bool white) {
+                      instance->set_property(
+                          "matte", Value(slint::Brush(white ? slint::Color::from_rgb_uint8(255, 255, 255)
                                                             : slint::Color::from_rgb_uint8(0, 0, 0))));
-        });
-    instance->hide();
+                  });
     providers::IconPixels out;
     out.width = side;
     out.height = side;

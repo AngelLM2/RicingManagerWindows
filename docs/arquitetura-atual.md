@@ -35,6 +35,8 @@ O original acompanha os valores da pessoa quando um campo volta a ser assumido p
 
 Na tela de bloqueio, a imagem armazenada para a opção Imagem é restaurada antes de religar o Destaque, pois definir uma imagem desliga o Destaque. A regressão está em [LockScreenTests.cpp](../tests/unit/LockScreenTests.cpp); alterações reais do Windows exigem também a suíte de sistema.
 
+Os widgets da tela de bloqueio são desenhados na foto dela; nenhum código nosso roda ali. O `rmw-bar` os desenha fora da tela, sobre a imagem que o core indica no plano (`lock` em `bars.json`), grava `<dados>\bar\lockscreen.jpg` e avisa o core (`lockscreen.drawn`, sem caminho nenhum), que a aplica pelo módulo `lockscreen` como uma página de slideshow. Detalhes no [ADR-0032](adr/0032-tela-de-bloqueio-com-widgets.md).
+
 ## Desenvolvimento e verificação
 
 No Windows, instale os componentes indicados no [README](../README.md#compilar), incluindo MSVC, bibliotecas Spectre, Clang e vcpkg. A partir da raiz:

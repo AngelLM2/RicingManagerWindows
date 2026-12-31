@@ -39,6 +39,8 @@ The original follows the person's values when the application takes control of a
 
 For the lock screen, the image stored for Picture is restored before Spotlight is turned back on, because setting an image disables Spotlight. The regression is covered by [LockScreenTests.cpp](../../tests/unit/LockScreenTests.cpp); actual Windows changes also require the system suite.
 
+Widgets on the lock screen are drawn into its picture; no code of ours runs there. `rmw-bar` draws them off screen with the desktop widgets' own components, over the picture the core names in the plan (`lock` in `bars.json`), and writes `<data>\bar\lockscreen.jpg`. It then asks the core (`lockscreen.drawn`, which takes no path), and the core applies that file through the `lockscreen` module like a slideshow page: no history entry, and the previous drawing leaves the content store. A picture the person chose meanwhile stops the drawing. See [ADR-0032](../adr/0032-tela-de-bloqueio-com-widgets.md) (Portuguese).
+
 ## Development and verification
 
 On Windows, install the components in the [README](../../README.md#build), including MSVC, Spectre libraries, Clang, and vcpkg. From the repository root:

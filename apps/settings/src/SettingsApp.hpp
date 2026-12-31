@@ -164,6 +164,7 @@ private:
     // Writes rice.toml; `show` refreshes the pages from the model afterwards. A change that would
     // make the rice unreadable is not written: the model goes back to the file, the user hears why.
     void saveEdited(bool show = true);
+    void showLockWidgets(const domain::Rice& rice);
     // The changes saved a moment after the last one (sliders, the bar's fields) are saved now:
     // before applying, sharing, editing another rice, closing.
     void flushEdits();
