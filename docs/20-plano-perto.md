@@ -59,6 +59,11 @@ O filme com tudo ligado, quadro a quadro, e duas revisões independentes acharam
 
 - A barra nova aparecia por um quadro **por cima** da cobertura da troca de look. Agora toda janela nossa que nasce durante
   a troca nasce por baixo dela (`platform::placeOver`).
+- Num PC lento a cobertura ia embora antes de o look novo estar pronto, e ele aparecia em pedaços. Agora ela espera.
+- No Windows 10, a beirada da barra do sistema aparecia durante a troca. A cobertura a mantém escondida (por um instante,
+  ao ir do escuro para o claro, ainda pode aparecer uma linha de um ponto na borda: é o Explorer que a mostra).
+- As frases da letra trocavam de uma vez, sem a animação delas, e o mesmo valia para as fotos: o começo do movimento passava
+  entre dois desenhos da tela (teste `BarMotion`).
 - A ilha ficava vazia por um instante ao abrir; o conteúdo novo entra enquanto o antigo sai.
 - A letra guardava a versão da primeira duração vista; agora escolhe pela duração de agora. Uma frase comprida ocupa duas
   linhas em vez de ser cortada.
