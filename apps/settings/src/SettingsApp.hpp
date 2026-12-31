@@ -94,7 +94,9 @@ private:
 
     // ---- what the pages show ---------------------------------------------------------------------
     void bind();
-    void bindTiling(); // the tiling page (M13)
+    void bindTiling();                         // the tiling page (M13)
+    void bindUpdates();                        // new versions of the app
+    void showUpdates(const ipc::Json& update); // what the core says of them
     // A change on the tiling page: saved when it would read back (else the page says why).
     bool saveTiling(domain::Settings next);
     void refreshStatus();

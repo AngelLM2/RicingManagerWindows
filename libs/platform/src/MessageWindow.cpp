@@ -288,6 +288,10 @@ std::intptr_t MessageWindow::handle(unsigned message, std::uintptr_t wParam, std
         {
             showMenu();
         }
+        else if (LOWORD(lParam) == NIN_BALLOONUSERCLICK)
+        {
+            emit({SystemEventKind::NoticeClicked});
+        }
         return 0;
     case kRunTasks: {
         std::vector<std::function<void()>> tasks;

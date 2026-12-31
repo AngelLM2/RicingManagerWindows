@@ -6,11 +6,13 @@
 //   rmw-core --apply-helper --pipe <name>                                  child that talks to Explorer
 //   rmw-core --import-worker --kind rice|plugin --archive <file> --staging <folder> --report <file>
 //                                                                          child that unpacks a package
+//   rmw-core --update-worker [--asked]                                     child that looks for a new version
 //   rmw-core --version
 
 #include "ApplyHelper.hpp"
 #include "CoreServer.hpp"
 #include "Import.hpp"
+#include "UpdateWorker.hpp"
 
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
@@ -46,6 +48,8 @@ struct Arguments
     bool startup = false;
     bool applyHelper = false;
     bool importWorker = false;
+    bool updateWorker = false;
+    bool asked = false; // --update-worker: by the person
     std::wstring importKind;
     std::filesystem::path importArchive;
     std::filesystem::path importStaging;
@@ -101,6 +105,14 @@ Result<Arguments> parseArguments(std::span<wchar_t*> args)
         else if (arg == L"--import-worker")
         {
             parsed.importWorker = true;
+        }
+        else if (arg == L"--update-worker")
+        {
+            parsed.updateWorker = true;
+        }
+        else if (arg == L"--asked")
+        {
+            parsed.asked = true;
         }
         else if (arg == L"--kind" || arg == L"--archive" || arg == L"--staging" || arg == L"--report")
         {
@@ -252,10 +264,14 @@ int run(std::span<wchar_t*> args)
     }
     startFileLog(dataDirectory, parsed->applyHelper    ? L"apply-helper"
                                 : parsed->importWorker ? L"import-worker"
+                                : parsed->updateWorker ? L"update-worker"
                                                        : L"core");
 
     // ADR-0002: no foreign code inside the core or its helper from here on.
-    if (auto mitigated = platform::applyStrictMitigations(); !mitigated)
+    // The update worker talks to the network, where antivirus programs and VPNs have DLLs of their own.
+    if (auto mitigated =
+            parsed->updateWorker ? platform::applyMediaMitigations() : platform::applyStrictMitigations();
+        !mitigated)
     {
         log::warn("process mitigations not applied: {}", mitigated.error().toString());
     }
@@ -278,6 +294,11 @@ int run(std::span<wchar_t*> args)
         }
         return core::runImportWorker(parsed->importKind, parsed->importArchive, parsed->importStaging,
                                      parsed->importReport);
+    }
+
+    if (parsed->updateWorker)
+    {
+        return core::runUpdateWorker(dataDirectory, parsed->asked);
     }
 
     auto instance = platform::SingleInstance::acquire(L"core");

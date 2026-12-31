@@ -7,6 +7,8 @@ add_executable(rmw_core
     src/Import.cpp
     src/Plugins.cpp
     src/Resident.cpp
+    src/Updater.cpp
+    src/UpdateWorker.cpp
     src/main.cpp
     ${PROJECT_SOURCE_DIR}/apps/resources/app.rc
 )
@@ -24,6 +26,7 @@ target_link_libraries(rmw_core PRIVATE
     rmw::platform
     rmw::plugins
     rmw::tiling
+    rmw::updates
     rmw::video
 )
 rmw_configure_target(rmw_core)

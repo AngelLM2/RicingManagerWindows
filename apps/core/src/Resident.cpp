@@ -7,12 +7,14 @@
 #include "rmw/base/Limits.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
+#include "rmw/base/Version.hpp"
 #include "rmw/json/Json.hpp"
 #include "rmw/modules/Appearance.hpp"
 #include "rmw/platform/Autostart.hpp"
 #include "rmw/platform/FileSystem.hpp"
 #include "rmw/platform/NativeTaskbar.hpp"
 #include "rmw/platform/Pipe.hpp"
+#include "rmw/updates/Updates.hpp"
 
 #include <windows.h>
 
@@ -59,6 +61,7 @@ enum TrayId : std::uint32_t
     kTrayBar,
     kTrayOpen,
     kTrayAutostart,
+    kTrayUpdate,
 };
 
 // Always the same, documented chord: brings Windows' taskbar back whatever the bar does.
@@ -191,6 +194,28 @@ Resident::Resident(CoreServer& core, platform::MessageWindow& window, WorkQueue&
     : m_core(&core)
     , m_window(&window)
     , m_work(&work)
+    , m_updates(core, window,
+                {.changed =
+                     [this] {
+                         if (m_resident)
+                         {
+                             showTray();
+                         }
+                     },
+                 .ready =
+                     [this](const std::string& version) {
+                         const UiStrings& text = uiStrings();
+                         notify(formatted(text.updateReadyTitle, utf8To16Lossy(version)),
+                                std::wstring(text.updateReadyText));
+                         m_noticeClick = NoticeClick::InstallUpdate;
+                     },
+                 .arrived =
+                     [this](const std::string& version) {
+                         const UiStrings& text = uiStrings();
+                         notify(formatted(text.updatedTitle, utf8To16Lossy(version)),
+                                std::wstring(text.updatedText));
+                         m_noticeClick = NoticeClick::ReleasePage;
+                     }})
 {
 }
 
@@ -206,13 +231,17 @@ void Resident::start()
     {
         log::warn("settings.toml changes will need `rmw settings reload`: {}", watched.error().toString());
     }
-    [[maybe_unused]] const Json first = reloadSettings();
+    if (const Json first = reloadSettings(); !json::boolOr(first, "valid", true))
+    {
+        m_updates.setMode(domain::UpdateMode::Off); // it may say so: nothing is asked until it reads
+    }
     if (safe() || !m_core->tilerPlan())
     {
         m_core->putBackTiledWindows(); // after a crash of everything, no window stays hidden
     }
     refresh(); // also when settings.toml is broken: tray and idle exit still follow
     m_window->setTimer(kHealthyTimer, kHealthyAfter);
+    m_updates.start(); // with the tray icon there: it may have something to say
 
     if (safe())
     {
@@ -258,6 +287,19 @@ void Resident::onEvent(const platform::SystemEvent& event)
         // Log off or shut down kills us next: that is not a crash.
         m_core->markHealthy();
         return;
+    case SystemEventKind::NoticeClicked:
+        switch (std::exchange(m_noticeClick, NoticeClick::Nothing))
+        {
+        case NoticeClick::Nothing:
+            break;
+        case NoticeClick::InstallUpdate:
+            onTray(kTrayUpdate);
+            break;
+        case NoticeClick::ReleasePage:
+            openReleasePage();
+            break;
+        }
+        return;
     default:
         break;
     }
@@ -296,6 +338,7 @@ void Resident::onEvent(const platform::SystemEvent& event)
     case SystemEventKind::TimeChanged:
     case SystemEventKind::Resumed:
         onClockJump();
+        m_updates.onClockJump();
         break;
     default:
         break;
@@ -307,7 +350,7 @@ void Resident::onTimer(std::uint32_t id)
     switch (id)
     {
     case kIdleTimer:
-        if (!m_resident && m_work->idle() && m_core->idleExpired())
+        if (!m_resident && m_work->idle() && !m_updates.busy() && m_core->idleExpired())
         {
             log::info("idle: exiting");
             m_window->quit(0);
@@ -357,6 +400,12 @@ void Resident::onTimer(std::uint32_t id)
             log::warn("tiler: it did not leave when asked; ended");
             m_core->stopTiler(true);
         }
+        return;
+    case kUpdateCheckTimer:
+        m_updates.onCheckTimer();
+        return;
+    case kUpdateInstallTimer:
+        m_updates.onInstallTimer();
         return;
     case kSettingsTimer:
         if (stampOf(settingsFile(m_core->dataDirectory())) != m_settingsStamp)
@@ -414,6 +463,14 @@ void Resident::onTray(std::uint32_t id)
         showTray(); // the check mark follows
         return;
     }
+    case kTrayUpdate:
+        if (auto installing = m_updates.install(); !installing)
+        {
+            log::warn("updates: {}", installing.error().toString());
+            const UiStrings& text = uiStrings();
+            notify(text.actionFailedTitle, std::wstring(text.updateNotNowText));
+        }
+        return;
     default:
         return;
     }
@@ -502,6 +559,26 @@ void Resident::openSettings()
     {
         log::warn("tray: cannot open {}", utf16To8Lossy(settings.native()));
     }
+}
+
+void Resident::openReleasePage()
+{
+    const std::wstring page = utf8To16Lossy(updates::releasePage(kVersion));
+    if (reinterpret_cast<INT_PTR>(
+            ShellExecuteW(nullptr, L"open", page.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) <= 32)
+    {
+        log::warn("tray: cannot open the page of this version");
+    }
+}
+
+Json Resident::update(bool install)
+{
+    auto done = install ? m_updates.install() : m_updates.look();
+    if (!done)
+    {
+        return Json{{"problem", done.error().message()}, {"busy", done.error().code() == ErrorCode::Busy}};
+    }
+    return m_updates.status();
 }
 
 void Resident::onHotkey(std::uint32_t id)
@@ -834,6 +911,7 @@ void Resident::applySettings(LoadedSettings loaded)
     m_core->setTiling(m_loaded.settings.tiling);
     m_core->setMachineIcons(m_loaded.settings.machineIcons);
     m_core->setLookChange(m_loaded.settings.lookChange);
+    m_updates.setMode(m_loaded.settings.updates);
     m_lastFired.clear(); // rule numbers may have changed
     m_hotkeyErrors.assign(m_loaded.settings.hotkeys.size(), std::string());
     std::vector<std::string> taken;
@@ -1100,6 +1178,10 @@ void Resident::showTray()
     std::vector<platform::TrayItem> menu;
     // A left click opens the window; the menu is on the right click.
     menu.push_back({.id = kTrayOpen, .label = std::wstring(text.openSettings), .isDefault = true});
+    if (const std::string version = m_updates.ready(); !version.empty())
+    {
+        menu.push_back({.id = kTrayUpdate, .label = formatted(text.updateNow, utf8To16Lossy(version))});
+    }
     menu.push_back({});
     if (safe())
     {
@@ -1188,7 +1270,8 @@ void Resident::queueScheduleSync()
 
 void Resident::notify(std::wstring_view title, const std::wstring& text)
 {
-    m_window->notify(title, text); // only when the tray icon is there
+    m_noticeClick = NoticeClick::Nothing; // whoever wants one says so after
+    m_window->notify(title, text);        // only when the tray icon is there
 }
 
 void Resident::publishStatus()
@@ -1214,8 +1297,13 @@ void Resident::publishStatus()
 
 Json Resident::status() const
 {
-    const std::scoped_lock lock(m_statusMutex);
-    return m_status;
+    Json status;
+    {
+        const std::scoped_lock lock(m_statusMutex);
+        status = m_status;
+    }
+    status["update"] = m_updates.status();
+    return status;
 }
 
 namespace
