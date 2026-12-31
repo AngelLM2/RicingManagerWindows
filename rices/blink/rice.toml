@@ -6,7 +6,7 @@ name        = "Blink"
 author      = "Ricing Manager"
 version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "The app's little ones, black on black, looking at you, on the wallpaper, on the desktop and on their feet. They blink, breathe and glance at each other (a 12 s loop); a still on battery."
+description = "The app's little ones, black on black, looking at you from the wallpaper, the desktop and the bar. They blink, breathe and glance at each other."
 
 [palette]
 base    = "#0C0C0F"

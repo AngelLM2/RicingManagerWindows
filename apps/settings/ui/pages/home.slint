@@ -214,7 +214,7 @@ component Hero inherits VerticalLayout {
     }
 
     if root.any && root.rice.description != "" && root.rice.problem == "": Text {
-        text: root.rice.description;
+        text: Words.about-rice(root.rice.description);
         color: Theme.dim;
         font-size: 15.5px;
         wrap: word-wrap;
@@ -598,9 +598,10 @@ export component HomePage inherits VerticalLayout {
             }
 
             if !Api.narrow: HorizontalLayout {
-                height: clamp(page.visible-height - 260px, 380px, 620px);
+                // Never less than its words take: what is under it went over them.
+                height: max(clamp(page.visible-height - 260px, 380px, 620px), beside.preferred-height);
                 spacing: 36px;
-                Hero {
+                beside := Hero {
                     width: 348px;
                     padding-top: 20px;
                     rice: root.rice;

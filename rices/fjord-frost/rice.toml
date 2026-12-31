@@ -6,7 +6,7 @@ name        = "Fjord Frost"
 author      = "Ricing Manager"
 version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "Folded mountains, colder the farther they are, under a pale sun, with the weather and the month on them, pointers like ice and a gray cat below, in the Nord colors."
+description = "Folded mountains under a pale sun, with the weather and the month on them, pointers like ice and a gray cat, in the Nord colors."
 
 [palette]
 base    = "#2E3440"

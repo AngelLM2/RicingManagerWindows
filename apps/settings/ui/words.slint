@@ -29,6 +29,22 @@ export global Words {
             : id;
     }
 
+    // What a rice says of itself: the official ones' own words (rices/*/rice.toml), in the person's language. Anybody
+    // else's, as they wrote it.
+    public pure function about-rice(text: string) -> string {
+        return text == "The app's little ones, black on black, looking at you from the wallpaper, the desktop and the bar. They blink, breathe and glance at each other." ? @tr("The app's little ones, black on black, looking at you from the wallpaper, the desktop and the bar. They blink, breathe and glance at each other.")
+            : text == "Curtains of light, teal to pink, a dock that grows under the pointer, an island, a magic wand and a little creature to keep you company." ? @tr("Curtains of light, teal to pink, a dock that grows under the pointer, an island, a magic wand and a little creature to keep you company.")
+            : text == "Embers going up and down like a slow song, red to gold, in the Gruvbox colors, with a sword to point with and an orange cat." ? @tr("Embers going up and down like a slow song, red to gold, in the Gruvbox colors, with a sword to point with and an orange cat.")
+            : text == "Folded mountains under a pale sun, with the weather and the month on them, pointers like ice and a gray cat, in the Nord colors." ? @tr("Folded mountains under a pale sun, with the weather and the month on them, pointers like ice and a gray cat, in the Nord colors.")
+            : text == "One big paper flower, lilac and peach on white, a dock under it, an island over it, hearts for pointers and a siamese cat." ? @tr("One big paper flower, lilac and peach on white, a dock under it, an island over it, hearts for pointers and a siamese cat.")
+            : text == "Terraces of tea seen from above, and a cup of it that looks back at you. Light, soft and green, with a white cat." ? @tr("Terraces of tea seen from above, and a cup of it that looks back at you. Light, soft and green, with a white cat.")
+            : text == "Round pastel hills, one of them awake, a bar standing at the side, a cat's paw to point with and an orange cat, in the Catppuccin Mocha colors." ? @tr("Round pastel hills, one of them awake, a bar standing at the side, a cat's paw to point with and an orange cat, in the Catppuccin Mocha colors.")
+            : text == "Hills of paper at dawn under a coral sun, an island at the top, pointers from rose to violet and a calico cat, in the Rosé Pine Dawn colors." ? @tr("Hills of paper at dawn under a coral sun, an island at the top, pointers from rose to violet and a calico cat, in the Rosé Pine Dawn colors.")
+            : text == "A quiet night city: rings of blue around a low pink moon, in the Tokyo Night colors, with neon pointers and a black cat on the bar." ? @tr("A quiet night city: rings of blue around a low pink moon, in the Tokyo Night colors, with neon pointers and a black cat on the bar.")
+            : text == "A starting point: teal and pink, drawn pointers, a bar, and room for your own picture, widgets and pet. Duplicate it and make it yours." ? @tr("A starting point: teal and pink, drawn pointers, a bar, and room for your own picture, widgets and pet. Duplicate it and make it yours.")
+            : text;
+    }
+
     public pure function worker(key: string) -> string {
         return key == "bar" ? @tr("Bar")
             : key == "video" ? @tr("Live wallpaper")

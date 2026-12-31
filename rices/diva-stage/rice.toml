@@ -6,7 +6,7 @@ name        = "Diva Stage"
 author      = "Ricing Manager"
 version     = "3.0.0"
 license     = "GPL-3.0-or-later"
-description = "Curtains of light, teal to pink, a dock that grows under the pointer, an island over it, a magic wand to point with and a little creature that keeps them company. The curtains sway (a 12 s loop); a still on battery."
+description = "Curtains of light, teal to pink, a dock that grows under the pointer, an island, a magic wand and a little creature to keep you company."
 
 [palette]
 base    = "#0B1026"

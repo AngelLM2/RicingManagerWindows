@@ -2437,3 +2437,33 @@ msgstr "Bloqueio"
 
 msgid "Click a box and press the keys, like Ctrl+Alt+N."
 msgstr "Clique numa caixa e aperte as teclas, como Ctrl+Alt+N."
+
+msgid "One big paper flower, lilac and peach on white, a dock under it, an island over it, hearts for pointers and a siamese cat."
+msgstr "Uma flor de papel grande, lilás e pêssego no branco, com uma dock embaixo, uma ilha em cima, corações de ponteiro e um gato siamês."
+
+msgid "Round pastel hills, one of them awake, a bar standing at the side, a cat's paw to point with and an orange cat, in the Catppuccin Mocha colors."
+msgstr "Colinas redondas em tons pastel, uma delas acordada, uma barra em pé do lado, uma patinha de ponteiro e um gato laranja, nas cores do Catppuccin Mocha."
+
+msgid "The app's little ones, black on black, looking at you from the wallpaper, the desktop and the bar. They blink, breathe and glance at each other."
+msgstr "Os bichinhos do app, preto no preto, olhando para você do papel de parede, da área de trabalho e da barra. Eles piscam, respiram e se olham."
+
+msgid "Curtains of light, teal to pink, a dock that grows under the pointer, an island, a magic wand and a little creature to keep you company."
+msgstr "Cortinas de luz, do verde-azulado ao rosa, uma dock que cresce debaixo do mouse, uma ilha, uma varinha mágica e um bichinho fazendo companhia."
+
+msgid "Embers going up and down like a slow song, red to gold, in the Gruvbox colors, with a sword to point with and an orange cat."
+msgstr "Brasas que sobem e descem como uma música lenta, do vermelho ao dourado, nas cores do Gruvbox, com uma espada de ponteiro e um gato laranja."
+
+msgid "Folded mountains under a pale sun, with the weather and the month on them, pointers like ice and a gray cat, in the Nord colors."
+msgstr "Montanhas dobradas debaixo de um sol pálido, com o clima e o mês por cima, ponteiros de gelo e um gato cinza, nas cores do Nord."
+
+msgid "Terraces of tea seen from above, and a cup of it that looks back at you. Light, soft and green, with a white cat."
+msgstr "Plantações de chá vistas do alto e uma xícara que olha de volta para você. Claro, suave e verde, com um gato branco."
+
+msgid "Hills of paper at dawn under a coral sun, an island at the top, pointers from rose to violet and a calico cat, in the Rosé Pine Dawn colors."
+msgstr "Colinas de papel no amanhecer, com um sol coral, uma ilha no topo, ponteiros do rosa ao violeta e um gato de três cores, nas cores do Rosé Pine Dawn."
+
+msgid "A quiet night city: rings of blue around a low pink moon, in the Tokyo Night colors, with neon pointers and a black cat on the bar."
+msgstr "Uma cidade quieta à noite: anéis azuis em volta de uma lua rosa, nas cores do Tokyo Night, com ponteiros de neon e um gato preto em cima da barra."
+
+msgid "A starting point: teal and pink, drawn pointers, a bar, and room for your own picture, widgets and pet. Duplicate it and make it yours."
+msgstr "Um ponto de partida: verde-azulado e rosa, ponteiros desenhados, uma barra e espaço para a sua foto, os seus widgets e o seu pet. Duplique e deixe com a sua cara."

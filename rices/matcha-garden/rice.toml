@@ -6,7 +6,7 @@ name        = "Matcha Garden"
 author      = "Ricing Manager"
 version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "Terraces of tea seen from above, and a cup of it that looks back at you. Light, soft and green, with water to drink, habits to keep and a white cat."
+description = "Terraces of tea seen from above, and a cup of it that looks back at you. Light, soft and green, with a white cat."
 
 [palette]
 base    = "#F5F5E9"

@@ -10,7 +10,7 @@ name        = "Your Rice"
 author      = "Ricing Manager"
 version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "A starting point: teal and pink colors, drawn pointers and a bar, and room for your own picture, widgets and pet. Duplicate it, then make it yours."
+description = "A starting point: teal and pink, drawn pointers, a bar, and room for your own picture, widgets and pet. Duplicate it and make it yours."
 
 [palette]
 base   = "#0B1026"
