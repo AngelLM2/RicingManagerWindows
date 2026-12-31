@@ -72,8 +72,9 @@ O filme com tudo ligado, quadro a quadro, e duas revisões independentes acharam
 - Ao restaurar o Windows, a cor de destaque do look às vezes ficava para trás (o próprio Windows esquecia de trocá-la).
 - Recortar as fotos da janela custava o dobro do que precisava.
 
-**Peso**, medido num Windows 11 com barra, Iniciar, seis widgets, ilha, letra e gato: por volta de 1% de um núcleo com
-música tocando, e a barra em torno de 95 MB (o teto dela é 320). Trocar de look muitas vezes não acumula memória.
+**Peso**, medido num Windows 11 com barra, Iniciar, seis widgets, ilha, letra e gato: de 1% a 4% de um núcleo com
+música tocando e as animações ligadas, e a barra entre 95 e 115 MB (o teto dela é 320). Trocar de look muitas vezes não
+acumula memória.
 
 **Sem teste:** wallpaper em vídeo e partículas (as máquinas de teste não têm placa de vídeo), dois monitores e bateria. No
 Windows 10 das máquinas de teste não há o serviço de mídia, então a música foi conferida no 11.
