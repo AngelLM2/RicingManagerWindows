@@ -299,6 +299,26 @@ Result<machine::Command> machineCommand(const domain::Rice& rice, const std::fil
     return command;
 }
 
+// The same for the look a core state speaks of (its history keeps it as it was applied): nothing when it had
+// none, or its files are gone.
+std::optional<machine::Command> machineIconsOf(const Json& core, engine::ContentStore& store)
+{
+    const std::string folder = json::stringOr(core, "riceCurrent", "");
+    const std::string text = json::stringOr(core, "riceApplied", "");
+    if (folder.empty() || text.empty() || !json::boolOr(core, "machineIcons", false))
+    {
+        return std::nullopt;
+    }
+    domain::Diagnostics ignored;
+    const auto rice = domain::parseRice(text, ignored);
+    if (!rice || !rice->icons || rice->icons->machine.empty())
+    {
+        return std::nullopt;
+    }
+    auto command = machineCommand(*rice, std::filesystem::path(utf8To16Lossy(folder)), store);
+    return command ? std::optional(std::move(*command)) : std::nullopt;
+}
+
 // "bar,sounds" <-> the parts it names; one this version does not know is dropped.
 std::vector<std::string> partsFrom(std::string_view text)
 {
@@ -3094,8 +3114,9 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
     // A history entry brings back what the core had then (bars, live wallpaper, schedule...); the
     // original Windows, or an entry older than v1.8 that did not keep it, ends all of that.
     // Of some modules only: what goes with the others stays.
-    const Json then = engine::coreAfterRestore(
-        coreState(), report && !original ? report->core : Json::object(), options.modules);
+    const Json before = coreState();
+    const Json then = engine::coreAfterRestore(before, report && !original ? report->core : Json::object(),
+                                               options.modules);
     bringBack(then);
     if (all)
     {
@@ -3112,6 +3133,18 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
         {
             report->warnings.emplace_back("icons: Windows asks for administrator to bring back the folder "
                                           "and drive icons of the whole PC");
+        }
+    }
+    else if (const auto theirs = machineIconsOf(then, *m_store);
+             marked && *marked && theirs && theirs != machineIconsOf(before, *m_store))
+    {
+        // From a look with icons of its own for the whole PC back to another one: that one's go on again.
+        runMachineHelper(*theirs);
+        machineAsked = true;
+        if (report)
+        {
+            report->warnings.emplace_back(
+                "icons: Windows asks for administrator to change the folder and drive icons of the whole PC");
         }
     }
     notifyResident();

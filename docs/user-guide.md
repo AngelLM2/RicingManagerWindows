@@ -173,8 +173,8 @@ stops, Windows' taskbar comes back in under a second.
 ## A Start of your own
 
 When your bar hides Windows' taskbar, its Start button and the Win key open **Ricing Manager's** Start: all your
-apps and a search (type, then Enter), your pinned apps (**Pin an app to Start…**), your folders, Settings and the
-power buttons, in the rice's colors. Win with any other key (Win+E, Win+L, Win+arrows...) stays Windows', and if the
+apps and a search (type, then Enter), your pinned apps (right click an app → **Pin**, or **Pin an app to
+Start…** in the window), your folders, Settings and the power buttons, in the rice's colors. Win with any other key (Win+E, Win+L, Win+arrows...) stays Windows', and if the
 bar stops the Win key is Windows' again by itself. Prefer Windows' own? **On the screen → Bar → Start** brings it back
 for that rice, and **Settings** gives Windows the key alone. With **Windows'** Start, a rice can choose its layout
 (more pins or more recommendations) and hide the recent files and tips; restoring brings back what you had.

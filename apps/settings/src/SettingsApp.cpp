@@ -4884,7 +4884,8 @@ void SettingsApp::bind()
             start = comma + 1;
         }
         api.set_windows_exclude_problem(excludeProblem);
-        rice->windows = look.empty() ? std::nullopt : std::optional(std::move(look));
+        // The programs left alone are kept too: named before anything was chosen, they were gone.
+        rice->windows = look.empty() && look.exclude.empty() ? std::nullopt : std::optional(std::move(look));
         saveEdited(false);
     });
 
