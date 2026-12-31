@@ -591,14 +591,10 @@ DrawnBar makeBar(const BarCase& c, int front)
         }
         else if (id != "start" && id != "separator")
         {
-            put("show-text", Value(true));
+            put("show-text", Value(id == "cpu" || id == "memory")); // the others are read off their drawing
             put("shown", Value(true));
             put("line", text(id == "network" ? "wifi" : id));
-            put("text", text(id == "volume"    ? "64"
-                             : id == "battery" ? "82"
-                             : id == "cpu"     ? "7%"
-                             : id == "memory"  ? "41%"
-                                               : ""));
+            put("text", text(id == "cpu" ? "7%" : id == "memory" ? "41%" : ""));
             put("level", Value(id == "battery" ? 0.82 : -1.0));
         }
     }

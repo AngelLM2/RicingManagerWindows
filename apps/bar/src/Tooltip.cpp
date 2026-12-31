@@ -60,6 +60,18 @@ void Tooltip::rest(std::function<std::string()> text, std::function<void()> show
                    });
 }
 
+void Tooltip::tell(std::string text)
+{
+    if (m_timer)
+    {
+        m_timer->stop();
+    }
+    if (!text.empty())
+    {
+        show(std::move(text));
+    }
+}
+
 bool Tooltip::show(std::string text)
 {
     if (!ensure())

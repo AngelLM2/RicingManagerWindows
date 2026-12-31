@@ -531,6 +531,7 @@ std::string seenOf(const domain::Rice& rice)
     seen.bars = rice.bars;
     seen.widgets = rice.widgets;
     seen.island = rice.island;
+    seen.pet = rice.pet;
     return domain::writeRice(seen);
 }
 

@@ -273,8 +273,9 @@ class BatteryProvider final : public LabelProvider
 {
 public:
     BatteryProvider(const bar::Slot& slot, const Instance& instance)
-        : LabelProvider(slot, instance, 5s, true) // cheap to ask, and the cable shows as soon as it is in
+        : LabelProvider(slot, instance, 5s, false) // cheap to ask, and the cable shows as soon as it is in
         , m_format(settingString(*slot.item, "format", "{}"))
+        , m_always(settingBool(*slot.item, "label", slot.item->config.find("format") != nullptr))
     {
         showLine("battery");
         opensOnClick(L"ms-settings:powersleep");
@@ -302,11 +303,16 @@ private:
         {
             (*shown)->set_property(prefix() + "-level", Value(std::min(battery.percent, 100U) / 100.0));
             (*shown)->set_property(prefix() + "-charging", Value(battery.pluggedIn));
+            // Its drawing says how full it is; the number comes when it starts to matter.
+            constexpr unsigned kLow = 20;
+            (*shown)->set_property(prefix() + "-show-text",
+                                   Value(m_always || (battery.percent <= kLow && !battery.pluggedIn)));
         }
         show(fill(m_format, std::to_string(battery.percent)));
     }
 
     std::string m_format;
+    bool m_always = false;
 };
 
 // The default output device's volume (providers::VolumeWatcher talks to Core Audio on a thread of
@@ -321,7 +327,8 @@ public:
         , m_watcher([owner = m_owner](const providers::VolumeState& state) { publish(owner, state); })
     {
         m_owner->provider = this;
-        instance->set_property(m_prefix + "-show-text", Value(settingBool(*slot.item, "label", true)));
+        // The speaker says enough; the number is in its tip.
+        instance->set_property(m_prefix + "-show-text", Value(settingBool(*slot.item, "label", false)));
         instance->set_property(m_prefix + "-level", Value(-1.0));
         instance->set_callback(m_prefix + "-clicked", [this](std::span<const Value>) {
             m_watcher.toggleMute();
@@ -341,6 +348,7 @@ public:
         instance->set_callback(m_prefix + "-scrolled", [this](std::span<const Value> arguments) {
             if (const auto notches = arguments.empty() ? std::nullopt : arguments[0].to_number())
             {
+                m_turned = std::chrono::steady_clock::now();
                 m_watcher.step(static_cast<float>(*notches) * 0.02F);
             }
             return Value();
@@ -411,8 +419,14 @@ private:
             (*instance)->set_property(m_prefix + "-text", Value(slint::SharedString(text)));
             (*instance)->set_property(m_prefix + "-shown", Value(true));
         }
+        if (m_state && std::chrono::steady_clock::now() - m_turned < kJustTurned)
+        {
+            Tooltip::instance().tell(tip()); // how loud it is now, while the wheel turns
+        }
     }
 
+    static constexpr std::chrono::milliseconds kJustTurned{400};
+    std::chrono::steady_clock::time_point m_turned;
     std::string m_prefix;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
     std::shared_ptr<Owner> m_owner;

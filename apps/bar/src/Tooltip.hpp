@@ -28,6 +28,8 @@ public:
     void setLook(const PanelLook& look);
     // The mouse came to something: its tip, asked for when it is time (empty: none), `shown` once it is up.
     void rest(std::function<std::string()> text, std::function<void()> shown = {});
+    // At once: what it says has just changed under the mouse (the wheel turned).
+    void tell(std::string text);
     // The mouse left, or something was clicked.
     void hide();
     // Before the platform goes: no timer of ours outlives it.

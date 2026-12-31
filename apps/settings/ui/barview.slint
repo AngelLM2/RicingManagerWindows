@@ -32,7 +32,7 @@ component WidgetView inherits Rectangle {
     property <bool> dots: root.id == "desktops" || root.id == "workspaces";
     property <bool> stat: root.id == "cpu" || root.id == "memory" || root.id == "network" || root.id == "volume"
         || root.id == "battery" || root.id == "tray" || root.id == "notifications";
-    property <string> figure: root.id == "volume" ? "64" : root.id == "battery" ? "82" : root.id == "cpu" ? "7%"
+    property <string> figure: root.id == "cpu" ? "7%"
         : root.id == "memory" ? "41%" : root.id == "notifications" ? "3" : "";
     property <bool> known: root.apps || root.dots || root.stat || root.id == "start" || root.id == "clock"
         || root.id == "media" || root.id == "separator" || root.id == "spacer";

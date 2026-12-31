@@ -207,7 +207,7 @@ thickness = 44
 length = "100%"                # ou em pixels: 900
 margin = [0, 0]                # [vertical, horizontal] ou [cima, direita, baixo, esquerda]
 radius = 0
-background = { kind = "acrylic", tint = "palette.night", opacity = 0.4 }   # solid, transparent, acrylic, mica
+background = { kind = "acrylic", tint = "palette.night", opacity = 0.4 }   # solid, transparent, acrylic, mica, crystal, smoke, metal, pearl
 autohide = false
 hide_native_taskbar = true
 left = ["start", "desktops", "windows"]
@@ -216,7 +216,7 @@ right = ["tray", "media", "cpu", "memory", "network", "volume", "battery", "noti
          { id = "clock", format = "%d/%m/%Y" }]
 ```
 
-O `tray` é a bandeja do sistema: os ícones dos apps (Discord, Steam, OneDrive…), com clique, menu e dica, num painel que uma seta abre por cima da barra (`show = "promoted"` deixa na barra os que o Windows mostra na dele; `show = "all"`, todos). Cada janela aparece com o ícone do app, colorido, e um destaque desliza até a da frente; o título da janela fica na dica do mouse. `{ id = "dock", icons = "line" }` troca por ícones de linha na cor da barra, e `labels = true` mostra o nome do app da frente (vale também para o `windows`). O `network` é só o ícone, Wi-Fi ou cabo; `label = true` mostra a velocidade. O relógio põe a data ao lado da hora (`date = ""` tira). Salvar o `rice.toml` atualiza a barra na hora. **Usar a barra do Windows**, no menu do botão direito, tira a barra de vez (volta no interruptor do Início). Se algo der errado, **Ctrl+Alt+Win+T** desliga a barra e traz a do Windows de volta (`rmw action bar.on` religa). Se a barra travar ou cair, a do Windows volta em menos de um segundo.
+O `tray` é a bandeja do sistema: os ícones dos apps (Discord, Steam, OneDrive…), com clique, menu e dica, num painel que uma seta abre por cima da barra (`show = "promoted"` deixa na barra os que o Windows mostra na dele; `show = "all"`, todos). Cada janela aparece com o ícone do app, colorido, e um destaque desliza até a da frente; o título da janela fica na dica do mouse. `{ id = "dock", icons = "line" }` troca por ícones de linha na cor da barra, e `labels = true` mostra o nome do app da frente (vale também para o `windows`). O `network` é só o ícone, Wi-Fi ou cabo; `label = true` mostra a velocidade. O volume e a bateria também são só o desenho: o número aparece ao passar o mouse (`label = true` deixa sempre). O relógio põe a data ao lado da hora (`date = ""` tira). Salvar o `rice.toml` atualiza a barra na hora. **Usar a barra do Windows**, no menu do botão direito, tira a barra de vez (volta no interruptor do Início). Se algo der errado, **Ctrl+Alt+Win+T** desliga a barra e traz a do Windows de volta (`rmw action bar.on` religa). Se a barra travar ou cair, a do Windows volta em menos de um segundo.
 
 O botão direito na barra tem **Personalizar**: arraste as peças, puxe a borda para engrossar, leve a barra para outro lado. O que você muda na tela vai para o `rice.toml` do visual aplicado, só as chaves mudadas. Se a barra esconde a do Windows, o botão e a tecla do Windows abrem o Iniciar do Ricing Manager. Para fixar um app nele, clique no app com o botão direito.
 
