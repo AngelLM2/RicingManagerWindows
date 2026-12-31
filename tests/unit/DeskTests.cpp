@@ -87,8 +87,8 @@ TEST(DeskRice, WidgetsPetAndIslandGoThroughTheFileAndThePlan)
 
 TEST(DeskRice, SaysWhatIsWrong)
 {
-    rmw::domain::Diagnostics diagnostics;
     const auto refused = [&](const std::string& text) {
+        rmw::domain::Diagnostics diagnostics;
         return !rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n" + text, diagnostics).has_value();
     };
     EXPECT_TRUE(refused("[[widget]]\nkind = \"toaster\"\n"));

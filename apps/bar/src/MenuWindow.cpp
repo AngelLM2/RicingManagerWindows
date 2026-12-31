@@ -321,6 +321,12 @@ void MenuWindow::resize(const MenuPlace& place)
                             static_cast<float>(place.rect.height() / place.scale)}));
 }
 
+void MenuWindow::settle()
+{
+    window().dispatch_pointer_move_event(slint::LogicalPosition({0.0F, 0.0F}));
+    window().dispatch_pointer_exit_event();
+}
+
 void MenuWindow::releaseTarget() noexcept
 {
     if (m_dc != nullptr)

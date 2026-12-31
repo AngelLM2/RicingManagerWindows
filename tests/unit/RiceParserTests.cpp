@@ -79,7 +79,7 @@ radius     = 12
 background = { kind = "acrylic", tint = "palette.base", opacity = 0.75 }
 foreground = "palette.text"
 hide_native_taskbar = true
-left   = ["start", "workspaces", "tasklist"]
+left   = ["start", "workspaces", "windows"]
 center = [{ id = "clock", format = "%H:%M", seconds = false }]
 right  = ["io.github.fulano.now-playing", "tray", "volume", "battery"]
 

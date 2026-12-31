@@ -91,6 +91,7 @@ void Prompt::open(const PanelLook& look, const PanelAnchor& anchor, Ask ask, con
     instance->set_property("note", text(""));
     instance->set_property("choices", Value(std::shared_ptr<slint::Model<Value>>(
                                           std::make_shared<slint::VectorModel<Value>>())));
+    m_window->settle();
     MenuPlace place;
     place.scale = anchor.scale;
     place.radius = radius;
@@ -110,6 +111,7 @@ void Prompt::refit()
     {
         return;
     }
+    m_window->settle();
     m_window->moveTo(panelRect(m_look.edge, m_near.bar, m_near.work, (m_near.bar.left + m_near.bar.right) / 2,
                                (m_near.bar.top + m_near.bar.bottom) / 2,
                                pixelsOf(**m_instance, "want-width", m_near.scale),

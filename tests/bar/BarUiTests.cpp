@@ -171,9 +171,8 @@ TEST(BarSurface, WorkspacesLookLikeTheDesktops)
     auto items = std::make_shared<slint::VectorModel<Value>>();
     for (const int i : {0, 2})
     {
-        items->push_back(Value(slint::interpreter::Struct{{"index", Value(static_cast<double>(i))},
-                                                          {"attention", Value(false)},
-                                                          {"active", Value(i == 2)}}));
+        items->push_back(Value(
+            slint::interpreter::Struct{{"index", Value(static_cast<double>(i))}, {"active", Value(i == 2)}}));
     }
     EXPECT_TRUE(instance->set_property("w0-desktops", Value(std::shared_ptr<slint::Model<Value>>(items))));
     EXPECT_TRUE(instance->set_callback("w0-select", [](std::span<const Value>) { return Value(); }));
@@ -385,7 +384,12 @@ TEST(BarSurface, ThePopupIsAsLargeAsItsRows)
     rows->push_back(row("", "Terminal", true));
     rows->push_back(row("new", "Open another window", false));
     ASSERT_TRUE(instance->set_property("items", Value(std::shared_ptr<slint::Model<Value>>(rows))));
-    const auto side = [&](const char* name) { return instance->get_property(name)->to_number().value(); };
+    // Its rows are there once something has walked through them: what MenuWindow::settle() is for.
+    const auto side = [&](const char* name) {
+        HeadlessPlatform::last->window().dispatch_pointer_move_event(slint::LogicalPosition({0.0F, 0.0F}));
+        HeadlessPlatform::last->window().dispatch_pointer_exit_event();
+        return instance->get_property(name)->to_number().value();
+    };
     const double low = side("want-height");
     rows->push_back(row("", "", false));
     rows->push_back(row("close", "Close window", false));

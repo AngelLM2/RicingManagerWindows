@@ -63,6 +63,9 @@ public:
     void showAt(const MenuPlace& place, void* bar = nullptr);
     // It is open and what it shows changed size.
     void moveTo(const bar::Rect& rect);
+    // Before its size is asked: rows of a list are made only when something walks through them (the mouse does;
+    // a menu whose rows nobody had seen was as high as its edges).
+    void settle();
     // `giveBack`: the focus goes to who had it (not when the click that closes the menu gives it to another).
     void hide(bool giveBack = true);
     // Draws a frame of that size unseen: the first open is then as quick as the others.

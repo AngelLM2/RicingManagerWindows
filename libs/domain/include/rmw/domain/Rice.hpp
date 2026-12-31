@@ -246,6 +246,14 @@ enum class CursorStyle
     Soft,  // rounder and thicker
     Heart, // its point is a heart's
     Pixel, // as in old games, with a cat's paw for links
+    Neon,  // a lit tube
+    Candy, // one color that becomes another
+    Glass, // seen through
+    Dot,   // a round spot, pointed at from its middle
+    Sword, // and an hourglass that waits
+    Cat,   // a paw; a cat runs while it waits
+    Magic, // a wand with a star
+    Rocket,
 };
 
 struct CursorConfig

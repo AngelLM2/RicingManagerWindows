@@ -1,5 +1,7 @@
 #include "rmw/domain/CursorArt.hpp"
 
+#include "CursorPaint.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -14,244 +16,160 @@ namespace rmw::domain
 namespace
 {
 
-// ---- shapes ----------------------------------------------------------------------------------------------
-//
-// Everything is drawn in a grid of 32 x 32 units, by how far each point is from it: smooth at any size.
-
-struct Point
-{
-    double x = 0.0;
-    double y = 0.0;
-};
-
-constexpr double kPi = std::numbers::pi;
-
-double segmentDistance(Point p, Point a, Point b)
-{
-    const double dx = b.x - a.x;
-    const double dy = b.y - a.y;
-    const double length = (dx * dx) + (dy * dy);
-    const double along =
-        length > 0.0 ? std::clamp((((p.x - a.x) * dx) + ((p.y - a.y) * dy)) / length, 0.0, 1.0) : 0.0;
-    return std::hypot(p.x - a.x - (along * dx), p.y - a.y - (along * dy));
-}
-
-// Less than 0 inside.
-double polygonDistance(Point p, std::span<const Point> points)
-{
-    double nearest = 1e9;
-    bool inside = false;
-    for (std::size_t i = 0, j = points.size() - 1; i < points.size(); j = i++)
-    {
-        const Point& a = points[j];
-        const Point& b = points[i];
-        nearest = std::min(nearest, segmentDistance(p, a, b));
-        if ((a.y > p.y) != (b.y > p.y) && p.x < (((a.x - b.x) * (p.y - b.y)) / (a.y - b.y)) + b.x)
-        {
-            inside = !inside;
-        }
-    }
-    return inside ? -nearest : nearest;
-}
-
-using Path = std::vector<Point>;
-
-void arc(Path& path, Point center, double radius, double from, double to, int steps = 10)
-{
-    for (int i = 0; i <= steps; ++i)
-    {
-        const double at = from + ((to - from) * i / steps);
-        path.push_back({center.x + (radius * std::cos(at)), center.y + (radius * std::sin(at))});
-    }
-}
-
-void curve(Path& path, Point b, Point c, Point d, int steps = 12)
-{
-    const Point a = path.back();
-    for (int i = 1; i <= steps; ++i)
-    {
-        const double t = static_cast<double>(i) / steps;
-        const double u = 1.0 - t;
-        const auto mix = [&](double p, double q, double r, double s) {
-            return (u * u * u * p) + (3 * u * u * t * q) + (3 * u * t * t * r) + (t * t * t * s);
-        };
-        path.push_back({mix(a.x, b.x, c.x, d.x), mix(a.y, b.y, c.y, d.y)});
-    }
-}
-
-Path turned(Path path, double degrees, Point around = {16, 16})
-{
-    const double angle = degrees * kPi / 180.0;
-    for (Point& p : path)
-    {
-        const double x = p.x - around.x;
-        const double y = p.y - around.y;
-        p = {around.x + (x * std::cos(angle)) - (y * std::sin(angle)),
-             around.y + (x * std::sin(angle)) + (y * std::cos(angle))};
-    }
-    return path;
-}
-
-Path moved(Path path, double scale, Point from, Point to)
-{
-    for (Point& p : path)
-    {
-        p = {to.x + ((p.x - from.x) * scale), to.y + ((p.y - from.y) * scale)};
-    }
-    return path;
-}
+using namespace cursor;
 
 // ---- painting --------------------------------------------------------------------------------------------
 
-class Painter
+// What the pointers of a style are made of.
+enum class Finish
 {
-public:
-    // `hard`: no shades between two colors (pixels one can count).
-    Painter(int side, bool hard)
-        : m_side(side)
-        , m_unit(32.0 / side)
-        , m_hard(hard)
-        , m_pixels(static_cast<std::size_t>(side) * static_cast<std::size_t>(side) * 4)
-    {
-    }
-
-    template <class Distance>
-    void paint(const Color& color, Distance distance)
-    {
-        for (int y = 0; y < m_side; ++y)
-        {
-            for (int x = 0; x < m_side; ++x)
-            {
-                const double away = distance(Point{(x + 0.5) * m_unit, (y + 0.5) * m_unit}) / m_unit;
-                const double cover = m_hard ? (away <= 0.0 ? 1.0 : 0.0) : std::clamp(0.5 - away, 0.0, 1.0);
-                if (cover > 0.0)
-                {
-                    put(x, y, color, cover);
-                }
-            }
-        }
-    }
-
-    // One cell of a picture drawn in cells of `cell` pixels.
-    void cell(int x, int y, int cell, const Color& color)
-    {
-        for (int dy = 0; dy < cell; ++dy)
-        {
-            for (int dx = 0; dx < cell; ++dx)
-            {
-                put((x * cell) + dx, (y * cell) + dy, color, 1.0);
-            }
-        }
-    }
-
-    [[nodiscard]] std::vector<std::uint8_t> take() { return std::move(m_pixels); }
-    [[nodiscard]] int side() const noexcept { return m_side; }
-
-private:
-    void put(int x, int y, const Color& color, double cover)
-    {
-        if (x < 0 || y < 0 || x >= m_side || y >= m_side)
-        {
-            return;
-        }
-        std::uint8_t* const to = &m_pixels[((static_cast<std::size_t>(y) * static_cast<std::size_t>(m_side)) +
-                                            static_cast<std::size_t>(x)) *
-                                           4];
-        const double above = cover * color.a / 255.0;
-        const double below = to[3] / 255.0;
-        const double alpha = above + (below * (1.0 - above));
-        if (alpha <= 0.0)
-        {
-            return;
-        }
-        const auto mix = [&](std::uint8_t over, std::uint8_t under) {
-            return static_cast<std::uint8_t>(
-                std::lround(((over * above) + (under * below * (1.0 - above))) / alpha));
-        };
-        to[0] = mix(color.r, to[0]);
-        to[1] = mix(color.g, to[1]);
-        to[2] = mix(color.b, to[2]);
-        to[3] = static_cast<std::uint8_t>(std::lround(alpha * 255.0));
-    }
-
-    int m_side;
-    double m_unit;
-    bool m_hard;
-    std::vector<std::uint8_t> m_pixels;
+    Plain, // a color and a line around it
+    Neon,  // a lit tube around dark glass
+    Candy, // one color that becomes another, with a shine
+    Glass, // seen through, with a bright rim
 };
 
 // A pen over the grid with the pointer's colors.
 class Pen
 {
 public:
-    Pen(Painter& painter, const CursorColors& colors, double line, double round)
+    Pen(Painter& painter, const CursorColors& colors, double line, double round, Finish finish)
         : m_painter(&painter)
         , m_colors(&colors)
         , m_line(line)
         , m_round(round)
+        , m_finish(finish)
     {
+    }
+
+    // Anything solid: `distance` is to the middle of the line around it, less than 0 inside.
+    template <class Distance>
+    void body(const Color& inside, Distance distance) const
+    {
+        const double half = m_line / 2.0;
+        const auto shifted = [&](double by) { return [&, by](Point p) { return distance(p) + by; }; };
+        // The light comes from the upper left: a thin part of it along the edges on that side.
+        const auto shine = [&](double inset, double width) {
+            return [&, inset, width](Point p) {
+                return std::max(distance(p) + inset, -(distance({p.x - width, p.y - width}) + inset));
+            };
+        };
+        switch (m_finish)
+        {
+        case Finish::Neon: {
+            const auto edge = [&](Point p) { return std::abs(distance(p) + 0.4); };
+            m_painter->glow(inside, edge, 3.4, 0.62);
+            m_painter->paint(faded(mixed(m_colors->outline, kBlack, 0.35), 0.8), shifted(0.4));
+            m_painter->glow(inside, edge, 2.0, 0.4);
+            m_painter->paint(inside, [&](Point p) { return edge(p) - 0.95; });
+            m_painter->paint(mixed(inside, kWhite, 0.78), [&](Point p) { return edge(p) - 0.36; });
+            return;
+        }
+        case Finish::Candy: {
+            m_painter->glow(kBlack, [&](Point p) { return distance({p.x - 0.5, p.y - 1.1}) - half; }, 1.7, 0.34);
+            m_painter->paint(m_colors->outline, shifted(-half));
+            const Color other = inside == m_colors->accent ? mixed(m_colors->accent, m_colors->fill, 0.7)
+                                                           : m_colors->accent;
+            m_painter->shade([&](Point p) { return mixed(inside, other, (p.x + p.y - 11.0) / 34.0); },
+                             shifted(half));
+            m_painter->paint(faded(kWhite, 0.5), shine(half + 0.75, 1.0));
+            return;
+        }
+        case Finish::Glass: {
+            m_painter->glow(kBlack, [&](Point p) { return distance({p.x - 0.4, p.y - 1.0}) - half; }, 2.2, 0.36);
+            m_painter->paint(faded(mixed(m_colors->outline, kBlack, 0.3), 0.55), shifted(-half));
+            m_painter->shade(
+                [&](Point p) {
+                    const double down = std::clamp((p.x + p.y - 8.0) / 34.0, 0.0, 1.0);
+                    return faded(mixed(mixed(inside, kWhite, 0.55), inside, down), 0.92 - (0.3 * down));
+                },
+                shifted(half * 0.4));
+            m_painter->paint(faded(mixed(inside, kWhite, 0.86), 0.95),
+                             [&](Point p) { return std::abs(distance(p) + (half * 0.4) + 0.5) - 0.5; });
+            m_painter->paint(faded(kWhite, 0.62), shine(half + 1.3, 1.3));
+            return;
+        }
+        case Finish::Plain:
+            m_painter->paint(m_colors->outline, shifted(-half));
+            m_painter->paint(inside, shifted(half));
+            return;
+        }
     }
 
     // A filled shape with its line around it; `round` makes its corners so.
     void shape(const Path& path, const Color& inside, double round) const
     {
-        m_painter->paint(m_colors->outline,
-                         [&](Point p) { return polygonDistance(p, path) - round - (m_line / 2.0); });
-        m_painter->paint(inside, [&](Point p) { return polygonDistance(p, path) - round + (m_line / 2.0); });
+        body(inside, [&](Point p) { return polygonDistance(p, path) - round; });
     }
     void shape(const Path& path, const Color& inside) const { shape(path, inside, m_round); }
 
     // Strokes, all their lines under all of them.
     void strokes(std::span<const std::pair<Point, Point>> lines, double width, const Color& color) const
     {
-        const auto nearest = [&](Point p) {
+        line(color, width, [&](Point p) {
             double least = 1e9;
             for (const auto& [a, b] : lines)
             {
                 least = std::min(least, segmentDistance(p, a, b));
             }
             return least;
-        };
-        m_painter->paint(m_colors->outline, [&](Point p) { return nearest(p) - (width / 2.0) - m_line; });
-        m_painter->paint(color, [&](Point p) { return nearest(p) - (width / 2.0); });
+        });
     }
     void disc(Point center, double radius, const Color& color, bool lined) const
     {
-        const auto away = [&](Point p) { return std::hypot(p.x - center.x, p.y - center.y); };
+        const auto away = [&](Point p) { return distanceTo(p, center) - radius; };
         if (lined)
         {
-            m_painter->paint(m_colors->outline, [&](Point p) { return away(p) - radius - (m_line / 2.0); });
+            body(color, away);
+            return;
         }
-        m_painter->paint(color, [&](Point p) { return away(p) - radius + (lined ? m_line / 2.0 : 0.0); });
+        m_painter->paint(color, away);
     }
     void ring(Point center, double radius, double width, const Color& color) const
     {
-        const auto away = [&](Point p) {
-            return std::abs(std::hypot(p.x - center.x, p.y - center.y) - radius);
-        };
-        m_painter->paint(m_colors->outline, [&](Point p) { return away(p) - (width / 2.0) - m_line; });
-        m_painter->paint(color, [&](Point p) { return away(p) - (width / 2.0); });
+        line(color, width, [&](Point p) { return std::abs(distanceTo(p, center) - radius); });
     }
     // A part of a ring, with round ends; angles in turns.
     void part(Point center, double radius, double width, double from, double sweep, const Color& color) const
     {
         Path path;
         arc(path, center, radius, from * 2.0 * kPi, (from + sweep) * 2.0 * kPi, 24);
-        m_painter->paint(color, [&](Point p) {
-            double least = 1e9;
-            for (std::size_t i = 1; i < path.size(); ++i)
-            {
-                least = std::min(least, segmentDistance(p, path[i - 1], path[i]));
-            }
-            return least - (width / 2.0);
-        });
+        const auto away = [&](Point p) { return lineDistance(p, path) - (width / 2.0); };
+        if (m_finish == Finish::Neon)
+        {
+            m_painter->glow(color, away, 2.2, 0.6);
+        }
+        m_painter->paint(color, away);
+        if (m_finish == Finish::Neon)
+        {
+            m_painter->paint(mixed(color, kWhite, 0.78), [&](Point p) { return away(p) + (width * 0.32); });
+        }
     }
+    // Something thin: `nearest` is to its middle.
+    template <class Nearest>
+    void line(const Color& color, double width, Nearest nearest) const
+    {
+        if (m_finish == Finish::Neon)
+        {
+            const auto away = [&](Point p) { return nearest(p) - (width / 2.0); };
+            m_painter->glow(color, away, 3.0, 0.62);
+            m_painter->paint(faded(mixed(m_colors->outline, kBlack, 0.35), 0.8),
+                             [&](Point p) { return away(p) - 0.7; });
+            m_painter->paint(color, away);
+            m_painter->paint(mixed(color, kWhite, 0.78), [&](Point p) { return nearest(p) - (width * 0.2); });
+            return;
+        }
+        body(color, [&](Point p) { return nearest(p) - (width / 2.0) - (m_line / 2.0); });
+    }
+
+    [[nodiscard]] Finish finish() const noexcept { return m_finish; }
 
 private:
     Painter* m_painter;
     const CursorColors* m_colors;
     double m_line;
     double m_round;
+    Finish m_finish;
 };
 
 // ---- the pointers ----------------------------------------------------------------------------------------
@@ -261,6 +179,7 @@ struct Form
     double line;  // around everything
     double round; // corners
     double thick; // of what is drawn with strokes
+    Finish finish = Finish::Plain;
 };
 
 constexpr Form formOf(CursorStyle style) noexcept
@@ -272,6 +191,19 @@ constexpr Form formOf(CursorStyle style) noexcept
     case CursorStyle::Soft:
     case CursorStyle::Heart:
         return {1.7, 1.5, 2.8};
+    case CursorStyle::Neon:
+        return {1.7, 1.5, 2.4, Finish::Neon};
+    case CursorStyle::Candy:
+        return {1.7, 1.5, 3.0, Finish::Candy};
+    case CursorStyle::Glass:
+        return {1.5, 1.5, 3.0, Finish::Glass};
+    case CursorStyle::Dot:
+    case CursorStyle::Cat:
+    case CursorStyle::Magic:
+    case CursorStyle::Rocket:
+        return {1.6, 1.5, 2.8};
+    case CursorStyle::Sword:
+        return {1.2, 0.0, 2.4}; // small pixels: a line of one of them
     case CursorStyle::Pixel:
         break;
     }
@@ -355,6 +287,293 @@ void cells(Painter& painter, std::span<const std::string_view, 16> rows, const C
     }
 }
 
+// ---- pointers that are things ----------------------------------------------------------------------------
+
+// Drawn along an axis: u away from the tip, v across it.
+struct Axis
+{
+    Point tip;
+    double degrees = 45.0;
+    double scale = 1.0;
+
+    [[nodiscard]] Point at(double u, double v) const
+    {
+        return turned(Point{tip.x + (u * scale), tip.y + (v * scale)}, degrees, tip);
+    }
+    [[nodiscard]] Path path(std::span<const Point> points) const
+    {
+        Path out;
+        for (const Point& p : points)
+        {
+            out.push_back(at(p.x, p.y));
+        }
+        return out;
+    }
+    [[nodiscard]] Point local(Point p) const
+    {
+        const Point back = turned(p, -degrees, tip);
+        return {(back.x - tip.x) / scale, (back.y - tip.y) / scale};
+    }
+};
+
+// The other half of a shape that is the same on both sides of its axis.
+Path mirrored(Path half)
+{
+    for (std::size_t i = half.size(); i-- > 0;)
+    {
+        if (half[i].y != 0.0)
+        {
+            half.push_back({half[i].x, -half[i].y});
+        }
+    }
+    return half;
+}
+
+void drawSword(Painter& painter, const Pen& pen, const CursorColors& colors, const Axis& axis)
+{
+    const Color light = mixed(colors.fill, kWhite, 0.55);
+    const Color dark = mixed(colors.fill, kBlack, 0.3);
+    const Color grip = mixed(colors.accent, kBlack, 0.55);
+    pen.shape(axis.path(mirrored({{23.0, 1.7}, {31.4, 1.7}})), grip, 0.0);
+    for (const double u : {25.4, 27.8, 30.2})
+    {
+        painter.paint(mixed(grip, kWhite, 0.4),
+                      [&](Point p) { return segmentDistance(p, axis.at(u, -1.0), axis.at(u + 0.9, 1.0)) - 0.4; });
+    }
+    pen.disc(axis.at(33.4, 0.0), 2.5 * axis.scale, colors.accent, true);
+    const Path blade = axis.path(mirrored({{0.0, 0.0}, {4.2, 2.6}, {21.4, 2.6}}));
+    pen.shape(blade, colors.fill, 0.0);
+    // One side of it in the light, the other in the shade, and the groove between them.
+    painter.paint(light, [&](Point p) {
+        return std::max(polygonDistance(p, blade) + 0.6, axis.local(p).y + 0.55);
+    });
+    painter.paint(dark, [&](Point p) {
+        return std::max(polygonDistance(p, blade) + 0.6, 0.75 - axis.local(p).y);
+    });
+    pen.shape(axis.path(mirrored({{19.8, 7.4}, {22.6, 7.4}, {23.6, 5.4}, {23.6, 0.0}, {20.6, 0.0}, {20.6, 5.0}})),
+              colors.accent, 0.0);
+    painter.paint(mixed(colors.accent, kWhite, 0.55),
+                  [&](Point p) { return segmentDistance(p, axis.at(21.5, -5.6), axis.at(21.5, 5.6)) - 0.45; });
+}
+
+// Sand that falls; at the end it is turned over.
+void drawHourglass(Painter& painter, const Pen& pen, const CursorColors& colors, double turn)
+{
+    constexpr double kTurning = 10.0 / 12.0; // the last two frames
+    const double fallen = std::min(turn / kTurning, 1.0);
+    const double angle = turn > kTurning - 0.01 ? (((turn - kTurning) * 12.0) + 1.0) * 60.0 : 0.0;
+    const Point center{16, 16};
+    const Path glass = turned(
+        Path{{9.6, 6}, {22.4, 6}, {22.4, 10}, {17.6, 16}, {22.4, 22}, {22.4, 26}, {9.6, 26}, {9.6, 22}, {14.4, 16}, {9.6, 10}},
+        angle);
+    pen.shape(glass, mixed(colors.fill, kWhite, 0.72), 0.0);
+    const Color sand = colors.accent;
+    painter.paint(sand, [&](Point p) {
+        const Point at = turned(p, -angle, center);
+        const double inside = polygonDistance(p, glass) + 1.2;
+        const double above = std::max(7.6 + (8.4 * fallen) - at.y, at.y - 16.0); // what is left over the neck
+        const double below = 25.0 - (7.0 * fallen) + (std::abs(at.x - 16.0) * 0.35) - at.y;
+        return std::max(inside, std::min(above, below));
+    });
+    if (fallen > 0.02 && fallen < 1.0)
+    {
+        painter.paint(sand, [&](Point p) { return segmentDistance(p, {16, 15}, {16, 25}) - 0.55; });
+    }
+    for (const double y : {4.4, 27.6})
+    {
+        const Path plate = turned(Path{{7.6, y - 1.5}, {24.4, y - 1.5}, {24.4, y + 1.5}, {7.6, y + 1.5}}, angle);
+        pen.shape(plate, colors.accent, 0.0);
+    }
+}
+
+// A cat's paw that reaches out, its cushions to be seen.
+void drawPaw(Painter& painter, const Pen& pen, const CursorColors& colors, const Axis& axis)
+{
+    constexpr Point kPalm{9.4, 0.0};
+    std::array<Point, 4> toes;
+    for (std::size_t i = 0; i < toes.size(); ++i)
+    {
+        const double at = (180.0 + (std::array{-54.0, -18.5, 18.5, 54.0}[i])) * kPi / 180.0;
+        toes[i] = {kPalm.x + (6.4 * std::cos(at)), kPalm.y + (6.4 * std::sin(at))};
+    }
+    pen.body(colors.fill, [&](Point p) {
+        const Point at = axis.local(p);
+        double least = std::min(distanceTo(at, kPalm) - 5.9, segmentDistance(at, {11, 0}, {31, 0}) - 4.5);
+        for (const Point& toe : toes)
+        {
+            least = std::min(least, distanceTo(at, toe) - 2.85);
+        }
+        return least * axis.scale;
+    });
+    // Stripes on the arm.
+    for (const double u : {19.0, 22.6, 26.2})
+    {
+        painter.paint(mixed(colors.fill, colors.outline, 0.32), [&](Point p) {
+            const Point at = axis.local(p);
+            return std::max(segmentDistance(at, {u, 1.2}, {u - 0.9, 5.0}) - 0.75, std::abs(at.y) - 3.6) * axis.scale;
+        });
+    }
+    painter.paint(colors.accent, [&](Point p) {
+        const Point at = axis.local(p);
+        double least = std::min({distanceTo(at, {9.4, 0}) - 2.2, distanceTo(at, {11.3, -1.9}) - 1.75,
+                                 distanceTo(at, {11.3, 1.9}) - 1.75});
+        for (const Point& toe : toes)
+        {
+            least = std::min(least, distanceTo(at, {toe.x + 0.2, toe.y * 0.97}) - 1.35);
+        }
+        return least * axis.scale;
+    });
+}
+
+// It runs on the spot.
+void drawRunningCat(Painter& painter, const Pen& pen, const CursorColors& colors, double turn)
+{
+    const double step = turn * 4.0 * kPi; // two strides a turn
+    const double hop = std::sin(step + 0.6) * 0.8;
+    const auto leg = [&](Point hip, double swing) {
+        const double knee = swing * 0.9;
+        const Point middle{hip.x + (3.6 * std::sin(knee)), hip.y + (3.6 * std::cos(knee))};
+        const double foot = swing - (swing > 0.0 ? 0.1 : 0.75);
+        return std::array{hip, middle, Point{middle.x + (3.4 * std::sin(foot)), middle.y + (3.4 * std::cos(foot))}};
+    };
+    const std::array legs = {leg({9.0, 19.4 + hop}, 0.95 * std::sin(step)), leg({11.0, 19.6 + hop}, 0.95 * std::sin(step + 0.7)),
+                             leg({18.4, 19.4 + hop}, 0.95 * std::sin(step + 2.9)),
+                             leg({20.2, 19.0 + hop}, 0.95 * std::sin(step + 3.6))};
+    Path tail = {{7.6, 17.0 + hop}};
+    curve(tail, {4.0, 16.6 + hop}, {3.6, 12.4 + std::sin(step)}, {1.9, 9.4 + (2.0 * std::sin(step))});
+    const Point head{23.0, 12.6 + (hop * 0.6)};
+    const Path near = {{head.x + 0.4, head.y - 3.2}, {head.x + 3.6, head.y - 7.6}, {head.x + 4.6, head.y - 1.8}};
+    const Path away = {{head.x - 4.3, head.y - 1.4}, {head.x - 3.6, head.y - 7.4}, {head.x - 0.2, head.y - 3.6}};
+    pen.body(colors.fill, [&](Point p) {
+        double least = std::min({segmentDistance(p, {9.6, 17.2 + hop}, {19.4, 16.6 + hop}) - 4.0, distanceTo(p, head) - 5.0,
+                                 polygonDistance(p, near) - 0.5, polygonDistance(p, away) - 0.5,
+                                 lineDistance(p, tail) - 1.4});
+        for (const auto& bones : legs)
+        {
+            least = std::min(least, lineDistance(p, bones) - 1.5);
+        }
+        return least;
+    });
+    painter.paint(colors.accent, [&](Point p) { return polygonDistance(p, near) + 0.9; });
+    const Color stripe = mixed(colors.fill, colors.outline, 0.32);
+    for (const double x : {10.4, 13.4, 16.2})
+    {
+        painter.paint(stripe, [&](Point p) { return segmentDistance(p, {x, 14.4 + hop}, {x - 0.5, 17.0 + hop}) - 0.6; });
+    }
+    for (const double x : {head.x + 0.6, head.x + 3.4})
+    {
+        painter.paint(colors.outline, [&](Point p) { return distanceTo(p, {x, head.y + 0.2}) - 0.85; });
+    }
+    painter.paint(colors.accent, [&](Point p) { return distanceTo(p, {head.x + 2.3, head.y + 2.0}) - 0.75; });
+}
+
+void drawSparkle(Painter& painter, const Color& color, Point center, double size)
+{
+    if (size > 0.2)
+    {
+        painter.paint(color, [&, path = star(center, size, size * 0.24, 4, 0)](Point p) {
+            return polygonDistance(p, path) - 0.12;
+        });
+    }
+}
+
+// A star at the end of a stick.
+void drawWand(Painter& painter, const Pen& pen, const CursorColors& colors, const Axis& axis)
+{
+    const std::array<std::pair<Point, Point>, 1> stick = {{{axis.at(13, 0), axis.at(33.4, 0)}}};
+    pen.strokes(stick, 2.7 * axis.scale, colors.accent);
+    painter.paint(mixed(colors.accent, kWhite, 0.75),
+                  [&](Point p) { return segmentDistance(p, axis.at(30.6, 0), axis.at(33.4, 0)) - (1.35 * axis.scale); });
+    const Path shape = star(axis.at(8.6, 0), 7.7 * axis.scale, 3.9 * axis.scale, 5, axis.degrees - 90.0);
+    pen.shape(shape, colors.fill, 0.9 * axis.scale);
+    const Point shine = axis.at(8.2, 0);
+    painter.paint(faded(mixed(colors.fill, kWhite, 0.85), 0.9),
+                  [&](Point p) { return distanceTo(p, {shine.x - 1.2, shine.y - 1.2}) - (1.5 * axis.scale); });
+}
+
+void drawRocket(Painter& painter, const Pen& pen, const CursorColors& colors, const Axis& axis, double flame)
+{
+    constexpr Color kFire{255, 138, 46, 255};
+    constexpr Color kHeart{255, 226, 110, 255};
+    const double line = 0.8;
+    painter.paint(kFire, [&, path = axis.path(mirrored({{23, 2.9}, {26, 2.6}, {24.0 + (8.4 * flame), 0.0}}))](Point p) {
+        return polygonDistance(p, path) - 0.6;
+    });
+    painter.paint(kHeart, [&, path = axis.path(mirrored({{23, 1.5}, {25, 1.3}, {24.0 + (4.6 * flame), 0.0}}))](Point p) {
+        return polygonDistance(p, path) - 0.3;
+    });
+    for (const double side : {-1.0, 1.0})
+    {
+        const std::array fin = {Point{14.6, 3.6 * side}, Point{19.4, 8.6 * side}, Point{25.4, 9.0 * side}, Point{22.6, 3.0 * side}};
+        pen.shape(axis.path(fin), colors.accent, 0.5 * axis.scale);
+    }
+    Path half = {{0.0, 0.0}};
+    curve(half, {3.6, 0.7}, {8.0, 4.0}, {12.4, 4.8});
+    half.push_back({19.0, 4.7});
+    half.push_back({23.4, 3.1});
+    const Path hull = axis.path(mirrored(half));
+    pen.shape(hull, colors.fill, 0.2);
+    painter.paint(colors.accent,
+                  [&](Point p) { return std::max(polygonDistance(p, hull) + line, axis.local(p).x - 6.4); });
+    // The side away from the light.
+    painter.paint(faded(colors.outline, 0.2),
+                  [&](Point p) { return std::max(polygonDistance(p, hull) + line, 1.9 - axis.local(p).y); });
+    pen.disc(axis.at(12.4, 0), 2.6 * axis.scale, mixed(colors.accent, kWhite, 0.72), true);
+}
+
+// A planet, its ring, and a moon that goes around it.
+void drawPlanet(Painter& painter, const Pen& pen, const CursorColors& colors, double turn)
+{
+    const Point center{16, 16};
+    const double angle = turn * 2.0 * kPi;
+    const Point moon = turned(Point{16 + (12.6 * std::cos(angle)), 16 + (4.6 * std::sin(angle))}, -22, center);
+    const auto ring = [&](Point p) {
+        const Point at = turned(p, 22, center);
+        const double x = (at.x - 16) / 12.6;
+        const double y = (at.y - 16) / 4.6;
+        const double from = std::hypot(x, y);
+        // How far, near enough, from an ellipse.
+        return from < 1e-6 ? 4.6 : std::abs(from - 1.0) * from / std::hypot(x / 12.6, y / 4.6) ;
+    };
+    const auto front = [&](Point p) { return turned(p, 22, center).y >= 16.0; };
+    const auto half = [&](bool before) {
+        painter.paint(colors.outline, [&](Point p) { return front(p) == before ? ring(p) - 1.9 : 9.0; });
+        painter.paint(colors.accent, [&](Point p) { return front(p) == before ? ring(p) - 0.95 : 9.0; });
+    };
+    const bool behind = std::sin(angle) < 0.0;
+    half(false);
+    if (behind)
+    {
+        pen.disc(moon, 2.5, mixed(colors.accent, kWhite, 0.7), true);
+    }
+    pen.disc(center, 7.6, colors.fill, true);
+    for (const double y : {12.2, 18.6})
+    {
+        painter.paint(mixed(colors.fill, colors.outline, 0.24), [&](Point p) {
+            const Point at = turned(p, 22, center);
+            return std::max(distanceTo(p, center) - 6.8, std::abs(at.y - y) - 1.0);
+        });
+    }
+    half(true);
+    if (!behind)
+    {
+        pen.disc(moon, 2.5, mixed(colors.accent, kWhite, 0.7), true);
+    }
+}
+
+// A round spot one sees through, as a finger's.
+void drawDot(Painter& painter, const CursorColors& colors, double radius, bool pressed)
+{
+    const Point center{16, 16};
+    const auto away = [&](Point p) { return distanceTo(p, center) - radius; };
+    painter.glow(kBlack, [&](Point p) { return distanceTo(p, {16, 16.8}) - radius; }, 2.4, 0.32);
+    painter.paint(faded(pressed ? colors.accent : colors.fill, pressed ? 0.5 : 0.62), away);
+    painter.paint(faded(colors.outline, 0.6), [&](Point p) { return std::abs(away(p) - 0.2) - 0.45; });
+    painter.paint(faded(mixed(colors.fill, kWhite, 0.7), 0.9), [&](Point p) { return std::abs(away(p) + 0.75) - 0.5; });
+    painter.paint(colors.outline, [&](Point p) { return distanceTo(p, center) - 2.7; });
+    painter.paint(pressed ? colors.fill : colors.accent, [&](Point p) { return distanceTo(p, center) - 1.9; });
+}
+
 // Where the pointer points, in the grid.
 Point hotspotOf(CursorStyle style, CursorRole role)
 {
@@ -362,6 +581,10 @@ Point hotspotOf(CursorStyle style, CursorRole role)
     const Point tip = pixel                           ? Point{0.5, 0.5}
                       : style == CursorStyle::Classic ? Point{3, 2}
                       : style == CursorStyle::Heart   ? Point{4, 3}
+                      : style == CursorStyle::Sword   ? Point{1.5, 1.5}
+                      : style == CursorStyle::Dot     ? Point{16, 16}
+                      : style == CursorStyle::Cat     ? Point{4, 4}
+                      : style == CursorStyle::Magic || style == CursorStyle::Rocket ? Point{3, 3}
                                                       : Point{3.6, 2.6};
     switch (role)
     {
@@ -376,7 +599,12 @@ Point hotspotOf(CursorStyle style, CursorRole role)
     case CursorRole::Alternate:
         return {16, 3};
     case CursorRole::Link:
-        return pixel ? Point{14, 6} : style == CursorStyle::Heart ? tip : Point{12, 3};
+        // The things stand up; the rest have a hand.
+        return pixel                                                     ? Point{14, 6}
+               : style == CursorStyle::Heart || style == CursorStyle::Dot ? tip
+               : style == CursorStyle::Cat || style == CursorStyle::Magic || style == CursorStyle::Rocket
+                   ? Point{16, 2.5}
+                   : Point{12, 3};
     default:
         return {16, 16};
     }
@@ -385,7 +613,7 @@ Point hotspotOf(CursorStyle style, CursorRole role)
 void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, CursorRole role, double turn)
 {
     const Form form = formOf(style);
-    const Pen pen(painter, colors, form.line, form.round);
+    const Pen pen(painter, colors, form.line, form.round, form.finish);
     const bool pixel = style == CursorStyle::Pixel;
     const auto pointer = [&](double scale, const Color& inside) {
         if (pixel)
@@ -393,17 +621,39 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
             cells(painter, kPixelArrow, {inside, colors.outline, colors.accent});
             return;
         }
+        switch (style)
+        {
+        case CursorStyle::Sword:
+            drawSword(painter, pen, colors, {{1.2, 1.2}, 45, scale});
+            return;
+        case CursorStyle::Dot:
+            drawDot(painter, colors, 7.4, false);
+            return;
+        case CursorStyle::Cat:
+            drawPaw(painter, pen, colors, {{4.4, 4.4}, 45, scale});
+            return;
+        case CursorStyle::Magic:
+            drawWand(painter, pen, colors, {{2.8, 2.8}, 45, scale});
+            drawSparkle(painter, colors.accent, {21.5, 5.5}, 3.4);
+            drawSparkle(painter, colors.accent, {5.0, 21.5}, 2.7);
+            return;
+        case CursorStyle::Rocket:
+            drawRocket(painter, pen, colors, {{2.8, 2.8}, 45, scale * 1.08}, 0.9 + (0.25 * std::sin(turn * 4.0 * kPi)));
+            return;
+        default:
+            break;
+        }
         const Path path = arrow(style);
         pen.shape(scale == 1.0 ? path : moved(path, scale, path.front(), path.front()), inside,
                   style == CursorStyle::Classic ? 0.0 : 1.35);
     };
     const auto spinner = [&](Point center, double radius, double width) {
-        pen.ring(center, radius, width, colors.fill);
+        pen.ring(center, radius, width, form.finish == Finish::Neon ? mixed(colors.fill, colors.outline, 0.6) : colors.fill);
         pen.part(center, radius, width, turn, 0.32, colors.accent);
     };
     // A double arrow along x, turned.
     const auto twoWay = [&](double degrees) {
-        const Path path = style == CursorStyle::Classic || pixel
+        const Path path = style == CursorStyle::Classic || pixel || style == CursorStyle::Sword
                               ? Path{{4, 16},  {10, 10}, {10, 14}, {22, 14}, {22, 10},
                                      {28, 16}, {22, 22}, {22, 18}, {10, 18}, {10, 22}}
                               : Path{{5.5, 16},  {10.4, 11.4}, {10.4, 15}, {21.6, 15}, {21.6, 11.4},
@@ -420,7 +670,7 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
         pointer(small(), colors.fill);
         pen.disc({24, 22}, 7.4, colors.accent, true);
         // A question mark: a hook and its dot.
-        const Color ink = colors.outline;
+        const Color ink = form.finish == Finish::Neon ? mixed(colors.accent, kWhite, 0.8) : colors.outline;
         if (pixel)
         {
             for (const auto& [x, y] : {std::pair{11, 9}, {12, 9}, {13, 10}, {12, 11}, {12, 13}})
@@ -445,6 +695,32 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
             pen.shape(moved(heart(), 10.5 * beat, {0, -0.95}, {16, 16}), colors.accent, 0.8);
             break;
         }
+        if (style == CursorStyle::Sword)
+        {
+            drawHourglass(painter, pen, colors, turn);
+            break;
+        }
+        if (style == CursorStyle::Cat)
+        {
+            drawRunningCat(painter, pen, colors, turn);
+            break;
+        }
+        if (style == CursorStyle::Rocket)
+        {
+            drawPlanet(painter, pen, colors, turn);
+            break;
+        }
+        if (style == CursorStyle::Magic)
+        {
+            pen.shape(star({16, 16}, 9.4 + (0.5 * std::sin(turn * 2.0 * kPi)), 4.7, 5, 72.0 * turn), colors.fill, 1.0);
+            for (int i = 0; i < 3; ++i)
+            {
+                const double at = (turn + (i / 3.0)) * 2.0 * kPi;
+                drawSparkle(painter, colors.accent, {16 + (12.6 * std::cos(at)), 16 + (12.6 * std::sin(at))},
+                            2.6 + (0.9 * std::sin((turn * 4.0 * kPi) + (i * 2.1))));
+            }
+            break;
+        }
         spinner({16, 16}, 9.6, 4.2);
         break;
     case CursorRole::Precision: {
@@ -457,7 +733,9 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
     case CursorRole::Text: {
         const std::array<std::pair<Point, Point>, 3> lines = {
             {{{16, 6}, {16, 26}}, {{12.5, 5}, {19.5, 5}}, {{12.5, 27}, {19.5, 27}}}};
-        pen.strokes(lines, form.thick * 0.85, colors.fill);
+        const std::span all(lines);
+        // The round spot becomes a round bar.
+        pen.strokes(style == CursorStyle::Dot ? all.first(1) : all, form.thick * 0.85, colors.fill);
         break;
     }
     case CursorRole::Handwriting:
@@ -465,10 +743,10 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
         pen.shape({{4.6, 27.4}, {6.6, 21}, {11, 25.4}}, colors.accent, form.round * 0.6);
         break;
     case CursorRole::Unavailable: {
-        pen.ring({16, 16}, 10.6, 3.2, colors.accent);
-        const std::array<std::pair<Point, Point>, 1> line = {{{{8.8, 23.2}, {23.2, 8.8}}}};
-        pen.strokes(line, 3.2, colors.accent);
-        pen.part({16, 16}, 10.6, 3.2, 0.0, 1.0, colors.accent); // over the line's own line
+        const auto sign = [](Point p) {
+            return std::min(std::abs(distanceTo(p, {16, 16}) - 10.6), segmentDistance(p, {8.8, 23.2}, {23.2, 8.8}));
+        };
+        pen.line(colors.accent, 3.2, sign);
         break;
     }
     case CursorRole::Vertical:
@@ -499,6 +777,26 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
         {
             cells(painter, kPixelPaw, colors);
         }
+        else if (style == CursorStyle::Dot)
+        {
+            drawDot(painter, colors, 10.6, true);
+        }
+        else if (style == CursorStyle::Cat)
+        {
+            drawPaw(painter, pen, colors, {{16, 2.6}, 90, 1.12});
+        }
+        else if (style == CursorStyle::Magic)
+        {
+            drawWand(painter, pen, colors, {{16, 2.2}, 90, 0.92});
+            for (const auto& [at, size] : {std::pair{Point{5.6, 7.0}, 3.4}, {{26.4, 7.6}, 3.8}, {{8.4, 19.4}, 2.6}, {{24.0, 20.4}, 2.8}})
+            {
+                drawSparkle(painter, colors.accent, at, size);
+            }
+        }
+        else if (style == CursorStyle::Rocket)
+        {
+            drawRocket(painter, pen, colors, {{16, 1.8}, 90, 0.94}, 1.1);
+        }
         else if (style == CursorStyle::Heart)
         {
             pointer(1.0, colors.accent);
@@ -506,11 +804,23 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
         else
         {
             pen.shape(hand(), colors.fill, form.round * 0.25);
+            const Color fold = form.finish == Finish::Neon    ? colors.fill
+                               : form.finish == Finish::Glass ? faded(mixed(colors.fill, kWhite, 0.86), 0.9)
+                                                              : colors.outline;
             const std::array<std::pair<Point, Point>, 2> folds = {
                 {{{18, 15.6}, {18, 19}}, {{22, 16.6}, {22, 19.4}}}};
             for (const auto& [a, b] : folds)
             {
-                painter.paint(colors.outline, [&](Point p) { return segmentDistance(p, a, b) - 0.6; });
+                painter.paint(fold, [&](Point p) { return segmentDistance(p, a, b) - 0.6; });
+            }
+            if (style == CursorStyle::Sword)
+            {
+                // A glove of plates.
+                pen.shape({{8.6, 26.4}, {23.4, 26.4}, {22.4, 31}, {9.6, 31}}, colors.accent, 0.0);
+                for (const double y : {7.4, 10.8})
+                {
+                    painter.paint(colors.outline, [&](Point p) { return segmentDistance(p, {10.8, y}, {13.2, y}) - 0.5; });
+                }
             }
         }
         break;
@@ -539,25 +849,26 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
 std::vector<std::uint8_t> pixelsOf(CursorStyle style, const CursorColors& colors, CursorRole role, int side,
                                    double turn)
 {
-    if (style != CursorStyle::Pixel)
+    if (style != CursorStyle::Pixel && style != CursorStyle::Sword)
     {
         Painter painter(side, false);
         drawRole(painter, style, colors, role, turn);
         return painter.take();
     }
-    // Drawn small, and each of its pixels made a square: in the middle of what is left over.
-    constexpr int kCells = 16;
-    Painter painter(kCells, true);
+    // Drawn small, and each of its pixels made a square: in the middle of what is left over. The sword has
+    // finer ones, a pixel of the screen each while it is small.
+    const int count = style == CursorStyle::Pixel ? 16 : side < 64 ? side : side / 2;
+    Painter painter(count, true);
     drawRole(painter, style, colors, role, turn);
     const std::vector<std::uint8_t> drawn = painter.take();
-    const int cell = std::max(1, side / kCells);
+    const int cell = std::max(1, side / count);
     std::vector<std::uint8_t> out(static_cast<std::size_t>(side) * static_cast<std::size_t>(side) * 4);
-    for (int y = 0; y < std::min(side, kCells * cell); ++y)
+    for (int y = 0; y < std::min(side, count * cell); ++y)
     {
-        for (int x = 0; x < std::min(side, kCells * cell); ++x)
+        for (int x = 0; x < std::min(side, count * cell); ++x)
         {
             const std::size_t from =
-                ((static_cast<std::size_t>(y / cell) * kCells) + static_cast<std::size_t>(x / cell)) * 4;
+                ((static_cast<std::size_t>(y / cell) * count) + static_cast<std::size_t>(x / cell)) * 4;
             const std::size_t to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(side)) +
                                     static_cast<std::size_t>(x)) *
                                    4;
@@ -736,12 +1047,6 @@ CursorColors cursorColorsOf(const Rice& rice)
         }
         const auto* entry = rice.findPalette(std::get<std::string>(ref->value));
         return entry != nullptr ? std::optional(entry->color) : std::nullopt;
-    };
-    const auto mixed = [](const Color& from, const Color& to, double share) {
-        const auto channel = [share](std::uint8_t a, std::uint8_t b) {
-            return static_cast<std::uint8_t>(std::lround(a + ((b - a) * share)));
-        };
-        return Color{channel(from.r, to.r), channel(from.g, to.g), channel(from.b, to.b), 255};
     };
     const std::optional<Color> accent = rice.appearance && rice.appearance->accent
                                             ? rice.appearance->accent

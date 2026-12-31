@@ -137,6 +137,14 @@ inline constexpr auto kCursorStyleNames = std::to_array<EnumName<CursorStyle>>({
     {CursorStyle::Soft, "soft"},
     {CursorStyle::Heart, "heart"},
     {CursorStyle::Pixel, "pixel"},
+    {CursorStyle::Neon, "neon"},
+    {CursorStyle::Candy, "candy"},
+    {CursorStyle::Glass, "glass"},
+    {CursorStyle::Dot, "dot"},
+    {CursorStyle::Sword, "sword"},
+    {CursorStyle::Cat, "cat"},
+    {CursorStyle::Magic, "magic"},
+    {CursorStyle::Rocket, "rocket"},
 });
 
 inline constexpr auto kBarStyleNames = std::to_array<EnumName<BarStyle>>({

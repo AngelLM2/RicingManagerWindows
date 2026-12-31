@@ -316,7 +316,7 @@ margin     = [8, 8, 0, 8]           # cima, direita, baixo, esquerda
 radius     = 12
 background = { kind = "acrylic", tint = "palette.base", opacity = 0.75 }  # solid | transparent | acrylic | mica
 hide_native_taskbar = true
-left   = ["start", "workspaces", "tasklist"]
+left   = ["start", "workspaces", "windows"]
 center = ["clock"]
 right  = ["io.github.fulano.now-playing", "tray", "volume", "battery"]
 
