@@ -316,7 +316,8 @@ thickness  = 36                     # px lógicos (escala com o DPI)
 length     = "100%"                 # % ou px; centralizada quando < 100%; "auto": do tamanho do que mostra (M10)
 margin     = [8, 8, 0, 8]           # cima, direita, baixo, esquerda
 radius     = 12
-background = { kind = "acrylic", tint = "palette.base", opacity = 0.75 }  # solid | transparent | acrylic | mica
+background = { kind = "acrylic", tint = "palette.base", opacity = 0.75 }  # solid | transparent | acrylic | mica |
+                                    # crystal | smoke | metal | pearl (3.1: materiais nossos, iguais aos dos widgets)
 hide_native_taskbar = true
 left   = ["start", "workspaces", "windows"]
 center = ["clock"]
@@ -329,14 +330,16 @@ anchor   = "top-right"              # top-left | top | top-right | left | center
 x        = 40                       # px lógicos a partir da âncora
 y        = 40
 size     = "large"                  # small | medium | large
-style    = "glass"                  # glass | solid | clear
-settings = { face = "digital" }     # do próprio widget; o que a pessoa escreve nele fica no widgets.json dela
+style    = "glass"                  # glass | crystal | smoke | metal | pearl | solid | clear (fotos: polaroids)
+settings = { face = "digital" }     # do próprio widget: relógio digital | dots | analog; contagem dots | ring; água
+                                    # heart | drop. O que a pessoa escreve nele fica no widgets.json dela
 
 [pet]                               # v3: anda na beira da barra
 kind = "cat"                        # cat (detalhado) | mini (em pixels grandes) | eyes
 coat = "tuxedo"
 
-[island]                            # v3: a pílula no topo da tela
+[island]                            # v3: no topo da tela
+shape = "notch"                     # notch (3.1: recortada da borda; embaixo de uma barra no topo, vira pílula) | pill
 shows = ["music", "volume", "timer", "tasks", "files"]
 
 [plugins]                           # plugins que o rice usa (instalados à parte)
@@ -346,6 +349,10 @@ requires = ["io.github.fulano.now-playing@^1.2"]
 show_artist = true
 max_width   = 260
 ```
+
+O botão Iniciar aceita um ícone na barra do rice: `{ id = "start", icon = "tiles" }` (`face`, `tiles` ou o nome de um ícone de
+linha); sem isso, mostra o personagem do app, ou os quadradinhos quando a pessoa o desliga (`rmw part character off`). Uma foto do
+visual inteiro em `preview.jpg` (ou `.png`), na pasta do rice, é a que a janela mostra no cartão dele.
 
 Como as limitações do Windows são contornadas:
 - **`fit` por monitor**: o Windows só tem um modo de ajuste global. O app **pré-renderiza** a imagem na resolução nativa de cada monitor (com o `fit` pedido) e define "preencher" globalmente. Fica idêntico e custa zero em tempo de execução.

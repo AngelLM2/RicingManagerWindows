@@ -40,14 +40,14 @@ it as you set it, and a restore keeps it.
 
 | Page | What it does |
 |---|---|
-| **Home** | The applied rice, a switch for each part of it (*What is on*), Undo, Restore, the history |
+| **Home** | The applied rice, your rices as large cards, what the bar and the widgets are made of (glass, crystal, smoke, metal, pearl, a plain color), how one look gives way to another, a switch for each part (*What is on*), Undo, the history |
 | **Rices** (Home → *Manage rices*) | Apply, edit, duplicate, share (**Share…** makes a `.rice` file), import (**Import a .rice…**), save your current look as a rice |
 | **Colors** | Light/dark (or on a schedule), accent color, transparency |
 | **Wallpaper** | Per monitor: a picture, a slideshow folder, a video or a color; how it fits; when videos pause |
 | **Cursors** | Twelve sets of pointers in any colors (soft, neon, two colors, glass, a cat's paw, a sword, a magic wand, a rocket, hearts, pixels, a round spot, classic), ready colors to click, or a folder of your own (`install.inf`, or one file per cursor), and their size. On the applied rice they change as you click |
 | **Bar** | **Edit on the screen**, ready bars to start from, colors to click; the numbers are under *More options* |
 | **Widgets** | What stands on the desktop: clock, calendar, music, photos, weather, countdown, habits, tasks, water, moon, system, note, eyes |
-| **Pet and island** | A cat (eight coats, detailed or in large pixels) or a pair of eyes that walks on the bar; an island at the top of the screen |
+| **Pet and island** | A cat (eight coats, detailed or in large pixels) or a pair of eyes that walks on the bar; an island at the top of the screen, and its shape; the app's character, on or off |
 | **Plugins** | Install (**from a file…** for `.rmwp`, or from a folder), see what each asks for, approve, turn on/off, use in the rice, configure |
 | **Hotkeys and rules** | A hotkey or a rule (time of day, battery, a monitor plugged in) runs an action: apply a rice, toggle dark mode, next wallpaper, open an app… |
 | **Diagnostics** | What runs and how much memory it takes, recent problems, **Make a support bundle** |
@@ -63,18 +63,25 @@ and island follow each change by themselves.
   take them off; new ones are dragged from the panel. Pull the bar's inner edge to make it thicker, or carry the
   bar itself to another side of the screen. Styles and colors are chosen by looking. **Undo** goes back one step at
   a time.
-- **Widgets:** drag one anywhere (they line up with each other); a right click changes its size, its ground (glass,
-  solid or none) and what it shows, or takes it off. What you write in them is yours: it stays in
+- **Widgets:** drag one anywhere (they line up with each other); a right click changes its size, what it is made of
+  (glass, crystal, smoke, metal, pearl, a plain color or nothing) and what it shows, or takes it off. Photos without a
+  card are prints left on the desktop: a click brings another one. What you write in them is yours: it stays in
   `%LOCALAPPDATA%\RicingManagerWindows\widgets.json` and never goes along with a rice you share.
 - **The pet** walks along the bar's edge, sits, washes a paw and naps. It climbs on a menu that opens over it. A click
   pets it, a drag carries it around, a right click changes its coat, or how it is drawn.
-- **The island** is a small pill at the top of the screen. Under the mouse it opens: what is playing, the volume of
-  each app, a timer, your tasks, and a shelf where files wait to be picked up somewhere else. It hides while a window
-  is where it would be, or a game fills the screen.
+- **The island** is cut out of the top of the screen (or a pill under it, or under a bar that is there). It shows the
+  cover, the name and the beat of what plays. Under the mouse it opens: the music, the volume of each app, a timer,
+  your tasks, and a shelf where files wait to be picked up somewhere else. It hides while a window is where it would
+  be, or a game fills the screen.
+- **The words of a song** come as it is sung, in the island and in the music widget. They are off until you ask for
+  them (the **T** beside the music's buttons, or a right click on the widget), because they come from the internet:
+  see *Privacy*.
+- **The character** (two eyes on the Start button and in the island) is optional: right click on the bar or on the
+  island → *Show the character*. Without it the Start button is four small tiles, and the island a clean cut-out.
 
 ## Only the parts you want
 
-**Home → What is on** has a switch for each part of a look: bar, widgets, pet, island, wallpaper, cursors, colors,
+**Home → What is on** has a switch for each part of a look: bar, widgets, pet, island, character, wallpaper, cursors, colors,
 the windows of other apps, icons, sounds and lock screen. Off, Windows has that part back as it was on the first day,
 and it stays off with the next looks too, until you turn it on. The bar also has it in its right-click menu (*Use
 Windows' taskbar*) and in the tray icon's menu. **Back to my Windows** turns every switch on again for the next look.
@@ -254,8 +261,9 @@ turn off **Keep the icon in the tray** in Settings.
 ## Privacy
 
 Ricing Manager sends nothing anywhere. The only network requests are the weather widget's, while one is on your
-desktop (open-meteo.com gets the place you wrote, rounded to about a kilometer, and nothing else), and those of
-plugins you allowed to reach a site, made for them by Ricing Manager, within limits.
+desktop (open-meteo.com gets the place you wrote, rounded to about a kilometer, and nothing else); the words of what
+plays, only after you turn them on (lrclib.net, an open site without accounts, gets the song's name and the artist's,
+and nothing else); and those of plugins you allowed to reach a site, made for them by Ricing Manager, within limits.
 
 ## Command line
 

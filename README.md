@@ -21,9 +21,9 @@
 
 ![Os gatos / The cats](docs/images/gatos.webp)
 
-**v3.0.0 — a tela inteira.** Widgets em vidro na área de trabalho, um gato em pixel art que anda em cima da barra, uma ilha no topo (música, volume de cada app, timer, tarefas, arquivos), doze jogos de cursores em qualquer cor e a barra editada na própria barra: arraste as peças, puxe a borda. Um clique troca o visual todo, e cada parte tem um interruptor: dá para ficar só com o que você quer.
+**v3.1.0 — bem perto.** Seis cenários pintados por código (um lago ao luar, uma cidade na chuva, a primeira neve, uma colina no verão, o último trem, uma floresta), cada um com um gato. No topo da tela, um recorte com a música que toca, as barrinhas no ritmo e, se você quiser, a letra. Widgets de vidro, cristal, fumê, metal ou pérola, com fotos em polaroid, hábitos em corações e a água do dia num coração. A janela veste o look, e o novo look chega crescendo a partir do mouse. O personagem é opcional.
 
-**v3.0.0 — the whole screen.** Glass widgets on the desktop, a pixel-art cat that walks on the bar, an island at the top (music, the volume of each app, a timer, tasks, files), twelve sets of pointers in any color, and a bar you change on the bar itself: drag its pieces, pull its edge. One click changes the whole look, and each part has a switch: keep only what you want.
+**v3.1.0 — up close.** Six sceneries painted by code (a lake by moonlight, a city in the rain, the first snow, a hill in summer, the last train, a wood), a cat in each. At the top of the screen, a cut-out with the music that plays, bars that follow it and, if you want, the words. Widgets of glass, crystal, smoke, metal or pearl, with photos as prints, habits as hearts and the day's water in one. The window wears the look, and a new look comes in growing from the mouse. The character is optional.
 
 ## Comece por aqui / Start here
 
@@ -51,8 +51,14 @@ Planejamento completo: [docs/README.md](docs/README.md).
 
 ### Instalar
 
-Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Funciona no Windows 11 e no Windows 10 (versão 2004 ou mais nova, 64 bits); no 10, os cantos, as bordas e o Mica das janelas dos outros apps ficam de fora, porque só o 11 os desenha. Ele já traz nove **rices oficiais**, com arte original desenhada por código (nada baixado):
+Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Funciona no Windows 11 e no Windows 10 (versão 2004 ou mais nova, 64 bits); no 10, os cantos, as bordas e o Mica das janelas dos outros apps ficam de fora, porque só o 11 os desenha. Ele já traz quinze **looks oficiais** (o formato se chama `rice`), com arte original feita por código (nada baixado):
 
+- **Moonlit Lake:** um lago ao luar, um lampião na ponta do píer e vaga-lumes; vidro, corações de cursor e uma gata siamesa.
+- **Neon Rain:** uma cidade na chuva, vista de um terraço, com letreiros de neon; fumê, cursores de neon e um gato preto.
+- **First Snow:** uma cabana sob a aurora boreal, com neve caindo; cristal, cursores de gelo e um gato branco.
+- **Summer Hill:** uma colina sobre o mar num dia de nuvens enormes, claro; pérola e uma gata tricolor.
+- **Last Train:** a estação pequena de onde sai o último trem, no fim da tarde; vidro e um gato laranja.
+- **Quiet Wood:** uma floresta de manhã, com raios de sol e vaga-lumes; vidro, uma patinha de cursor e um gato rajado.
 - **Tokyo Midnight:** anéis de azul em volta de uma lua rosa, que respiram (vídeo); cursores de neon, a lua de hoje na tela e um gato preto.
 - **Diva Stage:** cortinas de luz, do verde-água ao rosa, uma dock, uma ilha e uma varinha de cursor (vídeo).
 - **Sakura Dawn:** colinas de papel ao amanhecer, claro, com cursores que vão do rosa ao violeta e uma gata tricolor.
@@ -309,8 +315,14 @@ Browse the [English documentation](docs/en/README.md); the original planning his
 
 ### Install
 
-Get `RicingManager-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It runs on Windows 11 and on Windows 10 (version 2004 or newer, 64-bit); on 10, the corners, borders and Mica of other apps' windows stay out, because only 11 draws them. It brings nine **official rices**, with original art drawn from code (nothing downloaded):
+Get `RicingManager-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It runs on Windows 11 and on Windows 10 (version 2004 or newer, 64-bit); on 10, the corners, borders and Mica of other apps' windows stay out, because only 11 draws them. It brings fifteen **official looks** (the format is called `rice`), with original art made by code (nothing downloaded):
 
+- **Moonlit Lake:** a lake by moonlight, a lantern at the end of the pier and fireflies; glass, hearts for pointers and a siamese cat.
+- **Neon Rain:** a city in the rain seen from a roof, with neon signs; smoke, neon pointers and a black cat.
+- **First Snow:** a cabin under the northern lights, with snow falling; crystal, pointers of ice and a white cat.
+- **Summer Hill:** a hill over the sea on a day of great clouds, light; pearl and a calico cat.
+- **Last Train:** the small station the last train leaves from, late in the day; glass and an orange cat.
+- **Quiet Wood:** a wood in the morning, with rays of sun and fireflies; glass, a cat's paw for a pointer and a tabby.
 - **Tokyo Midnight:** rings of blue around a pink moon, breathing (video); neon pointers, tonight's moon on the screen and a black cat.
 - **Diva Stage:** curtains of light, teal to pink, a dock, an island and a magic wand for a pointer (video).
 - **Sakura Dawn:** hills of paper at dawn, light, with pointers from pink to violet and a calico cat.
