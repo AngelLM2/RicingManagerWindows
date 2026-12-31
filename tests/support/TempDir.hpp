@@ -1,5 +1,7 @@
 #pragma once
 
+#include <process.h>
+
 #include <atomic>
 #include <chrono>
 #include <filesystem>
@@ -18,8 +20,10 @@ public:
     {
         static std::atomic<unsigned> counter{0};
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        // The process too: ctest runs several at once, and two that started in the same tick of the clock
+        // shared a folder ("database is locked").
         m_path = std::filesystem::temp_directory_path() / "rmw-tests" /
-                 std::format("{}-{}", stamp, counter.fetch_add(1));
+                 std::format("{}-{}-{}", _getpid(), stamp, counter.fetch_add(1));
         std::filesystem::create_directories(m_path);
     }
 
