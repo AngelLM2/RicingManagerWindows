@@ -24,19 +24,34 @@ struct Point
 
 inline constexpr double kPi = std::numbers::pi;
 
-[[nodiscard]] inline double distanceTo(Point p, Point center)
+// Not std::hypot, which minds overflows no point of a pointer comes near: Windows' takes ten times as long,
+// and a set of pointers asks for tens of millions (a look took a second longer to apply).
+[[nodiscard]] inline double lengthOf(double x, double y)
 {
-    return std::hypot(p.x - center.x, p.y - center.y);
+    return std::sqrt((x * x) + (y * y));
 }
 
-[[nodiscard]] inline double segmentDistance(Point p, Point a, Point b)
+[[nodiscard]] inline double distanceTo(Point p, Point center)
+{
+    return lengthOf(p.x - center.x, p.y - center.y);
+}
+
+// Squared: of many, only the nearest one's root is taken.
+[[nodiscard]] inline double segmentDistanceSquared(Point p, Point a, Point b)
 {
     const double dx = b.x - a.x;
     const double dy = b.y - a.y;
     const double length = (dx * dx) + (dy * dy);
     const double along =
         length > 0.0 ? std::clamp((((p.x - a.x) * dx) + ((p.y - a.y) * dy)) / length, 0.0, 1.0) : 0.0;
-    return std::hypot(p.x - a.x - (along * dx), p.y - a.y - (along * dy));
+    const double x = p.x - a.x - (along * dx);
+    const double y = p.y - a.y - (along * dy);
+    return (x * x) + (y * y);
+}
+
+[[nodiscard]] inline double segmentDistance(Point p, Point a, Point b)
+{
+    return std::sqrt(segmentDistanceSquared(p, a, b));
 }
 
 using Path = std::vector<Point>;
@@ -44,30 +59,30 @@ using Path = std::vector<Point>;
 // Less than 0 inside.
 [[nodiscard]] inline double polygonDistance(Point p, std::span<const Point> points)
 {
-    double nearest = 1e9;
+    double nearest = 1e18;
     bool inside = false;
     for (std::size_t i = 0, j = points.size() - 1; i < points.size(); j = i++)
     {
         const Point& a = points[j];
         const Point& b = points[i];
-        nearest = std::min(nearest, segmentDistance(p, a, b));
+        nearest = std::min(nearest, segmentDistanceSquared(p, a, b));
         if ((a.y > p.y) != (b.y > p.y) && p.x < (((a.x - b.x) * (p.y - b.y)) / (a.y - b.y)) + b.x)
         {
             inside = !inside;
         }
     }
-    return inside ? -nearest : nearest;
+    return inside ? -std::sqrt(nearest) : std::sqrt(nearest);
 }
 
 // To a line through all its points, open at the ends.
 [[nodiscard]] inline double lineDistance(Point p, std::span<const Point> points)
 {
-    double nearest = 1e9;
+    double nearest = 1e18;
     for (std::size_t i = 1; i < points.size(); ++i)
     {
-        nearest = std::min(nearest, segmentDistance(p, points[i - 1], points[i]));
+        nearest = std::min(nearest, segmentDistanceSquared(p, points[i - 1], points[i]));
     }
-    return nearest;
+    return std::sqrt(nearest);
 }
 
 inline void arc(Path& path, Point center, double radius, double from, double to, int steps = 10)

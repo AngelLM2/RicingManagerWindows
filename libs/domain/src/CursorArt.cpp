@@ -109,12 +109,12 @@ public:
     void strokes(std::span<const std::pair<Point, Point>> lines, double width, const Color& color) const
     {
         line(color, width, [&](Point p) {
-            double least = 1e9;
+            double least = 1e18;
             for (const auto& [a, b] : lines)
             {
-                least = std::min(least, segmentDistance(p, a, b));
+                least = std::min(least, segmentDistanceSquared(p, a, b));
             }
-            return least;
+            return std::sqrt(least);
         });
     }
     void disc(Point center, double radius, const Color& color, bool lined) const
@@ -553,9 +553,9 @@ void drawPlanet(Painter& painter, const Pen& pen, const CursorColors& colors, do
         const Point at = turned(p, 22, center);
         const double x = (at.x - 16) / 12.6;
         const double y = (at.y - 16) / 4.6;
-        const double from = std::hypot(x, y);
+        const double from = lengthOf(x, y);
         // How far, near enough, from an ellipse.
-        return from < 1e-6 ? 4.6 : std::abs(from - 1.0) * from / std::hypot(x / 12.6, y / 4.6);
+        return from < 1e-6 ? 4.6 : std::abs(from - 1.0) * from / lengthOf(x / 12.6, y / 4.6);
     };
     const auto front = [&](Point p) { return turned(p, 22, center).y >= 16.0; };
     const auto half = [&](bool before) {
@@ -707,7 +707,7 @@ void drawRole(Painter& painter, CursorStyle style, const CursorColors& colors, C
         }
         pen.part({24, 20}, 2.3, 1.7, 0.5, 0.62, ink);
         painter.paint(ink, [](Point p) { return segmentDistance(p, {24.35, 22.2}, {24.0, 23.4}) - 0.85; });
-        painter.paint(ink, [](Point p) { return std::hypot(p.x - 24.0, p.y - 25.9) - 1.05; });
+        painter.paint(ink, [](Point p) { return distanceTo(p, {24.0, 25.9}) - 1.05; });
         break;
     }
     case CursorRole::Working:
