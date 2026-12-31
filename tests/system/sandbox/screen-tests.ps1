@@ -482,6 +482,14 @@ Check 'screen:customize-opens' $opens "$((Ours 'Start') -join ' ')"
 Start-Sleep -Milliseconds 900
 Shot 'screen-7-customize'
 if ($opens) {
+    # It opened over the pet, which climbs on top of it (its feet stuck out below the panel). A window's shadow is part
+    # of it: the panel starts a little lower.
+    $climbs = Wait-Until {
+        $panel = @(Ours 'Start' | Where-Object { $_.Width -gt 700 })[0]
+        $pet = @(Ours 'Pet')[0]
+        $panel -and $pet -and ($pet.Right -lt $panel.Left -or $pet.Left -gt $panel.Right -or ($pet.Bottom -ge $panel.Top -and $pet.Bottom -le $panel.Top + 60))
+    } 4
+    Check 'screen:pet-climbs-on-the-panel' $climbs "pet=$((Ours 'Pet') -join ' ') panel=$((Ours 'Start') -join ' ')"
     # Its inner edge pulled up: thicker.
     $dock = @(Bar-Rects)[0]
     $before = $dock.Height
