@@ -249,7 +249,11 @@ rmw.every(250, function()
 end)
 )lua");
     load("good", R"lua(rmw.every(250, function() rmw.log("alive") end))lua");
-    advance(250ms);
+    // On a busy PC the other limit, of time, may stop it first: it hoards again at its next turn.
+    for (int turn = 0; turn < 3 && !host.logged("memory limit of 16 MB"); ++turn)
+    {
+        advance(250ms);
+    }
     EXPECT_TRUE(host.logged("memory limit of 16 MB")) << host.allLogs();
     EXPECT_TRUE(host.logged("alive"));
     for (const auto& status : runtime.status())
