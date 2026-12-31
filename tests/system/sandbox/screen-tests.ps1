@@ -372,9 +372,9 @@ Check 'screen:island-opens' ($opened -eq '101020') "before=$closed after=$opened
 Shot 'screen-6-island'
 # Its tabs, one by one, for a look.
 $tab = 0
-foreach ($dx in -178, -138, -98, -58) {
+foreach ($dx in -97, -56, -26, 24) {
     $tab++
-    Click ($middle + $dx) ($screen.Top + 7 + 30)
+    Click ($middle + $dx) ($screen.Top + 37)
     Shot "screen-6-island-$tab"
 }
 Move-To $middle ($screen.Bottom - 400)

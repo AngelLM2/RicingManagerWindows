@@ -271,6 +271,13 @@ export component ValueLineEdit inherits LineEdit {
             root.text = root.shown;
         }
     }
+    // Left with other words in it: an answer too, as Enter is (it looked saved, and was not).
+    property <bool> here: root.has-focus;
+    changed here => {
+        if (!self.here && root.text != root.shown) {
+            root.accepted(root.text);
+        }
+    }
 }
 
 // A few choices: side by side where there is room, a list in a narrow window.

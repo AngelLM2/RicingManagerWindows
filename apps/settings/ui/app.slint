@@ -657,7 +657,7 @@ export component AppWindow inherits Window {
             wanted-height: 580px;
 
             Heading {
-                text: @tr("Choose the app to open");
+                text: Api.picking-rice ? @tr("Choose the rice") : @tr("Choose the app to open");
             }
 
             search := LineEdit {

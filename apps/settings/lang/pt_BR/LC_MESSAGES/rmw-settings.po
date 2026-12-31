@@ -2329,3 +2329,6 @@ msgstr "Mostrar a ilha"
 
 msgid "Delete {}"
 msgstr "Apagar {}"
+
+msgid "Choose the rice"
+msgstr "Escolha o rice"

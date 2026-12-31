@@ -59,6 +59,7 @@ constexpr std::uint32_t kPreviewHeight = 180;
 constexpr std::uint32_t kPictureWidth = 1280; // the large one of a page
 constexpr std::uint32_t kPictureHeight = 720;
 constexpr std::size_t kProblemsShown = 40;
+constexpr int kPickRice = 10; // m_appFor: a rice is picked, for a hotkey (10) or a rule (11)
 constexpr auto kRefreshEvery = 3s;
 constexpr auto kBarSaveDelay = 400ms;
 
@@ -1771,7 +1772,7 @@ void SettingsApp::startEditing(const fs::path& folder, std::optional<Page> page)
     const auto& api = m_ui->global<Api>();
     // As it is on the disk is how it was applied, for all this window knows.
     m_applied = appliedPart(m_edit->loaded.rice);
-    api.set_selected_rule(-1);
+    api.set_selected_rule(m_edit->loaded.rice.wallpaper && !m_edit->loaded.rice.wallpaper->monitors.empty() ? 0 : -1);
     api.set_selected_bar(m_edit->loaded.rice.bars.empty() ? -1 : 0);
     api.set_renaming(false);
     m_selectedPlugin.clear();
@@ -2887,6 +2888,18 @@ void SettingsApp::showApps(std::string_view filter)
     };
     const std::string wanted = lower(std::string(filter));
     std::vector<AppChoice> shown;
+    if (m_appFor && m_appFor->first >= kPickRice)
+    {
+        for (const settings::RiceEntry& entry : m_riceEntries)
+        {
+            if (entry.problem.empty() && (wanted.empty() || lower(entry.name).find(wanted) != std::string::npos))
+            {
+                shown.push_back({shared(utf8(entry.folder)), shared(entry.name)});
+            }
+        }
+        m_ui->global<Api>().set_apps_shown(modelOf(std::move(shown)));
+        return;
+    }
     for (const auto& app : m_apps)
     {
         const std::string name = json::stringOr(app, "name", "");
@@ -5239,23 +5252,23 @@ void SettingsApp::bind()
         const auto found = std::ranges::find(m_matchChoices, text(selector));
         return found == m_matchChoices.end() ? 0 : static_cast<int>(found - m_matchChoices.begin());
     });
-    const auto askRice = [this]() -> std::optional<std::string> {
-        const auto folder = pickFolder(window());
-        std::error_code ec;
-        if (!folder || !fs::exists(*folder / L"rice.toml", ec))
+    // The rice a new action starts with: the applied one, or the first of the library; another is picked from the list.
+    const auto firstRice = [this]() -> std::optional<std::string> {
+        if (const std::string applied = text(m_ui->global<Api>().get_active_folder()); !applied.empty())
         {
-            return std::nullopt;
+            return applied;
         }
-        return utf8(*folder);
+        const auto good = std::ranges::find_if(m_riceEntries, [](const settings::RiceEntry& entry) { return entry.problem.empty(); });
+        return good == m_riceEntries.end() ? std::nullopt : std::optional(utf8(good->folder));
     };
-    const auto actionFor = [askRice](domain::ActionCall& call, const std::string& name) {
+    const auto actionFor = [firstRice](domain::ActionCall& call, const std::string& name) {
         if (name == call.name)
         {
             return true;
         }
         if (name == "rice.apply" && call.ricePath.empty())
         {
-            auto rice = askRice();
+            auto rice = firstRice();
             if (!rice)
             {
                 return false; // rice.apply without a rice would not read
@@ -5422,29 +5435,22 @@ void SettingsApp::bind()
             saveSettings();
         }
     });
-    api.on_pick_rice_for([this, askRice](int kind, int index) {
+    api.on_pick_rice_for([this](int kind, int index) {
         if (!m_settings || index < 0)
         {
             return;
         }
-        auto rice = askRice();
-        if (!rice)
-        {
-            return;
-        }
-        if (kind == 0 && static_cast<std::size_t>(index) < m_settings->hotkeys.size())
-        {
-            m_settings->hotkeys[static_cast<std::size_t>(index)].action.ricePath = *rice;
-        }
-        else if (kind == 1 && static_cast<std::size_t>(index) < m_settings->rules.size())
-        {
-            m_settings->rules[static_cast<std::size_t>(index)].action.ricePath = *rice;
-        }
-        saveSettings();
+        // The library, in the same window the apps are picked from.
+        m_appFor = std::pair{kPickRice + kind, index};
+        const auto& ui = m_ui->global<Api>();
+        ui.set_picking_rice(true);
+        ui.set_picking_app(true);
+        showApps({});
     });
 
     api.on_pick_app_for([this](int kind, int index) {
         m_appFor = std::pair{kind, index};
+        m_ui->global<Api>().set_picking_rice(false);
         m_ui->global<Api>().set_picking_app(true);
         if (!m_apps.empty())
         {
@@ -5467,6 +5473,21 @@ void SettingsApp::bind()
     api.on_app_picked([this](const slint::SharedString& id) {
         m_ui->global<Api>().set_picking_app(false);
         const auto target = std::exchange(m_appFor, std::nullopt);
+        if (target && target->first >= kPickRice)
+        {
+            const auto row = static_cast<std::size_t>(std::max(0, target->second));
+            if (!id.empty() && m_settings && target->first == kPickRice && row < m_settings->hotkeys.size())
+            {
+                m_settings->hotkeys[row].action.ricePath = text(id);
+                saveSettings();
+            }
+            else if (!id.empty() && m_settings && target->first == kPickRice + 1 && row < m_settings->rules.size())
+            {
+                m_settings->rules[row].action.ricePath = text(id);
+                saveSettings();
+            }
+            return;
+        }
         if (id.empty() || !target || (target->first < 2 && !m_settings))
         {
             if (!target || target->first < 2)

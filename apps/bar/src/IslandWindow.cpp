@@ -201,15 +201,15 @@ void IslandWindow::shapeTo(const Shape& shape)
     m_to = to;
     BOOL animations = TRUE;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
-    if (!m_shaped)
+    const bool first = !std::exchange(m_shaped, true);
+    if (first)
     {
         // It comes down from behind the edge.
-        m_shaped = true;
         m_now = to;
         m_now[3] = -shape.height - 4.0;
         m_speed = {};
     }
-    if (animations == FALSE || !m_shown)
+    if (animations == FALSE || (!m_shown && !first))
     {
         m_now = m_to;
         m_speed = {};

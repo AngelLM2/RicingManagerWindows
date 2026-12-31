@@ -615,6 +615,7 @@ export global Api {
     // launch.app: the window lists the installed apps; picking one sets the hotkey's or rule's app.
     callback pick-app-for(int /* 0 hotkey, 1 rule, 2 the selected bar's dock, 3 Start's pinned */, int /* index */);
     in-out property <bool> picking-app;
+    in property <bool> picking-rice;            // the same list, of the library
     in property <[AppChoice]> apps-shown;
     callback app-filter-edited(string);
     callback app-picked(string /* id; empty: cancelled */);
