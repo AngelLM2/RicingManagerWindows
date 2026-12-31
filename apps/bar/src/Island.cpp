@@ -1029,6 +1029,10 @@ void Island::menu()
                         .checked = std::ranges::find(known, kind.id) != known.end()});
     }
     rows.emplace_back();
+    rows.push_back({.id = "character",
+                    .label = pt ? "Mostrar o personagem" : "Show the character",
+                    .icon = "eye",
+                    .checked = characterShown()});
     rows.push_back({.id = "customize", .label = pt ? "Personalizar" : "Customize", .icon = "paint"});
     rows.push_back({.id = "remove",
                     .label = pt ? "Tirar a ilha" : "Remove the island",
@@ -1047,6 +1051,11 @@ void Island::menu()
             if (id == "customize")
             {
                 m_host.customize();
+                return;
+            }
+            if (id == "character")
+            {
+                m_host.character(!characterShown());
                 return;
             }
             std::vector<std::string> shows;

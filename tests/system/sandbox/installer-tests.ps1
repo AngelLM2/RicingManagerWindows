@@ -43,7 +43,7 @@ $data = Join-Path $env:LOCALAPPDATA 'RicingManagerWindows'
 $rmw = Join-Path $app 'rmw.exe'
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B1E3C2A-8F4D-4E7B-9A51-2D7C0F3E9B84}_is1'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$official = 'Diva Stage', 'Tokyo Midnight', 'Sakura Dawn', 'Mocha Kawaii', 'Blink', 'Fjord Frost', 'Matcha Garden', 'Ember Pulse', 'Lilac Paper', 'Your Rice'
+$official = 'Moonlit Lake', 'Neon Rain', 'First Snow', 'Summer Hill', 'Last Train', 'Quiet Wood', 'Diva Stage', 'Tokyo Midnight', 'Sakura Dawn', 'Mocha Kawaii', 'Blink', 'Fjord Frost', 'Matcha Garden', 'Ember Pulse', 'Lilac Paper', 'Your Rice'
 
 function Invoke-Rmw([string[]] $Arguments) {
     $output = $null | & $rmw @Arguments 2>&1 | Out-String
@@ -167,7 +167,7 @@ foreach ($rice in $official) {
     Check "installer:valid-$($rice.ToLower().Replace(' ', '-'))" ($r.code -eq 0) $r.output
 }
 $times = @()
-foreach ($rice in 'Sakura Dawn', 'Mocha Kawaii', 'Tokyo Midnight', 'Diva Stage', 'Blink', 'Fjord Frost', 'Matcha Garden', 'Ember Pulse', 'Lilac Paper') {
+foreach ($rice in 'Moonlit Lake', 'Neon Rain', 'First Snow', 'Summer Hill', 'Last Train', 'Quiet Wood', 'Sakura Dawn', 'Mocha Kawaii', 'Tokyo Midnight', 'Diva Stage', 'Blink', 'Fjord Frost', 'Matcha Garden', 'Ember Pulse', 'Lilac Paper') {
     $started = Get-Date
     $r = Invoke-Rmw @('apply', (Join-Path $data "rices\$rice"), '--wait')
     $ms = [int]((Get-Date) - $started).TotalMilliseconds

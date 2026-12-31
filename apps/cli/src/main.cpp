@@ -65,8 +65,8 @@ Commands:
                                         (restore --original puts back what it changed)
   part                                  The parts of a look, and which are on
   part <name> on|off [--wait]           Leave a part out of every look (bar, widgets, pet, island,
-                                        wallpaper, cursors, appearance, windows, icons, sounds,
-                                        lockscreen): Windows has it back; on brings it again
+                                        character, wallpaper, cursors, appearance, windows, icons,
+                                        sounds, lockscreen): Windows has it back; on brings it again
   export <folder> [--name <name>]       Save the current look as a rice in a new folder
   pack <folder> [--out <file>]          Make the .rice to share the rice in <folder>
   import <file.rice>                    Add a shared rice to your library (every file is

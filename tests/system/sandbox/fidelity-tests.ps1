@@ -301,7 +301,7 @@ Step 'legacy' {
 # ---- 3. every official rice, one after the other, then the original ------------------------------------------------------
 Step 'official' {
     $applied = @()
-    foreach ($name in 'Sakura Dawn', 'Mocha Kawaii', 'Tokyo Midnight', 'Diva Stage', 'Your Rice') {
+    foreach ($name in 'Moonlit Lake', 'Sakura Dawn', 'Mocha Kawaii', 'Tokyo Midnight', 'Diva Stage', 'Your Rice') {
         $folder = Join-Path $riceRoot $name
         if (-not (Test-Path $folder)) { continue }
         $r = Apply $folder

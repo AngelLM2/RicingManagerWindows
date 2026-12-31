@@ -49,6 +49,7 @@ public:
         std::function<void(std::vector<std::string> shows)> show; // which of its parts, chosen in its menu
         std::function<void()> remove;
         std::function<void()> customize;
+        std::function<void(bool shown)> character; // the app's face, here and on the Start button
     };
 
     explicit Island(Host host);
