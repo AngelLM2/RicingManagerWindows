@@ -14,7 +14,7 @@ if(NOT CMAKE_SCRIPT_MODE_FILE)
         file(GLOB icons CONFIGURE_DEPENDS "${folder}/icons/*.svg")
         add_custom_command(OUTPUT "${out}"
             COMMAND ${CMAKE_COMMAND} "-DFOLDER=${folder}" "-DFONT=${font}" "-DOUT=${out}" -P "${RMW_EMBED_SCRIPT}"
-            DEPENDS "${folder}/widgets.slint" "${folder}/tray-panel.slint" "${font}" ${icons} "${RMW_EMBED_SCRIPT}"
+            DEPENDS "${folder}/widgets.slint" "${folder}/tray-panel.slint" "${folder}/start.slint" "${font}" ${icons} "${RMW_EMBED_SCRIPT}"
             COMMENT "Embedding the bar's look"
             VERBATIM)
         target_sources(${target} PRIVATE "${out}")
@@ -58,6 +58,7 @@ endfunction()
 
 embed_text(Widgets "${FOLDER}/widgets.slint" widgets)
 embed_text(TrayPanel "${FOLDER}/tray-panel.slint" panel)
+embed_text(Start "${FOLDER}/start.slint" start)
 file(READ "${FONT}" font HEX)
 string(REGEX REPLACE "(..)" "0x\\1," font "${font}")
 string(REGEX REPLACE "(................................................................................)" "\\1\n" font "${font}")
@@ -76,6 +77,7 @@ namespace
 
 ${widgets}
 ${panel}
+${start}
 constexpr unsigned char kFont[] = {
 ${font}};
 
@@ -100,6 +102,12 @@ std::string_view builtinSources() noexcept
 std::string_view trayPanelSource() noexcept
 {
     static const std::string text = joined(kTrayPanel);
+    return text;
+}
+
+std::string_view startMenuSource() noexcept
+{
+    static const std::string text = joined(kStart);
     return text;
 }
 

@@ -926,6 +926,7 @@ export component RmwText inherits Rectangle {
     in property <color> accent;
     in property <string> text;
     in property <string> glyph;
+    in property <string> glyph-font; // Windows' icon font: Windows 10 has an older one
     in property <color> tint;
     in property <bool> tinted;
     in property <bool> clickable;
@@ -950,7 +951,7 @@ export component RmwText inherits Rectangle {
         padding-right: 6px;
         if root.glyph != "": Text {
             text: root.glyph;
-            font-family: "Segoe Fluent Icons";
+            font-family: root.glyph-font;
             font-size: 16px;
             color: root.tinted ? root.tint : root.foreground;
             vertical-alignment: center;

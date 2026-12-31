@@ -1,0 +1,446 @@
+// Ricing Manager's Start menu (M11), drawn by rmw-bar (StartMenu.cpp gives it the apps and the words).
+
+import { ListView, ScrollView } from "std-widgets.slint";
+
+export struct RmwStartWords {
+    search: string,
+    search-label: string,
+    no-match: string,
+    all-apps: string,
+    pinned: string,
+    back: string,
+    all-apps-button: string,
+    nothing-pinned: string,
+    folder: string,
+    documents: string,
+    downloads: string,
+    pictures: string,
+    settings: string,
+    power: string,
+    lock: string,
+    sleep: string,
+    sign-out: string,
+    restart: string,
+    shut-down: string,
+}
+
+export struct RmwStartApp {
+    id: string,
+    name: string,
+    icon: image,
+}
+
+// The search, in the rice's colors (the one of std-widgets follows Windows').
+component RmwStartSearch inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <string> label;
+    in property <color> foreground;
+    in property <color> accent;
+    callback edited(string);
+    callback accepted(string);
+    forward-focus: input;
+    height: 40px;
+    border-radius: 10px;
+    background: root.foreground.with-alpha(8%);
+    border-width: 1px;
+    border-color: input.has-focus ? root.accent.with-alpha(80%) : root.foreground.with-alpha(14%);
+    Image {
+        x: 13px;
+        width: 17px;
+        height: 17px;
+        source: @image-url("icons/search.svg");
+        colorize: root.foreground.with-alpha(70%);
+    }
+    Rectangle {
+        x: 40px;
+        width: parent.width - 54px;
+        clip: true;
+        Text {
+            visible: input.text == "";
+            x: 0px;
+            text: root.placeholder;
+            color: root.foreground.with-alpha(60%);
+            font-size: 14px;
+            accessible-role: none;
+        }
+        input := TextInput {
+            width: 100%;
+            height: 100%;
+            color: root.foreground;
+            selection-background-color: root.accent;
+            selection-foreground-color: #000000;
+            text-cursor-width: 1.5px;
+            font-size: 14px;
+            single-line: true;
+            vertical-alignment: center;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            accessible-placeholder-text: root.placeholder;
+            edited => { root.edited(self.text); }
+            accepted => { root.accepted(self.text); }
+        }
+    }
+}
+
+component RmwStartIconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <color> foreground;
+    callback clicked();
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: touch.pressed ? root.foreground.transparentize(82%) : touch.has-hover ? root.foreground.transparentize(90%) : transparent;
+    animate background { duration: 120ms; easing: ease-out; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: 18px;
+        height: 18px;
+        source: root.icon;
+        colorize: root.foreground;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component RmwStartTile inherits Rectangle {
+    in property <RmwStartApp> app;
+    in property <color> foreground;
+    callback launch(string);
+    width: 96px;
+    height: 88px;
+    border-radius: 8px;
+    background: touch.pressed ? root.foreground.transparentize(84%) : touch.has-hover ? root.foreground.transparentize(91%) : transparent;
+    animate background { duration: 120ms; easing: ease-out; }
+    accessible-role: button;
+    accessible-label: root.app.name;
+    accessible-action-default => { root.launch(root.app.id); }
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                source: root.app.icon;
+                width: 32px;
+                height: 32px;
+                image-fit: contain;
+                image-rendering: smooth;
+            }
+        }
+        Text {
+            text: root.app.name;
+            color: root.foreground;
+            font-size: 11px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    touch := TouchArea {
+        clicked => { root.launch(root.app.id); }
+    }
+}
+
+component RmwStartRow inherits Rectangle {
+    in property <RmwStartApp> app;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <bool> first;
+    callback launch(string);
+    height: 40px;
+    border-radius: 6px;
+    background: touch.pressed ? root.foreground.transparentize(84%)
+        : touch.has-hover ? root.foreground.transparentize(91%)
+        : root.first ? root.accent.transparentize(80%) : transparent;
+    accessible-role: button;
+    accessible-label: root.app.name;
+    accessible-action-default => { root.launch(root.app.id); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: root.app.icon;
+                width: 24px;
+                height: 24px;
+                image-fit: contain;
+                image-rendering: smooth;
+            }
+        }
+        Text {
+            text: root.app.name;
+            color: root.foreground;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    touch := TouchArea {
+        clicked => { root.launch(root.app.id); }
+    }
+}
+
+export component RmwStartMenu inherits Window {
+    default-font-family: "Onest";
+    in property <brush> menu-matte: #000000;
+    background: root.menu-matte;
+    in property <color> tint: #202020f0;
+    in property <color> foreground: #ffffff;
+    in property <color> accent: #60cdff;
+    in property <length> radius: 12px;
+    in property <[RmwStartApp]> pinned;
+    in property <[RmwStartApp]> apps;
+    in property <[RmwStartApp]> results;
+    in property <string> user;
+    in property <RmwStartWords> words;
+    in-out property <string> query;
+    in-out property <bool> all-apps;
+    in-out property <bool> power-open;
+    in-out property <bool> open;
+    callback search(string);
+    callback launch(string);
+    callback power(string);
+    callback place(string);
+    callback dismiss();
+    out property <bool> searching: root.query != "";
+
+    forward-focus: field;
+
+    // Esc closes; Enter opens the first match (the search's accepted).
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (root.power-open) {
+                    root.power-open = false;
+                } else {
+                    root.dismiss();
+                }
+                return accept;
+            }
+            reject
+        }
+
+        panel := Rectangle {
+            y: root.open ? 0px : 18px;
+            opacity: root.open ? 1 : 0;
+            animate y, opacity { duration: 170ms; easing: ease-out; }
+            border-radius: root.radius;
+            background: root.tint;
+            border-width: 1px;
+            border-color: root.foreground.transparentize(86%);
+            clip: true;
+
+            VerticalLayout {
+                padding: 22px;
+                padding-bottom: 12px;
+                spacing: 16px;
+
+                field := RmwStartSearch {
+                    placeholder: root.words.search;
+                    text <=> root.query;
+                    label: root.words.search-label;
+                    foreground: root.foreground;
+                    accent: root.accent;
+                    edited(text) => { root.search(text); }
+                    accepted(text) => {
+                        if (root.results.length > 0) {
+                            root.launch(root.results[0].id);
+                        }
+                    }
+                }
+
+                // While typing: what matches.
+                if root.searching: ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        spacing: 2px;
+                        for app[i] in root.results: RmwStartRow {
+                            app: app;
+                            first: i == 0;
+                            foreground: root.foreground;
+                            accent: root.accent;
+                            launch(id) => { root.launch(id); }
+                        }
+                        if root.results.length == 0: Text {
+                            text: root.words.no-match;
+                            color: root.foreground.transparentize(40%);
+                            font-size: 13px;
+                        }
+                    }
+                }
+
+                // Pinned, or every app.
+                if !root.searching: HorizontalLayout {
+                    Text {
+                        text: root.all-apps ? root.words.all-apps : root.words.pinned;
+                        color: root.foreground;
+                        font-size: 14px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    Rectangle {
+                        width: switch-text.preferred-width + 24px;
+                        height: 28px;
+                        border-radius: 6px;
+                        background: switch-touch.has-hover ? root.foreground.transparentize(88%) : root.foreground.transparentize(94%);
+                        accessible-role: button;
+                        accessible-label: switch-text.text;
+                        accessible-action-default => { root.all-apps = !root.all-apps; }
+                        switch-text := Text {
+                            text: root.all-apps ? root.words.back : root.words.all-apps-button;
+                            color: root.foreground;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        switch-touch := TouchArea {
+                            clicked => { root.all-apps = !root.all-apps; }
+                        }
+                    }
+                }
+
+                if !root.searching && !root.all-apps: Rectangle {
+                    vertical-stretch: 1;
+                    for app[i] in root.pinned: RmwStartTile {
+                        x: Math.mod(i, 6) * 98px;
+                        y: Math.floor(i / 6) * 92px;
+                        app: app;
+                        foreground: root.foreground;
+                        launch(id) => { root.launch(id); }
+                    }
+                    if root.pinned.length == 0: Text {
+                        y: 0px;
+                        text: root.words.nothing-pinned;
+                        color: root.foreground.transparentize(40%);
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+
+                // Only the rows in sight exist: a PC with hundreds of apps costs what a screenful does.
+                if !root.searching && root.all-apps: ListView {
+                    vertical-stretch: 1;
+                    for app in root.apps: RmwStartRow {
+                        app: app;
+                        foreground: root.foreground;
+                        accent: root.accent;
+                        launch(id) => { root.launch(id); }
+                    }
+                }
+
+                // The user, their places, Settings and power.
+                Rectangle {
+                    height: 1px;
+                    background: root.foreground.transparentize(88%);
+                }
+                HorizontalLayout {
+                    spacing: 4px;
+                    height: 44px;
+                    RmwStartIconButton {
+                        icon: @image-url("icons/user.svg");
+                        label: root.words.folder;
+                        foreground: root.foreground;
+                        clicked => { root.place("home"); }
+                    }
+                    Text {
+                        text: root.user;
+                        color: root.foreground;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    RmwStartIconButton {
+                        icon: @image-url("icons/files.svg");
+                        label: root.words.documents;
+                        foreground: root.foreground;
+                        clicked => { root.place("documents"); }
+                    }
+                    RmwStartIconButton {
+                        icon: @image-url("icons/download.svg");
+                        label: root.words.downloads;
+                        foreground: root.foreground;
+                        clicked => { root.place("downloads"); }
+                    }
+                    RmwStartIconButton {
+                        icon: @image-url("icons/photo.svg");
+                        label: root.words.pictures;
+                        foreground: root.foreground;
+                        clicked => { root.place("pictures"); }
+                    }
+                    RmwStartIconButton {
+                        icon: @image-url("icons/gear.svg");
+                        label: root.words.settings;
+                        foreground: root.foreground;
+                        clicked => { root.place("settings"); }
+                    }
+                    RmwStartIconButton {
+                        icon: @image-url("icons/power.svg");
+                        label: root.words.power;
+                        foreground: root.foreground;
+                        clicked => { root.power-open = !root.power-open; }
+                    }
+                }
+            }
+
+            // The power choices, over the corner they came from.
+            if root.power-open: Rectangle {
+                x: parent.width - self.width - 16px;
+                y: parent.height - self.height - 60px;
+                width: 200px;
+                height: power-list.preferred-height;
+                border-radius: 8px;
+                background: root.tint.with-alpha(1);
+                border-width: 1px;
+                border-color: root.foreground.transparentize(80%);
+                power-list := VerticalLayout {
+                    padding: 6px;
+                    for choice in [
+                        { id: "lock", icon: @image-url("icons/lock.svg"), label: root.words.lock },
+                        { id: "sleep", icon: @image-url("icons/moon.svg"), label: root.words.sleep },
+                        { id: "signout", icon: @image-url("icons/sign-out.svg"), label: root.words.sign-out },
+                        { id: "restart", icon: @image-url("icons/restart.svg"), label: root.words.restart },
+                        { id: "shutdown", icon: @image-url("icons/power.svg"), label: root.words.shut-down },
+                    ]: Rectangle {
+                        height: 36px;
+                        border-radius: 6px;
+                        background: choice-touch.has-hover ? root.foreground.transparentize(90%) : transparent;
+                        accessible-role: button;
+                        accessible-label: choice.label;
+                        accessible-action-default => { root.power(choice.id); }
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 17px;
+                                    height: 17px;
+                                    source: choice.icon;
+                                    colorize: root.foreground;
+                                }
+                            }
+                            Text {
+                                text: choice.label;
+                                color: root.foreground;
+                                font-size: 13px;
+                                vertical-alignment: center;
+                            }
+                        }
+                        choice-touch := TouchArea {
+                            clicked => { root.power(choice.id); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

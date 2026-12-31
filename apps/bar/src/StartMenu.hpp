@@ -93,7 +93,4 @@ private:
     std::vector<std::size_t> m_results;
 };
 
-// The menu's Slint (the tests compile and draw it without a window).
-[[nodiscard]] std::string_view startMenuSource() noexcept;
-
 } // namespace rmw::barapp

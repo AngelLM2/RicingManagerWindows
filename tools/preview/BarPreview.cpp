@@ -3,7 +3,8 @@
 //
 //   barpreview <out-prefix> [scale] [hover-x/hover-y]
 //
-// Writes <out-prefix>-<style>.ppm, and <out-prefix>-tray.ppm (the tray's panel). Build: see README.md.
+// Writes <out-prefix>-<style>.ppm, and <out-prefix>-tray.ppm (the tray's panel) and
+// <out-prefix>-start.ppm (the Start menu). Build: see README.md.
 #define SLINT_FEATURE_INTERPRETER
 #include "EmbeddedUi.hpp"
 #include "WidgetKinds.hpp"
@@ -327,6 +328,43 @@ int main(int argc, char** argv)
         hover();
         Platform::last->save(prefix + "-" + c.name + ".ppm");
     }
+    // The Start menu, with the power list open.
+    auto start = make(std::string(rmw::barapp::startMenuSource()));
+    auto names = std::make_shared<Model>();
+    for (int i = 0; i < 18; ++i)
+    {
+        names->push_back(Value(Struct{{"id", Value(slint::SharedString("app" + std::to_string(i)))},
+                                      {"name", Value(slint::SharedString("App " + std::to_string(i + 1)))},
+                                      {"icon", Value(slint::Image())}}));
+    }
+    Struct words;
+    for (const auto& [name, text] :
+         std::vector<std::pair<const char*, const char*>>{{"search", "Digite para buscar apps"},
+                                                          {"pinned", "Fixados"},
+                                                          {"all-apps-button", "Todos os apps"},
+                                                          {"lock", "Bloquear"},
+                                                          {"sleep", "Suspender"},
+                                                          {"sign-out", "Sair"},
+                                                          {"restart", "Reiniciar"},
+                                                          {"shut-down", "Desligar"}})
+    {
+        words.set_field(name, Value(slint::SharedString(text)));
+    }
+    start->set_property("menu-matte", Value(slint::Brush(rgb(0x3B4783))));
+    start->set_property("tint", Value(slint::Brush(rgb(mocha.tint, 0.96))));
+    start->set_property("foreground", Value(slint::Brush(rgb(mocha.ink))));
+    start->set_property("accent", Value(slint::Brush(rgb(mocha.accent))));
+    start->set_property("radius", Value(16.0));
+    start->set_property("user", Value(slint::SharedString("Ana")));
+    start->set_property("words", Value(words));
+    start->set_property("pinned", Value(std::shared_ptr<slint::Model<Value>>(names)));
+    start->set_property("open", Value(true));
+    start->set_property("power-open", Value(true));
+    start->show();
+    Platform::last->resize(640, 700, scale);
+    pass(400);
+    Platform::last->save(prefix + "-start.ppm");
+
     auto panel =
         make(std::string(rmw::barapp::builtinSources()) + std::string(rmw::barapp::trayPanelSource()));
     auto icons = std::make_shared<Model>();
