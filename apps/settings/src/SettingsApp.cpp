@@ -1784,6 +1784,7 @@ void SettingsApp::showEdited()
         mode = *appearance->mode == M::Light    ? 1
                : *appearance->mode == M::Dark   ? 2
                : *appearance->mode == M::System ? 3
+               : *appearance->mode == M::Mixed  ? 5
                                                 : 4;
     }
     api.set_theme_mode(mode);
@@ -3116,9 +3117,9 @@ void SettingsApp::bind()
         const domain::AppearanceConfig before = rice->appearance.value_or(domain::AppearanceConfig{});
         domain::AppearanceConfig config;
         using M = domain::ThemeMode;
-        constexpr std::array<std::optional<M>, 5> modes = {std::nullopt, M::Light, M::Dark, M::System,
-                                                           M::Schedule};
-        config.mode = modes[static_cast<std::size_t>(std::clamp(api.get_theme_mode(), 0, 4))];
+        constexpr std::array<std::optional<M>, 6> modes = {std::nullopt, M::Light,    M::Dark,
+                                                           M::System,    M::Schedule, M::Mixed};
+        config.mode = modes[static_cast<std::size_t>(std::clamp(api.get_theme_mode(), 0, 5))];
         slint::SharedString scheduleProblem;
         if (config.mode == M::Schedule)
         {

@@ -211,7 +211,7 @@ min_app = "0.4.0"
 # shareable = false                 # M12: o rice tem arquivos de terceiros (Wallpaper Engine): nunca é empacotado
 
 [appearance]
-mode              = "dark"          # light | dark | system | schedule
+mode              = "dark"          # light | dark | mixed (apps claros, barra escura) | system | schedule
 accent            = "#7aa2f7"       # "from-wallpaper" na Fase 2
 transparency      = true
 accent_on_taskbar = true

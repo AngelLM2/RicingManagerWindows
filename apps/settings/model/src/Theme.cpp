@@ -100,6 +100,7 @@ bool isDark(const domain::Rice& rice, bool darkNow)
         switch (*rice.appearance->mode)
         {
         case domain::ThemeMode::Light:
+        case domain::ThemeMode::Mixed: // the window is an app
             return false;
         case domain::ThemeMode::Dark:
             return true;

@@ -66,6 +66,7 @@ inline constexpr auto kThemeModeNames = std::to_array<EnumName<ThemeMode>>({
     {ThemeMode::Dark, "dark"},
     {ThemeMode::System, "system"},
     {ThemeMode::Schedule, "schedule"},
+    {ThemeMode::Mixed, "mixed"},
 });
 
 inline constexpr auto kWallpaperLayoutNames = std::to_array<EnumName<WallpaperLayout>>({

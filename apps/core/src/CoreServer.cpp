@@ -2460,8 +2460,9 @@ Result<Json> CoreServer::setAppearance(std::string_view action, Origin origin)
         {
             return std::unexpected(std::move(now.error()));
         }
-        mode = json::boolOr(now->state, "systemLight", true) ? domain::ThemeMode::Dark
-                                                             : domain::ThemeMode::Light;
+        // By the apps: Windows 10 comes with light apps and a dark taskbar, and "dark" is what is missing there.
+        mode = json::boolOr(now->state, "appsLight", true) ? domain::ThemeMode::Dark
+                                                           : domain::ThemeMode::Light;
     }
     // A schedule stays: this choice lasts until its next switch.
     domain::Rice rice;

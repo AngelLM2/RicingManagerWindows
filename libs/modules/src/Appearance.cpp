@@ -185,6 +185,10 @@ Result<Json> AppearanceLogic::desiredFromRice(const domain::Rice& rice, engine::
         case domain::ThemeMode::Schedule:
             light = isLightPeriod(appearance.schedule.value_or(domain::AppearanceSchedule{}), m_now());
             break;
+        case domain::ThemeMode::Mixed:
+            desired["appsLight"] = true;
+            desired["systemLight"] = false;
+            break;
         case domain::ThemeMode::System:
             break; // the user's own choice stays
         }

@@ -381,10 +381,17 @@ public:
         {
             log::warn("bar: desktops: no select callback");
         }
-        for (const std::wstring& path : providers::virtualDesktopKeys())
+        const auto keys = providers::virtualDesktopKeys();
+        std::vector<std::wstring> paths = {keys.list};
+        if (!platform::isWindows11())
+        {
+            paths.push_back(keys.session); // the current one; Windows 11 says it with the list
+        }
+        for (const std::wstring& path : paths)
         {
             wil::unique_hkey key;
-            if (RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_READ | KEY_NOTIFY, key.put()) == ERROR_SUCCESS)
+            if (RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_READ | KEY_NOTIFY, key.put()) ==
+                ERROR_SUCCESS)
             {
                 m_keys.push_back(std::move(key));
             }
@@ -421,7 +428,8 @@ private:
     {
         for (const auto& key : m_keys)
         {
-            RegNotifyChangeKeyValue(key.get(), FALSE, REG_NOTIFY_CHANGE_LAST_SET, m_changed.get(), TRUE);
+            RegNotifyChangeKeyValue(key.get(), TRUE, REG_NOTIFY_CHANGE_LAST_SET | REG_NOTIFY_CHANGE_NAME,
+                                    m_changed.get(), TRUE);
         }
     }
 

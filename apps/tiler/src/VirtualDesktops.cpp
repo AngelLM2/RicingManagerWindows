@@ -1,6 +1,7 @@
 #include "VirtualDesktops.hpp"
 
 #include "rmw/base/Log.hpp"
+#include "rmw/platform/WindowsVersion.hpp"
 
 #include <windows.h>
 
@@ -24,6 +25,14 @@ constexpr std::size_t kMaxDesktops = 64;
 IVirtualDesktopManager* manager(void* raw) noexcept
 {
     return static_cast<IVirtualDesktopManager*>(raw);
+}
+
+// What Explorer keeps for this sign-in (Windows 10: the current desktop, in its VirtualDesktops).
+std::wstring sessionKey()
+{
+    DWORD session = 0;
+    ProcessIdToSessionId(GetCurrentProcessId(), &session);
+    return std::format(L"{}\\SessionInfo\\{}", kParentKey, session);
 }
 
 std::vector<std::uint8_t> binaryValue(HKEY key, const wchar_t* subKey, const wchar_t* name)
@@ -136,6 +145,10 @@ VirtualDesktops::~VirtualDesktops()
     {
         RegCloseKey(static_cast<HKEY>(m_key));
     }
+    if (m_session != nullptr)
+    {
+        RegCloseKey(static_cast<HKEY>(m_session));
+    }
     if (m_event != nullptr)
     {
         CloseHandle(m_event);
@@ -153,7 +166,8 @@ void VirtualDesktops::rearm() noexcept
     if (!m_ownKey)
     {
         HKEY key = nullptr;
-        const bool own = RegOpenKeyExW(HKEY_CURRENT_USER, kKey, 0, KEY_READ | KEY_NOTIFY, &key) == ERROR_SUCCESS;
+        const bool own =
+            RegOpenKeyExW(HKEY_CURRENT_USER, kKey, 0, KEY_READ | KEY_NOTIFY, &key) == ERROR_SUCCESS;
         if (!own &&
             RegOpenKeyExW(HKEY_CURRENT_USER, kParentKey, 0, KEY_READ | KEY_NOTIFY, &key) != ERROR_SUCCESS)
         {
@@ -166,8 +180,24 @@ void VirtualDesktops::rearm() noexcept
         m_key = key;
         m_ownKey = own;
     }
-    RegNotifyChangeKeyValue(static_cast<HKEY>(m_key), TRUE, REG_NOTIFY_CHANGE_LAST_SET | REG_NOTIFY_CHANGE_NAME,
-                            m_event, TRUE);
+    RegNotifyChangeKeyValue(static_cast<HKEY>(m_key), TRUE,
+                            REG_NOTIFY_CHANGE_LAST_SET | REG_NOTIFY_CHANGE_NAME, m_event, TRUE);
+    if (platform::isWindows11())
+    {
+        return; // everything is in the one key
+    }
+    if (m_session == nullptr)
+    {
+        HKEY key = nullptr;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, sessionKey().c_str(), 0, KEY_READ | KEY_NOTIFY, &key) !=
+            ERROR_SUCCESS)
+        {
+            return;
+        }
+        m_session = key;
+    }
+    RegNotifyChangeKeyValue(static_cast<HKEY>(m_session), TRUE,
+                            REG_NOTIFY_CHANGE_LAST_SET | REG_NOTIFY_CHANGE_NAME, m_event, TRUE);
 }
 
 VirtualDesktops::State VirtualDesktops::read() const
@@ -189,10 +219,7 @@ VirtualDesktops::State VirtualDesktops::read() const
     if (current.size() != 16)
     {
         // Windows 10 keeps it per session.
-        DWORD session = 0;
-        ProcessIdToSessionId(GetCurrentProcessId(), &session);
-        const std::wstring perSession = std::format(
-            L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\{}\\VirtualDesktops", session);
+        const std::wstring perSession = sessionKey() + L"\\VirtualDesktops";
         current = binaryValue(HKEY_CURRENT_USER, perSession.c_str(), L"CurrentVirtualDesktop");
     }
     if (current.size() == 16)

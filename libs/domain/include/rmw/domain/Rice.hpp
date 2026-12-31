@@ -63,6 +63,7 @@ enum class ThemeMode
     Dark,
     System, // leave the light/dark choice to Windows
     Schedule,
+    Mixed, // light apps, dark taskbar and Start: how Windows 10 comes
 };
 
 struct TimeOfDay

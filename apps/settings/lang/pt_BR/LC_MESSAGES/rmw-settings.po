@@ -2104,3 +2104,9 @@ msgstr "Só o Windows 11 desenha isto. O rice guarda para os computadores que t�
 
 msgid "Only on Windows 11."
 msgstr "Só no Windows 11."
+
+msgid "Light apps, dark taskbar"
+msgstr "Apps claros, barra escura"
+
+msgid "Mixed"
+msgstr "Misto"

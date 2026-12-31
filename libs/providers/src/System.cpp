@@ -141,8 +141,8 @@ NetworkLink networkLink()
     }
     NetworkLink link = NetworkLink::Offline;
     ULONG best = 0;
-    for (const auto* adapter = reinterpret_cast<const IP_ADAPTER_ADDRESSES*>(buffer.data()); adapter != nullptr;
-         adapter = adapter->Next)
+    for (const auto* adapter = reinterpret_cast<const IP_ADAPTER_ADDRESSES*>(buffer.data());
+         adapter != nullptr; adapter = adapter->Next)
     {
         // A VPN goes through one of the others: the icon is theirs.
         if (adapter->OperStatus != IfOperStatusUp || adapter->FirstGatewayAddress == nullptr ||
@@ -184,13 +184,12 @@ BatteryInfo sampleBattery()
     return info;
 }
 
-std::vector<std::wstring> virtualDesktopKeys()
+VirtualDesktopKeys virtualDesktopKeys()
 {
     DWORD session = 0;
     ProcessIdToSessionId(GetCurrentProcessId(), &session);
     const std::wstring explorer = LR"(Software\Microsoft\Windows\CurrentVersion\Explorer)";
-    return {explorer + LR"(\VirtualDesktops)",
-            explorer + LR"(\SessionInfo\)" + std::to_wstring(session) + LR"(\VirtualDesktops)"};
+    return {explorer + LR"(\VirtualDesktops)", explorer + LR"(\SessionInfo\)" + std::to_wstring(session)};
 }
 
 VirtualDesktops readVirtualDesktops()
@@ -198,7 +197,8 @@ VirtualDesktops readVirtualDesktops()
     VirtualDesktops desktops;
     std::vector<GUID> ids;
     std::vector<GUID> current;
-    for (const std::wstring& path : virtualDesktopKeys())
+    const VirtualDesktopKeys keys = virtualDesktopKeys();
+    for (const std::wstring& path : {keys.list, keys.session + LR"(\VirtualDesktops)"})
     {
         wil::unique_hkey key;
         if (RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_READ, key.put()) != ERROR_SUCCESS)

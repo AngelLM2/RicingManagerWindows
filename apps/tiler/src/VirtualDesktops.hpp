@@ -55,6 +55,7 @@ private:
     void* m_manager = nullptr; // IVirtualDesktopManager*
     void* m_key = nullptr;     // HKEY of Explorer's VirtualDesktops (or of Explorer, until it exists)
     bool m_ownKey = false;
+    void* m_session = nullptr; // HKEY of this session's, where Windows 10 keeps the current desktop
     void* m_event = nullptr; // HANDLE
 };
 

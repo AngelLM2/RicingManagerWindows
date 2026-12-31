@@ -87,7 +87,7 @@ schema = 1
 name = "Tokyo Night"
 
 [appearance]
-mode = "schedule"            # ou "dark" / "light"
+mode = "schedule"            # ou "dark" / "light" / "mixed" (apps claros, barra escura)
 accent = "#7aa2f7"
 
 [appearance.schedule]

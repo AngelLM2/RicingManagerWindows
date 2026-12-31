@@ -6,6 +6,7 @@
 
 #include <objbase.h>
 #include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Graphics.Imaging.h>
 #include <winrt/Windows.Media.Control.h>
 #include <winrt/Windows.Storage.Streams.h>
@@ -30,6 +31,7 @@ struct MediaWatcher::Shared
     GlobalSystemMediaTransportControlsSessionManager manager{nullptr};
     GlobalSystemMediaTransportControlsSession session{nullptr};
     GlobalSystemMediaTransportControlsSessionManager::CurrentSessionChanged_revoker sessionChanged;
+    GlobalSystemMediaTransportControlsSessionManager::SessionsChanged_revoker sessionsChanged;
     GlobalSystemMediaTransportControlsSession::MediaPropertiesChanged_revoker propertiesChanged;
     GlobalSystemMediaTransportControlsSession::PlaybackInfoChanged_revoker playbackChanged;
     GlobalSystemMediaTransportControlsSession::TimelinePropertiesChanged_revoker timelineChanged;
@@ -44,6 +46,7 @@ struct MediaWatcher::Shared
     {
         const std::scoped_lock lock(mutex);
         sessionChanged.revoke();
+        sessionsChanged.revoke();
         propertiesChanged.revoke();
         playbackChanged.revoke();
         timelineChanged.revoke();
@@ -214,6 +217,31 @@ void refreshTimeline(const std::shared_ptr<Shared>& shared)
     }
 }
 
+// The one Windows would control; where it names none (seen on Windows 10), one that plays, or any.
+GlobalSystemMediaTransportControlsSession sessionOf(const GlobalSystemMediaTransportControlsSessionManager& manager)
+{
+    if (auto current = manager.GetCurrentSession())
+    {
+        return current;
+    }
+    GlobalSystemMediaTransportControlsSession found{nullptr};
+    for (const auto& session : manager.GetSessions())
+    {
+        const auto info = session.GetPlaybackInfo();
+        const bool playing =
+            info && info.PlaybackStatus() == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+        if (playing)
+        {
+            return session;
+        }
+        if (!found)
+        {
+            found = session;
+        }
+    }
+    return found;
+}
+
 // Pool thread: a player opened, closed or took over.
 void follow(const std::shared_ptr<Shared>& shared)
 {
@@ -226,7 +254,7 @@ void follow(const std::shared_ptr<Shared>& shared)
         shared->propertiesChanged.revoke();
         shared->playbackChanged.revoke();
         shared->timelineChanged.revoke();
-        auto session = shared->manager.GetCurrentSession();
+        auto session = sessionOf(shared->manager);
         shared->session = session;
         if (session)
         {
@@ -264,13 +292,15 @@ void attach(const std::shared_ptr<Shared>& shared)
             return;
         }
         shared->manager = manager;
-        shared->sessionChanged =
-            manager.CurrentSessionChanged(winrt::auto_revoke, [weak = std::weak_ptr(shared)](auto&&, auto&&) {
-                if (auto alive = weak.lock())
-                {
-                    follow(alive);
-                }
-            });
+        const auto changed = [weak = std::weak_ptr(shared)](auto&&, auto&&) {
+            if (auto alive = weak.lock())
+            {
+                follow(alive);
+            }
+        };
+        shared->sessionChanged = manager.CurrentSessionChanged(winrt::auto_revoke, changed);
+        shared->sessionsChanged = manager.SessionsChanged(winrt::auto_revoke, changed);
+        log::info("media: listening ({} player(s))", manager.GetSessions().Size());
     }
     follow(shared);
 }

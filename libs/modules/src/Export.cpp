@@ -37,11 +37,11 @@ void exportAppearance(const Json& state, std::string& toml, std::vector<std::str
     toml += "\n[appearance]\n";
     const bool apps = json::boolOr(state, "appsLight", true);
     const bool system = json::boolOr(state, "systemLight", true);
-    if (apps != system)
+    if (!apps && system)
     {
-        notes.emplace_back("apps and Windows use different light/dark modes; exported Windows' mode");
+        notes.emplace_back("apps are dark and Windows is light; exported as dark");
     }
-    toml += std::format("mode = {}\n", tomlString(system ? "light" : "dark"));
+    toml += std::format("mode = {}\n", tomlString(!apps ? "dark" : system ? "light" : "mixed"));
     if (const std::string accent = json::stringOr(state, "accent", ""); domain::Color::parse(accent))
     {
         toml += std::format("accent = {}\n", tomlString(accent));
