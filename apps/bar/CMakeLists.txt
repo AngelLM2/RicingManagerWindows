@@ -52,6 +52,7 @@ add_library(rmw_bar_ui STATIC
     src/TrayHost.cpp
     src/TrayPanel.cpp
     src/TrayWidget.cpp
+    src/Trim.cpp
     src/Weather.cpp
     src/WeatherClient.cpp
     src/WidgetKinds.cpp

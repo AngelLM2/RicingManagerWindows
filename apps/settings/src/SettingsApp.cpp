@@ -15,6 +15,7 @@
 #include "rmw/domain/Parts.hpp"
 #include "rmw/domain/PathRules.hpp"
 #include "rmw/domain/PluginApi.hpp"
+#include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
 #include "rmw/json/Json.hpp"
 #include "rmw/package/Package.hpp"
@@ -1915,9 +1916,11 @@ void SettingsApp::startEditing(const fs::path& folder, std::optional<Page> page)
     }
     m_edit = Edit{folder, std::move(*loaded), writtenAt(folder)};
     const auto& api = m_ui->global<Api>();
-    // As it is on the disk is how it was applied, for all this window knows.
+    // As it is on the disk is how it was applied, until the core says otherwise: changed and not applied
+    // before this window opened, or by another program, it said "applied" of what nobody had seen.
     m_appliedRice = m_edit->loaded.rice;
     m_applied = appliedPart(m_appliedRice);
+    askApplied(folder);
     api.set_selected_rule(
         m_edit->loaded.rice.wallpaper && !m_edit->loaded.rice.wallpaper->monitors.empty() ? 0 : -1);
     api.set_selected_bar(m_edit->loaded.rice.bars.empty() ? -1 : 0);
@@ -2073,6 +2076,24 @@ void SettingsApp::pointersEdited()
                 }
             },
             false);
+    });
+}
+
+void SettingsApp::askApplied(const fs::path& folder)
+{
+    call("rice.applied", Json::object(), [this, folder](Reply reply) {
+        if (!reply || !stillEditing(folder) ||
+            !sameFolder(fs::path(utf8To16Lossy(json::stringOr(*reply, "path", ""))), folder))
+        {
+            return; // another one is on: this one waits to be applied anyway
+        }
+        domain::Diagnostics ignored;
+        if (auto rice = domain::parseRice(json::stringOr(*reply, "toml", ""), ignored))
+        {
+            m_appliedRice = std::move(*rice);
+            m_applied = appliedPart(m_appliedRice);
+            showDirty();
+        }
     });
 }
 

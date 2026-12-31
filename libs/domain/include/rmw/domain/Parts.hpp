@@ -25,5 +25,7 @@ struct LookPart
 [[nodiscard]] Rice withoutParts(Rice rice, std::span<const std::string> parts);
 // The look with that part alone.
 [[nodiscard]] Rice onlyPart(const Rice& rice, std::string_view part);
+// `into` with that part as `from` has it.
+void takePart(Rice& into, const Rice& from, std::string_view part);
 
 } // namespace rmw::domain

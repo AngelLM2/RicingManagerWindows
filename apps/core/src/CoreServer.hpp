@@ -256,6 +256,9 @@ private:
     [[nodiscard]] engine::IModuleRunner& runner() noexcept;
     void setSchedule(std::optional<domain::AppearanceSchedule> schedule);
     void setRotation(const ipc::Json& plan);
+    // The look as it went on, which its file may not say any more (edited and not applied since): `only`, just
+    // that part of it did.
+    void rememberApplied(const domain::Rice& rice, std::string_view only);
     // The monitors the look's pictures were given to, as they are now.
     void rememberMonitors();
     // `newBars`: other bars, meant to be seen (the off switch goes); not when only the Win key or the

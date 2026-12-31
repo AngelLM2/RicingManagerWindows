@@ -116,6 +116,8 @@ private:
     [[nodiscard]] std::string historyLabel(std::string_view label) const;
     // The pointers we draw, in the rice's colors, and the ready sets of colors.
     void showPointers(const domain::Rice& rice);
+    // What of the edited rice is on the screen, which may not be what its file says now.
+    void askApplied(const std::filesystem::path& folder);
     // Saved, and on the screen at once when the edited rice is the one that is on.
     void pointersEdited();
     // The switches of the parts of a look, as the core and the applied rice say.

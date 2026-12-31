@@ -155,6 +155,9 @@ function Go($Window, [string] $Page) {
     if ('Colors', 'Wallpaper', 'Cursors', 'Sounds', 'Icons', 'Lock screen' -contains $Page) {
         if (-not (Press-Tab $Window 'Visual')) { return $false }
     }
+    elseif ('Bar', 'Widgets', 'Pet and island' -contains $Page) {
+        if (-not (Press-Tab $Window 'On the screen')) { return $false }
+    }
     elseif ('General', 'Hotkeys and rules', 'Diagnostics', 'About' -contains $Page) {
         if (-not (Press $Window 'Settings')) { return $false }
     }
@@ -317,7 +320,7 @@ $front = [Rmw.Win]::GetForegroundWindow() -eq $app.MainWindowHandle
 Check 'settings:one-instance' ($secondGone -and (Settings-Processes).Count -eq 1) "second exited=$secondGone, processes=$((Settings-Processes).Count), first in front=$front"
 
 # ---- every page, by what Narrator reads ----------------------------------------------------------------
-$pages = 'Home', 'Rices', 'Colors', 'Wallpaper', 'Cursors', 'Sounds', 'Icons', 'Lock screen', 'Bar', 'Windows', 'Plugins', 'General', 'Hotkeys and rules', 'Diagnostics', 'About'
+$pages = 'Home', 'Rices', 'Colors', 'Wallpaper', 'Cursors', 'Sounds', 'Icons', 'Lock screen', 'Bar', 'Widgets', 'Pet and island', 'Windows', 'Plugins', 'General', 'Hotkeys and rules', 'Diagnostics', 'About'
 $reached = 0
 # The window's own background, where no page draws: the same on every page of a rice without colors of its own
 # (a rice without a bar left the Visual and Bar pages transparent, with what is behind showing through).
@@ -551,9 +554,17 @@ Check 'settings:engine-rice-not-shareable' ($null -ne (Find-Named $window 'Apply
 $r = Invoke-Rmw @('pack', $night)
 Check 'settings:engine-rice-not-packed' ($r.code -ne 0 -and $r.output -match 'Wallpaper Engine') $r.output
 [void](Press $window 'Edit Night')
-# M11: Start, in the Taskbar page (the window is still tall: everything is in view).
+# The engine's picture is in the rice, and not on the screen: opened again, the editor says so.
+Check 'settings:waits-to-be-applied' (Wait-Until { $null -ne (Find-Named $window 'Apply') } 6) ''
+# M11: Start, in the Bar page (the window is still tall: everything is in view). It is the bar's: a ready one
+# first, then what is under "More options".
 [void](Go $window 'Bar')
 Start-Sleep -Milliseconds 800
+Check 'settings:ready-bar' ((Press $window 'Dock') -and (Wait-Until { (Night-Text) -match 'style = "dock"' } 6)) ''
+[void](Press $window 'More options')
+Start-Sleep -Milliseconds 800
+[void](Choose $window "Windows'")
+[void](Wait-Until { (Night-Text) -match 'menu = "windows"' } 5)
 $startPicked = Choose $window "Ricing Manager's"
 Check 'settings:start-ours-saved' ($startPicked -and (Wait-Until { (Night-Text) -match '\[start\]\s+menu = "ours"' } 5)) ((Night-Text) -replace "`r?`n", ' | ')
 Check 'settings:start-pin-button' ($null -ne (Find-Named $window 'Pin an app to Start…')) ''
@@ -589,6 +600,7 @@ $ptWindow = Window-Of $pt.process
 $ptHome = $null -ne (Find-Named $ptWindow 'Início')
 Shot $pt.process 'pt-br-home'
 Check 'settings:portuguese' ($ptHome -and (Press $ptWindow 'Configurações') -and $null -ne (Find-Named $ptWindow 'Atalhos e regras')) ''
+[void](Press-Tab $ptWindow 'Na tela')
 [void](Press-Tab $ptWindow 'Barra')
 Start-Sleep -Seconds 1
 Shot $pt.process 'pt-br-taskbar'

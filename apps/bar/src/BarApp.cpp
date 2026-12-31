@@ -9,6 +9,7 @@
 #include "RiceEdits.hpp"
 #include "Tooltip.hpp"
 #include "TrayHost.hpp"
+#include "Trim.hpp"
 #include "WindowList.hpp"
 #include "WorkspacesWidget.hpp"
 
@@ -1348,8 +1349,8 @@ void BarApp::present(bar::Plan plan, bool everything)
         if (!m_start || plan.start != m_startPlan || iconsChanged)
         {
             m_start.reset();
-            m_start = StartMenu::create(
-                plan.start, [this](const std::vector<std::string>& pinned) { pinApps(pinned); });
+            m_start = StartMenu::create(plan.start,
+                                        [this](const std::vector<std::string>& pinned) { pinApps(pinned); });
         }
     }
     else
@@ -1401,6 +1402,8 @@ void BarApp::present(bar::Plan plan, bool everything)
     dressPanels();
     // Ready before the first right click.
     slint::Timer::single_shot(std::chrono::seconds(4), [] { PopupMenu::instance().warmUp(); });
+    // By then the look before is gone, and the pictures of this one are made.
+    slint::Timer::single_shot(std::chrono::seconds(9), [] { giveBackMemory(); });
     showPet();
     showIsland();
     if (m_customizer)
@@ -1653,7 +1656,8 @@ void BarApp::pinApps(const std::vector<std::string>& pinned)
 {
     m_edited = std::chrono::steady_clock::now();
     m_plan.start.pinned = pinned;
-    m_startPlan.pinned = pinned; // the menu shows them already: it is not made again for the plan that says so
+    m_startPlan.pinned =
+        pinned; // the menu shows them already: it is not made again for the plan that says so
     // With the bar, which may be of the rice before this one.
     const auto folder = utf8To16(m_plan.sources.bars);
     editRice(folder && !folder->empty() ? std::filesystem::path(*folder) : m_plan.riceFolder,

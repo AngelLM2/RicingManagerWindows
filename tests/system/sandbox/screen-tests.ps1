@@ -169,7 +169,7 @@ function Ours([string] $Class) {
             $found += [System.Drawing.Rectangle]::FromLTRB($rect.Left, $rect.Top, $rect.Right, $rect.Bottom)
         }
     }
-    , $found
+    $found
 }
 function Class-At([int] $X, [int] $Y) {
     $at = New-Object Rmw.Win+POINT

@@ -112,6 +112,54 @@ Rice withoutParts(Rice rice, std::span<const std::string> parts)
     return rice;
 }
 
+void takePart(Rice& into, const Rice& from, std::string_view part)
+{
+    if (part == "bar")
+    {
+        into.bars = from.bars;
+    }
+    else if (part == "widgets")
+    {
+        into.widgets = from.widgets;
+    }
+    else if (part == "pet")
+    {
+        into.pet = from.pet;
+    }
+    else if (part == "island")
+    {
+        into.island = from.island;
+    }
+    else if (part == "wallpaper")
+    {
+        into.wallpaper = from.wallpaper;
+    }
+    else if (part == "cursors")
+    {
+        into.cursors = from.cursors;
+    }
+    else if (part == "appearance")
+    {
+        into.appearance = from.appearance;
+    }
+    else if (part == "windows")
+    {
+        into.windows = from.windows;
+    }
+    else if (part == "icons")
+    {
+        into.icons = from.icons;
+    }
+    else if (part == "sounds")
+    {
+        into.sounds = from.sounds;
+    }
+    else if (part == "lockscreen")
+    {
+        into.lockscreen = from.lockscreen;
+    }
+}
+
 Rice onlyPart(const Rice& rice, std::string_view part)
 {
     Rice whole = rice;
@@ -120,50 +168,7 @@ Rice onlyPart(const Rice& rice, std::string_view part)
     one.schema = whole.schema;
     one.meta = whole.meta;
     one.palette = whole.palette;
-    if (part == "bar")
-    {
-        one.bars = std::move(whole.bars);
-    }
-    else if (part == "widgets")
-    {
-        one.widgets = std::move(whole.widgets);
-    }
-    else if (part == "pet")
-    {
-        one.pet = std::move(whole.pet);
-    }
-    else if (part == "island")
-    {
-        one.island = std::move(whole.island);
-    }
-    else if (part == "wallpaper")
-    {
-        one.wallpaper = std::move(whole.wallpaper);
-    }
-    else if (part == "cursors")
-    {
-        one.cursors = std::move(whole.cursors);
-    }
-    else if (part == "appearance")
-    {
-        one.appearance = std::move(whole.appearance);
-    }
-    else if (part == "windows")
-    {
-        one.windows = std::move(whole.windows);
-    }
-    else if (part == "icons")
-    {
-        one.icons = std::move(whole.icons);
-    }
-    else if (part == "sounds")
-    {
-        one.sounds = std::move(whole.sounds);
-    }
-    else if (part == "lockscreen")
-    {
-        one.lockscreen = std::move(whole.lockscreen);
-    }
+    takePart(one, whole, part);
     return one;
 }
 

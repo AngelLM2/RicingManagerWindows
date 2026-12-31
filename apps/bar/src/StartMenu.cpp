@@ -2,6 +2,7 @@
 
 #include "EmbeddedUi.hpp"
 #include "PopupMenu.hpp"
+#include "Trim.hpp"
 #include "Widgets.hpp"
 
 #include "rmw/base/Log.hpp"
@@ -415,7 +416,10 @@ std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan,
 
 void StartMenu::rest()
 {
-    m_rest.start(slint::TimerMode::SingleShot, kRestsAfter, [this] { m_window->letGo(); });
+    m_rest.start(slint::TimerMode::SingleShot, kRestsAfter, [this] {
+        m_window->letGo();
+        giveBackMemory();
+    });
 }
 
 StartMenu::~StartMenu()

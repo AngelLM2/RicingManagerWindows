@@ -62,13 +62,13 @@ constexpr auto kOwnChangesGrace = 4s;
 constexpr auto kWindowAnswer = 10s;
 constexpr std::chrono::milliseconds kLookSettles{
     700}; // the bars and the video of a look just applied show up
-constexpr std::array<std::string_view, 27> kMethods = {
+constexpr std::array<std::string_view, 28> kMethods = {
     "status.get",       "rice.validate",   "rice.apply",     "restore.original", "snapshot.list",
     "snapshot.restore", "monitors.list",   "action.run",     "action.list",      "module.inspect",
     "rice.export",      "settings.reload", "autostart.get",  "autostart.set",    "plugin.list",
     "plugin.approve",   "plugin.enable",   "plugin.disable", "plugin.dev",       "plugin.install",
     "plugin.remove",    "plugin.status",   "plugin.report",  "apps.list",        "rice.import",
-    "recover",          "part.set",
+    "recover",          "part.set",        "rice.applied",
 };
 constexpr std::string_view kScheduleMeta = "appearance_schedule";
 constexpr std::string_view kRotationMeta = "wallpaper_rotation";
@@ -77,6 +77,8 @@ constexpr std::string_view kRotationMeta = "wallpaper_rotation";
 constexpr std::string_view kRotationPendingMeta = "wallpaper_rotation_pending";
 // The monitors that were there when a look gave them their pictures: another one gets its own when it comes.
 constexpr std::string_view kDressedMonitorsMeta = "wallpaper_monitors";
+// The rice.toml of the look as it was applied: what is in its file since is not on the screen yet.
+constexpr std::string_view kRiceAppliedMeta = "rice_applied";
 constexpr std::string_view kBarPlanMeta = "bar_plan";
 constexpr std::string_view kWindowLookMeta = "window_look";     // the applied rice's [windows] (M14)
 constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated changed Shell Icons (M14)
@@ -2239,6 +2241,27 @@ Result<std::vector<std::string>> CoreServer::monitorKeys()
     return keys;
 }
 
+void CoreServer::rememberApplied(const domain::Rice& rice, std::string_view only)
+{
+    domain::Rice applied = rice;
+    if (!only.empty())
+    {
+        if (const auto before = m_state->meta(kRiceAppliedMeta); before && *before)
+        {
+            domain::Diagnostics ignored;
+            if (auto known = domain::parseRice(**before, ignored))
+            {
+                applied = std::move(*known);
+                domain::takePart(applied, rice, only);
+            }
+        }
+    }
+    if (auto saved = m_state->setMeta(kRiceAppliedMeta, domain::writeRice(applied)); !saved)
+    {
+        log::warn("cannot save the look as it was applied: {}", saved.error().toString());
+    }
+}
+
 void CoreServer::rememberMonitors()
 {
     const auto monitors = m_logic->topology.monitors();
@@ -2369,6 +2392,16 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
     if (method == "restore.original")
     {
         return exclusive([&] { return restore(request.params, true); });
+    }
+    if (method == "rice.applied")
+    {
+        auto folder = m_state->meta(kRiceCurrentMeta);
+        auto text = m_state->meta(kRiceAppliedMeta);
+        if (!folder || !text || !*folder || !*text)
+        {
+            return Json::object(); // none, or by a version that did not keep it
+        }
+        return Json{{"path", **folder}, {"toml", **text}};
     }
     if (method == "part.set")
     {
@@ -2750,6 +2783,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         [[maybe_unused]] auto saved = m_state->setMeta(kRicePreviousMeta, **current);
     }
     [[maybe_unused]] auto savedCurrent = m_state->setMeta(kRiceCurrentMeta, folderText);
+    rememberApplied(whole, only);
     if (rice.windows)
     {
         // Other apps' windows: rmw-tiler paints them (a rice without [windows] leaves the look as is).
@@ -3135,6 +3169,8 @@ Json CoreServer::coreState() const
     }
     auto current = m_state->meta(kRiceCurrentMeta);
     core["riceCurrent"] = current && *current ? Json(**current) : Json(nullptr);
+    auto applied = m_state->meta(kRiceAppliedMeta);
+    core["riceApplied"] = applied && *applied ? Json(**applied) : Json(nullptr);
     auto machine = m_state->meta(kMachineIconsMeta);
     core["machineIcons"] = machine && machine->has_value();
     return core;
@@ -3198,6 +3234,9 @@ void CoreServer::bringBack(const Json& core)
     m_plugins->setRicePlugins(plugins);
     [[maybe_unused]] auto saved = m_state->setMeta(
         kRiceCurrentMeta, riceFolder ? std::optional<std::string_view>(*riceFolder) : std::nullopt);
+    const auto applied = text("riceApplied");
+    [[maybe_unused]] auto kept = m_state->setMeta(
+        kRiceAppliedMeta, applied ? std::optional<std::string_view>(*applied) : std::nullopt);
 }
 
 Result<Json> CoreServer::monitors()
