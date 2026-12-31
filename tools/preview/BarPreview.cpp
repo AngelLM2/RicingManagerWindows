@@ -550,7 +550,8 @@ Placed putBar(Canvas& canvas, const BarCase& c, DrawnBar& bar,
     {
         bar.adapter->resize(1200, static_cast<float>(c.thickness), drawnScale);
         pass(48);
-        length = std::ceil(number(bar.instance, "content-length"));
+        // Whole pixels, as a real window has: at 150% the last column stayed unpainted.
+        length = std::ceil(number(bar.instance, "content-length") * g_scale) / g_scale;
     }
     Placed at;
     at.width = upright ? c.thickness : length;
