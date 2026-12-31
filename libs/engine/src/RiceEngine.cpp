@@ -4,6 +4,7 @@
 #include "rmw/platform/FileSystem.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <format>
 #include <ranges>
 
@@ -609,7 +610,11 @@ Result<OperationReport> RiceEngine::apply(const domain::Rice& rice, const std::f
         return propagate(base);
     }
 
+    const auto began = std::chrono::steady_clock::now();
     auto steps = stepsFromRice(rice, packageRoot);
+    log::info("apply: its files are ready in {} ms",
+              std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began)
+                  .count());
     if (!steps)
     {
         return propagate(steps);
@@ -1111,6 +1116,17 @@ Result<OperationReport> RiceEngine::run(std::string_view operation, const std::s
                                         std::vector<Step> steps, AppliedUpdate update, OperationReport report,
                                         bool automatic)
 {
+    // How long each part takes, for the log: what to look at where it is slow.
+    std::string laps;
+    const auto began = std::chrono::steady_clock::now();
+    auto lapped = began;
+    const auto lap = [&](std::string_view part) {
+        const auto now = std::chrono::steady_clock::now();
+        laps += std::format("{}{} {}", laps.empty() ? "" : ", ", part,
+                            std::chrono::duration_cast<std::chrono::milliseconds>(now - lapped).count());
+        lapped = now;
+    };
+
     // 2. current state of every module involved
     Json beforeModules = Json::object();
     Json desiredAll = Json::object();
@@ -1204,6 +1220,8 @@ Result<OperationReport> RiceEngine::run(std::string_view operation, const std::s
         }
     }
 
+    lap("read");
+
     // 4. apply in dependency order; undo everything touched on the first failure (a restore goes on)
     const bool bestEffort = isRestore(operation);
     std::vector<std::string> touched;
@@ -1214,6 +1232,7 @@ Result<OperationReport> RiceEngine::run(std::string_view operation, const std::s
         const std::string id(step.module->id());
         touched.push_back(id);
         auto applied = m_runner.apply(id, step.desired);
+        lap(id);
         if (applied)
         {
             if (m_afterModule)
@@ -1271,8 +1290,12 @@ Result<OperationReport> RiceEngine::run(std::string_view operation, const std::s
         return propagate(historyId);
     }
     report.historyId = *historyId;
+    lap("noted");
     collectGarbage(report);
     backUpOriginal(); // what we hold changed
+    lap("tidied");
+    log::info("{}: {} ms ({})", operation,
+              std::chrono::duration_cast<std::chrono::milliseconds>(lapped - began).count(), laps);
     return report;
 }
 

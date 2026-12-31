@@ -70,6 +70,16 @@ public static extern uint RegisterWindowMessageW(string name);
 public static extern bool PostMessageW(System.IntPtr window, uint message, System.IntPtr wParam, System.IntPtr lParam);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern System.IntPtr WindowFromPoint(POINT at);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern bool GetCursorPos(out POINT at);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern short GetAsyncKeyState(int key);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern uint GetWindowThreadProcessId(System.IntPtr window, out uint process);
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+public struct GUITHREADINFO { public int Size; public uint Flags; public System.IntPtr Active; public System.IntPtr Focus; public System.IntPtr Capture; public System.IntPtr MenuOwner; public System.IntPtr MoveSize; public System.IntPtr Caret; public RECT CaretRect; }
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
 [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
 public struct POINT { public int X; public int Y; }
 [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
@@ -183,6 +193,24 @@ function Color-At([int] $X, [int] $Y) {
     $color = [Rmw.Win]::GetPixel($dc, $X, $Y)
     [void][Rmw.Win]::ReleaseDC([IntPtr]::Zero, $dc)
     '{0:X2}{1:X2}{2:X2}' -f ($color -band 0xFF), (($color -shr 8) -band 0xFF), (($color -shr 16) -band 0xFF)
+}
+function Class-Of([IntPtr] $Window) {
+    if ($Window -eq [IntPtr]::Zero) { return '-' }
+    $text = New-Object System.Text.StringBuilder 128
+    [void][Rmw.Win]::GetClassNameW($Window, $text, 128)
+    $text.ToString() -replace 'RicingManagerWindows\.', ''
+}
+# Who has the mouse: what is under it, what holds it, what is in front (for a check that says a press did nothing).
+function Mouse-State {
+    $at = New-Object Rmw.Win+POINT
+    [void][Rmw.Win]::GetCursorPos([ref]$at)
+    $bar = [Rmw.Win]::FindWindowW('RicingManagerWindows.BarEvents', [NullString]::Value)
+    $process = [uint32]0
+    $thread = [Rmw.Win]::GetWindowThreadProcessId($bar, [ref]$process)
+    $info = New-Object Rmw.Win+GUITHREADINFO
+    $info.Size = [System.Runtime.InteropServices.Marshal]::SizeOf($info)
+    $known = [Rmw.Win]::GetGUIThreadInfo($thread, [ref]$info)
+    "at $($at.X),$($at.Y) over $(Class-Of ([Rmw.Win]::WindowFromPoint($at))); front $(Class-Of ([Rmw.Win]::GetForegroundWindow())); ours: capture $(Class-Of $info.Capture) focus $(Class-Of $info.Focus) flags $($info.Flags) known $known; left button $([Rmw.Win]::GetAsyncKeyState(1))"
 }
 function Move-To([int] $X, [int] $Y) { [void][Rmw.Win]::SetCursorPos($X, $Y); Start-Sleep -Milliseconds 40 }
 function Down { [Rmw.Win]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
@@ -421,9 +449,14 @@ if ($opens) {
     # Its inner edge pulled up: thicker.
     $dock = @(Bar-Rects)[0]
     $before = $dock.Height
-    Drag ($dock.Left + [int]($dock.Width / 2)) ($dock.Top + 2) ($dock.Left + [int]($dock.Width / 2)) ($dock.Top - 14)
+    $state = Mouse-State
+    Move-To ($dock.Left + [int]($dock.Width / 2)) ($dock.Top + 2)
+    $there = Mouse-State
+    Drag ($dock.Left + [int]($dock.Width / 2)) ($dock.Top + 2) ($dock.Left + [int]($dock.Width / 2)) ($dock.Top - 14) -Hold
+    $held = Mouse-State
+    Up
     $thicker = Wait-Until { @(Bar-Rects)[0].Height -ge $before + 12 } 4
-    Check 'screen:edge-pulled' $thicker "from $before to $(@(Bar-Rects)[0].Height)"
+    Check 'screen:edge-pulled' $thicker "from $before to $(@(Bar-Rects)[0].Height); before: $state; there: $there; held: $held; after: $(Mouse-State)"
     Check 'screen:thickness-written' (Wait-Until { (Rice-Text) -match '(?m)^thickness = 7\d' } 6) ''
     Start-Sleep -Milliseconds 1200
     Shot 'screen-8-thicker'

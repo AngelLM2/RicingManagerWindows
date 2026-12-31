@@ -240,6 +240,10 @@ void Worker::run(std::promise<void>& ready)
     ready.set_value();
     log::info("tray: the tray window is up; asking apps for their icons");
     platform::askAppsForTrayIcons();
+    // And once more in a moment: while the bar takes its place Explorer brings its own taskbar to the front,
+    // and the apps that answered just then gave their icon to it alone (some were missing from our tray for
+    // good).
+    SetTimer(m_window, kInviteTimer, kInviteAgainMs, nullptr);
 
     bool running = true;
     while (running)
@@ -322,6 +326,7 @@ LRESULT Worker::handle(UINT message, WPARAM wParam, LPARAM lParam)
         else if (wParam == kInviteTimer)
         {
             KillTimer(m_window, kInviteTimer);
+            keepInFront();
             platform::askAppsForTrayIcons();
         }
         return 0;
