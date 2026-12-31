@@ -69,7 +69,7 @@ private:
         std::vector<std::uint32_t> pixels;
     };
 
-    void soon(std::chrono::milliseconds wait); // drawn again whatever it shows now
+    void soon(std::chrono::milliseconds after); // drawn again whatever it shows now
     void look();                               // whether there is something to draw
     void begin();
     void layOut(); // the cards, each in its place

@@ -279,11 +279,11 @@ void LockWidgets::show(const bar::LockPlan& plan, const Screen& screen, const st
     soon(kSettles);
 }
 
-void LockWidgets::soon(std::chrono::milliseconds wait)
+void LockWidgets::soon(std::chrono::milliseconds after)
 {
     letGo(); // what is being drawn is of before
     m_asked = true;
-    m_next.start(slint::TimerMode::SingleShot, wait, [this] { look(); });
+    m_next.start(slint::TimerMode::SingleShot, after, [this] { look(); });
 }
 
 bool LockWidgets::hasWeather() const
@@ -310,17 +310,17 @@ std::string LockWidgets::gist() const
 
 void LockWidgets::later()
 {
-    std::chrono::milliseconds wait = untilTomorrow();
+    std::chrono::milliseconds after = untilTomorrow();
     if (hasWeather())
     {
-        wait =
-            std::min(wait, m_missing ? std::chrono::milliseconds(kAgain) : std::chrono::milliseconds(kHour));
+        after =
+            std::min(after, m_missing ? std::chrono::milliseconds(kAgain) : std::chrono::milliseconds(kHour));
     }
     if (m_asked)
     {
-        wait = std::min(wait, std::chrono::milliseconds(kAgain)); // until it is drawn
+        after = std::min(after, std::chrono::milliseconds(kAgain)); // until it is drawn
     }
-    m_next.start(slint::TimerMode::SingleShot, wait, [this] { look(); });
+    m_next.start(slint::TimerMode::SingleShot, after, [this] { look(); });
 }
 
 void LockWidgets::look()

@@ -272,7 +272,8 @@ turn off **Keep the icon in the tray** in Settings.
 ## Privacy
 
 Ricing Manager sends nothing anywhere. The only network requests are the weather widget's, while one is on your
-desktop (open-meteo.com gets the place you wrote, rounded to about a kilometer, and nothing else); the words of what
+desktop or in the
+lock screen picture (open-meteo.com gets the place you wrote, rounded to about a kilometer, and nothing else); the words of what
 plays, only after you turn them on (lrclib.net, an open site without accounts, gets the song's name and the artist's,
 and nothing else); and those of plugins you allowed to reach a site, made for them by Ricing Manager, within limits.
 
