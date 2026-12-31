@@ -223,7 +223,7 @@ void CropFrame::compose(std::span<std::uint32_t> out, std::uint32_t width, std::
         double away = std::max(body, shape.edge - y);
         const double beside = x < left ? left - x : x - right; // from its side
         const double down = y - shape.edge;
-        if (beside > 0.0 && beside < ears + 1.0 && down > -1.0 && down < ears + 1.0)
+        if (ears > 0.5 && beside > 0.0 && beside < ears + 1.0 && down > -1.0 && down < ears + 1.0)
         {
             // The corner between the edge and its side, filled up to a quarter of a circle.
             const double ear = ears - std::hypot(std::max(0.0, ears - beside), std::max(0.0, ears - down));

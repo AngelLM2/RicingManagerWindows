@@ -1754,7 +1754,12 @@ void paintWood(Sheet& sheet)
                     const float half = thick * lerp(1.0F, 0.62F, clamp01(up)) * flare;
                     const float rough = cloudy(p.x * 60.0F, p.y * 9.0F, 3, seed) * thick * 0.28F;
                     const float away = std::abs(p.x - axis) - half + rough;
-                    const float solid = cover(away, sheet.pixel() * 1.2F);
+                    // Its roots go into the ferns.
+                    const float ferns =
+                        foot.y + (thick * 0.10F) -
+                        (folded(p.x * 70.0F, 0.9F, 3, seed + 6U) * (0.010F + (thick * 0.75F)));
+                    const float solid =
+                        cover(away, sheet.pixel() * 1.2F) * smooth(ferns + 0.002F, ferns - 0.002F, p.y);
                     if (solid <= 0.0F)
                     {
                         return;
@@ -1845,7 +1850,10 @@ void paintWood(Sheet& sheet)
             [&](At p, Rgb& color) {
                 const float rough = cloudy(p.x * 26.0F, p.y * 26.0F, 4, seed) * h * 0.22F;
                 const float away = fromEllipse(p, at, w, h) + rough;
-                const float solid = cover(std::max(away, p.y - at.y - (h * 0.55F)), sheet.pixel() * 1.3F);
+                const float solid =
+                    cover(std::max(away, p.y - at.y - (h * 0.62F) +
+                                             (folded(p.x * 80.0F, 0.3F, 3, seed + 4U) * h * 0.42F)),
+                          sheet.pixel() * 1.3F);
                 const float up = (at.y - p.y) / h;
                 const float lit = smooth(-0.4F, 1.0F,
                                          up - ((p.x - at.x) / w * 0.45F) +

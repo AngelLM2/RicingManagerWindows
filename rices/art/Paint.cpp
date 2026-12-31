@@ -192,14 +192,24 @@ void Sheet::each(const Brush& brush, float left, float top, float right, float b
     {
         return;
     }
-    rows(y0, y1, [&](int y) {
+    const auto stroke = [&](int y) {
         const auto line = row(y);
         const float at = (static_cast<float>(y) + 0.5F) / high;
         for (int x = x0; x < x1; ++x)
         {
             brush({(static_cast<float>(x) + 0.5F) / high, at}, line[static_cast<std::size_t>(x)]);
         }
-    });
+    };
+    constexpr int kWorthThreads = 60'000; // pixels: a star is painted before a thread would begin
+    if ((x1 - x0) * (y1 - y0) < kWorthThreads)
+    {
+        for (int y = y0; y < y1; ++y)
+        {
+            stroke(y);
+        }
+        return;
+    }
+    rows(y0, y1, stroke);
 }
 
 // ---- shapes
