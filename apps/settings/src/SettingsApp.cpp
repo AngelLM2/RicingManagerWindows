@@ -331,8 +331,24 @@ std::string localTime(std::int64_t unixSeconds)
     {
         return {};
     }
-    return std::format("{:04}-{:02}-{:02} {:02}:{:02}", local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
-                       local.tm_hour, local.tm_min);
+    // The day and the hour as this person reads them in the rest of Windows.
+    SYSTEMTIME when{};
+    when.wYear = static_cast<WORD>(local.tm_year + 1900);
+    when.wMonth = static_cast<WORD>(local.tm_mon + 1);
+    when.wDay = static_cast<WORD>(local.tm_mday);
+    when.wHour = static_cast<WORD>(local.tm_hour);
+    when.wMinute = static_cast<WORD>(local.tm_min);
+    std::array<wchar_t, 80> day{};
+    std::array<wchar_t, 80> hour{};
+    if (GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, DATE_SHORTDATE, &when, nullptr, day.data(),
+                        static_cast<int>(day.size()), nullptr) == 0 ||
+        GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, TIME_NOSECONDS, &when, nullptr, hour.data(),
+                        static_cast<int>(hour.size())) == 0)
+    {
+        return std::format("{:04}-{:02}-{:02} {:02}:{:02}", local.tm_year + 1900, local.tm_mon + 1,
+                           local.tm_mday, local.tm_hour, local.tm_min);
+    }
+    return utf16To8Lossy(std::wstring(day.data()) + L" " + hour.data());
 }
 
 std::string megabytes(std::uint64_t bytes)
