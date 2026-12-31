@@ -1,4 +1,5 @@
 #include "rmw/domain/RiceParser.hpp"
+#include "rmw/domain/RiceWriter.hpp"
 #include "rmw/modules/Export.hpp"
 
 #include <gtest/gtest.h>
@@ -136,6 +137,59 @@ TEST(Export, TomlStringsEscapeEverything)
     EXPECT_EQ(tomlString(std::string("x\ny\x01")), "\"x\\ny\\u0001\"");
     EXPECT_EQ(tomlString("夜景"), "\"夜景\"");
     EXPECT_FALSE(exportRice("", CapturedLook{}, extensionOf).has_value());
+}
+
+TEST(ExportTest, WhatIsOursOnTheScreenGoesAlong)
+{
+    rmw::domain::Diagnostics diagnostics;
+    const auto applied = rmw::domain::parseRice(R"toml(
+schema = 1
+[meta]
+name = "Applied"
+[palette]
+night = "#101020"
+[cursors]
+style = "heart"
+fill = "palette.night"
+[icons.apps]
+"firefox.exe" = "assets/icons/fox.ico"
+[[wallpaper.monitor]]
+match = "all"
+kind = "video"
+source = "assets/loop.mp4"
+fallback_image = "assets/loop.png"
+[[bar]]
+style = "dock"
+background = { kind = "acrylic", tint = "palette.night" }
+[[widget]]
+kind = "clock"
+[pet]
+coat = "gray"
+[island]
+)toml",
+                                                diagnostics);
+    ASSERT_TRUE(applied.has_value()) << applied.error().message();
+    // As Windows alone would be written down: a still picture, its taskbar in auto-hide (by our bar).
+    auto look = rmw::domain::parseRice("schema = 1\n[meta]\nname = \"Mine\"\n[taskbar]\nautohide = true\n[cursors]\n"
+                                       "source = \"assets/cursors\"\nsize = 48\n",
+                                       diagnostics);
+    ASSERT_TRUE(look.has_value());
+    const auto files = rmw::modules::addOwnLook(*look, *applied);
+    EXPECT_EQ(files, (std::vector<std::string>{"assets/loop.mp4", "assets/loop.png", "assets/icons/fox.ico"}));
+    EXPECT_EQ(look->meta.name, "Mine");
+    EXPECT_EQ(look->bars.size(), 1u);
+    EXPECT_EQ(look->widgets.size(), 1u);
+    EXPECT_TRUE(look->pet.has_value());
+    EXPECT_TRUE(look->island.has_value());
+    EXPECT_FALSE(look->taskbar && look->taskbar->autohide.has_value()) << "our bar's doing, not the person's";
+    ASSERT_TRUE(look->cursors.has_value());
+    EXPECT_EQ(look->cursors->style, rmw::domain::CursorStyle::Heart);
+    EXPECT_EQ(look->cursors->size, 48u) << "the size is the person's";
+    // What comes out of it reads, colors by their names and all.
+    const std::string written = rmw::domain::writeRice(*look);
+    const auto again = rmw::domain::parseRice(written, diagnostics);
+    ASSERT_TRUE(again.has_value()) << written;
+    EXPECT_NE(written.find("palette.night"), std::string::npos);
 }
 
 } // namespace
