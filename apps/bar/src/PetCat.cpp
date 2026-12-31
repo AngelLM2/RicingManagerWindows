@@ -463,35 +463,46 @@ Pose sitting(const PetLook& look, bool happy)
     body.parts.push_back(oval(Where::Body, {0.0, -7.9}, 9.4, 7.8));
     body.parts.push_back(oval(Where::Body, {0.0, -14.6 - breath}, 6.9 + breath, 7.6));
     pose.layers.push_back(std::move(body));
-    // The tail lies beside it; its tip moves.
+    // The tail lies beside it, behind it as when it walks; its tip moves.
     const double wave = std::sin(since * 1.9);
     const double flick = std::fmod(since, kFlickEvery) > kFlickFrom ? std::sin(since * 13.0) * 1.6 : 0.0;
-    pose.layers.push_back(tailOf({6.0, -3.2}, {15.0, -1.0}, {19.0, -4.0},
-                                 {16.6 + (wave * 1.3) + flick, -13.6 - (wave * 0.7)}, 2.3, Edge::Soft));
+    pose.layers.push_back(tailOf({-6.0, -3.2}, {-15.0, -1.0}, {-19.0, -4.0},
+                                 {-16.6 - (wave * 1.3) - flick, -13.6 - (wave * 0.7)}, 2.3, Edge::Soft));
     return pose;
 }
 
+// Curled up, its head on its paws. First it lies down, from where it sat.
+constexpr double kLiesDown = 0.55;
+
 Pose sleeping(double since)
 {
-    since = std::floor(since * 6.0) / 6.0;
+    since = since < kLiesDown ? std::floor(since * 20.0) / 20.0 : std::floor(since * 6.0) / 6.0;
     const double breath = std::sin(since * 1.5) * 0.45;
+    const double part = std::clamp(since / kLiesDown, 0.0, 1.0);
+    const double down = part * part * (3.0 - (2.0 * part));
+    const auto go = [down](Spot sat, Spot lies) { return between(sat, lies, down); };
+    const auto size = [down](double sat, double lies) { return sat + ((lies - sat) * down); };
     Pose pose;
-    pose.head = {8.2, -7.6 - (breath * 0.35)};
+    pose.head = go({1.0, -22.6}, {6.4, -7.9 - (breath * 0.35)});
     pose.eyes = Eyes::Closed;
     pose.faceY = 1.0;
-    pose.tilt = 0.05;
+    pose.tilt = 0.05 * down;
     const double twitch = std::fmod(since, 7.1) > 6.8 ? 1.0 : 0.0;
     pose.layers.push_back(headOf(pose, twitch));
-    // The tail around it, the tip by its nose.
-    pose.layers.push_back(tailOf({-15.6, -5.2}, {-16.5, 0.2}, {-6.0, -1.6}, {1.4, -2.2}, 2.35, Edge::Line));
     Layer paw;
-    paw.parts.push_back(oval(Where::Leg, {2.6, -1.5}, 3.4, 1.6, 1.0));
+    paw.parts.push_back(oval(Where::Leg, go({3.0, -1.5}, {0.6, -1.5}), 3.1, 1.55, 1.0));
     pose.layers.push_back(std::move(paw));
+    // The tail comes out from behind it, on the side it always is, and lies around its hip.
+    pose.layers.push_back(tailOf(go({-6.0, -3.2}, {-10.6, -5.4}), go({-15.0, -1.0}, {-17.2, -4.6}),
+                                 go({-19.0, -4.0}, {-14.6, -0.6}), go({-16.6, -13.6}, {-6.2, -1.9}),
+                                 size(2.3, 2.0), Edge::Line));
     Layer thigh;
-    thigh.parts.push_back(oval(Where::Leg, {-8.4, -6.4 - (breath * 0.5)}, 6.6, 5.9 + (breath * 0.4), 0.0));
+    thigh.parts.push_back(oval(Where::Leg, go({-7.0, -5.4}, {-6.4, -5.7 - (breath * 0.5)}), size(4.3, 5.0),
+                               size(4.9, 5.1 + (breath * 0.4)), 0.0));
     pose.layers.push_back(std::move(thigh));
     Layer body;
-    body.parts.push_back(oval(Where::Body, {-2.0, -7.6 - (breath * 0.4)}, 15.0, 7.4 + (breath * 0.6)));
+    body.parts.push_back(oval(Where::Body, go({0.0, -8.6}, {-2.2, -6.9 - (breath * 0.4)}), size(9.2, 11.2),
+                              size(9.0, 6.7 + (breath * 0.6))));
     pose.layers.push_back(std::move(body));
     return pose;
 }
@@ -551,8 +562,8 @@ Pose hanging(const PetLook& look)
     Layer body;
     body.parts.push_back(limb(Where::Body, {0.0, -18.6}, {swing * 0.7, -8.0}, 5.5, 6.1, 0.0, 1.0));
     pose.layers.push_back(std::move(body));
-    pose.layers.push_back(tailOf({swing * 0.7, -4.6}, {8.0, -1.0}, {13.0 - swing, -4.0},
-                                 {12.6 - (swing * 2.2), -11.0}, 2.2, Edge::Soft));
+    pose.layers.push_back(tailOf({swing * 0.7, -4.6}, {-8.0, -1.0}, {-13.0 - swing, -4.0},
+                                 {-12.6 - (swing * 2.2), -11.0}, 2.2, Edge::Soft));
     return pose;
 }
 
@@ -1002,7 +1013,7 @@ double fineCatRests(const PetLook& look) noexcept
 {
     if (look.doing == PetDoing::Sleep)
     {
-        return 0.17;
+        return look.since < kLiesDown ? 0.05 : 0.17;
     }
     const double washing = std::fmod(look.since, kWashEvery);
     const double restless = std::fmod(look.since, kFlickEvery);

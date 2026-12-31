@@ -47,33 +47,33 @@ constexpr Frame kWalk3 = {
     "...KOOOOOOOOOOOOK........", "...KWWWWWWWWWWOOK........", "...KOOKOKKKKOOKOK........",
     "..KOK..KOK.KOK..KOK......", "..KWK...KWKKWK...KWK....."};
 constexpr Frame kSit1 = {
-    ".........................", ".....K.....K.............", "....KOK...KOK............",
-    "....KPOKKKOPK............", "...KOOOSOSOOOK...........", "...KOOOOOOOOOK...........",
-    "...KOGEOOOGEOK...........", "...KOEEOOOEEOK...........", "...KOOOOPOOOOK...........",
-    "....KOOWWWOOK............", ".....KKKKKKK.............", "....KOOWWWOOK....KK......",
-    "...KOOOWWWOOOK..KOOK.....", "...KOSOWWWOSOK..KSOK.....", "...KOSOWWWOSOK.KOOK......",
-    "...KOOKOWOKOOKKOOK.......", "...KWWKWWWKWWKKKK........"};
+    ".........................", "...........K.....K.......", "..........KOK...KOK......",
+    "..........KPOKKKOPK......", ".........KOOOSOSOOOK.....", ".........KOOOOOOOOOK.....",
+    ".........KOGEOOOGEOK.....", ".........KOEEOOOEEOK.....", ".........KOOOOPOOOOK.....",
+    "..........KOOWWWOOK......", "...........KKKKKKK.......", "....KK....KOOWWWOOK......",
+    "...KOOK..KOOOWWWOOOK.....", "...KOSK..KOSOWWWOSOK.....", "....KOOK.KOSOWWWOSOK.....",
+    ".....KOOKKOOKOWOKOOK.....", "......KKKKWWKWWWKWWK....."};
 constexpr Frame kSit2 = {
-    ".........................", ".....K.....K.............", "....KOK...KOK............",
-    "....KPOKKKOPK............", "...KOOOSOSOOOK...........", "...KOOOOOOOOOK...........",
-    "...KOGEOOOGEOK...........", "...KOEEOOOEEOK...........", "...KOOOOPOOOOK...........",
-    "....KOOWWWOOK............", ".....KKKKKKK.............", "....KOOWWWOOK............",
-    "...KOOOWWWOOOK...........", "...KOSOWWWOSOK..KKK......", "...KOSOWWWOSOK.KOSOK.....",
-    "...KOOKOWOKOOKKOOKK......", "...KWWKWWWKWWKKKK........"};
+    ".........................", "...........K.....K.......", "..........KOK...KOK......",
+    "..........KPOKKKOPK......", ".........KOOOSOSOOOK.....", ".........KOOOOOOOOOK.....",
+    ".........KOGEOOOGEOK.....", ".........KOEEOOOEEOK.....", ".........KOOOOPOOOOK.....",
+    "..........KOOWWWOOK......", "...........KKKKKKK.......", "..........KOOWWWOOK......",
+    ".........KOOOWWWOOOK.....", "....KKK..KOSOWWWOSOK.....", "...KOSOK.KOSOWWWOSOK.....",
+    "....KKOOKKOOKOWOKOOK.....", "......KKKKWWKWWWKWWK....."};
 constexpr Frame kSleep1 = {
     ".........................", ".........................", ".........................",
     ".........................", ".........................", ".........................",
-    ".........................", ".........................", ".........K.....K.........",
-    "........KOKKKKKOK........", ".....KKKKOOSOSOOKKKK.....", "...KKOOOKOKKOKKOKOOOKK...",
-    "..KOOSOOKOOOPOOOKOSOOOK..", "..KOOSOOOKOWWWOKOOSOOOK..", ".KOOOSOOOOKKKKKOOOSOOOOK.",
-    ".KOOOOOWWWWWWWWWOOOOKOOK.", "..KKKKKKKKKKKKKKKKKKKKK.."};
+    ".........................", ".........................", "............K.....K......",
+    "...........KOK...KOK.....", "......KKKKKKPOKKKOPK.....", "....KKOOSOKOOOSOSOOOK....",
+    "...KOOSOOOKOOOOOOOOOK....", "..KOOOSOOOKOKKOOOKKOK....", "..KKKKKOOOKOOOOPOOOOK....",
+    ".KOSOSOKKOOKOOWWWOOK.....", ".KKOSOSOOKWWKKKKKKK......"};
 constexpr Frame kSleep2 = {
     ".........................", ".........................", ".........................",
     ".........................", ".........................", ".........................",
-    ".........................", ".........................", ".........................",
-    ".........K.....K.........", ".....KKKKOKKKKKOKKKK.....", "...KKOOOKOOSOSOOKOOOKK...",
-    "..KOOSOOKOKKOKKOKOSOOOK..", "..KOOSOOKOOOPOOOKOSOOOK..", ".KOOOSOOOKOWWWOKOOSOOOOK.",
-    ".KOOOOOWWWKKKKKWOOOOKOOK.", "..KKKKKKKKKKKKKKKKKKKKK.."};
+    ".........................", ".........................", "............K.....K......",
+    "...........KOK...KOK.....", "...........KPOKKKOPK.....", "....KKKKKKKOOOSOSOOOK....",
+    "...KOOSOOOKOOOOOOOOOK....", "..KOOOSOOOKOKKOOOKKOK....", "..KKKKKOOOKOOOOPOOOOK....",
+    ".KOSOSOKKOOKOOWWWOOK.....", ".KKOSOSOOKWWKKKKKKK......"};
 constexpr Frame kFall = {
     ".........................", ".KK...........K.....K....", "KOOK.........KOK...KOK...",
     "KOSK.........KPOKKKOPK...", ".KOOK.......KOOOSOSOOOK..", ".KSOK.......KOOOOOOOOOK..",
@@ -86,8 +86,8 @@ constexpr Frame kHeld = {
     ".......KOOOSOSOOOK.......", ".......KOOOOOOOOOK.......", ".......KOGEOOOGEOK.......",
     ".......KOEEOOOEEOK.......", ".......KOOOOPOOOOK.......", "........KOOWPWOOK........",
     ".........KKKKKKK.........", "........KOKWWWKOK........", "........KOKWWWKOK........",
-    "........KWKWWWKWK........", ".........KKWWWKK..KK.....", ".........KOKWKOKKKOSK....",
-    ".........KOK.KOK.KKK.....", ".........KWK.KWK........."};
+    "........KWKWWWKWK........", ".....KK..KKWWWKK.........", "....KSOKKKOKWKOK.........",
+    ".....KKK.KOK.KOK.........", ".........KWK.KWK........."};
 
 constexpr bool whole(const Frame& frame)
 {
