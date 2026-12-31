@@ -1,5 +1,7 @@
 #include "Glass.hpp"
 
+#include "Panel.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -203,6 +205,43 @@ domain::Color GlassPicture::mean(const GlassRect& part) const
         return static_cast<std::uint8_t>(std::clamp(std::lround(sum[c] / count), 0L, 255L));
     };
     return {channel(0), channel(1), channel(2), 255};
+}
+
+std::vector<std::uint32_t> overGlass(std::span<const std::uint32_t> bar,
+                                     std::span<const std::uint32_t> behind, std::size_t width,
+                                     std::size_t height, double radius)
+{
+    std::vector<std::uint32_t> out(width * height);
+    if (bar.size() < out.size() || behind.size() < out.size())
+    {
+        return out;
+    }
+    const auto corner = static_cast<std::size_t>(std::ceil(radius));
+    for (std::size_t y = 0; y < height; ++y)
+    {
+        const bool cornerRow = y < corner || y + corner >= height;
+        for (std::size_t x = 0; x < width; ++x)
+        {
+            const std::size_t at = (y * width) + x;
+            const std::uint32_t over = bar[at];
+            const std::uint32_t under = behind[at];
+            std::uint32_t cover = 255;
+            if (cornerRow && (x < corner || x + corner >= width))
+            {
+                cover = static_cast<std::uint32_t>(std::lround(
+                    255.0 * roundedCover(static_cast<double>(x), static_cast<double>(y),
+                                         static_cast<double>(width), static_cast<double>(height), radius)));
+            }
+            const std::uint32_t alpha = over >> 24U;
+            const std::uint32_t rest = cover > alpha ? cover - alpha : 0;
+            const auto channel = [&](unsigned shift) {
+                return std::min<std::uint32_t>(255, ((over >> shift) & 0xFFU) +
+                                                        ((((under >> shift) & 0xFFU) * rest) + 127U) / 255U);
+            };
+            out[at] = ((alpha + rest) << 24U) | (channel(16) << 16U) | (channel(8) << 8U) | channel(0);
+        }
+    }
+    return out;
 }
 
 double luminanceOf(const domain::Color& color) noexcept

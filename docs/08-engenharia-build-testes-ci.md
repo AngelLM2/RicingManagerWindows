@@ -63,6 +63,7 @@ São obrigatórias. O CI e o code review verificam.
 - Compilador (nossos alvos): `/W4 /WX /utf-8 /Zc:__cplusplus /sdl /guard:cf /guard:ehcont /Qspectre /external:anglebrackets /external:W0` + `_MSVC_STL_HARDENING=1`.
 - Linker: `/guard:cf /guard:ehcont /CETCOMPAT /DEPENDENTLOADFLAG:0x800` (só System32; `0xA00` apenas no `rmw-settings`). `/DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT /GS` já são padrão no x64.
 - Dependências: as mesmas flags de mitigação via *overlay triplet* do vcpkg (incluindo `/guard:ehcont` e `/Gy`, senão o link falha com LNK2047), **sem** `/sdl`/`/WX`.
+- Contas de pixels (ponteiros, vidro, sombras, o pet, ícones redimensionados) são compiladas à parte, sem `/Qspectre` e sem LTO (`rmw_add_pixels`): a barreira em cada laço as deixava 3 vezes mais lentas, e o LTO a põe de volta mesmo que o arquivo não a peça. Medido em 2026-12-31: um jogo de cursores caiu de 0,78 s para 0,19 s. O resto do endurecimento (`/sdl`, CFG, `_MSVC_STL_HARDENING`) continua nelas.
 - `/Qspectre` com Ninja: o ambiente precisa ser aberto com `vcvarsall.bat x64 -vcvars_spectre_libs=spectre` (só o MSBuild troca as libs sozinho); o preset cuida disso.
 - Debug/teste: `/RTC1` no `debug`; no `asan`, sem `/RTC` e sem link incremental (incompatíveis com ASan).
 - Detalhes e compatibilidade com D3D/Media Foundation: doc 06 §3 e §5.

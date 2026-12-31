@@ -36,6 +36,24 @@ function(rmw_add_library name)
     rmw_configure_target(rmw_${name})
 endfunction()
 
+# Files of a target that only work out pixels of pictures of ours, many of them at every frame. /Qspectre puts a
+# barrier in each of their loops (a set of pointers took three times as long to draw), and link-time code generation
+# puts it back whatever the file itself asks for: they are compiled apart, with neither. Everything else that hardens
+# our code stays on.
+function(rmw_add_pixels target)
+    cmake_parse_arguments(ARG "" "" "SOURCES;DEPS" ${ARGN})
+    set(pixels ${target}_pixels)
+    add_library(${pixels} OBJECT ${ARG_SOURCES})
+    get_target_property(includes ${target} INCLUDE_DIRECTORIES)
+    if(includes)
+        target_include_directories(${pixels} PRIVATE ${includes})
+    endif()
+    target_link_libraries(${pixels} PRIVATE ${ARG_DEPS})
+    set_target_properties(${pixels} PROPERTIES RMW_PIXELS ON INTERPROCEDURAL_OPTIMIZATION OFF)
+    rmw_configure_target(${pixels})
+    target_sources(${target} PRIVATE $<TARGET_OBJECTS:${pixels}>)
+endfunction()
+
 # Generated code we do not own (e.g. sources produced by slint_target_sources) is compiled
 # without first-party warning policy; our own sources in the same target keep /W4 /WX.
 function(rmw_relax_generated_sources target pattern)

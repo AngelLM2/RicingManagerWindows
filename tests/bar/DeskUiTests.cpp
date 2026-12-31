@@ -11,7 +11,10 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdint>
+#include <span>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -58,6 +61,28 @@ TEST(Almanac, ReadsADayAsPeopleWriteIt)
     EXPECT_FALSE(readDay("30/2/2027", today, true).has_value());
     EXPECT_FALSE(readDay("soon", today, true).has_value());
     EXPECT_EQ(daysBetween(today, year{2027} / 1 / 2), 2);
+}
+
+TEST(Glass, ABarShowsItWhereItIsClear)
+{
+    // 40 x 20, corners of 8: half clear black on the left, opaque red on the right.
+    constexpr std::size_t kWidth = 40;
+    constexpr std::size_t kHeight = 20;
+    std::vector<std::uint32_t> bar(kWidth * kHeight);
+    for (std::size_t i = 0; i < bar.size(); ++i)
+    {
+        bar[i] = i % kWidth < kWidth / 2 ? 0x80000000U : 0xFFFF0000U;
+    }
+    const std::vector<std::uint32_t> behind(bar.size(), 0xFF4080C0U);
+    const auto shown = rmw::barapp::overGlass(bar, behind, kWidth, kHeight, 8.0);
+    ASSERT_EQ(shown.size(), bar.size());
+    const auto at = [&](std::size_t x, std::size_t y) { return shown[(y * kWidth) + x]; };
+    EXPECT_EQ(at(12, 10), 0xFF204060U) << "half of what is behind";
+    EXPECT_EQ(at(30, 10), 0xFFFF0000U) << "nothing shows through";
+    EXPECT_EQ(at(0, 0), 0x80000000U) << "past the corner there is no glass";
+    // Less than it needs: nothing of what is not there is read.
+    EXPECT_EQ(rmw::barapp::overGlass(std::span(bar).first(10), behind, kWidth, kHeight, 8.0),
+              std::vector<std::uint32_t>(bar.size()));
 }
 
 TEST(Glass, IsTheColorOfWhatIsBehindIt)

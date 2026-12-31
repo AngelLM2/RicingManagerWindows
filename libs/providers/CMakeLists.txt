@@ -24,3 +24,4 @@ rmw_add_library(providers
         shcore
         user32
 )
+rmw_add_pixels(rmw_providers SOURCES src/Pixels.cpp DEPS rmw::base)

@@ -36,7 +36,7 @@ Fora de escopo: malware que já é administrador.
 | 3. **Análise estática**: `clang-tidy`, `/analyze`, CodeQL | padrões perigosos, *null deref*, *lifetime* | CI |
 | 4. **AddressSanitizer** em todos os testes | *heap overflow*, *use-after-free*, *double free* | CI |
 | 5. **Fuzzing dos nossos parsers** (§4) | entradas malformadas | CI + agendado |
-| 6. **Mitigações do SO**: CFG, EH continuation, CET *shadow stack*, ASLR, DEP, `/Qspectre` | dificultam transformar um bug restante em exploit | compilador/linker |
+| 6. **Mitigações do SO**: CFG, EH continuation, CET *shadow stack*, ASLR, DEP, `/Qspectre` (menos nas contas de pixels, doc 08 §3) | dificultam transformar um bug restante em exploit | compilador/linker |
 | 7. **Isolamento de processo** + Job Object | o que sobrou derruba só um worker, que é reiniciado | arquitetura |
 
 Notas de compatibilidade (detalhes no doc 08):

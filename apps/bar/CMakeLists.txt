@@ -23,17 +23,13 @@ add_library(rmw_bar_ui STATIC
     src/DeskWindow.cpp
     src/DockWidget.cpp
     src/GhostWindow.cpp
-    src/Glass.cpp
     src/Island.cpp
     src/IslandWindow.cpp
     src/MediaWidget.cpp
     src/MenuWindow.cpp
     src/Offscreen.cpp
-    src/Panel.cpp
     src/PanelLook.cpp
     src/Personal.cpp
-    src/Pet.cpp
-    src/PetCat.cpp
     src/PetWindow.cpp
     src/PictureFile.cpp
     src/Pictures.cpp
@@ -45,7 +41,6 @@ add_library(rmw_bar_ui STATIC
     src/ScreenWatch.cpp
     src/SlintPlatform.cpp
     src/StartMenu.cpp
-    src/Surface.cpp
     src/SystemWidgets.cpp
     src/Tooltip.cpp
     src/TrayForwarder.cpp
@@ -89,6 +84,19 @@ target_link_libraries(rmw_bar_ui PUBLIC
 )
 rmw_embed_bar_ui(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui" "${PROJECT_SOURCE_DIR}/apps/settings/ui/fonts/Onest.ttf")
 rmw_configure_target(rmw_bar_ui)
+rmw_add_pixels(rmw_bar_ui
+    SOURCES
+        src/Glass.cpp
+        src/Panel.cpp
+        src/Pet.cpp
+        src/PetCat.cpp
+        src/Surface.cpp
+    DEPS
+        rmw::base
+        rmw::domain
+        rmw::providers
+        Slint::Slint
+)
 
 add_executable(rmw_bar_app src/main.cpp)
 set_target_properties(rmw_bar_app PROPERTIES OUTPUT_NAME "rmw-bar")

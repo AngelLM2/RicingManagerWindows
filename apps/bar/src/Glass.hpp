@@ -4,7 +4,9 @@
 
 #include <slint.h>
 
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 // Looking at the wallpaper through frosted glass, and choosing colors from it. No Windows: the tests and
@@ -54,6 +56,12 @@ private:
     int m_height = 0;
     std::vector<float> m_rgb;
 };
+
+// What a bar of `width` x `height` pixels with corners of `radius` leaves clear shows the glass behind it.
+// All of them premultiplied, 0xAARRGGBB; `behind` is opaque.
+[[nodiscard]] std::vector<std::uint32_t> overGlass(std::span<const std::uint32_t> bar,
+                                                   std::span<const std::uint32_t> behind, std::size_t width,
+                                                   std::size_t height, double radius);
 
 // How bright a color looks, 0..1 (WCAG's relative luminance), and how far two are from each other.
 [[nodiscard]] double luminanceOf(const domain::Color& color) noexcept;

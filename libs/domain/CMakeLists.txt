@@ -7,7 +7,6 @@ rmw_add_library(domain
     SOURCES
         src/BarReader.cpp
         src/Color.cpp
-        src/CursorArt.cpp
         src/CursorFiles.cpp
         src/Diagnostics.cpp
         src/Identifiers.cpp
@@ -30,3 +29,4 @@ rmw_add_library(domain
     PRIVATE_DEPS
         tomlplusplus::tomlplusplus
 )
+rmw_add_pixels(rmw_domain SOURCES src/CursorArt.cpp DEPS rmw::base)

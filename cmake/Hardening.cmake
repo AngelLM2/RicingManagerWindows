@@ -43,7 +43,8 @@ function(rmw_harden target)
         endif()
     endif()
 
-    if(RMW_SPECTRE)
+    get_target_property(pixels ${target} RMW_PIXELS) # rmw_add_pixels
+    if(RMW_SPECTRE AND NOT pixels)
         target_compile_options(${target} PRIVATE /Qspectre)
         if(RMW_SPECTRE_LIB_DIR AND (type STREQUAL "EXECUTABLE" OR type STREQUAL "SHARED_LIBRARY"))
             target_link_options(${target} PRIVATE "/LIBPATH:${RMW_SPECTRE_LIB_DIR}")
