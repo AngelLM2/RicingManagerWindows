@@ -186,6 +186,21 @@ export struct DeskKind {
     count: int,
 }
 
+// A widget there may be on the lock screen, and one that is, where the picture has it: in heights of the
+// picture, "edge" from the side the widgets are on.
+export struct LockKind {
+    id: string,
+    on: bool,
+}
+
+export struct LockCard {
+    id: string,
+    edge: float,
+    top: float,
+    width: float,
+    height: float,
+}
+
 // A pet: "" none, "cat:orange", "mini:orange" (the same, in large pixels), "eyes".
 export struct PetChoice {
     id: string,
@@ -552,6 +567,12 @@ export global Api {
     callback lock-spotlight-on();
     callback lock-clear();
     callback lock-edited();
+    in property <[LockKind]> lock-kinds;       // [lockscreen] widgets: drawn into the picture
+    in property <[LockCard]> lock-cards;
+    in property <bool> lock-widgets;           // whether there is any
+    in property <int> lock-side;               // 0 left, 1 right
+    callback lock-widget(string, bool);
+    callback lock-side-chosen(int);
 
     // ---- icons (M14) -----------------------------------------------------------------------
     in property <[IconRow]> icon-desktop-rows;

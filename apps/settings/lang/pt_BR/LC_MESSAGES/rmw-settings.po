@@ -1928,6 +1928,9 @@ msgstr "Todas as unidades"
 msgid "Windows' own icons are not copied into the rice: a rice you share takes only your files."
 msgstr "Os ícones do próprio Windows não são copiados para o look: um look que você compartilha leva só os seus arquivos."
 
+msgid "Windows draws the clock"
+msgstr "O Windows desenha o relógio"
+
 msgid "Windows' tips show here"
 msgstr "As dicas do Windows aparecem aqui"
 
@@ -1951,6 +1954,18 @@ msgstr "Escolher uma imagem para a tela de bloqueio"
 
 msgid "Fun facts, tips and more on the lock screen"
 msgstr "Curiosidades, dicas e mais na tela de bloqueio"
+
+msgid "Widgets in the picture"
+msgstr "Widgets na foto"
+
+msgid "They are part of the photo: nothing runs on the lock screen, and whoever turns the PC on sees what is there."
+msgstr "São parte da foto: nada roda na tela de bloqueio, e quem ligar o PC vê o que estiver ali."
+
+msgid "Side of the widgets"
+msgstr "Lado dos widgets"
+
+msgid "{} on the lock screen"
+msgstr "{} na tela de bloqueio"
 
 msgid "A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight."
 msgstr "Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows."

@@ -87,6 +87,8 @@ def main():
             "cursors-managed": True, "cursors-source": "cursors/Bibata (12 files)", "cursor-previews": [dict(role=r, image="img:" + os.path.join(HERE, "../../apps/settings/ui/icons/cursor.svg")) for r in ("Normal", "Help", "Busy", "Text", "Link", "Move")],
             "sound-rows": [{"event": e, "file": f, "silent": s} for e, f, s in (("notification", "sounds/ping.wav", False), ("error", "", True), ("warning", "", False), ("device-connect", "sounds/in.wav", False), ("device-disconnect", "sounds/out.wav", False), ("logon", "", False))],
             "lock-image": "wallpapers/city.png", "lock-tips": 1,
+            "lock-kinds": [{"id": i, "on": i != "photos"} for i in ("calendar", "weather", "moon", "countdown", "photos")], "lock-widgets": True, "lock-side": 1,
+            "lock-cards": [{"id": i, "edge": e, "top": t, "width": w, "height": 0.2} for i, e, t, w in (("calendar", 0.044, 0.13, 0.42), ("weather", 0.044, 0.35, 0.42), ("moon", 0.264, 0.57, 0.2), ("countdown", 0.044, 0.57, 0.2))],
             "icon-desktop-rows": [dict(key=k, file=f) for k, f in (("this-pc", "icons/pc.ico"), ("recycle-bin", "icons/bin.ico"), ("recycle-bin-full", ""), ("network", ""), ("user-files", "icons/home.ico"), ("control-panel", ""))],
             "icon-folder-rows": [dict(key=k, file=f) for k, f in (("desktop", ""), ("documents", "icons/doc.ico"), ("downloads", "icons/down.ico"), ("pictures", ""), ("music", ""), ("videos", ""))],
             "icon-app-rows": [dict(key="firefox.exe", file="icons/fox.ico")], "icon-type-rows": [], "icon-machine-rows": [dict(key="folder", file=""), dict(key="drive", file="")],
