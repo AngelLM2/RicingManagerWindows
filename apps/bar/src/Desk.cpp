@@ -387,8 +387,9 @@ void Desk::dress(Card& card)
     card.finish.reset();
     if (const auto material = materialOf(card.widget.style))
     {
-        card.finish = Finish{*material, tint, kGlassTint, kRadius * card.window->drawnScale(),
-                             card.window->drawnScale()};
+        const Finish finish{*material, tint, *material == Material::Crystal ? kCrystalShare : kGlassTint,
+                            kRadius * card.window->drawnScale(), card.window->drawnScale()};
+        card.finish = readable(finish, behind, colorIn(card.widget.foreground).value_or(inkOver(behind)));
     }
     const domain::Color ground = card.finish ? groundOf(*card.finish, behind) : behind;
     domain::Color ink = colorIn(card.widget.foreground).value_or(inkOver(ground));

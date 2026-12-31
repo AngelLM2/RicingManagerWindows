@@ -167,7 +167,9 @@ std::vector<slint::Image> Painted::samples(const slint::Image& wallpaper, const 
          {barapp::Material::Glass, barapp::Material::Crystal, barapp::Material::Smoke,
           barapp::Material::Metal, barapp::Material::Pearl, barapp::Material::Solid})
     {
-        const barapp::Finish finish{material, tint, 0.5, 11.0 * scale, scale};
+        const barapp::Finish finish{material, tint,
+                                    material == barapp::Material::Crystal ? barapp::kCrystalShare : 0.5,
+                                    11.0 * scale, scale};
         const domain::Color whole = behind.empty() ? tint : behind.mean(part);
         std::vector<float> rgb = behind.through(part, width, height);
         while (rgb.size() < static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3)

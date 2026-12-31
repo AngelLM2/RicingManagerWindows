@@ -160,6 +160,7 @@ double opacityOf(const domain::BarConfig& bar)
         opacity = tinted ? 0.5 : 0.0;
         break;
     case domain::BarBackground::Kind::Crystal:
+        return kCrystalShare;
     case domain::BarBackground::Kind::Smoke:
     case domain::BarBackground::Kind::Metal:
     case domain::BarBackground::Kind::Pearl:
@@ -1103,7 +1104,14 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
     }
     created->setGlass([raw = shown.get()](const bar::Rect& part) {
         const auto finish = finishOf(raw->config, systemLight(), raw->window->scale());
-        return finish ? Backdrop::instance().groundPixels(part, *finish) : std::vector<std::uint32_t>{};
+        if (!finish)
+        {
+            return std::vector<std::uint32_t>{};
+        }
+        const domain::Color behind = Backdrop::instance().colorBehind(part).value_or(finish->tint);
+        const slint::Color ink = foregroundOf(raw->config, systemLight());
+        return Backdrop::instance().groundPixels(
+            part, readable(*finish, behind, {ink.red(), ink.green(), ink.blue(), 255}));
     });
     wearColors(*shown, systemLight());
     return shown;

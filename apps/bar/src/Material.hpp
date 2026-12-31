@@ -26,7 +26,7 @@ struct Finish
 {
     Material material = Material::Glass;
     domain::Color tint;
-    double share = 0.55;  // of the tint, over what shows through glass
+    double share = 0.55;  // of the tint, over what shows through glass; crystal needs little
     double radius = 26.0; // of its corners, pixels
     double scale = 1.0;   // pixels to a logical one: how thick its edge is
 
@@ -40,6 +40,11 @@ struct Finish
 
 // Its color on the whole over what is behind it: what the words on it are read against.
 [[nodiscard]] domain::Color groundOf(const Finish& finish, const domain::Color& behind) noexcept;
+
+// The same with as much more of its color as it takes for `ink` to be read on it over `behind`: crystal over
+// snow is no place for white words.
+[[nodiscard]] Finish readable(Finish finish, const domain::Color& behind, const domain::Color& ink) noexcept;
+inline constexpr double kCrystalShare = 0.12;
 
 // `rgb`: what is behind it, three floats (0..255) for each of `width` x `height` pixels, which become what it
 // looks like. `behind`: the color of that on the whole.

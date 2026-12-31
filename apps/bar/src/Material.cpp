@@ -35,7 +35,7 @@ domain::Color colorOf(const Finish& finish) noexcept
     switch (finish.material)
     {
     case Material::Crystal:
-        return blend(finish.tint, kWhite, 0.35);
+        return blend(finish.tint, kWhite, 0.10);
     case Material::Smoke:
         return blend(finish.tint, {9, 9, 13, 255}, 0.74);
     case Material::Metal:
@@ -56,7 +56,7 @@ Light lightOf(const Finish& finish) noexcept
     case Material::Glass:
         return {std::clamp(finish.share, 0.0, 1.0), 0.0, 0.0, 0.11, 0.42, 0.11, 0.05, 0.0};
     case Material::Crystal:
-        return {0.12, 0.30, 0.04, 0.15, 0.92, 0.36, 0.15, 0.13};
+        return {std::clamp(finish.share, 0.0, 1.0), 0.30, 0.04, 0.15, 0.92, 0.36, 0.15, 0.13};
     case Material::Smoke:
         return {0.74, 0.0, 0.0, 0.06, 0.30, 0.08, 0.03, 0.0};
     case Material::Metal:
@@ -91,6 +91,20 @@ domain::Color groundOf(const Finish& finish, const domain::Color& behind) noexce
 {
     const Light light = lightOf(finish);
     return blend(blend(behind, colorOf(finish), light.share), kWhite, light.lift + (light.sheen * 0.2));
+}
+
+Finish readable(Finish finish, const domain::Color& behind, const domain::Color& ink) noexcept
+{
+    constexpr double kRead = 3.6;
+    if (finish.material != Material::Glass && finish.material != Material::Crystal)
+    {
+        return finish; // the others are nearly all their own color
+    }
+    while (finish.share < 0.86 && contrastOf(ink, groundOf(finish, behind)) < kRead)
+    {
+        finish.share += 0.05;
+    }
+    return finish;
 }
 
 void lay(std::span<float> rgb, int width, int height, const Finish& finish, const domain::Color& behind)

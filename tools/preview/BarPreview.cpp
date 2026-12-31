@@ -11,6 +11,7 @@
 #include "Material.hpp"
 #include "Panel.hpp"
 #include "Pet.hpp"
+#include "Pictures.hpp"
 #include "Prints.hpp"
 #include "Surface.hpp"
 #include "Water.hpp"
@@ -28,6 +29,9 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <memory>
+#include <optional>
+#include <sstream>
 #include <thread>
 #include <tuple>
 #include <utility>
@@ -154,6 +158,53 @@ public:
                 at(x, y) = c;
             }
         }
+    }
+
+    // A picture (PPM) over all of it, its middle when it has other proportions.
+    bool paper(const std::string& file)
+    {
+        std::ifstream in(file, std::ios::binary);
+        std::string kind;
+        int width = 0;
+        int height = 0;
+        int most = 0;
+        if (!(in >> kind >> width >> height >> most) || kind != "P6" || width <= 0 || height <= 0)
+        {
+            return false;
+        }
+        in.get();
+        std::vector<char> rgb(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3);
+        in.read(rgb.data(), static_cast<std::streamsize>(rgb.size()));
+        const double scale =
+            std::min(static_cast<double>(width) / m_width, static_cast<double>(height) / m_height);
+        for (int y = 0; y < m_height; ++y)
+        {
+            for (int x = 0; x < m_width; ++x)
+            {
+                const double fx =
+                    std::clamp(((x + 0.5 - (m_width / 2.0)) * scale) + (width / 2.0) - 0.5, 0.0, width - 1.0);
+                const double fy = std::clamp(((y + 0.5 - (m_height / 2.0)) * scale) + (height / 2.0) - 0.5,
+                                             0.0, height - 1.0);
+                const int x0 = static_cast<int>(fx);
+                const int y0 = static_cast<int>(fy);
+                const auto pixel = [&](int px, int py, std::size_t c) {
+                    const auto i = ((static_cast<std::size_t>(std::min(py, height - 1)) *
+                                     static_cast<std::size_t>(width)) +
+                                    static_cast<std::size_t>(std::min(px, width - 1))) *
+                                   3;
+                    return static_cast<double>(static_cast<unsigned char>(rgb[i + c]));
+                };
+                for (std::size_t c = 0; c < 3; ++c)
+                {
+                    const double above =
+                        pixel(x0, y0, c) + ((pixel(x0 + 1, y0, c) - pixel(x0, y0, c)) * (fx - x0));
+                    const double below = pixel(x0, y0 + 1, c) +
+                                         ((pixel(x0 + 1, y0 + 1, c) - pixel(x0, y0 + 1, c)) * (fx - x0));
+                    at(x, y)[c] = above + ((below - above) * (fy - y0));
+                }
+            }
+        }
+        return true;
     }
 
     std::array<double, 3>& at(int x, int y)
@@ -350,6 +401,25 @@ constexpr std::array<App, 12> kApps = {{{"Terminal", "term", 0x3A3F4B, 0x14161C}
                                         {"E-mail", "mail", 0x5CC8FF, 0x1F7FD0},
                                         {"Pintura", "paint", 0xFFB26B, 0xE0662F}}};
 
+rmw::barapp::SmallPicture smallOf(Canvas& canvas)
+{
+    rmw::barapp::SmallPicture small;
+    constexpr int kStep = 8;
+    small.width = canvas.width() / kStep;
+    small.height = canvas.height() / kStep;
+    for (int y = 0; y < small.height; ++y)
+    {
+        for (int x = 0; x < small.width; ++x)
+        {
+            for (const double c : canvas.at((x * kStep) + (kStep / 2), (y * kStep) + (kStep / 2)))
+            {
+                small.rgb.push_back(static_cast<std::uint8_t>(std::clamp(c, 0.0, 255.0)));
+            }
+        }
+    }
+    return small;
+}
+
 // ---- bars -------------------------------------------------------------------------------------------
 
 struct BarCase
@@ -361,6 +431,7 @@ struct BarCase
     Look look;
     std::vector<std::string> left, center, right;
     bool lines = false; // our line icons, the one in front on the accent
+    std::optional<rmw::barapp::Material> material = std::nullopt;
 };
 
 using enum rmw::domain::BarPosition;
@@ -450,7 +521,7 @@ DrawnBar makeBar(const BarCase& c, int front)
     const auto generated =
         rmw::bar::generateBarSource(config, rmw::barapp::builtinKinds(), rmw::barapp::builtinSources());
     DrawnBar bar{make(generated.source), Platform::last, {}};
-    set(bar.instance, "bar-background", brush(c.look.tint, c.look.opacity));
+    set(bar.instance, "bar-background", brush(c.look.tint, c.material ? 0.0 : c.look.opacity));
     set(bar.instance, "bar-foreground", brush(c.look.ink));
     set(bar.instance, "bar-accent", brush(c.look.accent));
     set(bar.instance, "bar-on", brush(c.look.on));
@@ -573,8 +644,44 @@ Placed putBar(Canvas& canvas, const BarCase& c, DrawnBar& bar,
     surface.paint(
         [&](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) { bar.adapter->draw(buffer, stride); },
         true, [&](bool white) { set(bar.instance, "bar-matte", brush(white ? 0xFFFFFF : 0)); });
-    canvas.put(surface.pixels(), static_cast<int>(surface.width()), static_cast<int>(surface.height()),
-               px(at.x), px(at.y));
+    if (!c.material)
+    {
+        canvas.put(surface.pixels(), static_cast<int>(surface.width()), static_cast<int>(surface.height()),
+                   px(at.x), px(at.y));
+        return at;
+    }
+    // As BarWindow puts it over its ground (Backdrop::groundPixels).
+    const int w = static_cast<int>(surface.width());
+    const int h = static_cast<int>(surface.height());
+    const rmw::barapp::GlassPicture glass(smallOf(canvas), 5.0);
+    const rmw::barapp::GlassRect part{static_cast<double>(px(at.x)) / canvas.width(),
+                                      static_cast<double>(px(at.y)) / canvas.height(),
+                                      static_cast<double>(px(at.x) + w) / canvas.width(),
+                                      static_cast<double>(px(at.y) + h) / canvas.height()};
+    auto rgb = glass.through(part, w, h);
+    const rmw::domain::Color tint{static_cast<std::uint8_t>(c.look.tint >> 16U),
+                                  static_cast<std::uint8_t>(c.look.tint >> 8U),
+                                  static_cast<std::uint8_t>(c.look.tint), 255};
+    const rmw::domain::Color ink{static_cast<std::uint8_t>(c.look.ink >> 16U),
+                                 static_cast<std::uint8_t>(c.look.ink >> 8U),
+                                 static_cast<std::uint8_t>(c.look.ink), 255};
+    const double share =
+        *c.material == rmw::barapp::Material::Crystal ? rmw::barapp::kCrystalShare : c.look.opacity;
+    const auto behind = glass.mean(part);
+    rmw::barapp::lay(
+        rgb, w, h,
+        rmw::barapp::readable({*c.material, tint, share, c.radius * g_scale, g_scale}, behind, ink), behind);
+    std::vector<std::uint32_t> ground;
+    for (std::size_t i = 0; i + 2 < rgb.size(); i += 3)
+    {
+        const auto channel = [&](std::size_t k) {
+            return static_cast<std::uint32_t>(std::clamp(rgb[i + k] + 0.5F, 0.0F, 255.0F));
+        };
+        ground.push_back(0xFF000000U | (channel(0) << 16U) | (channel(1) << 8U) | channel(2));
+    }
+    const auto shown = rmw::barapp::overGlass(surface.pixels(), ground, surface.width(), surface.height(),
+                                              c.radius * g_scale);
+    canvas.put(shown, w, h, px(at.x), px(at.y));
     return at;
 }
 
@@ -841,25 +948,6 @@ struct Desk
     std::string face;
 };
 
-rmw::barapp::SmallPicture smallOf(Canvas& canvas)
-{
-    rmw::barapp::SmallPicture small;
-    constexpr int kStep = 8;
-    small.width = canvas.width() / kStep;
-    small.height = canvas.height() / kStep;
-    for (int y = 0; y < small.height; ++y)
-    {
-        for (int x = 0; x < small.width; ++x)
-        {
-            for (const double c : canvas.at((x * kStep) + (kStep / 2), (y * kStep) + (kStep / 2)))
-            {
-                small.rgb.push_back(static_cast<std::uint8_t>(std::clamp(c, 0.0, 255.0)));
-            }
-        }
-    }
-    return small;
-}
-
 slint::Image roundPicture(int width, int height, double radius, std::uint32_t from, std::uint32_t to)
 {
     slint::SharedPixelBuffer<slint::Rgba8Pixel> out(static_cast<std::uint32_t>(width),
@@ -973,8 +1061,10 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
             {"glass", rmw::barapp::Material::Glass}, {"crystal", rmw::barapp::Material::Crystal},
             {"smoke", rmw::barapp::Material::Smoke}, {"metal", rmw::barapp::Material::Metal},
             {"pearl", rmw::barapp::Material::Pearl}, {"solid", rmw::barapp::Material::Solid}};
-        const rmw::barapp::Finish finish{made.at(desk.style), plainColor(look.tint), 0.5, 26.0 * drawn,
-                                         drawn};
+        const auto finish = rmw::barapp::readable({made.at(desk.style), plainColor(look.tint),
+                                                   desk.style == "crystal" ? rmw::barapp::kCrystalShare : 0.5,
+                                                   26.0 * drawn, drawn},
+                                                  glass.mean(part), plainColor(look.ink));
         const int w = static_cast<int>(width * drawn);
         const int h = static_cast<int>(height * drawn);
         auto rgb = glass.through(part, w, h);
@@ -1158,6 +1248,17 @@ void drawDesk(Canvas& canvas, const Desk& desk, const Look& look, const rmw::bar
         set(card, "water", Value(slint::Image(out)));
         set(card, "words", text("5 de 8"));
         set(card, "heading", text("copos"));
+    }
+    if (kind == "moon")
+    {
+        const double side = desk.size == 0 ? 84 : desk.size == 1 ? 112 : 220;
+        const auto moon = rmw::barapp::moonPicture(drawnPx(side), 0.40);
+        slint::SharedPixelBuffer<slint::Rgba8Pixel> out(static_cast<std::uint32_t>(moon.width),
+                                                        static_cast<std::uint32_t>(moon.height));
+        std::memcpy(out.begin(), moon.rgba.data(), moon.rgba.size());
+        set(card, "moon", Value(slint::Image(out)));
+        set(card, "heading", text("Quase cheia"));
+        set(card, "words", text("90% iluminada"));
     }
     if (kind == "system")
     {
@@ -1596,6 +1697,111 @@ int main(int argc, char** argv)
                {"tasks", 2, 1062, 374},
                {"water", 1, 30, 546},
                {"eyes", 1, 374, 546}});
+
+    // A whole look, out of a list of what is in it (one thing a line), as it is on a screen:
+    //   screen <width> <height> <picture.ppm>
+    //   bar <position> <thickness> <radius> <margin> <length: 0 fits, -1 whole> <material> <tint> <ink>
+    //   <accent> <on> <share> <left> <center> <right> widget <kind> <size> <x> <y> <material> <face> <tint>
+    //   <ink> <accent> <on> island <accent> pet <coat> <x>
+    scenes.emplace_back("look", [&](const std::string& file) {
+        std::ifstream in(argc > 4 ? argv[4] : "look.txt");
+        std::unique_ptr<Canvas> canvas;
+        std::unique_ptr<rmw::barapp::GlassPicture> glass;
+        const std::map<std::string, rmw::barapp::Material> made = {
+            {"acrylic", rmw::barapp::Material::Glass},   {"glass", rmw::barapp::Material::Glass},
+            {"crystal", rmw::barapp::Material::Crystal}, {"smoke", rmw::barapp::Material::Smoke},
+            {"metal", rmw::barapp::Material::Metal},     {"pearl", rmw::barapp::Material::Pearl}};
+        const auto list = [](const std::string& joined) {
+            std::vector<std::string> out;
+            std::stringstream parts(joined);
+            for (std::string one; std::getline(parts, one, ',');)
+            {
+                if (one != "-")
+                {
+                    out.push_back(one);
+                }
+            }
+            return out;
+        };
+        Placed barAt;
+        for (std::string line; std::getline(in, line);)
+        {
+            std::istringstream words(line);
+            std::string what;
+            words >> what;
+            if (what == "screen")
+            {
+                double width = 0;
+                double height = 0;
+                std::string picture;
+                words >> width >> height >> picture;
+                canvas = std::make_unique<Canvas>(px(width), px(height));
+                if (!canvas->paper(picture))
+                {
+                    std::cerr << "no picture: " << picture << "\n";
+                }
+                glass = std::make_unique<rmw::barapp::GlassPicture>(smallOf(*canvas), 5.0);
+            }
+            else if (what == "bar")
+            {
+                BarCase c{"look", Bottom, 0, 60, 20, 10, kDiva, {}, {}, {}, false, std::nullopt};
+                std::string position;
+                std::string material;
+                std::string left;
+                std::string center;
+                std::string right;
+                words >> position >> c.thickness >> c.radius >> c.margin >> c.length >> material >>
+                    std::hex >> c.look.tint >> c.look.ink >> c.look.accent >> c.look.on >> std::dec >>
+                    c.look.opacity >> left >> center >> right;
+                c.position = position == "top" ? Top : position == "left" ? Left : Bottom;
+                c.left = list(left);
+                c.center = list(center);
+                c.right = list(right);
+                if (const auto known = made.find(material); known != made.end())
+                {
+                    c.material = known->second;
+                }
+                auto bar = makeBar(c, 1);
+                barAt = putBar(*canvas, c, bar);
+            }
+            else if (what == "widget")
+            {
+                Desk desk{"", 1, 0, 0};
+                std::string kind;
+                Look look = kDiva;
+                words >> kind >> desk.size >> desk.x >> desk.y >> desk.style >> desk.face >> std::hex >>
+                    look.tint >> look.ink >> look.accent >> look.on >> std::dec;
+                desk.kind = kind.c_str();
+                drawDesk(*canvas, desk, look, *glass);
+            }
+            else if (what == "island")
+            {
+                IslandState state{0.0, "music", "music", false, false};
+                state.notch = true;
+                Look look = kDiva;
+                words >> std::hex >> look.accent >> std::dec;
+                drawIsland(*canvas, look, canvas->width() / static_cast<double>(g_scale) / 2, 0, state);
+            }
+            else if (what == "pet")
+            {
+                std::string coat;
+                double x = 0;
+                words >> coat >> x;
+                const int side = px(64);
+                const auto cat = rmw::barapp::petPortrait("cat", coat, side);
+                std::vector<std::uint32_t> pixels;
+                for (std::size_t i = 0; i + 3 < cat.rgba.size(); i += 4)
+                {
+                    const std::uint32_t a = cat.rgba[i + 3];
+                    pixels.push_back((a << 24U) | ((cat.rgba[i] * a / 255U) << 16U) |
+                                     ((cat.rgba[i + 1] * a / 255U) << 8U) | (cat.rgba[i + 2] * a / 255U));
+                }
+                canvas->put(pixels, cat.width, cat.height, px(barAt.x + barAt.width - x),
+                            px(barAt.y) - cat.height + px(1));
+            }
+        }
+        canvas->save(file);
+    });
 
     std::vector<std::string> wanted(argv + std::min(argc, 3), argv + argc);
     for (const auto& [name, draw] : scenes)

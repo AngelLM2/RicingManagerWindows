@@ -691,7 +691,7 @@ component RmwDeskWeatherFace inherits Rectangle {
         if root.size > 0: VerticalLayout {
             height: self.preferred-height;
             x: 118px;
-            y: 36px;
+            y: root.size == 1 ? 26px : 36px;
             width: parent.width - 118px - 46px;
             RmwDeskText { ink: root.ink; text: root.weather.words; font-size: 14px; font-weight: 600; wrap: word-wrap; }
             RmwDeskText { ink: root.ink.with-alpha(60%); text: root.weather.range; font-size: 13px; font-weight: 500; }
