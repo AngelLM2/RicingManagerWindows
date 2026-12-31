@@ -576,11 +576,15 @@ Check 'settings:waits-to-be-applied' (Wait-Until { $null -ne (Find-Named $window
 [void](Go $window 'Bar')
 Start-Sleep -Milliseconds 800
 Check 'settings:ready-bar' ((Press $window 'Dock') -and (Wait-Until { (Night-Text) -match 'style = "dock"' } 6)) ''
-Start-Sleep -Milliseconds 800
-[void](Choose $window "Windows'")
-[void](Wait-Until { (Night-Text) -match 'menu = "windows"' } 5)
+# (The rice is applied: its bar comes, and Windows fits the window in what is left of the screen. Tall again.)
+Start-Sleep -Milliseconds 2500
+[void][Rmw.Win]::SetWindowPos($app.MainWindowHandle, [IntPtr]::Zero, $tall.Left, 0, $tall.Right - $tall.Left, 2400, 0x14)
+Start-Sleep -Milliseconds 1200
+# A bar that takes the place of Windows' has our Start by itself: only the other one is written.
+$theirs = Choose $window "Windows'"
+Check 'settings:start-windows-saved' ($theirs -and (Wait-Until { (Night-Text) -match '\[start\]\s+menu = "windows"' } 6)) ((Night-Text) -replace "`r?`n", ' | ')
 $startPicked = Choose $window "Ricing Manager's"
-Check 'settings:start-ours-saved' ($startPicked -and (Wait-Until { (Night-Text) -match '\[start\]\s+menu = "ours"' } 5)) ((Night-Text) -replace "`r?`n", ' | ')
+Check 'settings:start-ours-saved' ($startPicked -and (Wait-Until { (Night-Text) -notmatch 'menu = "windows"' } 6)) ((Night-Text) -replace "`r?`n", ' | ')
 Check 'settings:start-pin-button' ($null -ne (Find-Named $window 'Pin an app to Start…')) ''
 Shot $app 'taskbar-start'
 Check 'settings:apply-live' (Press $window 'Apply') ''

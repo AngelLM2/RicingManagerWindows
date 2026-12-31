@@ -135,12 +135,17 @@ New-Zip $big @(@{ name = 'rice.toml'; bytes = (Bytes $riceToml.Replace('Sakura T
 $job = Start-Job -ScriptBlock { param($rmw, $big, $data) & $rmw import $big --data-dir $data 2>&1 | Out-String } -ArgumentList $rmw, $big, $data
 $worker = $null
 $peak = 0
+$known = @(Get-Process rmw-core -ErrorAction SilentlyContinue | ForEach-Object Id)
 [void](Wait-Until {
-    $found = Get-CimInstance Win32_Process -Filter "Name = 'rmw-core.exe'" -ErrorAction SilentlyContinue |
-        Where-Object { $_.CommandLine -match '--import-worker' } | Select-Object -First 1
-    if ($found) {
-        $script:worker = $found
-        $p = Get-Process -Id $found.ProcessId -ErrorAction SilentlyContinue
+    # Told apart by its number first: WMI takes longer to answer than a fast disk to read it all.
+    $new = Get-Process rmw-core -ErrorAction SilentlyContinue | Where-Object { $known -notcontains $_.Id } | Select-Object -First 1
+    $found = if ($new -and -not $script:worker) {
+        Get-CimInstance Win32_Process -Filter "ProcessId = $($new.Id)" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -match '--import-worker' }
+    }
+    if ($found) { $script:worker = $found }
+    if ($script:worker) {
+        $p = Get-Process -Id $script:worker.ProcessId -ErrorAction SilentlyContinue
         if ($p) { $script:peak = [math]::Max($script:peak, $p.PeakPagedMemorySize64) }
     }
     $script:worker -and -not (Get-Process -Id $script:worker.ProcessId -ErrorAction SilentlyContinue)

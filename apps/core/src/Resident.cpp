@@ -22,6 +22,7 @@
 #include <array>
 #include <atomic>
 #include <format>
+#include <iterator>
 #include <utility>
 
 namespace rmw::core
@@ -577,17 +578,25 @@ void Resident::checkDrift()
 
 void Resident::onDisplaySettled()
 {
-    m_work->push([this] {
-        // A monitor that came back gets its wallpaper again (docs/03 §5.2).
-        if (auto reapplied = m_core->reapply({"wallpaper"}, {"wallpaper"}); !reapplied)
-        {
-            log::warn("reapply after a display change: {}", reapplied.error().toString());
-        }
+    m_work->push([this, known = m_monitorsKnown, before = m_monitors] {
         auto keys = m_core->monitorKeys();
         if (!keys)
         {
             log::warn("monitors: {}", keys.error().toString());
             return;
+        }
+        // A monitor that came back gets its wallpaper again (docs/03 §5.2). The others are left as they are:
+        // with a change of resolution alone, the look's went over the one the person had chosen since.
+        std::vector<std::string> back;
+        std::ranges::copy_if(*keys, std::back_inserter(back), [&](const std::string& key) {
+            return known && std::ranges::find(before, key) == before.end();
+        });
+        if (!back.empty())
+        {
+            if (auto dressed = m_core->dressAgain(back); !dressed)
+            {
+                log::warn("a monitor that came back: {}", dressed.error().toString());
+            }
         }
         m_window->post([this, list = std::move(*keys)]() mutable { onMonitors(std::move(list)); });
     });

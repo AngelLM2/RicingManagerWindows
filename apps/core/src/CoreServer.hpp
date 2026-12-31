@@ -117,6 +117,8 @@ public:
     // The next page of the slideshow the core turns on one monitor ("monitor:<key>").
     [[nodiscard]] Result<void> turnPage(const std::string& field);
     [[nodiscard]] Result<std::vector<std::string>> monitorKeys();
+    // Monitors a look had been on came back: its picture again, whatever Windows shows on them meanwhile.
+    [[nodiscard]] Result<void> dressAgain(const std::vector<std::string>& keys);
     // Those of the monitors there are that were never there while a look was applied get its picture: only
     // they do, what the others show may be the person's own by now.
     void dressMonitors(const std::vector<std::string>& keys);
@@ -256,8 +258,8 @@ private:
     [[nodiscard]] engine::IModuleRunner& runner() noexcept;
     void setSchedule(std::optional<domain::AppearanceSchedule> schedule);
     void setRotation(const ipc::Json& plan);
-    // The look as it went on, which its file may not say any more (edited and not applied since): `only`, just
-    // that part of it did.
+    // The look as it went on, which its file may not say any more (edited and not applied since): `only`,
+    // just that part of it did.
     void rememberApplied(const domain::Rice& rice, std::string_view only);
     // The monitors the look's pictures were given to, as they are now.
     void rememberMonitors();

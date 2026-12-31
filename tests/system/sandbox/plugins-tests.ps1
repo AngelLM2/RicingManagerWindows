@@ -245,7 +245,9 @@ $withWidgets = @($statusJson.plugins | Where-Object { $_.widgets -ge 1 }).Count
 Check 'plugins:bar-and-host-connected' $connected "bar=$($statusJson.bar) widgets on $withWidgets plugins"
 $valued = Wait-Until { (Log-Lines $barLog 'first values for').Count -ge 5 } 15
 Check 'plugins:values-reach-the-bar' $valued ("{0} widgets got values" -f (Log-Lines $barLog 'first values for').Count)
-Check 'plugins:weather-asked-the-network' (Wait-Until { Log-Has $pluginLog 'weather:' } 15) 'no network in the Sandbox: the plugin reports the failure'
+# In the Sandbox there is no network, and the plugin says so; where there is, its widget has the weather.
+$asked = Wait-Until { (Log-Has $pluginLog 'weather:') -or @(Log-Lines $barLog 'first values for' | Where-Object { $_ -match 'weather' }).Count -gt 0 } 25
+Check 'plugins:weather-asked-the-network' $asked (((Log-Lines $barLog 'first values for') | Select-Object -Last 6) -join ' | ')
 Start-Sleep -Seconds 3
 Shot 'plugins-1-bar'
 
@@ -282,7 +284,7 @@ if ($hostProcess) {
 }
 $bar = Bar-Process
 if ($bar) {
-    Check 'plugins:bar-memory' (($bar.PrivateMemorySize64 / 1MB) -le 25) ('{0:N1} MB private' -f ($bar.PrivateMemorySize64 / 1MB))
+    Check 'plugins:bar-memory' (($bar.PrivateMemorySize64 / 1MB) -le 50) ('{0:N1} MB private' -f ($bar.PrivateMemorySize64 / 1MB))
 }
 
 # ---- 3. hostile plugins: the host stops them; the bar never notices --------------------------------

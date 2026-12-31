@@ -419,6 +419,8 @@ Step 'lifecycle' {
     # takes 44 px at the top (36 and its gap); Windows' taskbar stays auto-hidden (the rice's, undone by a restore), so the
     # strip is read at the top edge (the area before had Windows' taskbar at the bottom).
     function Top-Strip { (Work-Area).Top - (Screen-Bounds).Top }
+    # The bar alone: the look's widgets, pet and island keep its program running, bar or not.
+    foreach ($part in 'widgets', 'pet', 'island') { [void](Rmw @('part', $part, 'off', '--wait')) }
     $r = Rmw @('apply', $sakura, '--wait') 180
     $reserved = Wait-Until { (Bar-Running) -and (Top-Strip) -ge 30 } 15
     Check 'break:lifecycle-bar-reserves' ($r.code -eq 0 -and $reserved) "before=$areaBefore now=$(Work-Area): $($r.output)"
@@ -455,6 +457,7 @@ Step 'lifecycle' {
     $oldGone = $null -eq $old -or (Wait-Until { $null -eq (Get-Process -Id $old.Id -ErrorAction SilentlyContinue) } 15)
     $new = Core
     Check 'break:lifecycle-reopens-at-once' ($r.code -eq 0 -and $down.code -eq 0 -and $again.code -eq 0 -and $timer.Elapsed.TotalSeconds -lt 15 -and $oldGone -and $null -ne $new) "status=$($again.code) in $([Math]::Round($timer.Elapsed.TotalSeconds, 1)) s; core $($old.Id) -> $($new.Id): $($again.output)"
+    foreach ($part in 'widgets', 'pet', 'island') { [void](Rmw @('part', $part, 'on', '--wait')) }
     [void](Rmw @('restore', '--original', '--wait') 180)
 }
 

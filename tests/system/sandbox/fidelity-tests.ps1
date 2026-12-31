@@ -469,7 +469,8 @@ Step 'small-pointers' {
     $folder = Join-Path $Work 'small'
     $cursors = Join-Path $folder 'assets\cursors'
     New-Item -ItemType Directory -Force $cursors | Out-Null
-    Copy-Item (Join-Path $riceRoot 'Sakura Dawn\assets\cursors\normal.cur') $cursors
+    # (The official rices have no pointer files anymore: theirs are drawn. Windows' own, as a file of the rice's.)
+    Copy-Item 'C:\Windows\Cursors\aero_arrow.cur' (Join-Path $cursors 'normal.cur')
     [IO.File]::WriteAllText((Join-Path $folder 'rice.toml'), "schema = 1`n`n[meta]`nname = `"Small`"`n`n[cursors]`nsource = `"assets/cursors`"`nsize = 24`n`n[cursors.map]`nnormal = `"normal.cur`"`n")
     $r = Apply $folder
     $arrow = "$((Get-ItemProperty 'HKCU:\Control Panel\Cursors').Arrow)"

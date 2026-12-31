@@ -2301,6 +2301,37 @@ void CoreServer::rememberMonitors()
     }
 }
 
+Result<void> CoreServer::dressAgain(const std::vector<std::string>& keys)
+{
+    const std::scoped_lock lock(m_operation);
+    auto ours = m_state->applied("wallpaper");
+    if (!ours)
+    {
+        return std::unexpected(std::move(ours.error()));
+    }
+    Json fields = Json::object();
+    for (const std::string& key : keys)
+    {
+        const std::string field = std::string(modules::kMonitorFieldPrefix) + key;
+        if (const auto picture = ours->find(field); picture != ours->end())
+        {
+            fields[field] = *picture;
+        }
+    }
+    if (fields.empty())
+    {
+        return {}; // no look had been on it
+    }
+    const OperationMark mark(*this);
+    auto report = m_engine->applyFields("wallpaper", fields, "A monitor came back");
+    if (!report)
+    {
+        return std::unexpected(std::move(report.error()));
+    }
+    log::info("{} monitor(s) that came back have the look's picture again", fields.size());
+    return {};
+}
+
 void CoreServer::dressMonitors(const std::vector<std::string>& keys)
 {
     const std::scoped_lock lock(m_operation);
