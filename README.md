@@ -8,7 +8,9 @@
 
 **[⬇ Baixar / Download](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)** · `RicingManager-<versão>-setup.exe`
 
-![As barras / The bars](docs/images/barras.jpg)
+![A tela inteira / The whole screen](docs/images/tela-inteira.jpg)
+
+![As barras / The bars](docs/images/barras.webp)
 
 <p>
   <img src="docs/images/tokyo-midnight.jpg" width="49%" alt="Tokyo Midnight">
@@ -16,6 +18,8 @@
   <img src="docs/images/sakura-dawn.jpg" width="49%" alt="Sakura Dawn">
   <img src="docs/images/mocha-kawaii.jpg" width="49%" alt="Mocha Kawaii">
 </p>
+
+![Os gatos / The cats](docs/images/gatos.webp)
 
 **v3.0.0 — a tela inteira.** Widgets em vidro na área de trabalho, um gato em pixel art que anda em cima da barra, uma ilha no topo (música, volume de cada app, timer, tarefas, arquivos), doze jogos de cursores em qualquer cor e a barra editada na própria barra: arraste as peças, puxe a borda. Um clique troca o visual todo, e cada parte tem um interruptor: dá para ficar só com o que você quer.
 
