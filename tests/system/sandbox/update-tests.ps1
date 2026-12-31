@@ -51,7 +51,11 @@ function Wait-Until([scriptblock] $Condition, [double] $Seconds) {
     return [bool](& $Condition)
 }
 function Ours { @(Get-Process rmw-core, rmw-bar, rmw-wallpaper, rmw-plugin-host, rmw-settings, rmw-tiler -ErrorAction SilentlyContinue) }
-function Core-Ids { @(Get-Process rmw-core -ErrorAction SilentlyContinue | ForEach-Object Id) }
+# The core itself, not the children it runs from the same program (the apply helper, the update worker).
+function Core-Ids {
+    @(Get-CimInstance Win32_Process -Filter "Name = 'rmw-core.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -notmatch '--(apply-helper|update-worker|import-worker)' } | ForEach-Object ProcessId | Sort-Object)
+}
 function Installed-Version { (Get-Item (Join-Path $app 'rmw-core.exe') -ErrorAction SilentlyContinue).VersionInfo.ProductVersion }
 function State { Get-Content (Join-Path $updates 'state.json') -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json }
 function Setups { @(Get-ChildItem $updates -Filter 'RicingManager-*' -ErrorAction SilentlyContinue) }
@@ -195,8 +199,8 @@ $before = Core-Ids
 [void](Invoke-Rmw @('update', 'install'))
 Check 'update:failed-setup-noted' (Wait-Until { (State).failures -eq 1 -and -not (State).installing } 30) (State | ConvertTo-Json -Compress)
 Check 'update:failed-setup-leaves-the-app' (((Core-Ids) -join ',') -eq ($before -join ',') -and (Installed-Version) -eq $next) "$(Installed-Version)"
-[void](Invoke-Rmw @('update', 'install'))
-[void](Wait-Until { (State).failures -eq 2 } 30)
+# (A moment later it looks again by itself: busy meanwhile, so it is asked until it takes it.)
+[void](Wait-Until { if ((State).failures -lt 2) { [void](Invoke-Rmw @('update', 'install')); Start-Sleep -Seconds 2 }; (State).failures -eq 2 } 60)
 [void](Invoke-Rmw @('shutdown', '--wait'))
 $lines = (Core-Log).Count
 Start-Process (Join-Path $app 'rmw-core.exe') -ArgumentList '--startup' -WindowStyle Hidden
