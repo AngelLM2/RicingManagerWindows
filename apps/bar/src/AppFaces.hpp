@@ -59,6 +59,8 @@ public:
 
     // How many physical pixels an app's icon takes in a tile of this bar (RmwTile's `drawn`).
     [[nodiscard]] static int sideIn(const Instance& bar);
+    // And a cover (RmwMedia's `side`).
+    [[nodiscard]] static int coverSideIn(const Instance& bar);
     // A row's "name", "line", "icon" and "mask"; `color`: the app's own icon as it is.
     static void show(slint::interpreter::Struct& row, const AppFace& face, bool color, int side);
 

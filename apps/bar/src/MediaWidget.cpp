@@ -1,5 +1,6 @@
 #include "MediaWidget.hpp"
 
+#include "AppFaces.hpp"
 #include "Tooltip.hpp"
 
 #include "rmw/base/Log.hpp"
@@ -7,6 +8,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -19,6 +21,41 @@ namespace
 {
 
 using slint::interpreter::Value;
+
+// The cover as it is drawn: its middle square, `side` pixels, with round corners (the renderer does not clip
+// a picture to them).
+slint::Image coverImage(const providers::IconPixels& cover, int side)
+{
+    const int square = std::min(cover.width, cover.height);
+    providers::IconPixels middle{square, square, {}};
+    const int left = (cover.width - square) / 2;
+    const int top = (cover.height - square) / 2;
+    for (int y = 0; y < square; ++y)
+    {
+        const auto from =
+            cover.rgba.begin() + ((static_cast<std::ptrdiff_t>(top + y) * cover.width) + left) * 4;
+        middle.rgba.insert(middle.rgba.end(), from, from + (static_cast<std::ptrdiff_t>(square) * 4));
+    }
+    middle = providers::shrinkPixels(middle, std::max(side, 8));
+    const double radius = middle.width * 0.21; // 6 of 28 px
+    const double inner = (middle.width / 2.0) - radius;
+    for (int y = 0; y < middle.height; ++y)
+    {
+        for (int x = 0; x < middle.width; ++x)
+        {
+            const double dx = std::max(0.0, std::abs(x + 0.5 - (middle.width / 2.0)) - inner);
+            const double dy = std::max(0.0, std::abs(y + 0.5 - (middle.height / 2.0)) - inner);
+            const double solid = std::clamp(radius + 0.5 - std::hypot(dx, dy), 0.0, 1.0);
+            auto& alpha =
+                middle.rgba[(((static_cast<std::size_t>(y) * static_cast<std::size_t>(middle.width)) +
+                              static_cast<std::size_t>(x)) *
+                             4) +
+                            3];
+            alpha = static_cast<std::uint8_t>(std::lround(alpha * solid));
+        }
+    }
+    return imageFromPixels(middle);
+}
 
 class MediaProvider final : public Provider
 {
@@ -110,7 +147,9 @@ private:
             }
             if (newCover)
             {
-                const slint::Image cover = m_state.cover ? imageFromPixels(*m_state.cover) : slint::Image();
+                const slint::Image cover = m_state.cover
+                                               ? coverImage(*m_state.cover, AppFaces::coverSideIn(*instance))
+                                               : slint::Image();
                 (*instance)->set_property(m_prefix + "-cover", Value(cover));
                 (*instance)->set_property(m_prefix + "-has-cover", Value(cover.size().width > 0));
             }

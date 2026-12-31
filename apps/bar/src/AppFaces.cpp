@@ -30,6 +30,18 @@ bool isConsole(void* window)
            std::wstring_view(name.data()) == L"ConsoleWindowClass";
 }
 
+// As the bar's root works out bar-size (libs/bar/src/Source.cpp).
+double tileOf(const Instance& bar)
+{
+    const auto thickness = bar->get_property("bar-thickness");
+    return std::clamp((thickness ? thickness->to_number().value_or(0.0) : 0.0) - 10.0, 20.0, 40.0);
+}
+
+int pixelsIn(const Instance& bar, double length)
+{
+    return static_cast<int>(std::lround(length * bar->window().scale_factor()));
+}
+
 } // namespace
 
 AppPicture::AppPicture(std::wstring identity)
@@ -125,12 +137,13 @@ void AppFaces::forget()
 
 int AppFaces::sideIn(const Instance& bar)
 {
-    const auto thickness = bar->get_property("bar-thickness");
-    // As in widgets.slint and the bar's root (bar-size).
-    const double tile =
-        std::clamp((thickness ? thickness->to_number().value_or(0.0) : 0.0) - 10.0, 20.0, 40.0);
-    const double drawn = tile * (tile < 26.0 ? 0.78 : 0.62);
-    return static_cast<int>(std::lround(drawn * bar->window().scale_factor()));
+    const double tile = tileOf(bar);
+    return pixelsIn(bar, tile * (tile < 26.0 ? 0.78 : 0.62));
+}
+
+int AppFaces::coverSideIn(const Instance& bar)
+{
+    return pixelsIn(bar, tileOf(bar) - 4.0);
 }
 
 void AppFaces::show(slint::interpreter::Struct& row, const AppFace& face, bool color, int side)

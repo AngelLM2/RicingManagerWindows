@@ -593,7 +593,6 @@ export component RmwMedia inherits Rectangle {
         changed has-hover => { root.hover(self.has-hover); }
     }
 
-    // One picture, clipped to round corners.
     Rectangle {
         x: root.vertical ? (parent.width - self.width) / 2 : 6px;
         width: root.side;
@@ -604,8 +603,7 @@ export component RmwMedia inherits Rectangle {
         if root.has-cover: Image {
             width: 100%;
             height: 100%;
-            source: root.cover;
-            image-fit: ImageFit.cover;
+            source: root.cover; // round already
             image-rendering: smooth;
         }
         if !root.has-cover: RmwIcon {
