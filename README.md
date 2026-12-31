@@ -17,7 +17,9 @@
   <img src="docs/images/mocha-kawaii.jpg" width="49%" alt="Mocha Kawaii">
 </p>
 
-**v2.0.0: a new look — the window wears the rice, the bars were drawn again, nine rices with new art.** A per-user installer with nine official rices; a settings window and the command line: apply a rice, edit it, share it as a `.rice`, import one, undo it, go back to the original Windows; light/dark mode on a schedule, global hotkeys and rules, per-monitor slideshows, video wallpapers and live wallpapers (effects and particles; Wallpaper Engine's own wallpapers read from this PC); a custom, fully resizable taskbar with the system tray, five ready-made styles, a dock and its own Start menu; tiling with workspaces (like Linux or a Mac) and Ctrl keys; sounds, icon packs (desktop, folders, programs, file types), the lock screen and the look of every app's window (corners, borders, title bars, Mica); community plugins (bar widgets, skins, tweaks, actions, rules) in a Luau sandbox. User guide: [docs/user-guide.md](docs/user-guide.md).
+**v3.0.0 — a tela inteira.** Widgets em vidro na área de trabalho, um pet que anda em cima da barra, uma ilha no topo (música, volume de cada app, timer, tarefas, arquivos), cursores em qualquer cor e a barra editada na própria barra: arraste as peças, puxe a borda. Um clique troca o visual todo.
+
+**v3.0.0 — the whole screen.** Glass widgets on the desktop, a pet that walks on the bar, an island at the top (music, the volume of each app, a timer, tasks, files), pointers in any color, and a bar you change on the bar itself: drag its pieces, pull its edge. One click changes the whole look.
 
 ## Comece por aqui / Start here
 
@@ -33,7 +35,7 @@
 
 ## Português
 
-Customizador geral do Windows 11, **open source (GPLv3)** e **nativo em C++**: wallpaper estático e em vídeo por monitor, modo claro/escuro (inclusive por horário), cor de destaque, cursores, sons, ícones, tela de bloqueio, o visual das janelas dos outros apps, **barra de tarefas própria totalmente dimensionável** e **plugins da comunidade** — tudo descrito num arquivo `rice.toml` que você pode compartilhar.
+Customizador geral do Windows 10 e 11, **open source (GPLv3)** e **nativo em C++**: wallpaper estático e em vídeo por monitor, modo claro/escuro (inclusive por horário), cor de destaque, cursores, sons, ícones, tela de bloqueio, o visual das janelas dos outros apps, **barra de tarefas própria**, **widgets, pet e ilha** e **plugins da comunidade** — tudo descrito num arquivo `rice.toml` que você pode compartilhar.
 
 ### Princípios
 
@@ -47,10 +49,10 @@ Planejamento completo: [docs/README.md](docs/README.md).
 
 Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Funciona no Windows 11 e no Windows 10 (versão 2004 ou mais nova, 64 bits); no 10, os cantos, as bordas e o Mica das janelas dos outros apps ficam de fora, porque só o 11 os desenha. Ele já traz nove **rices oficiais**, com arte original desenhada por código (nada baixado):
 
-- **Tokyo Midnight:** anéis de azul em volta de uma lua rosa, que respiram (vídeo).
-- **Diva Stage:** cortinas de luz, do verde-água ao rosa, e uma dock (vídeo).
-- **Sakura Dawn:** colinas de papel ao amanhecer, claro, com uma ilha no topo.
-- **Mocha Kawaii:** colinas redondas em tons pastel, uma delas acordada; barra lateral.
+- **Tokyo Midnight:** anéis de azul em volta de uma lua rosa, que respiram (vídeo); a lua de hoje na tela e um gato preto.
+- **Diva Stage:** cortinas de luz, do verde-água ao rosa, uma dock e uma ilha (vídeo).
+- **Sakura Dawn:** colinas de papel ao amanhecer, claro, com corações de cursor e uma gata tricolor.
+- **Mocha Kawaii:** colinas redondas em tons pastel, barra lateral, cursores em pixel com patinha.
 - **Blink:** os bichinhos do app, preto no preto, que piscam e olham em volta (vídeo).
 - **Fjord Frost:** montanhas dobradas sob um sol pálido, com barra de status.
 - **Matcha Garden:** terraços de chá vistos de cima, claro e verde.
@@ -66,9 +68,8 @@ Para desinstalar (Configurações → Apps): ele pergunta se você quer o visual
 
 - **Início:** o rice numa prévia da área de trabalho, os outros a um clique (nada muda até aplicar), "Testar", "Desfazer", "Voltar ao meu Windows" e o histórico.
 - **Rices:** aplicar, editar, duplicar, compartilhar (um arquivo `.rice`), importar um `.rice`, salvar o visual atual como um rice, adicionar uma pasta.
-- **Visual (cores, wallpaper, cursores, sons, ícones, tela de bloqueio), Barra e Plugins:** mudam o rice escolhido (as cores também têm o visual das janelas dos outros apps).
-  - Os arquivos que você escolhe são copiados para dentro do rice, que continua inteiro e compartilhável.
-  - As barras próprias têm um editor visual: arraste os widgets entre as zonas, ou use os botões.
+- **Visual (cores, wallpaper, cursores, sons, ícones, tela de bloqueio) e Plugins:** mudam o rice escolhido (as cores também têm o visual das janelas dos outros apps). Os arquivos que você escolhe são copiados para dentro dele, que continua inteiro e compartilhável.
+- **Na tela (barra, widgets, pet e ilha):** "Editar na tela" abre o painel em cima da própria barra; os widgets entram com um clique e são arrastados na área de trabalho. Os números ficam em "Mais opções".
 - **Janelas:** lado a lado, áreas de trabalho como no Linux (1 a 9 por monitor) ou como no Mac (as do Windows), borda colorida na janela em foco, regras por app e atalhos com Ctrl que você muda; desligar devolve cada janela para onde estava.
 - **Atalhos e regras:** inclusive "Abrir um app" (`launch.app`), escolhido na lista de apps instalados.
 - **Diagnóstico:** processos, memória, problemas recentes e um pacote de suporte.
@@ -205,7 +206,36 @@ right = ["tray", "media", "cpu", "memory", "network", "volume", "battery", "noti
          { id = "clock", format = "%d/%m/%Y" }]
 ```
 
-O `tray` é a bandeja do sistema: os ícones dos apps (Discord, Steam, OneDrive…), com clique, menu e dica, num painel que uma seta abre por cima da barra (`show = "promoted"` deixa na barra os que o Windows mostra na dele; `show = "all"`, todos). Cada janela aparece com o ícone do app, e a da frente também com o nome; o título da janela fica na dica do mouse. Os apps conhecidos ganham um ícone de linha e os outros usam o próprio, tudo na cor da barra (`{ id = "windows", icons = "color" }` mostra os ícones originais e `labels = false` tira o nome; vale também para o `dock`). O `network` é só o ícone, Wi-Fi ou cabo; `label = true` mostra a velocidade. O relógio põe a data ao lado da hora (`date = ""` tira). Salvar o `rice.toml` atualiza a barra na hora. Se algo der errado, **Ctrl+Alt+Win+T** desliga a barra e traz a do Windows de volta (`rmw action bar.on` religa). Se a barra travar ou cair, a do Windows volta em menos de um segundo.
+O `tray` é a bandeja do sistema: os ícones dos apps (Discord, Steam, OneDrive…), com clique, menu e dica, num painel que uma seta abre por cima da barra (`show = "promoted"` deixa na barra os que o Windows mostra na dele; `show = "all"`, todos). Cada janela aparece com o ícone do app, colorido, e um destaque desliza até a da frente; o título da janela fica na dica do mouse. `{ id = "dock", icons = "line" }` troca por ícones de linha na cor da barra, e `labels = true` mostra o nome do app da frente (vale também para o `windows`). O `network` é só o ícone, Wi-Fi ou cabo; `label = true` mostra a velocidade. O relógio põe a data ao lado da hora (`date = ""` tira). Salvar o `rice.toml` atualiza a barra na hora. Se algo der errado, **Ctrl+Alt+Win+T** desliga a barra e traz a do Windows de volta (`rmw action bar.on` religa). Se a barra travar ou cair, a do Windows volta em menos de um segundo.
+
+O botão direito na barra tem **Personalizar**: arraste as peças, puxe a borda para engrossar, leve a barra para outro lado. O que você muda na tela vai para o `rice.toml` do visual aplicado, só as chaves mudadas. Se a barra esconde a do Windows, o botão e a tecla do Windows abrem o Iniciar do Ricing Manager.
+
+**Widgets, pet, ilha e cursores** — tudo no mesmo arquivo, nas cores da paleta:
+
+```toml
+[[widget]]                     # quantos quiser: clock, calendar, music, photos, weather, countdown, habits,
+kind = "clock"                 # tasks, water, moon, system, note, eyes
+anchor = "top-right"           # o canto de onde o lugar é medido
+x = 32
+y = 32
+size = "medium"                # small | medium | large
+style = "glass"                # glass | solid | clear
+settings = { face = "dots" }
+
+[pet]
+kind = "cat"                   # ou "eyes"
+coat = "calico"                # orange, black, white, gray, siamese, calico
+
+[island]                       # a pílula no topo; abre com o mouse
+shows = ["music", "volume", "timer", "tasks", "files"]
+
+[cursors]
+style = "heart"                # classic | soft | heart | pixel: desenhados pelo app
+fill = "palette.pink"
+outline = "palette.night"
+```
+
+O que você escreve nos widgets (tarefas, hábitos, notas, cidade) fica no seu PC, fora do rice. Só o widget de clima usa a internet (open-meteo.com), e só enquanto está na tela.
 
 **Wallpaper em vídeo** — MP4 (H.264; HEVC/AV1 se a extensão da Microsoft Store estiver instalada) atrás dos ícones, por monitor, decodificado pela GPU:
 
@@ -247,7 +277,7 @@ Oito exemplos em [`plugins/examples`](plugins/examples) (tocando agora, clima, g
 
 ### Compilar
 
-Requisitos: Windows 11, Visual Studio 2022+ ou Build Tools com *Desktop development with C++*, componentes *MSVC Spectre-mitigated libs*, *C++ Clang tools for Windows* e *vcpkg*.
+Requisitos: Windows 10 ou 11, Visual Studio 2022+ ou Build Tools com *Desktop development with C++*, componentes *MSVC Spectre-mitigated libs*, *C++ Clang tools for Windows* e *vcpkg*.
 
 ```powershell
 .\scripts\build.ps1 -Preset debug -Test     # compila e roda os testes
@@ -263,7 +293,7 @@ Pacotes de fora (`.rice`, `.rmwp`) só são abertos num processo próprio, com t
 
 ## English
 
-A general Windows 11 customizer, **open source (GPLv3)** and **native C++**: static and video wallpapers per monitor, light/dark mode (also scheduled), accent color, cursors, sounds, icons, the lock screen, the look of other apps' windows, a **fully resizable custom taskbar** and **community plugins** — all described in a shareable `rice.toml` file.
+A general Windows 10 and 11 customizer, **open source (GPLv3)** and **native C++**: static and video wallpapers per monitor, light/dark mode (also scheduled), accent color, cursors, sounds, icons, the lock screen, the look of other apps' windows, a **taskbar of your own**, **widgets, a pet and an island**, and **community plugins** — all described in a shareable `rice.toml` file.
 
 ### Principles
 
@@ -292,7 +322,7 @@ Uninstalling (Settings → Apps) asks whether to bring back the Windows look you
 
 ### The settings window (v1.0)
 
-`rmw-settings.exe` opens Ricing Manager's window, in the applied rice's colors, in English or Portuguese. Home shows the applied rice, what is managed, Undo, Restore the original Windows and the history; Rices applies, edits, duplicates, shares (a `.rice` file), imports a `.rice` and saves your current look as a rice. Appearance (with the look of other apps' windows), Wallpapers (with the lock screen), Cursors, Sounds, Icons, Taskbar (with a visual editor of your own bars: drag widgets between zones, or use the buttons) and Plugins change the chosen rice; the files you pick are copied into it, so it stays whole and shareable. Hotkeys and rules include `Open an app` (`launch.app`, picked from the installed apps); Diagnostics shows processes, memory, recent problems and makes a support bundle. Closing the window ends the process.
+`rmw-settings.exe` opens Ricing Manager's window, in the applied rice's colors, in English or Portuguese. Home shows the applied rice, what is managed, Undo, Restore the original Windows and the history; Rices applies, edits, duplicates, shares (a `.rice` file), imports a `.rice` and saves your current look as a rice. Colors (with the look of other apps' windows), Wallpaper, Cursors, Sounds, Icons, Lock screen and Plugins change the chosen rice; the files you pick are copied into it, so it stays whole and shareable. On the screen has the bar, the widgets, the pet and the island: "Edit on the screen" opens the panel over the bar itself, and the numbers are under More options. Hotkeys and rules include `Open an app` (`launch.app`, picked from the installed apps); Diagnostics shows processes, memory, recent problems and makes a support bundle. Closing the window ends the process.
 
 ### Use (command line, v1.0)
 
@@ -323,7 +353,11 @@ rmw settings reload            # re-read settings.toml
 
 If the app stops unexpectedly 3 starts in a row (or `Shift` is held at sign-in), it opens in **safe mode**: nothing is applied automatically and "Restore original Windows" is at hand.
 
-**A taskbar of your own** — as many as you like, on any edge and monitor, any size: see the `[[bar]]` example above (widgets: `start`, `windows`, `desktops`, `workspaces` — the tiling's, below —, `tray` — the system tray, with the apps' icons, clicks, menus and tips, in a panel a chevron opens over the bar (`show = "promoted"` or `"all"` keep icons in the bar) —, `clock`, `media`, `cpu`, `memory`, `network`, `volume`, `battery`, `notifications`, `dock` — pinned and open apps, icons that grow under the mouse —, `spacer`, `separator` and `text` — your own text or Fluent icon, which can open an app). A window shows its app's icon, and the one in front its app's name; the window's title is the tip. Apps everybody knows get a line icon and the others their own, all in the bar's color (`icons = "color"` for the originals, `labels = false` for no name; `dock` takes them too). `network` is an icon, Wi-Fi or cable (`label = true` adds the speed), and the clock has the date beside it (`date = ""` for none). Ready-made styles: `style = "windows" | "dock" | "island" | "status" | "side"` (what the bar writes itself wins), and `length = "auto"` for a bar as long as what it shows. Bars slide in, and auto-hidden bars slide away (unless Windows' animation effects are off). **A Start menu of your own** — `[start] menu = "ours"`: the Start button of your bar opens Ricing Manager's Start (all apps and an instant search, your pinned apps, your folders, Settings and the power buttons, in the rice's colors); in Settings, the Win key can open it too (every Win+key shortcut stays Windows'). For Windows' own Start, a rice can choose its layout and hide the recent files and tips. Saving `rice.toml` updates it live. If anything goes wrong, **Ctrl+Alt+Win+T** turns the bar off and brings Windows' taskbar back (`rmw action bar.on` turns it on again); if the bar hangs or crashes, Windows' taskbar is back in under a second.
+**A taskbar of your own** — as many as you like, on any edge and monitor, any size: see the `[[bar]]` example above (widgets: `start`, `windows`, `desktops`, `workspaces` — the tiling's, below —, `tray` — the system tray, with the apps' icons, clicks, menus and tips, in a panel a chevron opens over the bar (`show = "promoted"` or `"all"` keep icons in the bar) —, `clock`, `media`, `cpu`, `memory`, `network`, `volume`, `battery`, `notifications`, `dock` — pinned and open apps, icons that grow under the mouse —, `spacer`, `separator` and `text` — your own text or Fluent icon, which can open an app). A window shows its app's icon in its own colors, and a highlight slides to the one in front; the window's title is the tip. `icons = "line"` draws them all in the bar's color, and `labels = true` adds the name of the app in front (`dock` takes them too). `network` is an icon, Wi-Fi or cable (`label = true` adds the speed), and the clock has the date beside it (`date = ""` for none). Ready-made styles: `style = "windows" | "dock" | "island" | "status" | "side"` (what the bar writes itself wins), and `length = "auto"` for a bar as long as what it shows. Bars slide in, and auto-hidden bars slide away (unless Windows' animation effects are off). **A Start menu of your own**: when a bar hides Windows' taskbar, its Start button and the Win key open Ricing Manager's Start (all apps and an instant search, your pinned apps, your folders, Settings and the power buttons, in the rice's colors); every Win+key shortcut stays Windows', and `[start] menu = "windows"` or the switch in Settings brings Windows' back. For Windows' own Start, a rice can choose its layout and hide the recent files and tips. Saving `rice.toml` updates it live. If anything goes wrong, **Ctrl+Alt+Win+T** turns the bar off and brings Windows' taskbar back (`rmw action bar.on` turns it on again); if the bar hangs or crashes, Windows' taskbar is back in under a second.
+
+**Changing it on the screen** — a right click on the bar has **Customize**: drag its pieces, pull its edge to make it thicker, carry it to another side. What changes goes into the applied rice's `rice.toml`, only the keys that changed.
+
+**Widgets, a pet, an island and pointers** — see the example in the Portuguese section above: `[[widget]]` (thirteen kinds, in glass, solid or clear, dragged on the desktop itself), `[pet]` (six cats, or a pair of eyes), `[island]` (music, the volume of each app, a timer, tasks and a shelf for files, at the top of the screen) and `[cursors] style` (pointers drawn by the app in any colors). What you write in the widgets stays on your PC, out of the rice; only the weather widget uses the internet (open-meteo.com), and only while it is there.
 
 **Tiling** — off until you turn it on (the **Tiling** page, or `[tiling] enabled = true` in `settings.toml`): app windows side by side with gaps (halves that turn, a main window and a stack, columns, one at a time), workspaces 1 to 9 on each monitor like Linux or Windows' own virtual desktops like a Mac, a colored border on the window in focus (Windows 11), per-app rules, and keys with Ctrl you can change (Ctrl+Alt+arrows to focus, Ctrl+Win+# for a workspace; AltGr keeps typing); in advanced mode,
 the windows of apps running as administrator too (Windows asks for your permission each time). Nothing is injected into other apps: turning it off, or the tiler stopping for any reason, puts every window back.

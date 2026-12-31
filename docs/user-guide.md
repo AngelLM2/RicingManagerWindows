@@ -44,15 +44,33 @@ it as you set it, and a restore keeps it.
 | **Rices** | Apply, edit, duplicate, share (**Share…** makes a `.rice` file), import (**Import a .rice…**), save your current look as a rice |
 | **Appearance** | Light/dark (or on a schedule), accent color, transparency |
 | **Wallpapers** | Per monitor: a picture, a slideshow folder, a video or a color; how it fits; when videos pause |
-| **Cursors** | A cursor scheme (a folder with `install.inf`, or one file per cursor) and its size (16 and 24 draw the rice's pointers smaller; Windows' smallest is 32) |
-| **Taskbar** | Windows' taskbar (alignment, search, auto-hide) — or **bars of your own**: any edge, any size, widgets you drag between left, center and right |
+| **Cursors** | Pointers drawn in the rice's colors (classic, soft, hearts, pixels), or a folder of your own (`install.inf`, or one file per cursor), and their size |
+| **Bar** | **Edit on the screen**, ready bars to start from, colors to click; the numbers are under *More options* |
+| **Widgets** | What stands on the desktop: clock, calendar, music, photos, weather, countdown, habits, tasks, water, moon, system, note, eyes |
+| **Pet and island** | A cat (six coats) or a pair of eyes that walks on the bar; an island at the top of the screen |
 | **Plugins** | Install (**from a file…** for `.rmwp`, or from a folder), see what each asks for, approve, turn on/off, use in the rice, configure |
 | **Hotkeys and rules** | A hotkey or a rule (time of day, battery, a monitor plugged in) runs an action: apply a rice, toggle dark mode, next wallpaper, open an app… |
 | **Diagnostics** | What runs and how much memory it takes, recent problems, **Make a support bundle** |
 | **Settings** | Language, start with Windows, the tray icon |
 
-Changes to a rice are saved as you make them; **Apply** puts them on the screen. When the rice you
-edit is the applied one, its bar follows each change by itself.
+Changes to a rice are saved as you make them; **Apply** puts them on the screen, and the strip over the
+page says when something waits for it. When the rice you edit is the applied one, its bar, widgets, pet
+and island follow each change by themselves.
+
+## On the screen itself
+
+- **Right click on the bar → Customize.** The bar's pieces can be dragged to another place, or out of the bar to
+  take them off; new ones are dragged from the panel. Pull the bar's inner edge to make it thicker, or carry the
+  bar itself to another side of the screen. Styles and colors are chosen by looking. **Undo** goes back one step at
+  a time.
+- **Widgets:** drag one anywhere (they line up with each other); a right click changes its size, its ground (glass,
+  solid or none) and what it shows, or takes it off. What you write in them is yours: it stays in
+  `%LOCALAPPDATA%\RicingManagerWindows\widgets.json` and never goes along with a rice you share.
+- **The pet** walks along the bar's edge, sits and naps. A click pets it, a drag carries it around, a right click
+  changes its coat.
+- **The island** is a small pill at the top of the screen. Under the mouse it opens: what is playing, the volume of
+  each app, a timer, your tasks, and a shelf where files wait to be picked up somewhere else. It hides while a window
+  is where it would be, or a game fills the screen.
 
 ## Rices
 
@@ -131,29 +149,28 @@ it cannot be shared or packed.
 ## Bars of your own
 
 A rice can hide Windows' taskbar and show its own bars, with Start, your windows, the system tray,
-the clock, media, volume, network, battery and more (plugins add widgets). In **Taskbar**, a
-**Style** gives a whole bar at once: **Windows** (apps in the middle), **Dock** (floating, icons
-that grow under the mouse), **Island** (a pill at the top), **Status line** or **Side**. Whatever
-you change below the style stays yours. A dock shows the apps you pin (**Pin an app…**) and every
+the clock, media, volume, network, battery and more (plugins add widgets). In **On the screen → Bar**,
+a ready bar gives all of it at once: **Windows** (apps in the middle), **Dock** (floating, icons
+that grow under the mouse), **Island** (a pill at the top), **Thin** or **Side**; your colors and
+pinned apps stay when you try another. A dock shows the apps you pin (**Pin an app…**) and every
 app with a window open; a bar can be **auto** long, as long as what it shows, and it grows and shrinks
-smoothly as apps come and go. Each window shows its app's icon, and the one in front the app's
-name; point at one to read the window's title. The arrow opens a panel with the apps running in the
+smoothly as apps come and go. Each window shows its app's icon in its own colors, and a highlight slides to
+the one in front; point at one to read the window's title. The arrow opens a panel with the apps running in the
 background, with their names; click and right-click work as in Windows' own. The apps you open from the bar (its
 Start, the dock) live on their own: if the bar stops, they stay open. Every bar keeps
-maximized windows clear of it (**Reserve**, the default since v1.7, the dock included); choose
-**Float** and windows go under it, like a bar drawn over the desktop. **If anything goes
+maximized windows clear of it (the dock included); under **More options** they can go under it instead, like
+under a bar drawn over the desktop. **If anything goes
 wrong, Ctrl+Alt+Win+T** turns the bar off and brings Windows' taskbar back. If the bar hangs or
 stops, Windows' taskbar comes back in under a second.
 
 ## A Start of your own
 
-In **Taskbar → Start**, choose **Ricing Manager's** Start: the Start button of your bar then opens a
-menu with all your apps and a search (type, then Enter), your pinned apps (**Pin an app to Start…**),
-your folders, Settings and the power buttons, in the rice's colors. In **Settings**, **The Win key
-opens Ricing Manager's Start** makes the Win key open it too; Win with any other key (Win+E, Win+L,
-Win+arrows...) stays Windows'. If Ricing Manager's bar stops, the Win key is Windows' again by
-itself. With **Windows'** Start, a rice can choose its layout (more pins or more recommendations)
-and hide the recent files and tips; restoring brings back what you had.
+When your bar hides Windows' taskbar, its Start button and the Win key open **Ricing Manager's** Start: all your
+apps and a search (type, then Enter), your pinned apps (**Pin an app to Start…**), your folders, Settings and the
+power buttons, in the rice's colors. Win with any other key (Win+E, Win+L, Win+arrows...) stays Windows', and if the
+bar stops the Win key is Windows' again by itself. Prefer Windows' own? **On the screen → Bar → Start** brings it back
+for that rice, and **Settings** gives Windows the key alone. With **Windows'** Start, a rice can choose its layout
+(more pins or more recommendations) and hide the recent files and tips; restoring brings back what you had.
 
 ## Tiling: windows side by side
 
@@ -229,8 +246,9 @@ turn off **Keep the icon in the tray** in Settings.
 
 ## Privacy
 
-Ricing Manager sends nothing anywhere. The only network requests are those of plugins you allowed
-to reach a site (the weather example), made for them by Ricing Manager, within limits.
+Ricing Manager sends nothing anywhere. The only network requests are the weather widget's, while one is on your
+desktop (open-meteo.com gets the place you wrote, rounded to about a kilometer, and nothing else), and those of
+plugins you allowed to reach a site, made for them by Ricing Manager, within limits.
 
 ## Command line
 

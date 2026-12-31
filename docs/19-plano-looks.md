@@ -25,6 +25,8 @@ O que faz a referência ser boa, e que vale aqui:
 
 ## Etapas
 
+As cinco foram feitas em 2026-12-31 (v3.0.0). O que ficou de fora está no fim da lista.
+
 1. **Consertar** o que está na tabela, e o que a revisão achar.
 2. **Editar na própria barra:** arrastar itens, puxar a borda, levar para outro lado da tela, estilos e cores por
    imagem. Os números ficam em "Avançado".
@@ -39,8 +41,8 @@ de música, baixar vídeos.
 
 ## Decisões de construção
 
-- **Processo novo `rmw-widgets`** para widgets, bichinho e ilha. Um erro ali não derruba a barra. Liga a biblioteca da
-  barra (`rmw_bar_ui`): a mesma janela, o mesmo laço, o mesmo desenho.
+- **Widgets, bichinho e ilha no próprio `rmw-bar`** (o plano era um processo novo; por que mudou:
+  [ADR-0030](adr/0030-a-tela-inteira.md)).
 - **Vidro sem o acrílico do Windows:** o papel de parede desfocado uma vez, e cada peça mostra o pedaço atrás dela.
   Funciona com qualquer canto e no Windows 10, e não custa nada parado.
 - **Quem edita grava o `rice.toml`** do rice aplicado, só as chaves que mudaram. O core já acompanha o arquivo e refaz o
