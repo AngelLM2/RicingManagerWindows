@@ -22,6 +22,8 @@ add_executable(rmw_settings WIN32
     src/SettingsApp.cpp
     src/Shell.cpp
     src/Thumbnails.cpp
+    # The pet as rmw-bar draws it, for its pictures here.
+    ${PROJECT_SOURCE_DIR}/apps/bar/src/Pet.cpp
     ${PROJECT_SOURCE_DIR}/apps/resources/app.rc
 )
 set_target_properties(rmw_settings PROPERTIES
@@ -34,7 +36,9 @@ set_target_properties(rmw_settings PROPERTIES
     SLINT_NO_DEFAULT_TRANSLATION_CONTEXT ON
 )
 slint_target_sources(rmw_settings ui/app.slint)
+target_include_directories(rmw_settings PRIVATE "${PROJECT_SOURCE_DIR}/apps/bar/src")
 target_link_libraries(rmw_settings PRIVATE
+    rmw::bar
     rmw::base
     rmw::client
     rmw::domain
@@ -43,10 +47,12 @@ target_link_libraries(rmw_settings PRIVATE
     rmw::package
     rmw::platform
     rmw::plugins
+    rmw::providers
     rmw::settings_model
     rmw::video
     Slint::Slint
     WIL::WIL
+    comdlg32
     dwmapi
     ole32
     oleaut32

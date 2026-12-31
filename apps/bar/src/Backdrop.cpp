@@ -225,8 +225,8 @@ Backdrop::Answer Backdrop::read()
             {
                 for (int x = 0; x < tiny.width; ++x)
                 {
-                    const int sx = std::min(whole.width - 1, x + ((at.left - all.left) / kShrink));
-                    const int sy = std::min(whole.height - 1, y + ((at.top - all.top) / kShrink));
+                    const int sx = std::min(whole.width - 1, x + (static_cast<int>(at.left - all.left) / kShrink));
+                    const int sy = std::min(whole.height - 1, y + (static_cast<int>(at.top - all.top) / kShrink));
                     const auto from = whole.rgb.begin() + ((static_cast<std::ptrdiff_t>(sy) * whole.width) + sx) * 3;
                     tiny.rgb.insert(tiny.rgb.end(), from, from + 3);
                 }

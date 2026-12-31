@@ -1,20 +1,146 @@
-import { Api } from "../api.slint";
+import { Api, CursorLook } from "../api.slint";
 import {
-    Button, Choice, Empty, Grid, Hint, Metrics, Mood, ScrollView, Section, SettingRow, Theme,
+    Button, Choice, ColorRow, Empty, Grid, Hint, Icon, Icons, Metrics, Mood, Pressable, ScrollView, Section, SettingRow, Theme,
 } from "../common.slint";
 import { EditingBanner } from "editing.slint";
+
+// One of the ways the pointers can be: as they are, drawn in a style, or files of the rice's own.
+component StyleCard inherits Pressable {
+    in property <string> name;
+    in property <int> kind;     // as in Api.cursor-style
+    in property <CursorLook> look;
+    property <bool> on: Api.cursor-style == root.kind;
+    label: root.name;
+    background: root.has-hover ? Theme.line : Theme.panel;
+    animate background { duration: Theme.quick; }
+    border-radius: 18px;
+    ring-radius: 18px;
+    border-width: root.on ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-item-selected: root.on;
+
+    if root.kind >= 0 && root.kind < 4: HorizontalLayout {
+        y: 26px;
+        height: 48px;
+        alignment: center;
+        spacing: 10px;
+        for picture in [root.look.normal, root.look.link, root.look.busy]: Image {
+            width: 48px;
+            height: 48px;
+            source: picture;
+            image-rendering: pixelated;
+            accessible-role: AccessibleRole.none;
+        }
+    }
+
+    if root.kind < 0 || root.kind == 4: Icon {
+        y: 36px;
+        size: 28px;
+        source: root.kind < 0 ? Icons.cursor : Icons.files;
+        color: Theme.dim;
+    }
+
+    Text {
+        y: parent.height - 36px;
+        width: parent.width - 16px;
+        text: root.name;
+        color: Theme.ink;
+        font-size: 15px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+}
 
 export component CursorsPage inherits ScrollView {
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
-        spacing: 24px;
+        spacing: 26px;
         alignment: start;
 
         EditingBanner { }
 
-        if Api.editing && Api.cursor-previews.length == 0: Empty {
-            mood: Api.cursors-managed ? Mood.thinking : Mood.idle;
-            title: Api.cursors-managed ? Api.cursors-source : @tr("This rice leaves the cursors as they are.");
+        if Api.editing: styles := Grid {
+            item-min: 190px;
+            most: 3;
+            item-height: 128px;
+            count: 6;
+            property <[string]> names: [@tr("Classic"), @tr("Soft"), @tr("Hearts"), @tr("Pixels")];
+
+            for look[i] in Api.cursor-looks: StyleCard {
+                x: styles.at-x(i);
+                y: styles.at-y(i);
+                width: styles.item-width;
+                height: styles.item-height;
+                name: styles.names[i];
+                kind: i;
+                look: look;
+                clicked => {
+                    Api.cursors-draw(i);
+                }
+            }
+
+            StyleCard {
+                x: styles.at-x(4);
+                y: styles.at-y(4);
+                width: styles.item-width;
+                height: styles.item-height;
+                name: @tr("Files of my own…");
+                kind: 4;
+                clicked => {
+                    Api.cursors-pick();
+                }
+            }
+
+            StyleCard {
+                x: styles.at-x(5);
+                y: styles.at-y(5);
+                width: styles.item-width;
+                height: styles.item-height;
+                name: @tr("Leave them as they are");
+                kind: -1;
+                clicked => {
+                    Api.cursors-clear();
+                }
+            }
+        }
+
+        if Api.editing && Api.cursor-style >= 0 && Api.cursor-style < 4: Section {
+            title: @tr("Colors");
+
+            ColorRow {
+                label: @tr("Inside");
+                value: Api.cursor-fill;
+                automatic: @tr("As the accent");
+                what: "cursor-0";
+                chosen(value) => {
+                    Api.cursors-color(0, value);
+                }
+            }
+
+            ColorRow {
+                label: @tr("Line around");
+                value: Api.cursor-outline;
+                what: "cursor-1";
+                chosen(value) => {
+                    Api.cursors-color(1, value);
+                }
+            }
+
+            ColorRow {
+                label: @tr("Details");
+                value: Api.cursor-accent;
+                what: "cursor-2";
+                chosen(value) => {
+                    Api.cursors-color(2, value);
+                }
+            }
+        }
+
+        if Api.editing && Api.cursor-style == 4 && Api.cursor-previews.length == 0: Empty {
+            mood: Mood.thinking;
+            title: Api.cursors-source;
             text: @tr("A scheme is a folder of .cur and .ani files, usually with an install.inf.");
         }
 
@@ -53,30 +179,6 @@ export component CursorsPage inherits ScrollView {
                     horizontal-alignment: center;
                     overflow: elide;
                     accessible-role: AccessibleRole.none;
-                }
-            }
-        }
-
-        if Api.editing && Api.cursors-managed && Api.cursor-previews.length > 0: Hint {
-            text: Api.cursors-source;
-        }
-
-        if Api.editing: HorizontalLayout {
-            spacing: 10px;
-            alignment: start;
-
-            Button {
-                primary: !Api.cursors-managed;
-                text: Api.cursors-managed ? @tr("Choose another folder…") : @tr("Choose a folder…");
-                clicked => {
-                    Api.cursors-pick();
-                }
-            }
-
-            if Api.cursors-managed: Button {
-                text: @tr("Leave the cursors as they are");
-                clicked => {
-                    Api.cursors-clear();
                 }
             }
         }

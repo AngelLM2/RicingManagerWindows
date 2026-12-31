@@ -92,10 +92,10 @@ Source: "{#SourceDir}\docs\user-guide.md"; DestDir: "{app}\docs"; Flags: ignorev
 Source: "{#SourceDir}\plugins\examples\*"; DestDir: "{app}\plugins\examples"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceDir}\plugins\template\*"; DestDir: "{app}\plugins\template"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceDir}\docs\plugins\*"; DestDir: "{app}\docs\plugins"; Flags: ignoreversion recursesubdirs createallsubdirs
-; The official rices, into the library. They are yours from then on: never replaced (your edits stay)
-; and never removed by uninstalling unless you choose to remove your data.
+; The official rices, into the library. One nobody changed is brought up to date; one with changes in it is yours,
+; and stays as it is (RiceMayChange). Never removed by uninstalling unless you choose to remove your data.
 ; (RicesDir is a build folder: what CMake keeps there stays out.)
-Source: "{#RicesDir}\*"; DestDir: "{#DataFolder}\rices"; Tasks: rices; Flags: onlyifdoesntexist uninsneveruninstall recursesubdirs createallsubdirs; Excludes: "*.rice,\CMakeFiles,\cmake_install.cmake,*.pdb,*.obj,*.ilk"
+Source: "{#RicesDir}\*"; DestDir: "{#DataFolder}\rices"; Tasks: rices; Check: RiceMayChange; Flags: ignoreversion uninsneveruninstall recursesubdirs createallsubdirs; Excludes: "*.rice,\CMakeFiles,\cmake_install.cmake,*.pdb,*.obj,*.ilk"
 
 [InstallDelete]
 ; Up to v1.8.0 those build leftovers went into the rices folder too.
@@ -121,6 +121,120 @@ const
 
 var
   WasStartingWithWindows: Boolean;
+  LookedAtRices: Boolean;
+  EditedRices: TStringList;
+
+// The rice.toml of each official rice as it was shipped before Setup kept a record of them (up to v2.0.0).
+function ShippedBefore(const Hash: String): Boolean;
+begin
+  Result := Pos(Hash,
+    '6ac0bdc9d0da75d858f0b0b906b15389cdc32dc4efdc71921cc87e71c795152b ' +
+    '50a5395edbb250f00bd900e64f4c647c18e293c3e1251f1f22898a597ed6a58b ' +
+    '98c88c9d8294d1c7d1a4f2089b1edfc79da07211230d932fbbd9c655043554e7 ' +
+    'd3f32f875ded6c742fd6e3f8edeb5f79c078cf575ce8b3596a035a5d602e7a34 ' +
+    'ac4bd2c939b95ffa10562ff4168e03f1f7277607bf23a2808d403ac34c7c280a ' +
+    'cb3d703c9fc57ecb24f010589f7f94d84cc9159581c741f98b35e5022f2ff996 ' +
+    'f5b96d395e2f4abc5b8e55674ff8962669eac5c5bf3ca601cedb0bf915d8864e ' +
+    '365d8777626b240e9586d36bcda7703e62a2aa62b7d6aa81738a8949449a6ee3 ' +
+    '6a367f392685e24de71333744763257f4bced6d4549d2570fb6d06dc1a452b38 ' +
+    '6a836dfe49dc197f77f08b0f3d247bd207555eabf5c495291b8ff2ff763bd45c ' +
+    'af5fe1fa08782c4338cceff49516c6fa7d3d124aad2e523e86c4b8499d83d233 ' +
+    'fb15a0c4fe111fa843dbb7728e1edb550671198c0f03a92af2f00205d3cc1288 ' +
+    '1dc8abb60589ab44f01c7aa0eae09f6e33e30f49ace8c5bdf93fb56498cee134 ' +
+    '32edd8265b529795524d421c087f97a0fb1a464a361a29931ae081a4dcb1e9ce ' +
+    '32f850a0355e18ace547f95f8b77ee7190bef325221c1595cf82b67ca33b8b6c ' +
+    '5e2bd3d5cd088fae3ce720640d0a592cec298c2e4c9e0c96bf7fbe70d4b718ec ' +
+    'c8cbed7d0d7f4706c396da67aacbfa2ce4e148805e5e8485727a57ffa0c4309a ' +
+    'cfa976ddc773a52351d24c906f13ff9b76ae9c9e7a5cb6a1b5d21cef07e0d825 ' +
+    'f0def6517e8f82eeaf08f26e27a8f46661736cd191deed43e832f6d087d10427 ' +
+    '2971a877e352001ee88da215eb5aab57f508ae2e6e4cf22fa45162ddf1669430 ' +
+    '75b6cadea0401cc508d46b38c0eefbeb27f2283978ef23ff4dd9644efc2b1974 ') > 0;
+end;
+
+function RiceRecord: String;
+begin
+  Result := ExpandConstant('{#DataFolder}\official-rices.ini');
+end;
+
+function HashOf(const FileName: String): String;
+begin
+  Result := '';
+  if FileExists(FileName) then
+  begin
+    try
+      Result := GetSHA256OfFile(FileName);
+    except
+      Result := '';
+    end;
+  end;
+end;
+
+// Which rices of the library are not as they were shipped: somebody made them theirs.
+procedure LookAtRices;
+var
+  Found: TFindRec;
+  Rices, Hash: String;
+begin
+  if LookedAtRices then
+    exit;
+  LookedAtRices := True;
+  EditedRices := TStringList.Create;
+  Rices := ExpandConstant('{#DataFolder}\rices');
+  if not FindFirst(Rices + '\*', Found) then
+    exit;
+  try
+    repeat
+      if ((Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and (Found.Name <> '.') and (Found.Name <> '..') then
+      begin
+        Hash := HashOf(Rices + '\' + Found.Name + '\rice.toml');
+        if (Hash = '') or ((Hash <> GetIniString('Rices', Found.Name, '', RiceRecord)) and not ShippedBefore(Hash)) then
+          EditedRices.Add(Lowercase(Found.Name));
+      end;
+    until not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
+end;
+
+// For each file of an official rice: whether its folder is still as it was shipped (or is not there).
+function RiceMayChange: Boolean;
+var
+  Path: String;
+  At: Integer;
+begin
+  LookAtRices;
+  Path := ExpandConstant(CurrentFileName);
+  Delete(Path, 1, Length(ExpandConstant('{#DataFolder}\rices\')));
+  At := Pos('\', Path);
+  if At > 0 then
+    Path := Copy(Path, 1, At - 1);
+  Result := EditedRices.IndexOf(Lowercase(Path)) < 0;
+end;
+
+// How each one is now, for the next version to know whether it changed.
+procedure RecordRices;
+var
+  Found: TFindRec;
+  Rices, Hash: String;
+begin
+  LookAtRices;
+  Rices := ExpandConstant('{#DataFolder}\rices');
+  if not FindFirst(Rices + '\*', Found) then
+    exit;
+  try
+    repeat
+      if ((Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and (Found.Name <> '.') and (Found.Name <> '..') and
+         (EditedRices.IndexOf(Lowercase(Found.Name)) < 0) then
+      begin
+        Hash := HashOf(Rices + '\' + Found.Name + '\rice.toml');
+        if Hash <> '' then
+          SetIniString('Rices', Found.Name, Hash, RiceRecord);
+      end;
+    until not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
+end;
 
 function RunQuiet(const Exe, Params: String; Wait: TExecWait): Integer;
 var
@@ -144,6 +258,8 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if CurStep = ssPostInstall then
+    RecordRices;
   // It started with Windows before the update: start it again now (it stays only if needed).
   if (CurStep = ssPostInstall) and WasStartingWithWindows then
     RunQuiet(ExpandConstant('{app}\rmw-core.exe'), '--startup', ewNoWait);

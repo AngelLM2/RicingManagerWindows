@@ -4,9 +4,9 @@ schema = 1
 id          = "io.github.angellm2.rices.blink"
 name        = "Blink"
 author      = "Ricing Manager"
-version     = "1.0.0"
+version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "The app's little ones, black on black, looking at you. They blink, breathe and glance at each other (a 12 s loop); a still on battery."
+description = "The app's little ones, black on black, looking at you, on the wallpaper, on the desktop and on their feet. They blink, breathe and glance at each other (a 12 s loop); a still on battery."
 
 [palette]
 base    = "#0C0C0F"
@@ -40,26 +40,10 @@ fallback_image = "assets/blink.png"
 fit            = "fill"
 
 [cursors]
-source = "assets/cursors"
-
-[cursors.map]
-normal      = "normal.cur"
-help        = "help.cur"
-working     = "working.ani"
-busy        = "busy.ani"
-precision   = "precision.cur"
-text        = "text.cur"
-handwriting = "handwriting.cur"
-unavailable = "unavailable.cur"
-vertical    = "vertical.cur"
-horizontal  = "horizontal.cur"
-diagonal1   = "diagonal1.cur"
-diagonal2   = "diagonal2.cur"
-move        = "move.cur"
-alternate   = "alternate.cur"
-link        = "link.cur"
-location    = "location.cur"
-person      = "person.cur"
+style   = "soft"
+fill    = "palette.base"
+outline = "palette.text"
+accent  = "palette.silver"
 
 [[bar]]
 monitor             = "all"
@@ -72,3 +56,38 @@ radius              = 19
 background          = { kind = "solid", tint = "palette.base", opacity = 0.96 }
 foreground          = "palette.text"
 hide_native_taskbar = true
+
+[[widget]]
+kind       = "clock"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "solid"
+tint       = "palette.surface"
+foreground = "palette.text"
+settings   = { face = "dots" }
+
+[[widget]]
+kind       = "eyes"
+anchor     = "top-right"
+x          = 28
+y          = 200
+size       = "small"
+style      = "solid"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "music"
+anchor     = "top-right"
+x          = 200
+y          = 200
+size       = "small"
+style      = "solid"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[pet]
+kind  = "eyes"
+color = "palette.silver"

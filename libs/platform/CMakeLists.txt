@@ -23,6 +23,7 @@ rmw_add_library(platform
         src/Win32Registry.cpp
         src/Win32Shell.cpp
         src/Win32ThemeApi.cpp
+        src/Veil.cpp
         src/WinError.cpp
         src/WindowsVersion.cpp
     PUBLIC_DEPS
@@ -33,6 +34,8 @@ rmw_add_library(platform
         WIL::WIL
         advapi32
         bcrypt
+        dwmapi
+        gdi32
         ole32
         oleaut32
         runtimeobject

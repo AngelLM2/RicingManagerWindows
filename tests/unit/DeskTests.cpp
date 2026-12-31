@@ -124,6 +124,15 @@ TEST(DeskPlan, ARiceChangesWhatItMentionsAndTheRestStays)
     const auto third = rmw::bar::after(first, planOf("[[bar]]\n"), a);
     EXPECT_TRUE(third.widgets.empty());
     EXPECT_FALSE(third.pet.has_value());
+    // A rice that says it has none of them takes the ones of the rice before off, and says so when it is written.
+    const auto bare = planOf("[[bar]]\n[desk]\nnone = [\"widgets\", \"pet\"]\n");
+    const auto fourth = rmw::bar::after(first, bare, b);
+    EXPECT_TRUE(fourth.widgets.empty());
+    EXPECT_FALSE(fourth.pet.has_value());
+    const auto said = rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[desk]\nnone = [\"pet\"]\n", diagnostics);
+    ASSERT_TRUE(said.has_value());
+    EXPECT_NE(rmw::domain::writeRice(*said).find("none = [\"pet\"]"), std::string::npos);
+    EXPECT_FALSE(rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[desk]\nnone = [\"sun\"]\n", diagnostics).has_value());
     // Switched off, only the bars go.
     auto off = first;
     off.barsOff = true;

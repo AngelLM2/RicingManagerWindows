@@ -357,6 +357,89 @@ export component LabeledSlider inherits VerticalLayout {
     }
 }
 
+// A color chosen by looking: the rice's own, automatic, or any other from Windows' color window.
+export component ColorRow inherits SettingRow {
+    in property <string> value;         // "palette.<name>", "#RRGGBB" or "" (automatic)
+    in property <string> automatic: @tr("Automatic");
+    in property <bool> can-be-automatic: true;
+    in property <string> what;          // for Api.pick-color
+    callback chosen(string);
+    property <bool> own: root.value != "" && !root.of-palette(0);
+
+    // Whether the value is one of the palette's, from the `from`th on.
+    pure function of-palette(from: int) -> bool {
+        // At most 12 of them show: looked at one by one (Slint's functions have no loops).
+        return root.is-at(0) || root.is-at(1) || root.is-at(2) || root.is-at(3) || root.is-at(4) || root.is-at(5)
+            || root.is-at(6) || root.is-at(7) || root.is-at(8) || root.is-at(9) || root.is-at(10) || root.is-at(11);
+    }
+    pure function is-at(index: int) -> bool {
+        return index < Api.palette-colors.length
+            && (Api.palette-colors[index].name == root.value || Api.palette-colors[index].hex == root.value);
+    }
+
+    HorizontalLayout {
+        spacing: 7px;
+        alignment: end;
+
+        if root.can-be-automatic: Pressable {
+            width: 44px;
+            height: 44px;
+            label: root.automatic;
+            ring-radius: 12px;
+            accessible-item-selected: root.value == "";
+            Rectangle {
+                border-radius: 14px;
+                border-width: root.value == "" ? 3px : 1px;
+                border-color: root.value == "" ? Theme.ink : Theme.line;
+                background: Theme.panel;
+                Icon {
+                    size: 18px;
+                    source: Icons.star;
+                    color: root.value == "" ? Theme.ink : Theme.dim;
+                }
+            }
+            clicked => {
+                root.chosen("");
+            }
+        }
+
+        for swatch[i] in Api.palette-colors: Rectangle {
+            width: i < 12 ? 44px : 0px;
+            visible: i < 12;
+            Swatch {
+                swatch-color: swatch.color;
+                name: swatch.name != "" ? swatch.name : swatch.hex;
+                selected: root.value != "" && (root.value == swatch.name || root.value == swatch.hex);
+                clicked => {
+                    root.chosen(swatch.name != "" ? swatch.name : swatch.hex);
+                }
+            }
+        }
+
+        Pressable {
+            width: 44px;
+            height: 44px;
+            label: @tr("Another color…");
+            ring-radius: 12px;
+            accessible-item-selected: root.own;
+            Rectangle {
+                border-radius: 14px;
+                border-width: root.own ? 3px : 1px;
+                border-color: root.own ? Theme.ink : Theme.line;
+                background: Theme.panel;
+                Icon {
+                    size: 18px;
+                    source: root.own ? Icons.check : Icons.plus;
+                    color: Theme.ink;
+                }
+            }
+            clicked => {
+                Api.pick-color(root.what);
+            }
+        }
+    }
+}
+
 // A message under a control: a warning or an error (callers put it under an `if`: an invisible
 // element still takes its place in a layout).
 export component Problem inherits Rectangle {

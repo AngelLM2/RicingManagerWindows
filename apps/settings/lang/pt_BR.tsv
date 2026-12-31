@@ -166,14 +166,11 @@ No bar: Windows' taskbar stays. Add one to have your own.	Nenhuma barra: fica a 
 Widgets	Widgets
 Monitor	Monitor
 Monitor of the bar	Monitor da barra
-Edge	Borda
+Edge	Lado da tela
 Top	Em cima
 Bottom	Embaixo
 Right	Direita
 Space	Espaço
-Reserve: maximized windows stop at the bar. Float: over the desktop.	Reservar: janelas maximizadas param na barra. Flutuar: por cima da área de trabalho.
-Reserve	Reservar
-Float	Flutuar
 Thickness	Espessura
 Length	Comprimento
 Length in percent	Comprimento em porcentagem
@@ -193,17 +190,9 @@ Transparent	Transparente
 Acrylic	Acrílico
 Mica	Mica
 Color	Cor
-#RRGGBB or palette.<name> from the rice, then Enter.	#RRGGBB ou palette.<nome> do rice, e depois Enter.
-Background color	Cor do fundo
 Opacity	Opacidade
 Text and icons	Texto e ícones
-#RRGGBB or palette.<name>; empty follows Windows' mode.	#RRGGBB ou palette.<nome>; vazio segue o modo do Windows.
-Text and icon color	Cor do texto e dos ícones
 Starts from the skin {}: what this bar does not set comes from it.	Parte da skin {}: o que esta barra não define vem dela.
-This rice leaves the cursors as they are.	Este rice deixa os cursores como estão.
-Choose another folder…	Escolher outra pasta…
-Choose a folder…	Escolher uma pasta…
-Leave the cursors as they are	Deixar os cursores como estão
 Size	Tamanho
 Cursor size	Tamanho do cursor
 Windows draws them at this size (pixels). Below 32, the rice's pointers are drawn smaller.	O Windows os desenha neste tamanho (pixels). Abaixo de 32, os ponteiros do rice são desenhados menores.
@@ -219,8 +208,6 @@ These pages change a rice. Start from the one you use, or from a new one.	Estas 
 Edit the applied rice	Editar o rice aplicado
 New rice	Novo rice
 Editing “{}”	Editando “{}”
-This is the applied rice: the bar changes as you edit; apply to see the rest.	Este é o rice aplicado: a barra muda enquanto você edita; aplique para ver o resto.
-Saved in its folder as you edit. Apply it to see it.	Salvo na pasta dele enquanto você edita. Aplique para ver.
 Apply	Aplicar
 This rice.toml was written by hand: saving from here keeps every setting but not its comments. Duplicate it in Rices to keep the original as it is.	Este rice.toml foi escrito à mão: salvar daqui mantém todas as configurações, mas não os comentários. Duplique-o em Rices para manter o original como está.
 Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works.	Modo seguro: o Ricing Manager parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando.
@@ -390,9 +377,6 @@ Separator line	Linha separadora
 Text or icon	Texto ou ícone
 Dock (pinned and open apps)	Dock (apps fixados e abertos)
 Duplicate this bar	Duplicar esta barra
-Style	Estilo
-My own	Do meu jeito
-As long as what it shows	Do tamanho do que mostra
 Dock	Dock
 Pinned apps stay in the dock; every app with a window open shows up after them.	Os apps fixados ficam no dock; todo app com uma janela aberta aparece depois deles.
 Unpin {}	Desafixar {}
@@ -433,7 +417,7 @@ Windows side by side, workspaces and the keys for them, as on Linux.	Janelas lad
 Not saved: {}	Não foi salvo: {}
 Organize the windows	Organizar as janelas
 Each new window takes a place beside the others. Turning it off puts every window back where it was.	Cada janela nova ganha um lugar ao lado das outras. Desligar devolve cada janela para onde estava.
-Workspaces	Áreas de trabalho
+Workspaces	Espaços de trabalho
 Like Linux: workspaces 1 to 9 on each monitor. Like a Mac: Windows' own virtual desktops, which slide.	Como no Linux: áreas 1 a 9 em cada monitor. Como no Mac: as áreas de trabalho do próprio Windows, que deslizam.
 How many workspaces	Quantas áreas
 Ctrl+Win+1 to 9 go to them; the bar's "Workspaces (tiling)" widget shows the ones in use.	Ctrl+Win+1 a 9 levam até elas; o widget "Áreas do tiling" da barra mostra as que estão em uso.
@@ -575,7 +559,7 @@ It goes back by itself in {} s. Keep it if you like it.	Volta sozinho em {} s. M
 Waiting for Ricing Manager's core.	Esperando o núcleo do Ricing Manager.
 Keep it	Manter
 Go back now	Voltar agora
-Back to my Windows	Voltar ao meu Windows
+Back to my Windows	Restaurar o meu Windows
 Try {} for a moment	Testar {} por um instante
 Edit this rice	Editar este rice
 Undo the last change	Desfazer a última mudança
@@ -589,7 +573,6 @@ Restored the original Windows	Restaurou o Windows original
 Reapplied after a system change	Reaplicou depois de uma mudança do sistema
 Original Windows	Windows original
 Visual	Visual
-You are editing the rice {}.	Você está editando o rice {}.
 How a rice looks and sounds.	A aparência e os sons de um rice.
 Colors	Cores
 The app itself, apart from any rice.	O próprio app, à parte de qualquer rice.
@@ -616,16 +599,12 @@ edge to edge, apps in the middle	de ponta a ponta, apps no meio
 floats, icons that grow	flutua, ícones que crescem
 Island	Ilha
 a pill at the top	uma pílula no topo
-Status	Status
-thin, with CPU and memory	fina, com CPU e memória
 Side	Lateral
 standing, on the left	em pé, à esquerda
-only what you set	só o que você definir
 Shape	Formato
 No widget chosen	Nenhum widget escolhido
 in the center	no centro
 Click a widget on the bar above to move or remove it, or drag it. To add one:	Clique em um widget na barra acima para mover ou remover, ou arraste. Para adicionar:
-Place and look	Posição e aparência
 From the edges of the screen, in pixels at 100% scale.	A partir das bordas da tela, em pixels na escala de 100%.
 Exact sizes	Tamanhos exatos
 Thickness (16 to 512), corners, and the length in % or pixels.	Espessura (16 a 512), cantos, e o comprimento em % ou pixels.
@@ -661,7 +640,7 @@ No plugins installed	Nenhum plugin instalado
 Widgets, skins, tweaks, actions and rules made by the community. Examples come in the plugins folder of Ricing Manager.	Widgets, skins, ajustes, ações e regras feitos pela comunidade. Há exemplos na pasta plugins do Ricing Manager.
 No rices yet	Nenhum rice ainda
 Save your current look, import a .rice, or add a folder with a rice.toml.	Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml.
-Back to the Windows of before	Voltar ao Windows de antes
+Back to the Windows of before	Restaurar o Windows original
 Silence for the events above that have no sound of their own	Silêncio nos eventos acima que não têm som próprio
 Browser	Navegador
 Editor	Editor
@@ -700,3 +679,97 @@ Alternate	Alternativo
 Link	Link
 Location	Local
 Person	Pessoa
+Applied, but not all of it: {}	Aplicado, mas não tudo: {}
+On the screen	Na tela
+Screen	Tela
+What Ricing Manager puts on it.	O que o Ricing Manager põe nela.
+Pet and island	Pet e ilha
+Delete this rice?	Apagar este rice?
+Its folder goes to the Recycle Bin: {}	A pasta dele vai para a Lixeira: {}
+Delete	Apagar
+Automatic	Automática
+Another color…	Outra cor…
+Calendar	Calendário
+Photos	Fotos
+Weather	Clima
+Countdown	Contagem
+Habits	Hábitos
+Tasks	Tarefas
+Water	Água
+Moon	Lua
+System	Sistema
+Note	Nota
+Eyes	Olhinhos
+digits, dots or hands	números, pontinhos ou ponteiros
+the month, today marked	o mês, com o dia de hoje marcado
+what plays, with its cover	o que está tocando, com a capa
+your pictures, one after another	suas fotos, uma depois da outra
+now and the next hours	agora e nas próximas horas
+how long until a day	quanto falta para um dia
+what you do every day	o que você faz todo dia
+what is left to do	o que falta fazer
+glasses you had today	copos que você tomou hoje
+the moon of tonight	a lua de hoje
+processor and memory	processador e memória
+a few words of yours	umas palavras suas
+they follow the mouse	seguem o mouse
+Volume of each app	Volume de cada app
+Timer	Timer
+Files left for later	Arquivos guardados para depois
+Orange	Laranja
+Black	Preto
+White	Branco
+Gray	Cinza
+Siamese	Siamês
+Calico	Tricolor
+Start from a ready bar	Comece por uma barra pronta
+Your colors and your pinned apps stay.	Suas cores e seus apps fixados ficam.
+Thin	Fininha
+a line at the top, with CPU and memory	uma linha no topo, com CPU e memória
+Colors and place	Cores e lugar
+Only as long as it needs	Só do tamanho dela
+Instead of from end to end.	Em vez de ir de ponta a ponta.
+Hide by itself	Esconder sozinha
+It comes back when the mouse reaches the edge.	Volta quando o mouse chega na borda.
+Edit it on the screen	Edite direto na tela
+Drag its pieces, pull its edge to make it thicker, take it to another side. Also a right click on the bar.	Arraste as peças, puxe a borda para engrossar, leve para outro lado. Também dá pelo botão direito na barra.
+Apply this rice first: then its bar is there to be changed.	Aplique este rice primeiro: aí a barra dele fica na tela para ser mudada.
+Your bar is switched off.	Sua barra está desligada.
+The bar stopped too often and was left off.	A barra parou várias vezes e ficou desligada.
+The bar is on its way.	A barra já vem.
+Edit on the screen	Editar na tela
+Turn the bar on	Ligar a barra
+More options	Mais opções
+Exact place and size	Lugar e tamanho exatos
+Maximized windows	Janelas maximizadas
+Stop at the bar	Param na barra
+Go under it	Passam por baixo
+Classic	Clássico
+Soft	Macio
+Pixels	Pixels
+Files of my own…	Arquivos meus…
+Leave them as they are	Deixar como estão
+Inside	Por dentro
+As the accent	Igual ao destaque
+Line around	Contorno
+Details	Detalhes
+Put {} on the desktop	Pôr {} na área de trabalho
+Take {} off the desktop	Tirar {} da área de trabalho
+Widgets on the desktop	Widgets na área de trabalho
+A click puts one there. Then drag it to its place on the desktop itself; a right click on it changes its size, its look and what it shows.	Um clique põe na tela. Depois é só arrastar até o lugar, na própria área de trabalho. O botão direito em cima dele muda o tamanho, o visual e o que ele mostra.
+Arrange on the screen	Arrumar na tela
+They show once this rice is applied.	Eles aparecem quando este rice for aplicado.
+The weather comes from open-meteo.com, only while that widget is there: it is told the place you write, rounded, and nothing else.	O clima vem do open-meteo.com, só enquanto esse widget estiver na tela: ele recebe o lugar que você escreveu, arredondado, e mais nada.
+Not on your screen: saved in its folder as you change it.	Não está na sua tela: vai sendo salvo na pasta dele.
+Changes not applied yet.	Mudanças não aplicadas.
+On your screen now.	Na sua tela agora.
+Trying another rice	Experimentando outro rice
+Working…	Trabalhando…
+Applied	Aplicado
+A pet on the bar	Um pet na barra
+It walks, sits and naps on the bar's edge, or at the bottom of the screen. A click pets it; drag it to carry it around.	Ele anda, senta e cochila em cima da barra, ou no pé da tela. Um clique faz carinho; arraste para carregar.
+Its color	Cor dele
+An island at the top of the screen	Uma ilha no topo da tela
+A small pill with two eyes, or with what plays. It opens under the mouse, and hides while a window is where it would be.	Uma pílula pequena com dois olhinhos, ou com a música que toca. Abre ao passar o mouse e se esconde quando uma janela ocupa o lugar dela.
+Show the island	Mostrar a ilha
+Delete {}	Apagar {}

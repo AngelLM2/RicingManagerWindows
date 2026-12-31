@@ -7,6 +7,7 @@ rmw_add_library(domain
     SOURCES
         src/BarReader.cpp
         src/Color.cpp
+        src/CursorArt.cpp
         src/CursorFiles.cpp
         src/Diagnostics.cpp
         src/Identifiers.cpp

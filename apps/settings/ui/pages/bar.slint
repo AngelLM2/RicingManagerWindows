@@ -1,7 +1,7 @@
 import { Api, AppChoice, BarLook, WidgetChip } from "../api.slint";
 import {
-    Button, Card, Choice, ComboBox, Heading, Hint, IconButton, Icons, LabeledSlider, Metrics, NumberBox, Picture,
-    Pressable, ScrollView, Section, SettingRow, Theme, ValueComboBox, ValueLineEdit, ValueSwitch, WrapRow,
+    Button, Card, Choice, ColorRow, ComboBox, Grid, Heading, Hint, Icon, IconButton, Icons, LabeledSlider, Metrics,
+    NumberBox, Picture, Pressable, ScrollView, Section, SettingRow, Theme, ValueComboBox, ValueSwitch, WrapRow,
 } from "../common.slint";
 import { BarView } from "../barview.slint";
 import { EditingBanner } from "editing.slint";
@@ -98,106 +98,118 @@ component Preview inherits Rectangle {
     }
 }
 
-component StyleRow inherits Pressable {
+// One of the ready bars, as a picture of a screen with it.
+component StyleCard inherits Pressable {
     in property <string> name;
     in property <string> note;
     in property <int> kind;     // as in Api.bar.style
     property <bool> on: Api.bar.style == root.kind;
     label: root.name;
-    height: 58px;
-    border-radius: 12px;
-    background: root.on ? Theme.panel : root.has-hover ? Theme.panel.transparentize(50%) : transparent;
+    border-radius: 18px;
+    ring-radius: 18px;
+    background: root.has-hover ? Theme.line : Theme.panel;
     animate background { duration: Theme.quick; }
+    border-width: root.on ? 2px : 0px;
+    border-color: Theme.accent;
     accessible-item-selected: root.on;
     clicked => {
         Api.bar-style(root.kind);
     }
 
-    HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 14px;
-        spacing: 14px;
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 74px;
-                height: 42px;
-                border-radius: 7px;
-                background: Theme.line;
-                Rectangle {
-                    x: root.kind == 2 ? 17px : root.kind == 3 ? 19px : root.kind == 0 ? 6px : 0px;
-                    y: root.kind == 1 ? 36px : root.kind == 2 ? 32px : root.kind == 3 ? 4px : root.kind == 0 ? 33px : 0px;
-                    width: root.kind == 2 ? 40px : root.kind == 3 ? 36px : root.kind == 5 ? 7px : root.kind == 0 ? 62px : 74px;
-                    height: root.kind == 1 ? 6px : root.kind == 2 ? 7px : root.kind == 3 ? 5px : root.kind == 5 ? 42px : root.kind == 0 ? 5px : 4px;
-                    border-radius: root.kind == 1 || root.kind == 4 || root.kind == 5 ? 0px : 2.5px;
-                    background: root.on ? Theme.accent : Theme.dim;
+    Rectangle {
+        x: 14px;
+        y: 14px;
+        width: parent.width - 28px;
+        height: 74px;
+        border-radius: 9px;
+        background: Theme.bg;
+        property <bool> stands: root.kind == 5;
+        property <length> wide: self.width;
+        Rectangle {
+            x: self.width == parent.width ? 0px : parent.stands ? 0px : (parent.width - self.width) / 2;
+            y: root.kind == 1 ? parent.height - self.height : root.kind == 2 ? parent.height - self.height - 5px : root.kind == 3 ? 5px : 0px;
+            width: root.kind == 2 ? parent.width * 58% : root.kind == 3 ? parent.width * 50% : parent.stands ? 15px : parent.width;
+            height: root.kind == 1 ? 13px : root.kind == 2 ? 16px : root.kind == 3 ? 11px : parent.stands ? parent.height : 8px;
+            border-radius: root.kind == 2 ? 6px : root.kind == 3 ? 5.5px : 0px;
+            background: root.on ? Theme.accent : Theme.dim;
+            HorizontalLayout {
+                visible: !root.stands-up;
+                alignment: root.kind == 4 ? start : center;
+                padding-left: 6px;
+                padding-right: 6px;
+                spacing: 4px;
+                for dot in 5: VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: root.kind == 2 ? 7px : 4px;
+                        height: self.width;
+                        border-radius: self.width / 3;
+                        background: Theme.bg;
+                        opacity: 0.85;
+                    }
+                }
+            }
+            VerticalLayout {
+                visible: root.stands-up;
+                alignment: center;
+                spacing: 5px;
+                for dot in 4: HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 6px;
+                        height: 6px;
+                        border-radius: 2px;
+                        background: Theme.bg;
+                        opacity: 0.85;
+                    }
                 }
             }
         }
+    }
+    property <bool> stands-up: root.kind == 5;
 
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            Text {
-                text: root.name;
-                color: Theme.ink;
-                font-size: 15px;
-                font-weight: 600;
-                overflow: elide;
-                accessible-role: AccessibleRole.none;
-            }
+    Text {
+        x: 16px;
+        y: 98px;
+        width: parent.width - 32px;
+        text: root.name;
+        color: Theme.ink;
+        font-size: 15.5px;
+        font-weight: 700;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
 
-            Hint {
-                text: root.note;
-                overflow: elide;
-                wrap: no-wrap;
-            }
-        }
+    Hint {
+        x: 16px;
+        y: 119px;
+        width: parent.width - 32px;
+        text: root.note;
+        overflow: elide;
+        wrap: no-wrap;
     }
 }
 
-component Styles inherits VerticalLayout {
-    alignment: start;
-    spacing: 4px;
-    Heading {
-        text: @tr("Style");
-        height: 36px;
-    }
-
-    StyleRow {
-        kind: 1;
-        name: "Windows";
-        note: @tr("edge to edge, apps in the middle");
-    }
-
-    StyleRow {
-        kind: 2;
-        name: @tr("Dock");
-        note: @tr("floats, icons that grow");
-    }
-
-    StyleRow {
-        kind: 3;
-        name: @tr("Island");
-        note: @tr("a pill at the top");
-    }
-
-    StyleRow {
-        kind: 4;
-        name: @tr("Status");
-        note: @tr("thin, with CPU and memory");
-    }
-
-    StyleRow {
-        kind: 5;
-        name: @tr("Side");
-        note: @tr("standing, on the left");
-    }
-
-    StyleRow {
-        kind: 0;
-        name: @tr("My own");
-        note: @tr("only what you set");
+component Styles inherits Section {
+    title: @tr("Start from a ready bar");
+    subtitle: @tr("Your colors and your pinned apps stay.");
+    styles := Grid {
+        item-min: 176px;
+        most: 5;
+        item-height: 152px;
+        count: 5;
+        property <[string]> names: ["Windows", @tr("Dock"), @tr("Island"), @tr("Thin"), @tr("Side")];
+        property <[string]> notes: [@tr("edge to edge, apps in the middle"), @tr("floats, icons that grow"), @tr("a pill at the top"),
+            @tr("a line at the top, with CPU and memory"), @tr("standing, on the left")];
+        for name[i] in styles.names: StyleCard {
+            x: styles.at-x(i);
+            y: styles.at-y(i);
+            width: styles.item-width;
+            height: styles.item-height;
+            kind: i + 1;
+            name: name;
+            note: styles.notes[i];
+        }
     }
 }
 
@@ -269,20 +281,6 @@ component Shape inherits VerticalLayout {
         }
     }
 
-    SettingRow {
-        label: @tr("As long as what it shows");
-        VerticalLayout {
-            alignment: center;
-            ValueSwitch {
-                shown: Api.bar.length-auto;
-                accessible-label: @tr("As long as what it shows");
-                toggled => {
-                    Api.bar.length-auto = self.checked;
-                    Api.bar-edited();
-                }
-            }
-        }
-    }
 }
 
 component Widgets inherits VerticalLayout {
@@ -498,8 +496,27 @@ component Margin inherits VerticalLayout {
     }
 }
 
-component Place inherits Section {
-    title: @tr("Place and look");
+// What most people change, with nothing to type.
+component Basics inherits Section {
+    title: @tr("Colors and place");
+
+    ColorRow {
+        label: @tr("Bar");
+        value: Api.bar.tint;
+        what: "bar-tint";
+        chosen(value) => {
+            Api.bar-color(0, value);
+        }
+    }
+
+    ColorRow {
+        label: @tr("Text and icons");
+        value: Api.bar.foreground;
+        what: "bar-ink";
+        chosen(value) => {
+            Api.bar-color(1, value);
+        }
+    }
 
     SettingRow {
         label: @tr("Edge");
@@ -512,6 +529,142 @@ component Place inherits Section {
                 Api.bar-edited();
             }
         }
+    }
+
+    SettingRow {
+        label: @tr("Only as long as it needs");
+        description: @tr("Instead of from end to end.");
+        ValueSwitch {
+            shown: Api.bar.length-auto;
+            accessible-label: @tr("Only as long as it needs");
+            toggled => {
+                Api.bar.length-auto = self.checked;
+                Api.bar-edited();
+            }
+        }
+    }
+
+    SettingRow {
+        label: @tr("Hide by itself");
+        description: @tr("It comes back when the mouse reaches the edge.");
+        ValueSwitch {
+            shown: Api.bar.autohide;
+            accessible-label: @tr("Hide the bar automatically");
+            toggled => {
+                Api.bar.autohide = self.checked;
+                Api.bar-edited();
+            }
+        }
+    }
+}
+
+// Changing the bar on the bar: what this page is for, done better there.
+component EditThere inherits Rectangle {
+    background: Theme.panel;
+    border-width: 2px;
+    border-color: Theme.accent;
+    border-radius: Metrics.panel-radius;
+    vertical-stretch: 0;
+    property <bool> can: Api.edit-active && Api.bar-state == "running";
+
+    HorizontalLayout {
+        padding: 22px;
+        padding-left: 26px;
+        spacing: 20px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 4px;
+            Heading {
+                text: @tr("Edit it on the screen");
+            }
+
+            Text {
+                text: root.can ? @tr("Drag its pieces, pull its edge to make it thicker, take it to another side. Also a right click on the bar.")
+                    : !Api.edit-active ? @tr("Apply this rice first: then its bar is there to be changed.")
+                    : Api.bar-state == "off" ? @tr("Your bar is switched off.")
+                    : Api.bar-state == "disabled" ? @tr("The bar stopped too often and was left off.")
+                    : @tr("The bar is on its way.");
+                color: Theme.dim;
+                font-size: Metrics.body-text;
+                wrap: word-wrap;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            if root.can || !Api.edit-active || (Api.bar-state != "off" && Api.bar-state != "disabled"): Button {
+                text: @tr("Edit on the screen");
+                icon: Icons.edit;
+                primary: true;
+                enabled: root.can;
+                clicked => {
+                    Api.customize(0);
+                }
+            }
+
+            if Api.edit-active && (Api.bar-state == "off" || Api.bar-state == "disabled"): Button {
+                text: @tr("Turn the bar on");
+                primary: true;
+                clicked => {
+                    Api.bar-on();
+                }
+            }
+        }
+    }
+}
+
+// Everything else, out of the way until it is wanted.
+component More inherits Pressable {
+    in-out property <bool> open;
+    label: @tr("More options");
+    height: 54px;
+    border-radius: 14px;
+    ring-radius: 14px;
+    background: root.has-hover ? Theme.line : Theme.panel;
+    accessible-expanded: root.open;
+    clicked => {
+        root.open = !root.open;
+    }
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 18px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 20px;
+                source: Icons.sliders;
+                color: Theme.dim;
+            }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: @tr("More options");
+            color: Theme.ink;
+            font-size: 15.5px;
+            font-weight: 700;
+            vertical-alignment: center;
+            accessible-role: AccessibleRole.none;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 18px;
+                source: root.open ? Icons.up : Icons.down;
+                color: Theme.dim;
+            }
+        }
+    }
+}
+
+component Place inherits VerticalLayout {
+    spacing: 14px;
+    Heading {
+        text: @tr("Exact place and size");
     }
 
     SettingRow {
@@ -530,12 +683,11 @@ component Place inherits Section {
     }
 
     SettingRow {
-        label: @tr("Space");
-        description: @tr("Reserve: maximized windows stop at the bar. Float: over the desktop.");
+        label: @tr("Maximized windows");
         Choice {
-            model: [@tr("Reserve"), @tr("Float")];
+            model: [@tr("Stop at the bar"), @tr("Go under it")];
             shown: Api.bar.mode;
-            label: @tr("Space");
+            label: @tr("Maximized windows");
             selected(i) => {
                 Api.bar.mode = i;
                 Api.bar-edited();
@@ -657,53 +809,6 @@ component Place inherits Section {
     }
 
     SettingRow {
-        label: @tr("Color");
-        description: @tr("#RRGGBB or palette.<name> from the rice, then Enter.");
-        ValueLineEdit {
-            horizontal-stretch: 0;
-            preferred-width: 180px;
-            max-width: 180px;
-            mono: true;
-            shown: Api.bar.tint;
-            placeholder-text: "#1E1E2E";
-            accessible-label: @tr("Background color");
-            accepted(text) => {
-                Api.bar.tint = text;
-                Api.bar-edited();
-            }
-        }
-    }
-
-    SettingRow {
-        label: @tr("Text and icons");
-        description: @tr("#RRGGBB or palette.<name>; empty follows Windows' mode.");
-        ValueLineEdit {
-            horizontal-stretch: 0;
-            preferred-width: 180px;
-            max-width: 180px;
-            mono: true;
-            shown: Api.bar.foreground;
-            accessible-label: @tr("Text and icon color");
-            accepted(text) => {
-                Api.bar.foreground = text;
-                Api.bar-edited();
-            }
-        }
-    }
-
-    SettingRow {
-        label: @tr("Hide automatically");
-        ValueSwitch {
-            shown: Api.bar.autohide;
-            accessible-label: @tr("Hide the bar automatically");
-            toggled => {
-                Api.bar.autohide = self.checked;
-                Api.bar-edited();
-            }
-        }
-    }
-
-    SettingRow {
         label: @tr("Hide Windows' taskbar");
         ValueSwitch {
             shown: Api.bar.hide-native;
@@ -722,6 +827,7 @@ component Place inherits Section {
 
 export component BarPage inherits ScrollView {
     property <bool> has-bar: Api.editing && Api.selected-bar >= 0;
+    property <bool> more;       // the options most people never need show
     property <int> bar-index: Api.selected-bar;
     changed bar-index => {
         Pick.clear();
@@ -739,8 +845,10 @@ export component BarPage inherits ScrollView {
 
             EditingBanner { }
 
-            // Which bar, and more of them.
-            if Api.editing: HorizontalLayout {
+            if root.has-bar: EditThere { }
+
+            // Which bar, and more of them: only when there is something to choose.
+            if Api.editing && Api.bar-names.length != 1: HorizontalLayout {
                 spacing: 10px;
                 alignment: stretch;
 
@@ -795,60 +903,9 @@ export component BarPage inherits ScrollView {
                 }
             }
 
-            if root.has-bar && !Api.narrow: HorizontalLayout {
-                spacing: 44px;
-                Styles {
-                    width: 326px;
-                }
+            if root.has-bar: Styles { }
 
-                Shape {
-                    horizontal-stretch: 1;
-                    min-width: 220px;
-                }
-
-                Widgets {
-                    width: 346px;
-                }
-            }
-
-            if root.has-bar && Api.narrow: VerticalLayout {
-                spacing: 24px;
-                HorizontalLayout {
-                    spacing: 28px;
-                    Styles {
-                        width: 300px;
-                    }
-
-                    Shape {
-                        horizontal-stretch: 1;
-                    }
-                }
-
-                Widgets { }
-            }
-
-            if root.has-bar: HorizontalLayout {
-                spacing: 14px;
-                ZoneList {
-                    title: @tr("Left (or top)");
-                    zone: 0;
-                    items: Api.bar.left;
-                }
-
-                ZoneList {
-                    title: @tr("Center");
-                    zone: 1;
-                    items: Api.bar.center;
-                }
-
-                ZoneList {
-                    title: @tr("Right (or bottom)");
-                    zone: 2;
-                    items: Api.bar.right;
-                }
-            }
-
-            if root.has-bar: Place { }
+            if root.has-bar: Basics { }
 
             if root.has-bar && Api.bar-has-dock: Section {
                 title: @tr("Dock");
@@ -913,7 +970,79 @@ export component BarPage inherits ScrollView {
                 }
             }
 
-            if Api.editing: Section {
+            if Api.editing: More {
+                open <=> root.more;
+            }
+
+            if Api.editing && root.more: VerticalLayout {
+                spacing: 26px;
+
+                // A second bar, a copy of this one, or none.
+                if Api.bar-names.length == 1: HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Button {
+                        icon: Icons.plus;
+                        text: @tr("Add a bar");
+                        clicked => {
+                            Api.bar-add();
+                        }
+                    }
+
+                    Button {
+                        icon: Icons.copy;
+                        text: @tr("Duplicate this bar");
+                        clicked => {
+                            Api.bar-duplicate();
+                        }
+                    }
+
+                    Button {
+                        icon: Icons.trash;
+                        text: @tr("Remove this bar");
+                        clicked => {
+                            Api.confirm-what = "remove-bar";
+                            Api.confirm-arg = Api.selected-bar;
+                        }
+                    }
+                }
+
+                if root.has-bar: HorizontalLayout {
+                    spacing: 40px;
+                    Shape {
+                        horizontal-stretch: 1;
+                        min-width: 220px;
+                    }
+
+                    Widgets {
+                        width: Api.narrow ? 300px : 380px;
+                    }
+                }
+
+                if root.has-bar: HorizontalLayout {
+                    spacing: 14px;
+                    ZoneList {
+                        title: @tr("Left (or top)");
+                        zone: 0;
+                        items: Api.bar.left;
+                    }
+
+                    ZoneList {
+                        title: @tr("Center");
+                        zone: 1;
+                        items: Api.bar.center;
+                    }
+
+                    ZoneList {
+                        title: @tr("Right (or bottom)");
+                        zone: 2;
+                        items: Api.bar.right;
+                    }
+                }
+
+                if root.has-bar: Place { }
+
+            Section {
                 title: @tr("Windows' taskbar");
                 subtitle: @tr("Used when no bar of this rice hides it. If something goes wrong, Ctrl+Alt+Win+T turns the bar off and brings it back.");
 
@@ -951,6 +1080,7 @@ export component BarPage inherits ScrollView {
                         Api.taskbar-edited();
                     }
                 }
+            }
             }
         }
     }

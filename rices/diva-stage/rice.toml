@@ -4,9 +4,9 @@ schema = 1
 id          = "io.github.angellm2.rices.diva-stage"
 name        = "Diva Stage"
 author      = "Ricing Manager"
-version     = "2.0.0"
+version     = "3.0.0"
 license     = "GPL-3.0-or-later"
-description = "Curtains of light, teal to pink, and a dock that grows under the pointer. The curtains sway (a 12 s loop); a still on battery."
+description = "Curtains of light, teal to pink, a dock that grows under the pointer, an island over it and a little creature that keeps them company. The curtains sway (a 12 s loop); a still on battery."
 
 [palette]
 base    = "#0B1026"
@@ -40,26 +40,10 @@ fallback_image = "assets/diva-stage.png"
 fit            = "fill"
 
 [cursors]
-source = "assets/cursors"
-
-[cursors.map]
-normal      = "normal.cur"
-help        = "help.cur"
-working     = "working.ani"
-busy        = "busy.ani"
-precision   = "precision.cur"
-text        = "text.cur"
-handwriting = "handwriting.cur"
-unavailable = "unavailable.cur"
-vertical    = "vertical.cur"
-horizontal  = "horizontal.cur"
-diagonal1   = "diagonal1.cur"
-diagonal2   = "diagonal2.cur"
-move        = "move.cur"
-alternate   = "alternate.cur"
-link        = "link.cur"
-location    = "location.cur"
-person      = "person.cur"
+style   = "soft"
+fill    = "palette.teal"
+outline = "palette.base"
+accent  = "palette.pink"
 
 [[bar]]
 monitor             = "all"
@@ -72,3 +56,51 @@ radius              = 22
 background          = { kind = "acrylic", tint = "palette.base", opacity = 0.82 }
 foreground          = "palette.text"
 hide_native_taskbar = true
+
+[[widget]]
+kind       = "clock"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "clear"
+tint       = "palette.base"
+
+[[widget]]
+kind       = "music"
+anchor     = "top-right"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "weather"
+anchor     = "top-right"
+x          = 28
+y          = 372
+size       = "small"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "moon"
+anchor     = "top-right"
+x          = 200
+y          = 372
+size       = "small"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[pet]
+kind  = "eyes"
+color = "palette.pink"
+
+[island]
+tint       = "palette.base"
+foreground = "palette.text"
+accent     = "palette.teal"

@@ -1,0 +1,161 @@
+import { Api, DeskKind } from "../api.slint";
+import {
+    Button, Empty, Grid, Heading, Hint, Icon, IconButton, Icons, Metrics, Mood, Pressable, ScrollView, Theme,
+} from "../common.slint";
+import { EditingBanner } from "editing.slint";
+import { Words } from "../words.slint";
+
+// A kind of widget: a click puts one on the desktop.
+component KindCard inherits Rectangle {
+    in property <DeskKind> kind;
+    property <bool> there: root.kind.count > 0;
+    pure function picture(id: string) -> image {
+        return id == "clock" ? Icons.clock
+            : id == "calendar" ? Icons.calendar
+            : id == "music" ? Icons.music
+            : id == "photos" ? Icons.photo
+            : id == "weather" ? Icons.cloud
+            : id == "countdown" ? Icons.star
+            : id == "habits" ? Icons.check
+            : id == "tasks" ? Icons.tasks
+            : id == "water" ? Icons.drop
+            : id == "moon" ? Icons.moon
+            : id == "system" ? Icons.cpu
+            : id == "note" ? Icons.note
+            : Icons.eye;
+    }
+    background: Theme.panel;
+    border-radius: 18px;
+    border-width: root.there ? 2px : 0px;
+    border-color: Theme.accent;
+
+    add := Pressable {
+        width: 100%;
+        height: 100%;
+        border-radius: 18px;
+        ring-radius: 18px;
+        label: @tr("Put {} on the desktop", Words.desk-kind(root.kind.id));
+        background: self.has-hover ? Theme.line.transparentize(50%) : transparent;
+        animate background { duration: Theme.quick; }
+        clicked => {
+            Api.desk-add(root.kind.id);
+        }
+    }
+
+    Icon {
+        x: 18px;
+        y: 18px;
+        size: 26px;
+        source: root.picture(root.kind.id);
+        color: root.there ? Theme.accent : Theme.ink;
+    }
+
+    Text {
+        x: 18px;
+        y: 56px;
+        width: parent.width - 36px;
+        text: Words.desk-kind(root.kind.id);
+        color: Theme.ink;
+        font-size: 16px;
+        font-weight: 700;
+        overflow: elide;
+    }
+
+    Hint {
+        x: 18px;
+        y: 78px;
+        width: parent.width - 36px;
+        text: Words.desk-note(root.kind.id);
+        overflow: elide;
+        wrap: no-wrap;
+    }
+
+    if !root.there: Icon {
+        x: parent.width - 36px;
+        y: 20px;
+        size: 18px;
+        source: Icons.plus;
+        color: Theme.dim;
+    }
+
+    if root.there: IconButton {
+        x: parent.width - self.width - 8px;
+        y: 8px;
+        size: 36px;
+        icon: Icons.minus;
+        label: @tr("Take {} off the desktop", Words.desk-kind(root.kind.id));
+        clicked => {
+            Api.desk-remove(root.kind.id);
+        }
+    }
+
+    if root.kind.count > 1: Text {
+        x: 54px;
+        y: 20px;
+        text: "×\{root.kind.count}";
+        color: Theme.accent;
+        font-size: 14px;
+        font-weight: 700;
+    }
+}
+
+export component DeskPage inherits ScrollView {
+    VerticalLayout {
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 22px;
+        alignment: start;
+
+        EditingBanner { }
+
+        if Api.editing: HorizontalLayout {
+            spacing: 18px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Heading {
+                    text: @tr("Widgets on the desktop");
+                }
+
+                Hint {
+                    text: @tr("A click puts one there. Then drag it to its place on the desktop itself; a right click on it changes its size, its look and what it shows.");
+                    font-size: Metrics.body-text;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Arrange on the screen");
+                    icon: Icons.edit;
+                    enabled: Api.edit-active && Api.bar-state == "running";
+                    clicked => {
+                        Api.customize(4);
+                    }
+                }
+            }
+        }
+
+        if Api.editing: kinds := Grid {
+            item-min: 200px;
+            most: 5;
+            item-height: 116px;
+            count: Api.desk-kinds.length;
+
+            for kind[i] in Api.desk-kinds: KindCard {
+                x: kinds.at-x(i);
+                y: kinds.at-y(i);
+                width: kinds.item-width;
+                height: kinds.item-height;
+                kind: kind;
+            }
+        }
+
+        if Api.editing && !Api.edit-active: Hint {
+            text: @tr("They show once this rice is applied.");
+        }
+
+        if Api.editing: Hint {
+            text: @tr("The weather comes from open-meteo.com, only while that widget is there: it is told the place you write, rounded, and nothing else.");
+        }
+    }
+}

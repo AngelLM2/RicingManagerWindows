@@ -460,4 +460,60 @@ Result<ExportResult> exportRice(std::string_view name, const CapturedLook& look,
     return result;
 }
 
+std::vector<std::string> addOwnLook(domain::Rice& exported, const domain::Rice& applied)
+{
+    std::vector<std::string> files;
+    exported.palette = applied.palette; // what the rest is colored by
+    exported.bars = applied.bars;
+    exported.widgets = applied.widgets;
+    exported.pet = applied.pet;
+    exported.island = applied.island;
+    exported.none = applied.none;
+    exported.start = applied.start;
+    exported.windows = applied.windows;
+    exported.pluginRequirements = applied.pluginRequirements;
+    exported.pluginSettings = applied.pluginSettings;
+    if (exported.taskbar && std::ranges::any_of(applied.bars, [](const domain::BarConfig& bar) {
+            return domain::withStyle(bar).hideNativeTaskbar;
+        }))
+    {
+        exported.taskbar->autohide.reset(); // our bar put Windows' in auto-hide, not the person
+    }
+    if (applied.cursors && applied.cursors->style)
+    {
+        const auto size = exported.cursors ? exported.cursors->size : std::nullopt;
+        exported.cursors = applied.cursors;
+        exported.cursors->size = size;
+    }
+    if (applied.wallpaper && std::ranges::any_of(applied.wallpaper->monitors, &domain::MonitorWallpaper::live))
+    {
+        // Windows only has the picture under it.
+        exported.wallpaper = applied.wallpaper;
+        for (const auto& monitor : applied.wallpaper->monitors)
+        {
+            for (const std::string& file : {monitor.source, monitor.fallbackImage})
+            {
+                if (!file.empty() && std::ranges::find(files, file) == files.end())
+                {
+                    files.push_back(file);
+                }
+            }
+        }
+    }
+    if (applied.icons && !applied.icons->apps.empty())
+    {
+        // Our bars draw these; Windows does not have them.
+        if (!exported.icons)
+        {
+            exported.icons.emplace();
+        }
+        exported.icons->apps = applied.icons->apps;
+        for (const auto& app : applied.icons->apps)
+        {
+            files.push_back(app.second);
+        }
+    }
+    return files;
+}
+
 } // namespace rmw::modules

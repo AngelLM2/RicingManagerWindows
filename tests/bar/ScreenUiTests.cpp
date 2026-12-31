@@ -1,0 +1,186 @@
+// What is new on the screen, without one: the pet, the island, "Personalizar" and the pointer of a card that moves.
+
+#include "EmbeddedUi.hpp"
+#include "Panel.hpp"
+#include "Pet.hpp"
+
+#include "rmw/domain/Rice.hpp"
+
+#include <gtest/gtest.h>
+
+#include <slint-interpreter.h>
+
+#include <algorithm>
+#include <iostream>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace
+{
+
+using namespace rmw::barapp;
+using slint::interpreter::Value;
+
+int solid(const rmw::providers::IconPixels& picture)
+{
+    int count = 0;
+    for (std::size_t i = 3; i < picture.rgba.size(); i += 4)
+    {
+        count += picture.rgba[i] > 128 ? 1 : 0;
+    }
+    return count;
+}
+
+TEST(Pet, IsDrawnInEveryPoseAndCoat)
+{
+    std::set<std::vector<std::uint8_t>> coats;
+    for (const std::string_view coat : rmw::domain::petCoats())
+    {
+        rmw::domain::PetConfig cat;
+        cat.kind = "cat";
+        cat.coat = std::string(coat);
+        for (const PetDoing doing : {PetDoing::Walk, PetDoing::Sit, PetDoing::Sleep, PetDoing::Fall, PetDoing::Held, PetDoing::Loved})
+        {
+            const auto picture = drawPet(cat, {doing, 0.6, false, 0.0, 0.0}, 1.25);
+            EXPECT_EQ(picture.rgba.size(), static_cast<std::size_t>(picture.width) * static_cast<std::size_t>(picture.height) * 4);
+            EXPECT_GT(solid(picture), 300) << coat;
+        }
+        coats.insert(drawPet(cat, {}, 1.0).rgba);
+        EXPECT_EQ(petPortrait("cat", coat, 56).width, 56);
+        EXPECT_FALSE(petName(coat, true).empty());
+    }
+    EXPECT_EQ(coats.size(), rmw::domain::petCoats().size()) << "no two alike";
+    // Turned around, it is its own mirror.
+    rmw::domain::PetConfig cat;
+    const auto right = drawPet(cat, {PetDoing::Walk, 0.0, false, 0.0, 0.0}, 1.0);
+    const auto left = drawPet(cat, {PetDoing::Walk, 0.0, true, 0.0, 0.0}, 1.0);
+    EXPECT_EQ(solid(right), solid(left));
+    EXPECT_NE(right.rgba, left.rgba);
+    // The eyes look where the mouse is.
+    rmw::domain::PetConfig eyes;
+    eyes.kind = "eyes";
+    EXPECT_NE(drawPet(eyes, {PetDoing::Sit, 0.5, false, 1.0, 0.0}, 1.0).rgba, drawPet(eyes, {PetDoing::Sit, 0.5, false, -1.0, 0.0}, 1.0).rgba);
+}
+
+TEST(Pet, KeepsToItsLedge)
+{
+    PetMind mind(7);
+    mind.setLedge({100.0, 900.0, 700.0}, 1.0);
+    EXPECT_EQ(mind.look().doing, PetDoing::Fall) << "it drops in";
+    std::set<PetDoing> did;
+    for (int i = 0; i < 60'000; ++i) // half an hour
+    {
+        mind.step(0.03);
+        did.insert(mind.look().doing);
+        ASSERT_GE(mind.x(), 100.0);
+        ASSERT_LE(mind.x(), 900.0);
+        ASSERT_LE(mind.y(), 700.0 + 1e-6);
+    }
+    EXPECT_TRUE(did.contains(PetDoing::Walk));
+    EXPECT_TRUE(did.contains(PetDoing::Sit));
+    EXPECT_TRUE(did.contains(PetDoing::Sleep));
+
+    // Lifted, thrown, and down again.
+    mind.grab();
+    mind.carry(500.0, 300.0);
+    EXPECT_DOUBLE_EQ(mind.y(), 300.0);
+    mind.letGo(5'000.0, 0.0);
+    for (int i = 0; i < 400 && mind.look().doing == PetDoing::Fall; ++i)
+    {
+        mind.step(0.016);
+        ASSERT_LE(mind.x(), 900.0) << "the end of the ledge stops it";
+    }
+    EXPECT_EQ(mind.look().doing, PetDoing::Sit);
+    EXPECT_DOUBLE_EQ(mind.y(), 700.0);
+
+    // The bar became a short dock: it falls onto that.
+    mind.setLedge({400.0, 500.0, 760.0}, 1.0);
+    EXPECT_EQ(mind.look().doing, PetDoing::Fall);
+    for (int i = 0; i < 200; ++i)
+    {
+        mind.step(0.016);
+    }
+    EXPECT_DOUBLE_EQ(mind.y(), 760.0);
+    EXPECT_GE(mind.x(), 400.0);
+    EXPECT_LE(mind.x(), 500.0);
+    mind.love();
+    EXPECT_EQ(mind.look().doing, PetDoing::Loved);
+}
+
+TEST(CropFrame, ShowsTheShapeItIsAskedFor)
+{
+    CropFrame frame;
+    frame.resize(40, 20, 2);
+    std::ranges::fill(frame.drawn(), slint::Rgb8Pixel{200, 100, 50});
+    frame.painted({0, 0, 80, 40});
+    std::vector<std::uint32_t> out(60 * 40);
+    CropFrame::Shape shape;
+    shape.left = 10.0;
+    shape.width = 20.0;
+    shape.height = 10.0;
+    shape.radius = 5.0;
+    frame.compose(out, 60, 40, 10, 10, shape);
+    const auto at = [&](int x, int y) { return out[(static_cast<std::size_t>(y) * 60) + static_cast<std::size_t>(x)]; };
+    EXPECT_EQ(at(30, 15), 0xFFC86432U) << "its middle, in its color";
+    EXPECT_EQ(at(20, 10) >> 24U, 0U) << "its corner is cut round";
+    EXPECT_EQ(at(12, 15), 0U) << "and the rest is not there";
+    shape.shadow = 0.5;
+    shape.spread = 10.0;
+    frame.compose(out, 60, 40, 10, 10, shape);
+    EXPECT_GT(at(30, 22) >> 24U, 0U) << "but for its shadow";
+    EXPECT_EQ(at(30, 22) & 0xFFFFFFU, 0U);
+    // Wider than what is drawn, for a moment: its edge goes on.
+    shape = {-5.0, 0.0, 50.0, 20.0, 0.0, 0.0, 0.0};
+    frame.compose(out, 60, 40, 10, 10, shape);
+    EXPECT_EQ(at(6, 20), 0xFFC86432U);
+}
+
+// A panel's source compiles as it is, and has what the program sets.
+void compiles(const char* name, const std::vector<const char*>& properties, const std::vector<const char*>& callbacks)
+{
+    slint::interpreter::ComponentCompiler compiler;
+    const auto definition = compiler.build_from_source(std::string(uiSource(name)), name);
+    for (const auto& diagnostic : compiler.diagnostics())
+    {
+        if (diagnostic.level == slint::interpreter::DiagnosticLevel::Error)
+        {
+            ADD_FAILURE() << name << ":" << diagnostic.line << ": " << std::string_view(diagnostic.message);
+        }
+    }
+    ASSERT_TRUE(definition.has_value()) << name;
+    std::set<std::string> has;
+    for (const auto& property : definition->properties())
+    {
+        has.insert(std::string(property.property_name));
+    }
+    for (const char* property : properties)
+    {
+        EXPECT_TRUE(has.contains(property)) << name << " has no " << property;
+    }
+    std::set<std::string> can;
+    for (const auto& callback : definition->callbacks())
+    {
+        can.insert(std::string(callback));
+    }
+    for (const char* callback : callbacks)
+    {
+        EXPECT_TRUE(can.contains(callback)) << name << " has no " << callback;
+    }
+}
+
+TEST(ScreenUi, TheIslandAndThePanelAreWhole)
+{
+    compiles("island",
+             {"tint", "foreground", "accent", "on", "open", "rest", "rest-text", "levels", "look-x", "look-y", "shut", "tabs", "tab", "now", "words",
+              "music", "level", "muted", "has-volume", "apps", "remaining", "part", "timer-state", "minutes", "tasks", "files", "files-over",
+              "want-width", "want-height", "rest-width", "rest-height"},
+             {"chosen", "act", "set-level", "mute", "toggle-task", "remove-task", "add-task", "open-file", "drag-file", "remove-file"});
+    compiles("customize",
+             {"tint", "foreground", "accent", "on", "radius", "words", "tab", "has-bar", "can-undo", "pieces", "desk", "styles", "pets", "thickness",
+              "corners", "margin", "clear", "grounds", "letters", "ground", "letter", "line-icons", "names", "edge", "reserve", "hides", "fits",
+              "pet-pictures", "island", "want-width", "want-height"},
+             {"done", "undo", "piece", "piece-dragged", "piece-dropped", "desk-piece", "style", "slide", "slid", "paint", "flip", "move", "pet"});
+}
+
+} // namespace

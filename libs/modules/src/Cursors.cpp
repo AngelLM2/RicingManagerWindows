@@ -3,6 +3,7 @@
 #include "rmw/base/Limits.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
+#include "rmw/domain/CursorArt.hpp"
 #include "rmw/domain/CursorFiles.hpp"
 #include "rmw/domain/PathRules.hpp"
 #include "rmw/modules/RegistryFields.hpp"
@@ -122,6 +123,43 @@ Result<Json> CursorsLogic::desiredFromRice(const domain::Rice& rice, engine::IAs
         return desired;
     }
     const domain::CursorConfig& config = *rice.cursors;
+
+    if (config.style)
+    {
+        // Drawn here, in the rice's colors: no files of its own.
+        const domain::CursorColors colors = domain::cursorColorsOf(rice);
+        const bool less = config.size && *config.size < 32;
+        for (std::size_t i = 0; i < domain::kCursorRoleCount; ++i)
+        {
+            const auto role = static_cast<domain::CursorRole>(i);
+            const std::string_view type = domain::cursorFileType(role);
+            std::vector<std::byte> bytes = domain::drawCursorFile(*config.style, colors, role);
+            if (less)
+            {
+                auto shrunk = domain::shrinkCursorFile(bytes, type, static_cast<double>(*config.size) / 32.0);
+                if (!shrunk)
+                {
+                    return std::unexpected(std::move(shrunk.error()).withContext("cursors: drawn"));
+                }
+                bytes = std::move(*shrunk);
+            }
+            auto stored = assets.fromBytes(bytes, type);
+            if (!stored)
+            {
+                return std::unexpected(std::move(stored.error()));
+            }
+            const std::u8string storedPath = stored->u8string();
+            desired[std::string(domain::registryValueName(role))] =
+                Json{{"type", "expand"}, {"data", std::string(storedPath.begin(), storedPath.end())}};
+        }
+        desired["scheme"] = Json{{"type", "string"}, {"data", ""}};
+        desired["schemeSource"] = 0;
+        if (config.size)
+        {
+            desired["size"] = less ? 32U : *config.size;
+        }
+        return desired;
+    }
 
     std::vector<domain::CursorAssignment> assignments = config.map;
     if (assignments.empty())

@@ -12,6 +12,8 @@ namespace rmw::barapp
 namespace
 {
 
+using json::Json;
+
 double numberOf(const Json& value, double otherwise = 0.0)
 {
     return value.is_number() ? value.get<double>() : otherwise;

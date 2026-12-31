@@ -138,6 +138,8 @@ public:
     [[nodiscard]] std::optional<std::filesystem::path> barSource() const;
     // Work queue: reads the bars of that rice again (the rest waits for the next apply).
     [[nodiscard]] Result<void> reloadBars();
+    // Work queue, once at the start: the plan again when another version of the app wrote it.
+    void planAgainAfterUpdate();
     // rmw-bar has something to show: bars that are not switched off, or widgets, the pet, the island.
     [[nodiscard]] bool barWanted() const;
     // The folder of the rice whose changes are followed as they are saved: the applied one's.

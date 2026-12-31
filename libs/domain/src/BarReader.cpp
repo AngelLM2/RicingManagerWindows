@@ -327,6 +327,11 @@ void BarTableReader::readBarZone(TableReader& t, std::string_view key, std::vect
                             "install it",
                             item.id));
         }
+        if (const auto known = barWidgetKinds(); !item.isPlugin() && std::ranges::find(known, item.id) == known.end())
+        {
+            // Not an error: a rice of a newer version still shows its other widgets.
+            warningAt(m_diagnostics, node, path, std::format("no widget '{}' here: it is left out", item.id));
+        }
         items.push_back(std::move(item));
     }
 }

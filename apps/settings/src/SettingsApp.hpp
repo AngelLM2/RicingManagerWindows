@@ -46,6 +46,8 @@ public:
     void run();
     // Another rmw-settings was started: this window comes to the front.
     void bringToFront();
+    // A page by its name on the command line (--page): "home", "rices", "bar", "widgets", "pet", "settings".
+    void openPage(std::string_view name);
     // Ricing Manager exits (the tray's Exit, `rmw shutdown`): from any thread, nothing starts the core
     // again; then, on the UI thread, the window closes.
     void closeForExit() noexcept { m_closing = true; }
@@ -124,6 +126,15 @@ private:
     void showEdited();
     void showWallpapers();
     void showBars();
+    void showScreenParts(); // the widgets of the desktop, the pet, the island
+    // Whether the applied rice has changes Windows does not show yet.
+    void showDirty();
+    // The edited rice's file changed and it was not this window: read again.
+    void readOutside();
+    [[nodiscard]] static std::filesystem::file_time_type writtenAt(const std::filesystem::path& folder);
+    void pickColor(const std::string& what); // Windows' color window, for Api.pick-color
+    void customize(int tab);                 // the panel over the screen itself (rmw-bar's)
+    void removeRice(const std::filesystem::path& folder); // to the Recycle Bin
     // Writes rice.toml; `show` refreshes the pages from the model afterwards. A change that would
     // make the rice unreadable is not written: the model goes back to the file, the user hears why.
     void saveEdited(bool show = true);
@@ -168,6 +179,7 @@ private:
     {
         std::filesystem::path folder;
         settings::LoadedRice loaded;
+        std::filesystem::file_time_type written; // its rice.toml, as last read or saved here
     };
 
     std::filesystem::path m_dataDirectory;
@@ -210,6 +222,9 @@ private:
     bool m_diagnosticsPending = false;
     slint::Timer m_refresh;
     slint::Timer m_windowSetup; // until the native window exists
+    slint::Timer m_noticeAway;
+    slint::Timer m_outside; // whether the edited rice's file changed
+    std::string m_applied;  // the edited rice as it was applied (appliedPart)
     slint::Timer m_barSave; // the bar's settings are saved a moment after the last change
     slint::Timer m_try;     // a rice being tried: once a second
     std::int64_t m_tryHistory = 0; // the history entry its apply made (0: nothing is being tried)

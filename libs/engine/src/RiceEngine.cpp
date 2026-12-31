@@ -1405,7 +1405,7 @@ Json coreAfterRestore(const Json& now, const Json& then, std::span<const std::st
             }
         }
     };
-    take("taskbar", {"barPlan", "barSource"});
+    take("taskbar", {"barPlan", "barOff", "barSource"});
     take("wallpaper", {"rotation", "videoPlan"});
     take("appearance", {"schedule"});
     take("icons", {"machineIcons"});

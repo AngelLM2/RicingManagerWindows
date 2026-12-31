@@ -1,7 +1,7 @@
-// rmw-rice-art — the official rices' pictures, video loops and cursors (docs/11), drawn from code:
-// original art, nothing downloaded. Pictures.cpp says what each picture is; here Direct2D draws it
-// (with its blur, for the shadows), WIC writes the PNGs, Media Foundation encodes the H.264 loops
-// (Windows' own encoder), and the cursors are written as .cur and .ani by hand. Run by the `rices`
+// rmw-rice-art — the official rices' pictures and video loops (docs/11), drawn from code: original
+// art, nothing downloaded. Pictures.cpp says what each picture is; here Direct2D draws it (with its
+// blur, for the shadows), WIC writes the PNGs and Media Foundation encodes the H.264 loops (Windows'
+// own encoder). Their pointers need no files: the app draws them (CursorArt.cpp). Run by the `rices`
 // build target:
 //
 //   rmw-rice-art <rice> <folder> [--quick]
@@ -260,25 +260,6 @@ void Surface::draw(const art::Shape& shape, ID2D1Brush* brush) const
     }
 }
 
-void text(Surface& s, std::wstring_view what, const wchar_t* font, float size, D2D1_POINT_2F center, Color color,
-          DWRITE_FONT_WEIGHT weight = DWRITE_FONT_WEIGHT_BOLD, float angle = 0)
-{
-    com_ptr<IDWriteTextFormat> format;
-    THROW_IF_FAILED(s.gpu().write->CreateTextFormat(font, nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
-                                                     DWRITE_FONT_STRETCH_NORMAL, size, L"ja-jp", format.put()));
-    format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-    format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-    format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-    D2D1_MATRIX_3X2_F before;
-    s.dc()->GetTransform(&before);
-    s.dc()->SetTransform(D2D1::Matrix3x2F::Rotation(angle, center) * before);
-    const float box = size * static_cast<float>(what.size() + 2);
-    s.dc()->DrawTextW(what.data(), static_cast<UINT32>(what.size()), format.get(),
-                      {center.x - box, center.y - size, center.x + box, center.y + size}, solid(s.dc(), color).get(),
-                      D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
-    s.dc()->SetTransform(before);
-}
-
 // ---- files ------------------------------------------------------------------------------------------
 
 void savePng(Surface& surface, const fs::path& file)
@@ -374,277 +355,6 @@ void saveLoop(Surface& surface, const fs::path& file, UINT fps, UINT seconds, co
     std::wprintf(L"  %ls (%ux%u, %u s at %u fps)\n", file.filename().c_str(), width, height, seconds, fps);
 }
 
-// ---- cursors ----------------------------------------------------------------------------------------------
-
-struct CursorStyle
-{
-    Color fill;
-    Color outline;
-    Color accent;
-};
-
-enum class Shape : std::uint8_t
-{
-    Arrow,
-    Help,
-    Working,
-    Busy,
-    Cross,
-    Beam,
-    Pen,
-    No,
-    SizeNS,
-    SizeWE,
-    SizeNWSE,
-    SizeNESW,
-    Move,
-    Up,
-    Hand,
-    Pin,
-    Person,
-};
-
-struct CursorSpec
-{
-    std::string_view role; // rice.toml [cursors.map] name
-    std::string_view file;
-    Shape shape;
-    D2D1_POINT_2F hotspot; // in the 32-unit design grid
-    bool animated;
-};
-
-constexpr std::array<CursorSpec, 17> kCursors = {{
-    {"normal", "normal.cur", Shape::Arrow, {3, 2}, false},
-    {"help", "help.cur", Shape::Help, {3, 2}, false},
-    {"working", "working.ani", Shape::Working, {3, 2}, true},
-    {"busy", "busy.ani", Shape::Busy, {16, 16}, true},
-    {"precision", "precision.cur", Shape::Cross, {16, 16}, false},
-    {"text", "text.cur", Shape::Beam, {16, 16}, false},
-    {"handwriting", "handwriting.cur", Shape::Pen, {4, 28}, false},
-    {"unavailable", "unavailable.cur", Shape::No, {16, 16}, false},
-    {"vertical", "vertical.cur", Shape::SizeNS, {16, 16}, false},
-    {"horizontal", "horizontal.cur", Shape::SizeWE, {16, 16}, false},
-    {"diagonal1", "diagonal1.cur", Shape::SizeNWSE, {16, 16}, false},
-    {"diagonal2", "diagonal2.cur", Shape::SizeNESW, {16, 16}, false},
-    {"move", "move.cur", Shape::Move, {16, 16}, false},
-    {"alternate", "alternate.cur", Shape::Up, {16, 3}, false},
-    {"link", "link.cur", Shape::Hand, {12, 3}, false},
-    {"location", "location.cur", Shape::Pin, {3, 2}, false},
-    {"person", "person.cur", Shape::Person, {3, 2}, false},
-}};
-
-constexpr std::array<UINT, 4> kCursorSizes = {32, 48, 64, 96};
-constexpr std::array<UINT, 3> kAniSizes = {32, 48, 64};
-constexpr int kAniFrames = 12;
-
-// One cursor picture in the 32-unit grid (the caller scales it); `t` turns the spinners.
-void drawShape(Surface& s, Shape shape, const CursorStyle& style, float t)
-{
-    auto* dc = s.dc();
-    const auto fill = solid(dc, style.fill);
-    const auto line = solid(dc, style.outline);
-    const auto accent = solid(dc, style.accent);
-    com_ptr<ID2D1Factory> factory;
-    dc->GetFactory(factory.put());
-    com_ptr<ID2D1StrokeStyle> round;
-    const D2D1_STROKE_STYLE_PROPERTIES props{D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
-                                             D2D1_LINE_JOIN_ROUND, 10, D2D1_DASH_STYLE_SOLID, 0};
-    THROW_IF_FAILED(factory->CreateStrokeStyle(props, nullptr, 0, round.put()));
-    const float stroke = 1.6F;
-    const auto outlined = [&](ID2D1Geometry* g, ID2D1Brush* inside = nullptr) {
-        dc->FillGeometry(g, inside != nullptr ? inside : fill.get());
-        dc->DrawGeometry(g, line.get(), stroke, round.get());
-    };
-    const auto arrow = [&](float scale = 1.0F) {
-        const std::array<D2D1_POINT_2F, 7> points = {{{3, 2}, {3, 2 + (21 * scale)}, {3 + (5.2F * scale), 2 + (16.5F * scale)},
-                                                      {3 + (9 * scale), 2 + (24.5F * scale)}, {3 + (12.5F * scale), 2 + (23 * scale)},
-                                                      {3 + (8.8F * scale), 2 + (15 * scale)}, {3 + (15.5F * scale), 2 + (15 * scale)}}};
-        outlined(polygon(dc, points).get());
-    };
-    // A double-headed arrow along +x, centered at (16,16), turned by `angle` degrees.
-    const auto twoWay = [&](float angle) {
-        const std::array<D2D1_POINT_2F, 10> points = {{{4, 16}, {10, 10}, {10, 14}, {22, 14}, {22, 10}, {28, 16}, {22, 22}, {22, 18}, {10, 18}, {10, 22}}};
-        D2D1_MATRIX_3X2_F before;
-        dc->GetTransform(&before);
-        dc->SetTransform(D2D1::Matrix3x2F::Rotation(angle, {16, 16}) * before);
-        outlined(polygon(dc, points).get());
-        dc->SetTransform(before);
-    };
-    const auto spinner = [&](D2D1_POINT_2F center, float radius, float width) {
-        dc->DrawEllipse({center, radius, radius}, line.get(), width + (2 * stroke));
-        dc->DrawEllipse({center, radius, radius}, fill.get(), width);
-        const float start = kTau * t;
-        const float sweep = kPi * 0.65F;
-        dc->DrawGeometry(path(dc, [&](ID2D1GeometrySink* sink) {
-                             sink->BeginFigure({center.x + (radius * std::cos(start)), center.y + (radius * std::sin(start))}, D2D1_FIGURE_BEGIN_HOLLOW);
-                             sink->AddArc({{center.x + (radius * std::cos(start + sweep)), center.y + (radius * std::sin(start + sweep))},
-                                           {radius, radius}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL});
-                             sink->EndFigure(D2D1_FIGURE_END_OPEN);
-                         }).get(),
-                         accent.get(), width, round.get());
-    };
-    switch (shape)
-    {
-    case Shape::Arrow:
-        arrow();
-        break;
-    case Shape::Help:
-        arrow(0.9F);
-        dc->FillEllipse({{24, 22}, 7, 7}, accent.get());
-        dc->DrawEllipse({{24, 22}, 7, 7}, line.get(), stroke);
-        text(s, L"?", L"Segoe UI", 11, {24, 22}, style.outline);
-        break;
-    case Shape::Working:
-        arrow(0.85F);
-        spinner({23, 23}, 5.5F, 2.6F);
-        break;
-    case Shape::Busy:
-        spinner({16, 16}, 10, 4.2F);
-        break;
-    case Shape::Cross:
-        for (const auto& [a, b] : {std::pair<D2D1_POINT_2F, D2D1_POINT_2F>{{16, 3}, {16, 12}}, {{16, 20}, {16, 29}}, {{3, 16}, {12, 16}}, {{20, 16}, {29, 16}}})
-        {
-            dc->DrawLine(a, b, line.get(), 2.0F + (2 * stroke), round.get());
-            dc->DrawLine(a, b, fill.get(), 2.0F, round.get());
-        }
-        dc->FillEllipse({{16, 16}, 1.6F, 1.6F}, accent.get());
-        break;
-    case Shape::Beam:
-        for (ID2D1Brush* brush : {static_cast<ID2D1Brush*>(line.get()), static_cast<ID2D1Brush*>(fill.get())})
-        {
-            const float wide = brush == line.get() ? 2.0F + (2 * stroke) : 2.0F;
-            dc->DrawLine({16, 6}, {16, 26}, brush, wide, round.get());
-            dc->DrawLine({12, 5}, {20, 5}, brush, wide, round.get());
-            dc->DrawLine({12, 27}, {20, 27}, brush, wide, round.get());
-        }
-        break;
-    case Shape::Pen:
-    {
-        const std::array<D2D1_POINT_2F, 5> pen = {{{4, 28}, {6, 21}, {22, 5}, {27, 10}, {11, 26}}};
-        outlined(polygon(dc, pen).get());
-        const std::array<D2D1_POINT_2F, 3> nib = {{{4, 28}, {6, 21}, {11, 26}}};
-        outlined(polygon(dc, nib).get(), accent.get());
-        break;
-    }
-    case Shape::No:
-        dc->DrawEllipse({{16, 16}, 11, 11}, line.get(), 3.0F + (2 * stroke));
-        dc->DrawLine({8.5F, 23.5F}, {23.5F, 8.5F}, line.get(), 3.0F + (2 * stroke));
-        dc->DrawEllipse({{16, 16}, 11, 11}, accent.get(), 3.0F);
-        dc->DrawLine({8.5F, 23.5F}, {23.5F, 8.5F}, accent.get(), 3.0F);
-        break;
-    case Shape::SizeNS:
-        twoWay(90);
-        break;
-    case Shape::SizeWE:
-        twoWay(0);
-        break;
-    case Shape::SizeNWSE:
-        twoWay(45);
-        break;
-    case Shape::SizeNESW:
-        twoWay(-45);
-        break;
-    case Shape::Move:
-    {
-        const std::array<D2D1_POINT_2F, 20> points = {{{16, 2}, {21, 7}, {18, 7}, {18, 14}, {25, 14}, {25, 11}, {30, 16}, {25, 21}, {25, 18}, {18, 18},
-                                                       {18, 25}, {21, 25}, {16, 30}, {11, 25}, {14, 25}, {14, 18}, {7, 18}, {7, 21}, {2, 16}, {7, 11}}};
-        auto g = path(dc, [&](ID2D1GeometrySink* sink) {
-            sink->BeginFigure(points[0], D2D1_FIGURE_BEGIN_FILLED);
-            for (std::size_t i = 1; i < points.size(); ++i)
-            {
-                sink->AddLine(points[i]);
-            }
-            sink->AddLine({7, 14});
-            sink->AddLine({14, 14});
-            sink->AddLine({14, 7});
-            sink->AddLine({11, 7});
-            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-        });
-        outlined(g.get());
-        break;
-    }
-    case Shape::Up:
-    {
-        const std::array<D2D1_POINT_2F, 7> points = {{{16, 3}, {25, 13}, {19, 13}, {19, 28}, {13, 28}, {13, 13}, {7, 13}}};
-        outlined(polygon(dc, points).get());
-        break;
-    }
-    case Shape::Hand:
-    {
-        // A pointing hand: the index finger up, three folded fingers, the thumb.
-        auto g = path(dc, [](ID2D1GeometrySink* sink) {
-            sink->BeginFigure({10, 4.5F}, D2D1_FIGURE_BEGIN_FILLED);
-            sink->AddArc({{14, 4.5F}, {2, 2}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL});
-            sink->AddLine({14, 13});
-            sink->AddArc({{18, 13.5F}, {2, 2}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL});
-            sink->AddArc({{22, 14.5F}, {2, 2}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL});
-            sink->AddArc({{26, 16}, {2, 2}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL});
-            sink->AddLine({26, 22});
-            sink->AddBezier({{26, 27}, {23, 30}, {18, 30}});
-            sink->AddLine({15, 30});
-            sink->AddBezier({{11, 30}, {9, 28}, {7, 24}});
-            sink->AddLine({4, 18.5F});
-            sink->AddArc({{7.5F, 16.5F}, {2, 2}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL});
-            sink->AddLine({10, 19});
-            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-        });
-        outlined(g.get());
-        dc->DrawLine({18, 15.5F}, {18, 19}, line.get(), 1.0F, round.get());
-        dc->DrawLine({22, 16.5F}, {22, 19}, line.get(), 1.0F, round.get());
-        break;
-    }
-    case Shape::Pin:
-    {
-        arrow(0.85F);
-        auto g = path(dc, [](ID2D1GeometrySink* sink) {
-            sink->BeginFigure({24, 30}, D2D1_FIGURE_BEGIN_FILLED);
-            sink->AddBezier({{20, 25}, {18, 22}, {18, 19.5F}});
-            sink->AddArc({{30, 19.5F}, {6, 6}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL});
-            sink->AddBezier({{30, 22}, {28, 25}, {24, 30}});
-            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-        });
-        outlined(g.get(), accent.get());
-        dc->FillEllipse({{24, 19.5F}, 2.2F, 2.2F}, fill.get());
-        break;
-    }
-    case Shape::Person:
-        arrow(0.85F);
-        dc->FillEllipse({{24, 17.5F}, 3.6F, 3.6F}, accent.get());
-        dc->DrawEllipse({{24, 17.5F}, 3.6F, 3.6F}, line.get(), stroke);
-        {
-            auto g = path(dc, [](ID2D1GeometrySink* sink) {
-                sink->BeginFigure({17.5F, 30}, D2D1_FIGURE_BEGIN_FILLED);
-                sink->AddBezier({{17.5F, 25}, {20, 22.5F}, {24, 22.5F}});
-                sink->AddBezier({{28, 22.5F}, {30.5F, 25}, {30.5F, 30}});
-                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-            });
-            outlined(g.get(), accent.get());
-        }
-        break;
-    }
-}
-
-// The picture of one cursor at `size` pixels, straight (not premultiplied) BGRA, top-down.
-std::vector<std::uint8_t> cursorPixels(Gpu& gpu, const CursorSpec& spec, const CursorStyle& style, UINT size, float t)
-{
-    Surface s(gpu, size, size);
-    s.begin({0, 0, 0, 0});
-    const float scale = static_cast<float>(size) / 32.0F;
-    s.dc()->SetTransform(D2D1::Matrix3x2F::Scale(scale, scale));
-    drawShape(s, spec.shape, style, t);
-    s.end();
-    auto pixels = s.pixels();
-    for (std::size_t i = 0; i < pixels.size(); i += 4)
-    {
-        const std::uint8_t a = pixels[i + 3];
-        for (std::size_t c = 0; c < 3 && a != 0 && a != 255; ++c)
-        {
-            pixels[i + c] = static_cast<std::uint8_t>(std::min(255, (pixels[i + c] * 255 + (a / 2)) / a));
-        }
-    }
-    return pixels;
-}
-
 void put16(std::vector<std::uint8_t>& out, std::uint32_t v)
 {
     out.push_back(static_cast<std::uint8_t>(v & 0xFFU));
@@ -657,115 +367,6 @@ void put32(std::vector<std::uint8_t>& out, std::uint32_t v)
     put16(out, v >> 16U);
 }
 
-void putTag(std::vector<std::uint8_t>& out, std::string_view tag)
-{
-    out.insert(out.end(), tag.begin(), tag.end());
-}
-
-// A .cur: one 32-bit DIB per size (with its AND mask: set where the pixel is transparent).
-std::vector<std::uint8_t> curFile(Gpu& gpu, const CursorSpec& spec, const CursorStyle& style, std::span<const UINT> sizes, float t)
-{
-    std::vector<std::vector<std::uint8_t>> images;
-    for (const UINT size : sizes)
-    {
-        const auto pixels = cursorPixels(gpu, spec, style, size, t);
-        std::vector<std::uint8_t> dib;
-        const UINT maskStride = ((size + 31) / 32) * 4;
-        put32(dib, 40);
-        put32(dib, size);
-        put32(dib, size * 2);
-        put16(dib, 1);
-        put16(dib, 32);
-        put32(dib, 0);
-        put32(dib, (size * size * 4) + (maskStride * size));
-        put32(dib, 0);
-        put32(dib, 0);
-        put32(dib, 0);
-        put32(dib, 0);
-        for (UINT y = size; y-- > 0;) // bottom-up
-        {
-            const auto* row = pixels.data() + (static_cast<std::size_t>(y) * size * 4);
-            dib.insert(dib.end(), row, row + (static_cast<std::size_t>(size) * 4));
-        }
-        for (UINT y = size; y-- > 0;)
-        {
-            std::vector<std::uint8_t> mask(maskStride, 0);
-            for (UINT x = 0; x < size; ++x)
-            {
-                if (pixels[((static_cast<std::size_t>(y) * size) + x) * 4 + 3] == 0)
-                {
-                    mask[x / 8] |= static_cast<std::uint8_t>(0x80U >> (x % 8));
-                }
-            }
-            dib.insert(dib.end(), mask.begin(), mask.end());
-        }
-        images.push_back(std::move(dib));
-    }
-    std::vector<std::uint8_t> out;
-    put16(out, 0);
-    put16(out, 2); // cursor
-    put16(out, static_cast<std::uint32_t>(images.size()));
-    std::uint32_t offset = 6 + (16 * static_cast<std::uint32_t>(images.size()));
-    for (std::size_t i = 0; i < images.size(); ++i)
-    {
-        const UINT size = sizes[i];
-        const float scale = static_cast<float>(size) / 32.0F;
-        out.push_back(static_cast<std::uint8_t>(size >= 256 ? 0 : size));
-        out.push_back(static_cast<std::uint8_t>(size >= 256 ? 0 : size));
-        out.push_back(0);
-        out.push_back(0);
-        put16(out, static_cast<std::uint32_t>(std::lround(spec.hotspot.x * scale)));
-        put16(out, static_cast<std::uint32_t>(std::lround(spec.hotspot.y * scale)));
-        put32(out, static_cast<std::uint32_t>(images[i].size()));
-        put32(out, offset);
-        offset += static_cast<std::uint32_t>(images[i].size());
-    }
-    for (const auto& image : images)
-    {
-        out.insert(out.end(), image.begin(), image.end());
-    }
-    return out;
-}
-
-// A .ani: RIFF "ACON" with its header and one .cur per frame.
-std::vector<std::uint8_t> aniFile(Gpu& gpu, const CursorSpec& spec, const CursorStyle& style)
-{
-    std::vector<std::uint8_t> frames;
-    putTag(frames, "fram");
-    for (int f = 0; f < kAniFrames; ++f)
-    {
-        const auto cur = curFile(gpu, spec, style, kAniSizes, static_cast<float>(f) / kAniFrames);
-        putTag(frames, "icon");
-        put32(frames, static_cast<std::uint32_t>(cur.size()));
-        frames.insert(frames.end(), cur.begin(), cur.end());
-        if ((cur.size() % 2) != 0)
-        {
-            frames.push_back(0);
-        }
-    }
-    std::vector<std::uint8_t> body;
-    putTag(body, "ACON");
-    putTag(body, "anih");
-    put32(body, 36);
-    put32(body, 36);
-    put32(body, kAniFrames); // frames
-    put32(body, kAniFrames); // steps
-    put32(body, 0);
-    put32(body, 0);
-    put32(body, 0);
-    put32(body, 0);
-    put32(body, 4); // jiffies (1/60 s) a step: 15 fps
-    put32(body, 1); // AF_ICON: the frames are icons
-    putTag(body, "LIST");
-    put32(body, static_cast<std::uint32_t>(frames.size()));
-    body.insert(body.end(), frames.begin(), frames.end());
-    std::vector<std::uint8_t> out;
-    putTag(out, "RIFF");
-    put32(out, static_cast<std::uint32_t>(body.size()));
-    out.insert(out.end(), body.begin(), body.end());
-    return out;
-}
-
 void writeBytes(const fs::path& file, std::span<const std::uint8_t> bytes)
 {
     std::ofstream out(file, std::ios::binary | std::ios::trunc);
@@ -774,16 +375,6 @@ void writeBytes(const fs::path& file, std::span<const std::uint8_t> bytes)
     {
         THROW_HR(E_FAIL);
     }
-}
-
-void saveCursors(Gpu& gpu, const fs::path& folder, const CursorStyle& style)
-{
-    fs::create_directories(folder);
-    for (const auto& spec : kCursors)
-    {
-        writeBytes(folder / fs::path(spec.file), spec.animated ? aniFile(gpu, spec, style) : curFile(gpu, spec, style, kCursorSizes, 0));
-    }
-    std::wprintf(L"  cursors (%zu)\n", kCursors.size());
 }
 
 // ---- the app's icon ---------------------------------------------------------------------------------------
@@ -836,10 +427,6 @@ std::vector<std::uint8_t> pngWithAlpha(Surface& surface)
     return bytes;
 }
 
-void put16(std::vector<std::uint8_t>& out, std::uint32_t v);
-void put32(std::vector<std::uint8_t>& out, std::uint32_t v);
-void writeBytes(const fs::path& file, std::span<const std::uint8_t> bytes);
-
 // rmw.ico (PNG images, 16..256 px) and icon.png (256 px, for the window).
 void saveIcon(Gpu& gpu, const fs::path& folder)
 {
@@ -888,22 +475,21 @@ struct Recipe
     std::wstring picture; // under assets\ ("" = none)
     std::wstring video;   // "" = none
     UINT videoSeconds;
-    CursorStyle cursors;
 };
 
 std::vector<Recipe> recipes()
 {
     return {
-        {"diva-stage", art::drawDiva, L"diva-stage.png", L"diva-stage.mp4", 12, {hex(0x2CD5C4), hex(0x0B1026), hex(0xFF4FA3)}},
-        {"tokyo-midnight", art::drawTokyo, L"tokyo-midnight.png", L"tokyo-midnight.mp4", 8, {hex(0x1A1B26), hex(0x7AA2F7), hex(0xBB9AF7)}},
-        {"sakura-dawn", art::drawSakura, L"sakura-dawn.png", L"", 0, {hex(0xFFFAF3), hex(0x575279), hex(0xD7827E)}},
-        {"mocha-kawaii", art::drawMocha, L"mocha-kawaii.png", L"", 0, {hex(0xF5C2E7), hex(0x1E1E2E), hex(0xCBA6F7)}},
-        {"blink", art::drawBlink, L"blink.png", L"blink.mp4", 12, {hex(0x0A0A0C), hex(0xF7F7FA), hex(0x9A9AA8)}},
-        {"fjord-frost", art::drawFjord, L"fjord-frost.png", L"", 0, {hex(0xECEFF4), hex(0x2E3440), hex(0x5E81AC)}},
-        {"matcha-garden", art::drawMatcha, L"matcha-garden.png", L"", 0, {hex(0xFBFBF1), hex(0x36502A), hex(0x74984C)}},
-        {"ember-pulse", art::drawEmber, L"ember-pulse.png", L"ember-pulse.mp4", 8, {hex(0x282828), hex(0xFABD2F), hex(0xFE8019)}},
-        {"lilac-paper", art::drawLilac, L"lilac-paper.png", L"", 0, {hex(0xFFFFFF), hex(0x3C3266), hex(0xA78BEA)}},
-        {"your-rice", nullptr, L"", L"", 0, {hex(0x2CD5C4), hex(0x0B1026), hex(0xFF4FA3)}},
+        {"diva-stage", art::drawDiva, L"diva-stage.png", L"diva-stage.mp4", 12},
+        {"tokyo-midnight", art::drawTokyo, L"tokyo-midnight.png", L"tokyo-midnight.mp4", 8},
+        {"sakura-dawn", art::drawSakura, L"sakura-dawn.png", L"", 0},
+        {"mocha-kawaii", art::drawMocha, L"mocha-kawaii.png", L"", 0},
+        {"blink", art::drawBlink, L"blink.png", L"blink.mp4", 12},
+        {"fjord-frost", art::drawFjord, L"fjord-frost.png", L"", 0},
+        {"matcha-garden", art::drawMatcha, L"matcha-garden.png", L"", 0},
+        {"ember-pulse", art::drawEmber, L"ember-pulse.png", L"ember-pulse.mp4", 8},
+        {"lilac-paper", art::drawLilac, L"lilac-paper.png", L"", 0},
+        {"your-rice", nullptr, L"", L"", 0},
     };
 }
 
@@ -949,26 +535,6 @@ int run(int argc, wchar_t** argv)
     {
         Surface frame(gpu, 1920, 1080);
         saveLoop(frame, assets / recipe->video, 30, recipe->videoSeconds, [&](float t) { draw(frame, t); });
-    }
-    saveCursors(gpu, assets / L"cursors", recipe->cursors);
-    if (quick)
-    {
-        // Every cursor at 64 px on a dark and a light strip, for a look (not part of the rice).
-        constexpr UINT kCell = 80;
-        Surface sheet(gpu, kCell * static_cast<UINT>(kCursors.size()), kCell * 2);
-        sheet.begin(hex(0x202020));
-        sheet.dc()->FillRectangle({0, kCell, sheet.width(), kCell * 2.0F}, solid(sheet.dc(), hex(0xF0F0F0)).get());
-        for (std::size_t i = 0; i < kCursors.size(); ++i)
-        {
-            for (int row = 0; row < 2; ++row)
-            {
-                sheet.dc()->SetTransform(D2D1::Matrix3x2F::Scale(2, 2) *
-                                         D2D1::Matrix3x2F::Translation(static_cast<float>(i * kCell) + 8, static_cast<float>(row * kCell) + 8));
-                drawShape(sheet, kCursors[i].shape, recipe->cursors, 0.1F);
-            }
-        }
-        sheet.end();
-        savePng(sheet, fs::path(argv[2]) / L"cursors-preview.png");
     }
     return 0;
 }

@@ -449,6 +449,30 @@ std::optional<DeskStyle> deskStyleFromName(std::string_view name) noexcept
     return enumFromName<DeskStyle>(kDeskStyleNames, name);
 }
 
+std::span<const std::string_view> barWidgetKinds() noexcept
+{
+    static constexpr auto kKinds = std::to_array<std::string_view>({
+        "start",
+        "desktops",
+        "workspaces",
+        "windows",
+        "tray",
+        "clock",
+        "media",
+        "cpu",
+        "memory",
+        "network",
+        "volume",
+        "battery",
+        "notifications",
+        "spacer",
+        "separator",
+        "text",
+        "dock",
+    });
+    return kKinds;
+}
+
 std::span<const std::string_view> deskWidgetKinds() noexcept
 {
     static constexpr auto kKinds = std::to_array<std::string_view>({

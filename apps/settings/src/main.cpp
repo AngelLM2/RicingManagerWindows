@@ -52,18 +52,66 @@ void startFileLog(const std::filesystem::path& dataDirectory)
     log::instance().setLevel(log::Level::Info);
 }
 
-std::filesystem::path dataDirectoryFrom(const wchar_t* commandLine)
+// What follows `name` on the command line; "" when it is not there.
+std::wstring argumentAfter(const wchar_t* commandLine, std::wstring_view name)
 {
     int count = 0;
     const std::unique_ptr<LPWSTR, decltype(&LocalFree)> args(CommandLineToArgvW(commandLine, &count),
                                                              &LocalFree);
     for (int i = 0; args && i + 1 < count; ++i)
     {
-        if (std::wstring_view(args.get()[i]) == L"--data-dir")
+        if (std::wstring_view(args.get()[i]) == name)
         {
-            std::error_code ec;
-            return std::filesystem::absolute(args.get()[i + 1], ec);
+            return args.get()[i + 1];
         }
+    }
+    return {};
+}
+
+// The page the window that is already open is asked for (--page of a second start): a few bytes both see.
+constexpr const wchar_t* kPageMemory = L"Local\\RicingManagerWindows.Settings.Page";
+constexpr std::size_t kPageBytes = 32;
+
+void askForPage(std::wstring_view page)
+{
+    const wil::unique_handle memory(OpenFileMappingW(FILE_MAP_WRITE, FALSE, kPageMemory));
+    if (page.empty() || page.size() >= kPageBytes || !memory)
+    {
+        return;
+    }
+    if (auto* const view = static_cast<char*>(MapViewOfFile(memory.get(), FILE_MAP_WRITE, 0, 0, kPageBytes)))
+    {
+        for (std::size_t i = 0; i <= page.size(); ++i)
+        {
+            view[i] = i < page.size() && page[i] < 128 ? static_cast<char>(page[i]) : '\0';
+        }
+        UnmapViewOfFile(view);
+    }
+}
+
+// The page asked for since the last time, once.
+std::string askedPage(HANDLE memory)
+{
+    std::string page;
+    auto* const view = memory != nullptr ? static_cast<char*>(MapViewOfFile(memory, FILE_MAP_WRITE, 0, 0, kPageBytes)) : nullptr;
+    if (view != nullptr)
+    {
+        for (std::size_t i = 0; i + 1 < kPageBytes && view[i] != '\0'; ++i)
+        {
+            page.push_back(view[i]);
+        }
+        view[0] = '\0';
+        UnmapViewOfFile(view);
+    }
+    return page;
+}
+
+std::filesystem::path dataDirectoryFrom(const wchar_t* commandLine)
+{
+    if (const std::wstring given = argumentAfter(commandLine, L"--data-dir"); !given.empty())
+    {
+        std::error_code ec;
+        return std::filesystem::absolute(given, ec);
     }
     auto standard = platform::defaultDataDirectory();
     return standard ? *standard : std::filesystem::path();
@@ -88,10 +136,15 @@ int run(HANDLE showEvent, HANDLE closeEvent, wil::unique_mutex_nothrow& instance
     const auto com = wil::CoInitializeEx_failfast(COINIT_APARTMENTTHREADED);
 
     settingsapp::SettingsApp app(dataDirectory);
+    const wil::unique_handle page(CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, kPageBytes, kPageMemory));
+    if (const std::wstring wanted = argumentAfter(GetCommandLineW(), L"--page"); !wanted.empty())
+    {
+        slint::invoke_from_event_loop([&app, name = utf16To8Lossy(wanted)] { app.openPage(name); });
+    }
     std::jthread watcher;
     if (showEvent != nullptr && closeEvent != nullptr)
     {
-        watcher = std::jthread([&app, showEvent, closeEvent](const std::stop_token& stop) {
+        watcher = std::jthread([&app, showEvent, closeEvent, memory = page.get()](const std::stop_token& stop) {
             const std::array<HANDLE, 2> events = {showEvent, closeEvent};
             while (!stop.stop_requested())
             {
@@ -99,7 +152,13 @@ int run(HANDLE showEvent, HANDLE closeEvent, wil::unique_mutex_nothrow& instance
                     WaitForMultipleObjects(static_cast<DWORD>(events.size()), events.data(), FALSE, 250);
                 if (signaled == WAIT_OBJECT_0)
                 {
-                    slint::invoke_from_event_loop([&app] { app.bringToFront(); });
+                    slint::invoke_from_event_loop([&app, name = askedPage(memory)] {
+                        app.bringToFront();
+                        if (!name.empty())
+                        {
+                            app.openPage(name);
+                        }
+                    });
                 }
                 else if (signaled == WAIT_OBJECT_0 + 1 && app.replacingCore())
                 {
@@ -153,6 +212,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if (!first)
     {
         AllowSetForegroundWindow(ASFW_ANY);
+        askForPage(argumentAfter(GetCommandLineW(), L"--page"));
         if (show)
         {
             SetEvent(show.get());

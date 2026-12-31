@@ -4,9 +4,9 @@ schema = 1
 id          = "io.github.angellm2.rices.matcha-garden"
 name        = "Matcha Garden"
 author      = "Ricing Manager"
-version     = "1.0.0"
+version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "Terraces of tea seen from above, and a cup of it that looks back at you. Light, soft and green."
+description = "Terraces of tea seen from above, and a cup of it that looks back at you. Light, soft and green, with water to drink, habits to keep and a white cat."
 
 [palette]
 base    = "#F5F5E9"
@@ -33,38 +33,65 @@ source = "assets/matcha-garden.png"
 fit    = "fill"
 
 [cursors]
-source = "assets/cursors"
-
-[cursors.map]
-normal      = "normal.cur"
-help        = "help.cur"
-working     = "working.ani"
-busy        = "busy.ani"
-precision   = "precision.cur"
-text        = "text.cur"
-handwriting = "handwriting.cur"
-unavailable = "unavailable.cur"
-vertical    = "vertical.cur"
-horizontal  = "horizontal.cur"
-diagonal1   = "diagonal1.cur"
-diagonal2   = "diagonal2.cur"
-move        = "move.cur"
-alternate   = "alternate.cur"
-link        = "link.cur"
-location    = "location.cur"
-person      = "person.cur"
+style   = "soft"
+fill    = "palette.surface"
+outline = "palette.text"
+accent  = "palette.matcha"
 
 [[bar]]
 monitor             = "all"
 position            = "bottom"
 mode                = "reserve" # maximized windows end at it
-thickness           = 44
-length              = "64%"
+thickness           = 48
+length              = "70%"
 margin              = [0, 0, 10, 0]
-radius              = 22
+radius              = 24
 background          = { kind = "acrylic", tint = "palette.surface", opacity = 0.92 }
 foreground          = "palette.text"
 hide_native_taskbar = true
 left                = ["start", "desktops"]
-center              = ["windows"]
-right               = ["volume", "network", "battery", "clock"]
+center              = ["dock"]
+right               = ["tray", "volume", "network", "battery", "clock"]
+
+[[widget]]
+kind       = "clock"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "clear"
+tint       = "palette.surface"
+
+[[widget]]
+kind       = "water"
+anchor     = "top-right"
+x          = 28
+y          = 200
+size       = "small"
+style      = "glass"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "weather"
+anchor     = "top-right"
+x          = 200
+y          = 200
+size       = "small"
+style      = "glass"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "habits"
+anchor     = "top-right"
+x          = 28
+y          = 372
+size       = "medium"
+style      = "glass"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[pet]
+kind  = "cat"
+coat  = "white"

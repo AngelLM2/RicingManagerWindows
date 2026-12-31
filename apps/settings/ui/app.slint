@@ -22,6 +22,9 @@ import { TilingPage } from "pages/tiling.slint";
 import { DiagnosticsPage } from "pages/diagnostics.slint";
 import { SettingsPage } from "pages/settings.slint";
 import { AboutPage } from "pages/about.slint";
+import { DeskPage } from "pages/desk.slint";
+import { FriendsPage } from "pages/friends.slint";
+import { EditingStrip } from "pages/editing.slint";
 
 export { Api, Words, Page, Theme }
 
@@ -163,7 +166,8 @@ component SideBar inherits Rectangle {
 component InfoBar inherits Rectangle {
     in property <Notice> notice;
     property <bool> bad: root.notice.kind == NoticeKind.failed || root.notice.kind == NoticeKind.not-connected
-        || root.notice.kind == NoticeKind.restored-partly || root.notice.kind == NoticeKind.not-saved;
+        || root.notice.kind == NoticeKind.restored-partly || root.notice.kind == NoticeKind.applied-partly
+        || root.notice.kind == NoticeKind.not-saved;
     property <bool> waiting: root.notice.kind == NoticeKind.connecting || root.notice.kind == NoticeKind.copying;
     background: Theme.panel;
     border-radius: 16px;
@@ -200,6 +204,7 @@ component InfoBar inherits Rectangle {
             color: Theme.ink;
             font-size: 14.5px;
             text: root.notice.kind == NoticeKind.applied ? @tr("Applied: {}", root.notice.detail)
+                : root.notice.kind == NoticeKind.applied-partly ? @tr("Applied, but not all of it: {}", root.notice.detail)
                 : root.notice.kind == NoticeKind.restored ? @tr("Restored: {}", root.notice.detail)
                 : root.notice.kind == NoticeKind.restored-partly ? @tr("Everything else came back. Not back: {}", root.notice.detail)
                 : root.notice.kind == NoticeKind.restored-kept ? @tr("Restored. Kept the way you changed it: {}", root.notice.detail)
@@ -300,12 +305,14 @@ export component AppWindow inherits Window {
         || Api.page == Page.sounds || Api.page == Page.icons || Api.page == Page.lockscreen;
     property <bool> in-settings: Api.page == Page.settings || Api.page == Page.shortcuts || Api.page == Page.diagnostics
         || Api.page == Page.about;
+    property <bool> in-screen: Api.page == Page.bar || Api.page == Page.desk || Api.page == Page.friends;
     // The page a place opens on: the one last seen there.
+    property <Page> last-screen: Page.bar;
     property <Page> last-visual: Page.appearance;
     property <Page> last-settings: Page.settings;
 
     // ---- what the window wears ----
-    property <bool> editing-page: Api.editing && (root.in-visual || Api.page == Page.bar);
+    property <bool> editing-page: Api.editing && (root.in-visual || root.in-screen);
     property <bool> showing: Api.page == Page.home && Api.seen-index >= 0 && Api.seen-index < Api.rices.length
         && Api.rices[Api.seen-index].problem == "";
     property <Look> wanted: root.editing-page ? Api.edit-look : root.showing ? Api.rices[Api.seen-index].look : Api.look;
@@ -341,6 +348,9 @@ export component AppWindow inherits Window {
         }
         if (self.in-settings) {
             self.last-settings = self.shown;
+        }
+        if (self.in-screen) {
+            self.last-screen = self.shown;
         }
     }
 
@@ -404,10 +414,10 @@ export component AppWindow inherits Window {
                 }
 
                 NavTab {
-                    text: @tr("Bar");
-                    selected: Api.page == Page.bar;
+                    text: @tr("On the screen");
+                    selected: root.in-screen;
                     clicked => {
-                        root.go(Page.bar);
+                        root.go(root.last-screen);
                     }
                 }
 
@@ -452,13 +462,54 @@ export component AppWindow inherits Window {
             }
         }
 
+        if root.editing-page: HorizontalLayout {
+            padding-left: Api.narrow ? 20px : Metrics.page-padding;
+            padding-right: self.padding-left;
+            padding-top: 4px;
+            padding-bottom: 8px;
+
+            EditingStrip { }
+        }
+
         // ---- the page ----
         HorizontalLayout {
             vertical-stretch: 1;
 
+            if root.in-screen: SideBar {
+                title: @tr("Screen");
+                note: @tr("What Ricing Manager puts on it.");
+
+                SideTab {
+                    text: @tr("Bar");
+                    icon: Icons.panel;
+                    selected: Api.page == Page.bar;
+                    clicked => {
+                        root.go(Page.bar);
+                    }
+                }
+
+                SideTab {
+                    text: @tr("Widgets");
+                    icon: Icons.sparkles;
+                    selected: Api.page == Page.desk;
+                    clicked => {
+                        root.go(Page.desk);
+                    }
+                }
+
+                SideTab {
+                    text: @tr("Pet and island");
+                    icon: Icons.paw;
+                    selected: Api.page == Page.friends;
+                    clicked => {
+                        root.go(Page.friends);
+                    }
+                }
+            }
+
             if root.in-visual: SideBar {
                 title: @tr("Visual");
-                note: Api.editing ? @tr("You are editing the rice {}.", Api.edit-name) : @tr("How a rice looks and sounds.");
+                note: @tr("How a rice looks and sounds.");
 
                 SideTab {
                     text: @tr("Colors");
@@ -573,6 +624,8 @@ export component AppWindow inherits Window {
                 if Api.page == Page.diagnostics: DiagnosticsPage { }
                 if Api.page == Page.settings: SettingsPage { }
                 if Api.page == Page.about: AboutPage { }
+                if Api.page == Page.desk: DeskPage { }
+                if Api.page == Page.friends: FriendsPage { }
             }
         }
     }
@@ -694,7 +747,8 @@ export component AppWindow inherits Window {
                     alignment: start;
                     Mascot {
                         width: 66px;
-                        mood: Api.confirm-what == "remove-plugin" || Api.confirm-what == "remove-bar" ? Mood.surprised : Mood.back;
+                        mood: Api.confirm-what == "remove-plugin" || Api.confirm-what == "remove-bar" || Api.confirm-what == "remove-rice"
+                            ? Mood.surprised : Mood.back;
                     }
                 }
 
@@ -707,6 +761,7 @@ export component AppWindow inherits Window {
                             : Api.confirm-what == "snapshot" ? @tr("Go back to before this change?")
                             : Api.confirm-what == "remove-plugin" ? @tr("Uninstall this plugin?")
                             : Api.confirm-what == "remove-bar" ? @tr("Remove this bar from the rice?")
+                            : Api.confirm-what == "remove-rice" ? @tr("Delete this rice?")
                             : @tr("Are you sure?");
                     }
 
@@ -719,6 +774,7 @@ export component AppWindow inherits Window {
                             : Api.confirm-what == "snapshot" ? @tr("Everything that changed since then goes back.")
                             : Api.confirm-what == "remove-plugin" ? @tr("Its files and its data are deleted: {}", Api.confirm-arg)
                             : Api.confirm-what == "remove-bar" ? @tr("Windows' taskbar comes back if no other bar hides it.")
+                            : Api.confirm-what == "remove-rice" ? @tr("Its folder goes to the Recycle Bin: {}", Api.confirm-arg)
                             : "";
                     }
                 }
@@ -738,6 +794,7 @@ export component AppWindow inherits Window {
                 go-confirm := Button {
                     text: Api.confirm-what == "remove-plugin" ? @tr("Uninstall")
                         : Api.confirm-what == "remove-bar" ? @tr("Remove")
+                        : Api.confirm-what == "remove-rice" ? @tr("Delete")
                         : @tr("Go back");
                     primary: true;
                     clicked => {

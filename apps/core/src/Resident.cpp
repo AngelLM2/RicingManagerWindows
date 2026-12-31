@@ -222,6 +222,7 @@ void Resident::start()
                                                 : text.safeModeCrashes));
         return;
     }
+    m_work->push([this] { m_core->planAgainAfterUpdate(); });
     // Monitors present now; rules fire for the ones that arrive later.
     m_work->push([this] {
         auto keys = m_core->monitorKeys();

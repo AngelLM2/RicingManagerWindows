@@ -75,9 +75,61 @@ component RiceName inherits VerticalLayout {
     }
 }
 
-// Over the pages that change a rice: which one, and applying it. Changes are saved to the rice's
-// folder as they are made; applying makes Windows show them (the bar follows by itself when the rice
-// is the applied one).
+// Over the pages that change a rice, always in sight: which one, whether the screen shows it as it is now, and
+// applying it. Changes are saved to the rice's folder as they are made; applying makes Windows show them (the bar, the
+// widgets, the pet and the island follow by themselves when the rice is the applied one).
+export component EditingStrip inherits Rectangle {
+    background: Theme.panel;
+    border-radius: 16px;
+    vertical-stretch: 0;
+    property <bool> waits: !Api.edit-active || Api.edit-dirty;
+
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: 18px;
+        spacing: 16px;
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.waits ? Theme.accent : Theme.dim;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+
+            RiceName { }
+
+            if !Api.renaming: Hint {
+                text: !Api.edit-active ? @tr("Not on your screen: saved in its folder as you change it.")
+                    : Api.edit-dirty ? @tr("Changes not applied yet.")
+                    : @tr("On your screen now.");
+                overflow: elide;
+                wrap: no-wrap;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: Api.trying ? @tr("Trying another rice") : Api.busy ? @tr("Working…") : root.waits ? @tr("Apply") : @tr("Applied");
+                primary: root.waits;
+                enabled: root.waits && !Api.busy && !Api.trying;
+                clicked => {
+                    Api.apply-edited();
+                }
+            }
+        }
+    }
+}
+
+// On the pages themselves: what to start from when nothing is being changed, and what the rice's file warns of.
 export component EditingBanner inherits VerticalLayout {
     spacing: 12px;
 
@@ -118,35 +170,6 @@ export component EditingBanner inherits VerticalLayout {
                 clicked => {
                     Api.page = Page.rices;
                     Api.page-shown(Page.rices);
-                }
-            }
-        }
-    }
-
-    if Api.editing: HorizontalLayout {
-        spacing: 16px;
-
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            spacing: 2px;
-
-            RiceName { }
-
-            if !Api.renaming: Hint {
-                text: Api.edit-active ? @tr("This is the applied rice: the bar changes as you edit; apply to see the rest.")
-                    : @tr("Saved in its folder as you edit. Apply it to see it.");
-            }
-        }
-
-        VerticalLayout {
-            alignment: center;
-            Button {
-                text: @tr("Apply");
-                primary: true;
-                enabled: !Api.busy && !Api.trying;
-                clicked => {
-                    Api.apply-edited();
                 }
             }
         }

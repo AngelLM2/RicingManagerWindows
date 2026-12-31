@@ -20,12 +20,15 @@ export enum Page {
     settings,
     lockscreen,
     about,
+    desk,       // the widgets of the desktop
+    friends,    // the pet and the island
 }
 
 // What just happened, for the info bar. `detail` comes from the core or the file system as is.
 export enum NoticeKind {
     none,
     applied,
+    applied-partly, // `detail` says what did not go in
     restored,
     restored-partly, // the rest came back; `detail` says what did not
     restored-kept, // it came back, but what the person changed after the apply stays theirs: `detail` says what
@@ -162,6 +165,29 @@ export struct EngineItem {
 export struct SwatchColor {
     color: color,
     hex: string,
+    name: string,   // "palette.teal"; "" when it is not one of the rice's
+}
+
+// A kind of widget of the desktop, and how many of it the edited rice has.
+export struct DeskKind {
+    id: string,
+    count: int,
+}
+
+// A pet: "" none, "cat:orange", "eyes".
+export struct PetChoice {
+    id: string,
+    name: string,
+    picture: image,
+    there: bool,
+}
+
+// Pointers Ricing Manager draws, in the edited rice's colors: a few of them, to choose from.
+export struct CursorLook {
+    normal: image,
+    link: image,
+    busy: image,
+    text: image,
 }
 
 export struct CursorPreview {
@@ -363,6 +389,7 @@ export global Api {
     callback new-rice();
     callback export-current();
     callback forget-rice-folder(string /* folder */); // a folder the user added, off the list
+    // To the Recycle Bin, after a question ("remove-rice"); not the applied one.
 
     // Trying a rice (the Home gallery's "Try"): it is applied, and goes back by itself after
     // try-seconds unless it is kept. Closing the window while trying goes back too.
@@ -380,6 +407,7 @@ export global Api {
     in property <string> edit-name;
     in property <string> edit-folder;
     in property <bool> edit-active;     // it is the applied rice: the bar follows each save
+    in property <bool> edit-dirty;      // changed since it was applied (the bar, the widgets and the pet follow by themselves)
     in property <bool> edit-hand-written;
     in property <image> edit-picture;   // its wallpaper, large
     in property <bool> has-edit-picture;
@@ -438,6 +466,14 @@ export global Api {
     callback policy-edited();
 
     // ---- cursors ---------------------------------------------------------------------------
+    // How the rice's pointers are: -1 left alone, 0..3 drawn (classic, soft, heart, pixel), 4 files of its own.
+    in property <int> cursor-style: -1;
+    in property <[CursorLook]> cursor-looks;    // the four drawn ones
+    in property <string> cursor-fill;           // "#RRGGBB", "palette.<name>" or "" (from the accent)
+    in property <string> cursor-outline;
+    in property <string> cursor-accent;
+    callback cursors-draw(int /* style */);
+    callback cursors-color(int /* 0 fill, 1 outline, 2 accent */, string /* value */);
     in property <bool> cursors-managed;
     in property <string> cursors-source;
     in property <[CursorPreview]> cursor-previews;
@@ -497,6 +533,15 @@ export global Api {
     in-out property <int> taskbar-task-view;    // 0 leave, 1 on, 2 off
     in-out property <int> taskbar-search;       // 0 leave, 1 hidden, 2 icon, 3 box, 4 button
     callback taskbar-edited();
+    // What the bar on the screen is doing: "" there is none, "running", "starting", "off" (switched off),
+    // "disabled" (it stopped too often).
+    in property <string> bar-state;
+    callback bar-on();
+    // The panel over the screen itself ("Personalizar"): 0 the bar's pieces .. 4 widgets, 5 pet and island.
+    callback customize(int /* tab */);
+    // Windows' own color window, for one of: "bar-tint", "bar-ink", "cursor-0".., "pet", "island-tint", "island-ink".
+    callback pick-color(string /* what */);
+    callback bar-color(int /* 0 ground, 1 letters */, string /* value */);
     // Start (M11): ours or Windows', our pinned apps, Windows' own Start options.
     in-out property <bool> start-ours;
     in property <[AppChoice]> start-pinned;
@@ -523,6 +568,20 @@ export global Api {
     callback bar-move-item(int /* zone */, int /* index */, int /* to zone */, int /* to index */);
     callback bar-add-item(int /* zone */, string /* id */);
     callback bar-remove-item(int /* zone */, int /* index */);
+
+    // ---- the desktop: widgets, the pet, the island ------------------------------------------
+    in property <[DeskKind]> desk-kinds;
+    in property <int> desk-count;
+    callback desk-add(string /* kind */);
+    callback desk-remove(string /* kind: the last one of it */);
+    in property <[PetChoice]> pets;
+    in property <string> pet-color;             // of the eyes
+    callback pet-chosen(string /* id */);
+    callback pet-color-chosen(string /* value */);
+    in property <bool> island;
+    in property <[string]> island-shows;        // which of its parts, all five: "music", "volume"...
+    callback island-toggled(bool);
+    callback island-part(string, bool);
 
     // ---- plugins ---------------------------------------------------------------------------
     in property <[PluginRow]> plugins;

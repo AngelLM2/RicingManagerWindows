@@ -190,6 +190,62 @@ export global Words {
             : id;
     }
 
+    // A widget of the desktop by its kind in [[widget]].
+    public pure function desk-kind(id: string) -> string {
+        return id == "clock" ? @tr("Clock")
+            : id == "calendar" ? @tr("Calendar")
+            : id == "music" ? @tr("Music")
+            : id == "photos" ? @tr("Photos")
+            : id == "weather" ? @tr("Weather")
+            : id == "countdown" ? @tr("Countdown")
+            : id == "habits" ? @tr("Habits")
+            : id == "tasks" ? @tr("Tasks")
+            : id == "water" ? @tr("Water")
+            : id == "moon" ? @tr("Moon")
+            : id == "system" ? @tr("System")
+            : id == "note" ? @tr("Note")
+            : id == "eyes" ? @tr("Eyes")
+            : id;
+    }
+
+    public pure function desk-note(id: string) -> string {
+        return id == "clock" ? @tr("digits, dots or hands")
+            : id == "calendar" ? @tr("the month, today marked")
+            : id == "music" ? @tr("what plays, with its cover")
+            : id == "photos" ? @tr("your pictures, one after another")
+            : id == "weather" ? @tr("now and the next hours")
+            : id == "countdown" ? @tr("how long until a day")
+            : id == "habits" ? @tr("what you do every day")
+            : id == "tasks" ? @tr("what is left to do")
+            : id == "water" ? @tr("glasses you had today")
+            : id == "moon" ? @tr("the moon of tonight")
+            : id == "system" ? @tr("processor and memory")
+            : id == "note" ? @tr("a few words of yours")
+            : id == "eyes" ? @tr("they follow the mouse")
+            : "";
+    }
+
+    public pure function island-part(id: string) -> string {
+        return id == "music" ? @tr("Music")
+            : id == "volume" ? @tr("Volume of each app")
+            : id == "timer" ? @tr("Timer")
+            : id == "tasks" ? @tr("Tasks")
+            : id == "files" ? @tr("Files left for later")
+            : id;
+    }
+
+    public pure function pet(id: string) -> string {
+        return id == "" ? @tr("None")
+            : id == "cat:orange" ? @tr("Orange")
+            : id == "cat:black" ? @tr("Black")
+            : id == "cat:white" ? @tr("White")
+            : id == "cat:gray" ? @tr("Gray")
+            : id == "cat:siamese" ? @tr("Siamese")
+            : id == "cat:calico" ? @tr("Calico")
+            : id == "eyes" ? @tr("Eyes")
+            : id;
+    }
+
     // What a plugin may do, as its permission screen says it (docs/12 §5). `name` is a provider or an
     // action of the plugin API, "network:<domain>" or "storage".
     public pure function permission(name: string) -> string {

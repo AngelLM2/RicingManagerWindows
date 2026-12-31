@@ -15,6 +15,7 @@
 #include "rmw/domain/CursorFiles.hpp"
 #include "rmw/domain/Identifiers.hpp"
 #include "rmw/domain/RiceParser.hpp"
+#include "rmw/domain/RiceWriter.hpp"
 #include "rmw/modules/Export.hpp"
 #include "rmw/modules/Wallpaper.hpp"
 #include "rmw/platform/Apps.hpp"
@@ -23,6 +24,7 @@
 #include "rmw/platform/FileSystem.hpp"
 #include "rmw/platform/Keyboard.hpp"
 #include "rmw/platform/NativeTaskbar.hpp"
+#include "rmw/platform/Veil.hpp"
 #include "rmw/plugins/HostPlan.hpp"
 #include "rmw/tiling/Plan.hpp"
 #include "rmw/tiling/Shared.hpp"
@@ -54,6 +56,7 @@ constexpr auto kSendTimeout = 10s;
 // Windows keeps broadcasting our own change for a moment after an operation (docs/03 §5.2).
 constexpr auto kOwnChangesGrace = 4s;
 constexpr auto kWindowAnswer = 10s;
+constexpr std::chrono::milliseconds kLookSettles{700}; // the bars and the video of a look just applied show up
 constexpr std::array<std::string_view, 26> kMethods = {
     "status.get",       "rice.validate",   "rice.apply",     "restore.original", "snapshot.list",
     "snapshot.restore", "monitors.list",   "action.run",     "action.list",      "module.inspect",
@@ -73,6 +76,7 @@ constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated 
 // "Restore the original" began and the core's own part (bars, video, schedule...) has not ended yet.
 constexpr std::string_view kRestorePendingMeta = "restore_pending";
 constexpr std::string_view kBarOffMeta = "bar_off";
+constexpr std::string_view kPlannedByMeta = "bar_plan_version"; // the app that wrote the bars' plan
 // Other customizers that were running when the original Windows was taken at the first start: the first
 // apply says so (it used to be taken there).
 constexpr std::string_view kOriginalOthersMeta = "original_other_tools";
@@ -85,7 +89,7 @@ constexpr std::uint64_t kVideoMemoryLimit = std::uint64_t{768} << 20;
 constexpr std::uint64_t kVideoMaxBytes = std::uint64_t{4} << 30;        // what one video may weigh
 constexpr std::uint64_t kVideoStatusMaxBytes = std::uint64_t{64} << 10; // rmw-wallpaper's status.json
 // A bar alone takes ~20 MB; with Ricing Manager's Start (its Slint compiled) ~55 MB, measured in the Sandbox.
-constexpr std::uint64_t kBarMemoryLimit = std::uint64_t{128} << 20; // a net for leaks, not the budget
+constexpr std::uint64_t kBarMemoryLimit = std::uint64_t{320} << 20; // a net for leaks, not the budget: glass and photos
 // rmw-bar's hidden window (apps/bar BarApp.cpp): asked to close, the bar leaves and gives back what it holds.
 constexpr const wchar_t* kBarEventsClass = L"RicingManagerWindows.BarEvents";
 // Its app bars removed and the strips handed back, the tray window gone: a fraction of a second.
@@ -1123,6 +1127,26 @@ void CoreServer::giveTaskbarBack(const domain::Rice& rice)
     if (auto applied = m_engine->applyFields("taskbar", Json{{"autohide", wanted.value_or(false)}}, "Taskbar"); !applied)
     {
         log::warn("bar: Windows' taskbar stays in auto-hide: {}", applied.error().toString());
+    }
+}
+
+void CoreServer::planAgainAfterUpdate()
+{
+    // A plan another version of the app wrote lacks what is new in this one (and an official rice may have come with
+    // it): made again from the rice's file. Once: a rice that does not load now keeps the plan it has.
+    const auto by = m_state->meta(kPlannedByMeta);
+    if (!by || (*by && **by == kVersion))
+    {
+        return;
+    }
+    [[maybe_unused]] auto noted = m_state->setMeta(kPlannedByMeta, kVersion);
+    if (barPlan())
+    {
+        log::info("bar: the plan is another version's; made again");
+        if (auto reloaded = reloadBars(); !reloaded)
+        {
+            log::warn("bar: {}", reloaded.error().toString());
+        }
     }
 }
 
@@ -2445,6 +2469,8 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     // Ricing Manager's bars and the window look are the core's, not a module's: a rice of bars (or
     // [windows]) only still does something.
     const bool onScreen = !rice.bars.empty() || !rice.widgets.empty() || rice.pet || rice.island;
+    // One look goes, another comes: what changes one after another underneath is seen as one change.
+    const auto veil = origin == Origin::User ? platform::Veil::cover() : nullptr;
     const bool bars = onScreen || (rice.windows && !rice.windows->empty()) ||
                       (rice.icons && !rice.icons->machine.empty());
     auto report = origin == Origin::User
@@ -2572,6 +2598,10 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
                                                names, others.size() == 1 ? "was" : "were",
                                                others.size() == 1 ? "it" : "they"));
     }
+    if (veil)
+    {
+        veil->lift(kLookSettles);
+    }
     Json result = reportJson(*report);
     result["name"] = rice.meta.name;
     result["bars"] = rice.bars.size();
@@ -2626,6 +2656,7 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
         }
     }
     const bool all = original && options.modules.empty();
+    const auto veil = options.modules.empty() ? platform::Veil::cover() : nullptr;
     if (all)
     {
         [[maybe_unused]] auto pending = m_state->setMeta(kRestorePendingMeta, "1");
@@ -2676,6 +2707,10 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
         result["windowLook"] = hadLook && !m_windowLook; // taken off other apps' windows
     }
     result["machineIcons"] = machineAsked;
+    if (veil)
+    {
+        veil->lift(kLookSettles);
+    }
     return result;
 }
 
@@ -2906,6 +2941,64 @@ Result<Json> CoreServer::exportRice(const Json& params)
         notes.push_back(note);
     }
     std::size_t copied = 0;
+    // What is ours on the screen: Windows knows nothing of it.
+    if (const auto live = liveRice())
+    {
+        auto applied = loadRice(Json{{"path", utf8Path(*live)}});
+        domain::Diagnostics ignored;
+        auto whole = domain::parseRice(exported->toml, ignored);
+        if (applied && applied->rice && whole)
+        {
+            domain::Rice now = *applied->rice;
+            // Parts that stayed from a rice before it: as they are on the screen.
+            const bar::Plan shown = shownPlan();
+            const std::string here = utf8Path(*live);
+            if (shown.sources.bars != here)
+            {
+                now.bars = shown.bars;
+            }
+            if (shown.sources.widgets != here)
+            {
+                now.widgets = shown.widgets;
+            }
+            if (shown.sources.pet != here)
+            {
+                now.pet = shown.pet;
+            }
+            if (shown.sources.island != here)
+            {
+                now.island = shown.island;
+            }
+            const auto files = modules::addOwnLook(*whole, now);
+            for (const std::string& file : files)
+            {
+                const auto relative = utf8To16(file);
+                const std::filesystem::path from = relative ? *live / std::filesystem::path(*relative) : std::filesystem::path();
+                if (!relative || !std::filesystem::is_regular_file(from, ec))
+                {
+                    notes.push_back(std::format("{}: not a file; left out", file));
+                    continue;
+                }
+                const std::filesystem::path to = folder / std::filesystem::path(*relative);
+                std::filesystem::create_directories(to.parent_path(), ec);
+                const auto dot = file.rfind('.');
+                if (auto copy = platform::copyHashed(from, to, engine::assetSizeLimit(dot == std::string::npos ? std::string_view() : std::string_view(file).substr(dot + 1)));
+                    !copy)
+                {
+                    notes.push_back(std::format("{}: {}", file, copy.error().message()));
+                    continue;
+                }
+                ++copied;
+            }
+            // Pointers we draw need no files.
+            if (whole->cursors && whole->cursors->style)
+            {
+                std::erase_if(exported->files, [](const auto& file) { return file.relative.starts_with("assets/cursors/"); });
+            }
+            const auto head = exported->toml.find("schema");
+            exported->toml = exported->toml.substr(0, head == std::string::npos ? 0 : head) + domain::writeRice(*whole);
+        }
+    }
     for (const auto& file : exported->files)
     {
         auto source = platform::expandEnvironment(file.source);

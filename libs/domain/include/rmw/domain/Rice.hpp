@@ -239,9 +239,22 @@ struct CursorAssignment
     std::string file; // relative to CursorConfig::source
 };
 
+// Pointers Ricing Manager draws itself (CursorArt.hpp), in the rice's colors: no files.
+enum class CursorStyle
+{
+    Classic,
+    Soft,  // rounder and thicker
+    Heart, // its point is a heart's
+    Pixel, // as in old games, with a cat's paw for links
+};
+
 struct CursorConfig
 {
-    std::string source; // folder inside the package
+    std::string source; // folder inside the package; "" with a style
+    std::optional<CursorStyle> style;
+    std::optional<ColorRef> fill; // of a style; left out: the accent, a line that is seen on it, and the accent's own
+    std::optional<ColorRef> outline;
+    std::optional<ColorRef> accent;
     std::optional<std::uint32_t> size;
     std::vector<CursorAssignment> map; // empty: read install.inf from `source`
 };
@@ -535,6 +548,9 @@ struct BarConfig
     // The keys written in rice.toml (or in the skin's [skin]): "thickness", "left"...
     std::vector<std::string> keys;
 };
+
+// The widgets a bar has of its own; any other is a plugin's, by its reverse-DNS id.
+[[nodiscard]] std::span<const std::string_view> barWidgetKinds() noexcept;
 
 // The bar with what `skin` (a plugin's [skin]) writes and `bar` leaves out.
 [[nodiscard]] BarConfig applySkin(const BarConfig& bar, const BarConfig& skin);

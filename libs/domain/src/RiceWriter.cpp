@@ -290,6 +290,19 @@ void writeWallpaper(Writer& w, const WallpaperConfig& wallpaper)
 void writeCursors(Writer& w, const CursorConfig& cursors)
 {
     w.header("cursors");
+    if (cursors.style)
+    {
+        w.string("style", enumToName<CursorStyle>(kCursorStyleNames, *cursors.style));
+        for (const auto& [key, color] : {std::pair{"fill", &cursors.fill}, std::pair{"outline", &cursors.outline}, std::pair{"accent", &cursors.accent}})
+        {
+            if (*color)
+            {
+                w.string(key, (*color)->toString());
+            }
+        }
+        w.optional("size", cursors.size);
+        return;
+    }
     w.string("source", cursors.source);
     w.optional("size", cursors.size);
     if (!cursors.map.empty())

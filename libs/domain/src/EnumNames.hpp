@@ -132,6 +132,13 @@ inline constexpr auto kStartLayoutNames = std::to_array<EnumName<StartLayout>>({
     {StartLayout::MoreRecommendations, "more-recommendations"},
 });
 
+inline constexpr auto kCursorStyleNames = std::to_array<EnumName<CursorStyle>>({
+    {CursorStyle::Classic, "classic"},
+    {CursorStyle::Soft, "soft"},
+    {CursorStyle::Heart, "heart"},
+    {CursorStyle::Pixel, "pixel"},
+});
+
 inline constexpr auto kBarStyleNames = std::to_array<EnumName<BarStyle>>({
     {BarStyle::Windows, "windows"},
     {BarStyle::Dock, "dock"},

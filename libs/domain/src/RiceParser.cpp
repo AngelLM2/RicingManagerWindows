@@ -584,11 +584,19 @@ private:
     {
         TableReader t(table, "cursors", m_diagnostics);
         CursorConfig config;
+        config.style = t.enumeration<CursorStyle>("style", kCursorStyleNames);
+        config.fill = readColorRef(t, "fill");
+        config.outline = readColorRef(t, "outline");
+        config.accent = readColorRef(t, "accent");
         if (auto source = readPath(t, "source"))
         {
             config.source = std::move(*source);
+            if (config.style)
+            {
+                t.error("source", "a style is drawn: it takes no files (keep one of the two)");
+            }
         }
-        else if (!table.contains("source"))
+        else if (!table.contains("source") && !table.contains("style"))
         {
             t.missing("source");
         }

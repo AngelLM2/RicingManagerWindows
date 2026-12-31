@@ -140,6 +140,16 @@ component RiceCard inherits Rectangle {
                     Api.open-folder(root.rice.folder);
                 }
             }
+
+            if !root.rice.active: IconButton {
+                icon: Icons.trash;
+                label: @tr("Delete {}", root.rice.name);
+                enabled: !Api.busy && !Api.trying;
+                clicked => {
+                    Api.confirm-what = "remove-rice";
+                    Api.confirm-arg = root.rice.folder;
+                }
+            }
         }
     }
 }

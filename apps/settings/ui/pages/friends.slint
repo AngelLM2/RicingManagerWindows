@@ -1,0 +1,129 @@
+import { Api, PetChoice } from "../api.slint";
+import {
+    Button, ColorRow, Grid, Hint, Icon, Icons, Metrics, Pressable, ScrollView, Section, SettingRow, Theme, ValueSwitch,
+} from "../common.slint";
+import { EditingBanner } from "editing.slint";
+import { Words } from "../words.slint";
+
+component PetCard inherits Pressable {
+    in property <PetChoice> pet;
+    label: Words.pet(root.pet.id);
+    background: root.has-hover ? Theme.line : Theme.panel;
+    animate background { duration: Theme.quick; }
+    border-radius: 18px;
+    ring-radius: 18px;
+    border-width: root.pet.there ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-item-selected: root.pet.there;
+    clicked => {
+        Api.pet-chosen(root.pet.id);
+    }
+
+    if root.pet.id == "": Icon {
+        y: 38px;
+        size: 30px;
+        source: Icons.close;
+        color: Theme.dim;
+    }
+
+    if root.pet.id != "": Image {
+        y: 18px;
+        width: 72px;
+        height: 72px;
+        source: root.pet.picture;
+        image-rendering: pixelated;
+        accessible-role: AccessibleRole.none;
+    }
+
+    Text {
+        y: parent.height - 34px;
+        width: parent.width - 12px;
+        text: Words.pet(root.pet.id);
+        color: Theme.ink;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+}
+
+component IslandPart inherits SettingRow {
+    in property <string> id;
+    pure function there(index: int) -> bool {
+        return index < Api.island-shows.length && Api.island-shows[index] == root.id;
+    }
+    property <bool> on: root.there(0) || root.there(1) || root.there(2) || root.there(3) || root.there(4);
+    label: Words.island-part(root.id);
+    ValueSwitch {
+        shown: root.on;
+        accessible-label: root.label;
+        toggled => {
+            Api.island-part(root.id, self.checked);
+        }
+    }
+}
+
+export component FriendsPage inherits ScrollView {
+    VerticalLayout {
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 26px;
+        alignment: start;
+
+        EditingBanner { }
+
+        if Api.editing: Section {
+            title: @tr("A pet on the bar");
+            subtitle: @tr("It walks, sits and naps on the bar's edge, or at the bottom of the screen. A click pets it; drag it to carry it around.");
+
+            pets := Grid {
+                item-min: 100px;
+                most: 8;
+                item-height: 134px;
+                count: Api.pets.length;
+                for pet[i] in Api.pets: PetCard {
+                    x: pets.at-x(i);
+                    y: pets.at-y(i);
+                    width: pets.item-width;
+                    height: pets.item-height;
+                    pet: pet;
+                }
+            }
+
+            if Api.pets.length > 0 && Api.pets[Api.pets.length - 1].there: ColorRow {
+                label: @tr("Its color");
+                value: Api.pet-color;
+                what: "pet";
+                chosen(value) => {
+                    Api.pet-color-chosen(value);
+                }
+            }
+        }
+
+        if Api.editing: Section {
+            title: @tr("An island at the top of the screen");
+            subtitle: @tr("A small pill with two eyes, or with what plays. It opens under the mouse, and hides while a window is where it would be.");
+
+            SettingRow {
+                label: @tr("Show the island");
+                ValueSwitch {
+                    shown: Api.island;
+                    accessible-label: @tr("Show the island");
+                    toggled => {
+                        Api.island-toggled(self.checked);
+                    }
+                }
+            }
+
+            if Api.island: IslandPart { id: "music"; }
+            if Api.island: IslandPart { id: "volume"; }
+            if Api.island: IslandPart { id: "timer"; }
+            if Api.island: IslandPart { id: "tasks"; }
+            if Api.island: IslandPart { id: "files"; }
+        }
+
+        if Api.editing && !Api.edit-active: Hint {
+            text: @tr("They show once this rice is applied.");
+        }
+    }
+}

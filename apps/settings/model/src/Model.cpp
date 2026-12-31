@@ -34,26 +34,6 @@ constexpr std::initializer_list<std::string_view> kImageExtensions = {"jpg", "jp
 constexpr std::initializer_list<std::string_view> kVideoExtensions = {"mp4", "m4v", "webm"};
 constexpr std::initializer_list<std::string_view> kCursorExtensions = {"cur", "ani", "inf"};
 
-constexpr auto kBuiltinWidgets = std::to_array<std::string_view>({
-    "start",
-    "desktops",
-    "workspaces",
-    "windows",
-    "tray",
-    "clock",
-    "media",
-    "cpu",
-    "memory",
-    "network",
-    "volume",
-    "battery",
-    "notifications",
-    "spacer",
-    "separator",
-    "text",
-    "dock",
-});
-
 std::string utf8(const fs::path& path)
 {
     return utf16To8Lossy(path.native());
@@ -648,7 +628,7 @@ void removeWallpaperRule(domain::Rice& rice, const domain::MonitorSelector& matc
 
 std::span<const std::string_view> builtinWidgets() noexcept
 {
-    return kBuiltinWidgets;
+    return domain::barWidgetKinds();
 }
 
 std::vector<domain::BarItem>& zoneOf(domain::BarConfig& bar, Zone zone)

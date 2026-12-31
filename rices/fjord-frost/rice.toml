@@ -4,9 +4,9 @@ schema = 1
 id          = "io.github.angellm2.rices.fjord-frost"
 name        = "Fjord Frost"
 author      = "Ricing Manager"
-version     = "1.0.0"
+version     = "2.0.0"
 license     = "GPL-3.0-or-later"
-description = "Folded mountains, colder the farther they are, under a pale sun, in the Nord colors."
+description = "Folded mountains, colder the farther they are, under a pale sun, with the weather and the month on them and a gray cat below, in the Nord colors."
 
 [palette]
 base    = "#2E3440"
@@ -33,26 +33,10 @@ source = "assets/fjord-frost.png"
 fit    = "fill"
 
 [cursors]
-source = "assets/cursors"
-
-[cursors.map]
-normal      = "normal.cur"
-help        = "help.cur"
-working     = "working.ani"
-busy        = "busy.ani"
-precision   = "precision.cur"
-text        = "text.cur"
-handwriting = "handwriting.cur"
-unavailable = "unavailable.cur"
-vertical    = "vertical.cur"
-horizontal  = "horizontal.cur"
-diagonal1   = "diagonal1.cur"
-diagonal2   = "diagonal2.cur"
-move        = "move.cur"
-alternate   = "alternate.cur"
-link        = "link.cur"
-location    = "location.cur"
-person      = "person.cur"
+style   = "classic"
+fill    = "palette.text"
+outline = "palette.base"
+accent  = "palette.frost"
 
 [[bar]]
 monitor             = "all"
@@ -65,3 +49,27 @@ radius              = 0
 background          = { kind = "solid", tint = "palette.base", opacity = 0.94 }
 foreground          = "palette.text"
 hide_native_taskbar = true
+
+[[widget]]
+kind       = "weather"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "calendar"
+anchor     = "top-right"
+x          = 28
+y          = 200
+size       = "large"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[pet]
+kind  = "cat"
+coat  = "gray"
