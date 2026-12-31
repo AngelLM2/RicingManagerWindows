@@ -17,9 +17,9 @@
 namespace rmw::barapp
 {
 
-// An app's own icon, at the exact sizes it is drawn at (the renderer scales by the nearest pixel). Asked of the
-// Shell for each size on a thread of its own, the first time it is wanted: until the answer comes there is
-// nothing to draw, and AppFaces tells when it did.
+// An app's own icon, at the exact sizes it is drawn at (the renderer scales by the nearest pixel). Asked of
+// the Shell for each size on a thread of its own, the first time it is wanted: until the answer comes there
+// is nothing to draw, and AppFaces tells when it did.
 class AppPicture
 {
 public:
@@ -28,7 +28,8 @@ public:
     // One we have already.
     explicit AppPicture(providers::IconPixels pixels);
 
-    // `side` physical pixels; `masked`: in one color, for Slint to dye. Empty: not here yet, or there is none.
+    // `side` physical pixels; `masked`: in one color, for Slint to dye. Empty: not here yet, or there is
+    // none.
     [[nodiscard]] slint::Image at(int side, bool masked);
     // It was asked for at that size, and there is none.
     [[nodiscard]] bool missing(int side) const;

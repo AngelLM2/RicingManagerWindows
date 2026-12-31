@@ -32,8 +32,9 @@
 
 #include <windows.h>
 
-#include <objbase.h>
 #include <shellapi.h>
+
+#include <objbase.h>
 
 #include <array>
 #include <charconv>
@@ -56,7 +57,8 @@ constexpr auto kSendTimeout = 10s;
 // Windows keeps broadcasting our own change for a moment after an operation (docs/03 §5.2).
 constexpr auto kOwnChangesGrace = 4s;
 constexpr auto kWindowAnswer = 10s;
-constexpr std::chrono::milliseconds kLookSettles{700}; // the bars and the video of a look just applied show up
+constexpr std::chrono::milliseconds kLookSettles{
+    700}; // the bars and the video of a look just applied show up
 constexpr std::array<std::string_view, 26> kMethods = {
     "status.get",       "rice.validate",   "rice.apply",     "restore.original", "snapshot.list",
     "snapshot.restore", "monitors.list",   "action.run",     "action.list",      "module.inspect",
@@ -89,7 +91,8 @@ constexpr std::uint64_t kVideoMemoryLimit = std::uint64_t{768} << 20;
 constexpr std::uint64_t kVideoMaxBytes = std::uint64_t{4} << 30;        // what one video may weigh
 constexpr std::uint64_t kVideoStatusMaxBytes = std::uint64_t{64} << 10; // rmw-wallpaper's status.json
 // A bar alone takes ~20 MB; with Ricing Manager's Start (its Slint compiled) ~55 MB, measured in the Sandbox.
-constexpr std::uint64_t kBarMemoryLimit = std::uint64_t{320} << 20; // a net for leaks, not the budget: glass and photos
+constexpr std::uint64_t kBarMemoryLimit = std::uint64_t{320}
+                                          << 20; // a net for leaks, not the budget: glass and photos
 // rmw-bar's hidden window (apps/bar BarApp.cpp): asked to close, the bar leaves and gives back what it holds.
 constexpr const wchar_t* kBarEventsClass = L"RicingManagerWindows.BarEvents";
 // Its app bars removed and the strips handed back, the tray window gone: a fraction of a second.
@@ -568,7 +571,8 @@ Result<void> CoreServer::initialize()
 
 bool CoreServer::wantsResidency() const
 {
-    if (m_safeMode != SafeModeReason::None || schedule() || !rotation().empty() || barPlan() || videoPlan() || tilerPlan())
+    if (m_safeMode != SafeModeReason::None || schedule() || !rotation().empty() || barPlan() || videoPlan() ||
+        tilerPlan())
     {
         return true;
     }
@@ -1059,8 +1063,10 @@ Result<void> CoreServer::reloadBars()
     const bar::Plan next = bar::after(shownPlan(), std::move(*plan), *source);
     const bool hides = bar::hidesNativeTaskbar(next);
     // Bars that were switched off stay off when they change; the first ones of a rice are meant to be seen.
-    const bool first = !next.sources.bars.empty() && barSource() != source && next.sources.bars == utf8Path(*source);
-    writeBarPlan(bar::isEmpty(next) && next.bars.empty() ? std::nullopt : std::optional(bar::toJson(next)), first);
+    const bool first =
+        !next.sources.bars.empty() && barSource() != source && next.sources.bars == utf8Path(*source);
+    writeBarPlan(bar::isEmpty(next) && next.bars.empty() ? std::nullopt : std::optional(bar::toJson(next)),
+                 first);
     setBarSource(sourceOf(next));
     if (hid && !hides)
     {
@@ -1101,7 +1107,8 @@ bar::Plan CoreServer::shownPlan() const
 std::optional<std::filesystem::path> CoreServer::sourceOf(const bar::Plan& plan)
 {
     auto folder = utf8To16(plan.sources.bars);
-    return folder && !folder->empty() ? std::optional(std::filesystem::path(std::move(*folder))) : std::nullopt;
+    return folder && !folder->empty() ? std::optional(std::filesystem::path(std::move(*folder)))
+                                      : std::nullopt;
 }
 
 bool CoreServer::barHidesTaskbar() const
@@ -1116,7 +1123,8 @@ std::optional<bool> CoreServer::originalAutoHide()
     {
         return std::nullopt;
     }
-    const Json state = json::memberOr(json::memberOr((*base)->modules, "taskbar", Json::object()), "state", Json::object());
+    const Json state =
+        json::memberOr(json::memberOr((*base)->modules, "taskbar", Json::object()), "state", Json::object());
     const Json value = json::memberOr(state, "autohide", Json());
     return value.is_boolean() ? std::optional(value.get<bool>()) : std::nullopt;
 }
@@ -1124,7 +1132,9 @@ std::optional<bool> CoreServer::originalAutoHide()
 void CoreServer::giveTaskbarBack(const domain::Rice& rice)
 {
     const auto wanted = rice.taskbar && rice.taskbar->autohide ? rice.taskbar->autohide : originalAutoHide();
-    if (auto applied = m_engine->applyFields("taskbar", Json{{"autohide", wanted.value_or(false)}}, "Taskbar"); !applied)
+    if (auto applied =
+            m_engine->applyFields("taskbar", Json{{"autohide", wanted.value_or(false)}}, "Taskbar");
+        !applied)
     {
         log::warn("bar: Windows' taskbar stays in auto-hide: {}", applied.error().toString());
     }
@@ -1132,8 +1142,9 @@ void CoreServer::giveTaskbarBack(const domain::Rice& rice)
 
 void CoreServer::planAgainAfterUpdate()
 {
-    // A plan another version of the app wrote lacks what is new in this one (and an official rice may have come with
-    // it): made again from the rice's file. Once: a rice that does not load now keeps the plan it has.
+    // A plan another version of the app wrote lacks what is new in this one (and an official rice may have
+    // come with it): made again from the rice's file. Once: a rice that does not load now keeps the plan it
+    // has.
     const auto by = m_state->meta(kPlannedByMeta);
     if (!by || (*by && **by == kVersion))
     {
@@ -2452,9 +2463,11 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         }
     };
 
-    // Our bars put Windows' taskbar in auto-hide. One that does not, after one that did: as it was on the first day.
+    // Our bars put Windows' taskbar in auto-hide. One that does not, after one that did: as it was on the
+    // first day.
     if (!rice.bars.empty() && barHidesTaskbar() && !(rice.taskbar && rice.taskbar->autohide) &&
-        std::ranges::none_of(rice.bars, [](const domain::BarConfig& bar) { return domain::withStyle(bar).hideNativeTaskbar; }))
+        std::ranges::none_of(
+            rice.bars, [](const domain::BarConfig& bar) { return domain::withStyle(bar).hideNativeTaskbar; }))
     {
         if (!rice.taskbar)
         {
@@ -2463,16 +2476,16 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         rice.taskbar->autohide = originalAutoHide().value_or(false);
     }
     // A [wallpaper] that only says the color around the pictures leaves the pictures, and what plays, alone.
-    const bool pictures =
-        rice.wallpaper && (rice.wallpaper->layout == domain::WallpaperLayout::Span || !rice.wallpaper->monitors.empty());
+    const bool pictures = rice.wallpaper && (rice.wallpaper->layout == domain::WallpaperLayout::Span ||
+                                             !rice.wallpaper->monitors.empty());
 
     // Ricing Manager's bars and the window look are the core's, not a module's: a rice of bars (or
     // [windows]) only still does something.
     const bool onScreen = !rice.bars.empty() || !rice.widgets.empty() || rice.pet || rice.island;
     // One look goes, another comes: what changes one after another underneath is seen as one change.
     const auto veil = origin == Origin::User ? platform::Veil::cover() : nullptr;
-    const bool bars = onScreen || (rice.windows && !rice.windows->empty()) ||
-                      (rice.icons && !rice.icons->machine.empty());
+    const bool bars =
+        onScreen || (rice.windows && !rice.windows->empty()) || (rice.icons && !rice.icons->machine.empty());
     auto report = origin == Origin::User
                       ? m_engine->apply(rice, loaded->folder, bars)
                       : m_engine->applyAutomatic(rice, loaded->folder,
@@ -2534,13 +2547,14 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     }
     if (onScreen || barPlan())
     {
-        // The custom taskbar, the widgets, the pet and the island: rmw-bar shows this plan (palette resolved, skins
-        // applied, plugin widgets found), and follows the rice's file as its author edits it.
+        // The custom taskbar, the widgets, the pet and the island: rmw-bar shows this plan (palette resolved,
+        // skins applied, plugin widgets found), and follows the rice's file as its author edits it.
         if (auto plan = m_plugins->barPlan(rice))
         {
             bar::addAppIcons(*plan, rice, loaded->folder);
             const bar::Plan next = bar::after(shownPlan(), std::move(*plan), loaded->folder);
-            writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt : std::optional(bar::toJson(next)),
+            writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt
+                                                                 : std::optional(bar::toJson(next)),
                          !rice.bars.empty());
             setBarSource(sourceOf(next));
         }
@@ -2973,7 +2987,8 @@ Result<Json> CoreServer::exportRice(const Json& params)
             for (const std::string& file : files)
             {
                 const auto relative = utf8To16(file);
-                const std::filesystem::path from = relative ? *live / std::filesystem::path(*relative) : std::filesystem::path();
+                const std::filesystem::path from =
+                    relative ? *live / std::filesystem::path(*relative) : std::filesystem::path();
                 if (!relative || !std::filesystem::is_regular_file(from, ec))
                 {
                     notes.push_back(std::format("{}: not a file; left out", file));
@@ -2982,7 +2997,11 @@ Result<Json> CoreServer::exportRice(const Json& params)
                 const std::filesystem::path to = folder / std::filesystem::path(*relative);
                 std::filesystem::create_directories(to.parent_path(), ec);
                 const auto dot = file.rfind('.');
-                if (auto copy = platform::copyHashed(from, to, engine::assetSizeLimit(dot == std::string::npos ? std::string_view() : std::string_view(file).substr(dot + 1)));
+                if (auto copy = platform::copyHashed(
+                        from, to,
+                        engine::assetSizeLimit(dot == std::string::npos
+                                                   ? std::string_view()
+                                                   : std::string_view(file).substr(dot + 1)));
                     !copy)
                 {
                     notes.push_back(std::format("{}: {}", file, copy.error().message()));
@@ -2993,10 +3012,12 @@ Result<Json> CoreServer::exportRice(const Json& params)
             // Pointers we draw need no files.
             if (whole->cursors && whole->cursors->style)
             {
-                std::erase_if(exported->files, [](const auto& file) { return file.relative.starts_with("assets/cursors/"); });
+                std::erase_if(exported->files,
+                              [](const auto& file) { return file.relative.starts_with("assets/cursors/"); });
             }
             const auto head = exported->toml.find("schema");
-            exported->toml = exported->toml.substr(0, head == std::string::npos ? 0 : head) + domain::writeRice(*whole);
+            exported->toml =
+                exported->toml.substr(0, head == std::string::npos ? 0 : head) + domain::writeRice(*whole);
         }
     }
     for (const auto& file : exported->files)

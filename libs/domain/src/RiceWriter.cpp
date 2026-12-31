@@ -293,7 +293,9 @@ void writeCursors(Writer& w, const CursorConfig& cursors)
     if (cursors.style)
     {
         w.string("style", enumToName<CursorStyle>(kCursorStyleNames, *cursors.style));
-        for (const auto& [key, color] : {std::pair{"fill", &cursors.fill}, std::pair{"outline", &cursors.outline}, std::pair{"accent", &cursors.accent}})
+        for (const auto& [key, color] :
+             {std::pair{"fill", &cursors.fill}, std::pair{"outline", &cursors.outline},
+              std::pair{"accent", &cursors.accent}})
         {
             if (*color)
             {

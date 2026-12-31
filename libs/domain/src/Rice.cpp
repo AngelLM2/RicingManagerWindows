@@ -179,7 +179,8 @@ BarConfig barStyle(BarStyle style)
         bar.radius = 19;
         bar.background = {BarBackground::Kind::Acrylic, std::nullopt, 0.86};
         bar.left = {};
-        bar.center = items({"start", "dock", "separator", "media", "tray", "volume", "network", "battery", "clock"});
+        bar.center =
+            items({"start", "dock", "separator", "media", "tray", "volume", "network", "battery", "clock"});
         bar.right = {};
         break;
     case BarStyle::Status:
@@ -191,7 +192,8 @@ BarConfig barStyle(BarStyle style)
         bar.radius = 0;
         bar.background = {BarBackground::Kind::Solid, std::nullopt, 0.96};
         bar.left = items({"start", "desktops", "windows"});
-        bar.left.back().config = Value{Value::Table{{"icons", Value{std::string("line")}}}}; // thin: drawn, not colored
+        bar.left.back().config =
+            Value{Value::Table{{"icons", Value{std::string("line")}}}}; // thin: drawn, not colored
         bar.center = items({"clock"});
         bar.right = items({"cpu", "memory", "network", "volume", "battery", "tray"});
         break;
@@ -304,7 +306,8 @@ bool opensOurStart(const Rice& rice)
     {
         return *rice.start->menu == StartMenuKind::Ours;
     }
-    return std::ranges::any_of(rice.bars, [](const BarConfig& bar) { return withStyle(bar).hideNativeTaskbar; });
+    return std::ranges::any_of(rice.bars,
+                               [](const BarConfig& bar) { return withStyle(bar).hideNativeTaskbar; });
 }
 
 const PaletteEntry* Rice::findPalette(std::string_view name) const noexcept
@@ -514,7 +517,8 @@ std::span<const std::string_view> deskParts() noexcept
 
 std::span<const std::string_view> islandTabs() noexcept
 {
-    static constexpr auto kTabs = std::to_array<std::string_view>({"music", "volume", "timer", "tasks", "files"});
+    static constexpr auto kTabs =
+        std::to_array<std::string_view>({"music", "volume", "timer", "tasks", "files"});
     return kTabs;
 }
 

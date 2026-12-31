@@ -942,7 +942,8 @@ private:
     }
 
     // `key`, one of `known`; an error that lists them otherwise.
-    std::optional<std::string> readOneOf(TableReader& t, std::string_view key, std::span<const std::string_view> known)
+    std::optional<std::string> readOneOf(TableReader& t, std::string_view key,
+                                         std::span<const std::string_view> known)
     {
         auto text = t.string(key);
         if (!text)

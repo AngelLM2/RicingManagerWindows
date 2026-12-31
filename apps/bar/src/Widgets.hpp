@@ -44,10 +44,11 @@ void setStartOpener(std::function<bool()> opener);
 void setPortuguese(bool on) noexcept;
 [[nodiscard]] bool portuguese() noexcept;
 
-// Changes a widget's settings where they come from, in the rice's file (a dock's pinned apps): `zone` and `index`
-// are its bar::Slot's. Set by BarApp.
+// Changes a widget's settings where they come from, in the rice's file (a dock's pinned apps): `zone` and
+// `index` are its bar::Slot's. Set by BarApp.
 using ItemEdit = std::function<void(domain::BarItem&)>;
-void setItemEditor(std::function<void(const Instance&, std::size_t zone, std::size_t index, ItemEdit)> editor);
+void setItemEditor(
+    std::function<void(const Instance&, std::size_t zone, std::size_t index, ItemEdit)> editor);
 void editItem(const Instance& instance, std::size_t zone, std::size_t index, ItemEdit how);
 // Gives a widget's setting that value, among the ones it has.
 void setSetting(domain::BarItem& item, std::string_view key, domain::Value value);

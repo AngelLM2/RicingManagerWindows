@@ -12,10 +12,11 @@
 #include <knownfolders.h>
 #include <powrprof.h>
 #define SECURITY_WIN32
-#include <security.h>
 #include <shellapi.h>
-#include <shellscalingapi.h>
 #include <shlobj.h>
+
+#include <security.h>
+#include <shellscalingapi.h>
 
 #include <algorithm>
 #include <array>
@@ -427,8 +428,9 @@ void StartMenu::loadInBackground(Self self, std::vector<std::string> pinned, int
                         {
                             break; // the menu is gone (a rebuild): nobody wants the rest
                         }
-                        batch.emplace_back(index,
-                                           providers::fitPixels(providers::appIconPixels(ids[index], iconSide), iconSide));
+                        batch.emplace_back(
+                            index,
+                            providers::fitPixels(providers::appIconPixels(ids[index], iconSide), iconSide));
                         if (batch.size() >= kIconsPerBatch || std::chrono::steady_clock::now() - sent > kBatchEvery)
                         {
                             send(self, [icons = std::move(batch)](StartMenu& menu) mutable {

@@ -147,7 +147,8 @@ void launchAppInBackground(std::string id, std::string who)
 namespace
 {
 
-// `work` on a thread of its own, in the apartment the shell wants; what goes wrong is written down after `who`.
+// `work` on a thread of its own, in the apartment the shell wants; what goes wrong is written down after
+// `who`.
 template <class Work>
 void inBackground(std::string who, Work work)
 {
@@ -156,7 +157,8 @@ void inBackground(std::string who, Work work)
         std::thread([who, work = std::move(work)]() mutable {
             try
             {
-                const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+                const HRESULT com =
+                    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
                 if (auto done = work(); !done)
                 {
                     log::warn("{}: {}", who, done.error().toString());

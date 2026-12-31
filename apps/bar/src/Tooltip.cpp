@@ -20,9 +20,9 @@ using slint::interpreter::Value;
 using namespace std::chrono_literals;
 
 constexpr auto kTipDelay = 420ms;
-constexpr auto kNextDelay = 40ms;   // another tip was just there
+constexpr auto kNextDelay = 40ms; // another tip was just there
 constexpr auto kJustThere = 600ms;
-constexpr double kGap = 9.0;        // from the bar, logical pixels
+constexpr double kGap = 9.0; // from the bar, logical pixels
 constexpr double kFromCursor = 14.0;
 constexpr std::size_t kMaxText = 480;
 
@@ -49,7 +49,8 @@ void Tooltip::rest(std::function<std::string()> text, std::function<void()> show
     {
         m_timer = std::make_unique<slint::Timer>();
     }
-    const bool next = (m_window != nullptr && m_window->shown()) || std::chrono::steady_clock::now() - m_hiddenAt < kJustThere;
+    const bool next = (m_window != nullptr && m_window->shown()) ||
+                      std::chrono::steady_clock::now() - m_hiddenAt < kJustThere;
     m_timer->start(slint::TimerMode::SingleShot, next ? kNextDelay : kTipDelay,
                    [this, text = std::move(text), shown = std::move(shown)] {
                        if (std::string words = text(); !words.empty() && show(std::move(words)) && shown)
@@ -87,7 +88,8 @@ bool Tooltip::show(std::string text)
     else
     {
         // Over a panel: next to the mouse, on the side with more room.
-        edge = cursor.y > (anchor.work.top + anchor.work.bottom) / 2 ? domain::BarPosition::Bottom : domain::BarPosition::Top;
+        edge = cursor.y > (anchor.work.top + anchor.work.bottom) / 2 ? domain::BarPosition::Bottom
+                                                                     : domain::BarPosition::Top;
         anchor.bar = {cursor.x, cursor.y, cursor.x + 1, cursor.y + 1};
         gap = kFromCursor;
     }

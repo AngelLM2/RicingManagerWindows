@@ -126,22 +126,23 @@ private:
             {.id = "minimize", .label = pt ? "Minimizar" : "Minimize", .icon = "minus"},
             {},
             {.id = "close", .label = pt ? "Fechar janela" : "Close window", .icon = "close", .danger = true}};
-        PopupMenu::instance().show(**instance, barWindowOf(*instance), std::move(rows),
-                                   [this, window](std::string_view id) {
-                                       if (id == "new")
-                                       {
-                                           openAnother(window);
-                                       }
-                                       else if (id == "minimize")
-                                       {
-                                           providers::minimizeWindow(window);
-                                       }
-                                       else if (id == "close")
-                                       {
-                                           providers::closeWindow(window);
-                                       }
-                                   },
-                                   this);
+        PopupMenu::instance().show(
+            **instance, barWindowOf(*instance), std::move(rows),
+            [this, window](std::string_view id) {
+                if (id == "new")
+                {
+                    openAnother(window);
+                }
+                else if (id == "minimize")
+                {
+                    providers::minimizeWindow(window);
+                }
+                else if (id == "close")
+                {
+                    providers::closeWindow(window);
+                }
+            },
+            this);
     }
 
     void update()
@@ -179,7 +180,8 @@ private:
         syncRows(*m_model, m_shown, std::move(next), rows);
         if (fresh)
         {
-            (*shown)->set_property(m_prefix + "-windows", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+            (*shown)->set_property(m_prefix + "-windows",
+                                   Value(std::shared_ptr<slint::Model<Value>>(m_model)));
         }
         (*shown)->set_property(m_prefix + "-current", Value(static_cast<double>(current)));
         if (m_hovered != nullptr && std::ranges::find(m_shown, m_hovered) == m_shown.end())
@@ -295,7 +297,8 @@ void WindowTracker::asksForAttention(void* window)
 
 slint::Image WindowTracker::iconOf(const Entry& entry)
 {
-    return entry.face->picture->at(kPluginIconSize, false); // empty at first; subscribers are told when it comes
+    return entry.face->picture->at(kPluginIconSize,
+                                   false); // empty at first; subscribers are told when it comes
 }
 
 void WindowTracker::refresh(bool facesToo)
@@ -345,10 +348,10 @@ void WindowTracker::refresh(bool facesToo)
         next.push_back(std::move(entry));
     }
     // One that left (closed, hidden, on another desktop). Its place is kept while it lives.
-    changed = changed || std::ranges::any_of(m_windows, [](const Entry& entry) { return entry.window != nullptr; });
-    std::erase_if(m_places, [&](const auto& place) {
-        return IsWindow(static_cast<HWND>(place.first)) == FALSE;
-    });
+    changed =
+        changed || std::ranges::any_of(m_windows, [](const Entry& entry) { return entry.window != nullptr; });
+    std::erase_if(m_places,
+                  [&](const auto& place) { return IsWindow(static_cast<HWND>(place.first)) == FALSE; });
     std::ranges::sort(next, {}, [this](const Entry& entry) { return m_places.at(entry.window); });
     m_windows = std::move(next);
 

@@ -212,7 +212,8 @@ bar::SpaceEntry BarWindow::space() const noexcept
     {
         return {};
     }
-    return {reinterpret_cast<std::uintptr_t>(m_space->window()), m_screen, m_space->granted(), m_space->claimed()};
+    return {reinterpret_cast<std::uintptr_t>(m_space->window()), m_screen, m_space->granted(),
+            m_space->claimed()};
 }
 
 std::unique_ptr<AppBarSpace> BarWindow::handOverSpace()
@@ -323,7 +324,8 @@ BarPicture BarWindow::pictureOf(const std::function<void(bool bare)>& bare)
     }
     slint::platform::update_timers_and_animations();
     Surface surface;
-    surface.resize(static_cast<std::uint32_t>(m_rect.width()), static_cast<std::uint32_t>(m_rect.height()), m_factor);
+    surface.resize(static_cast<std::uint32_t>(m_rect.width()), static_cast<std::uint32_t>(m_rect.height()),
+                   m_factor);
     m_painting = true;
     bare(true);
     surface.paint(
@@ -358,11 +360,14 @@ providers::IconPixels BarPicture::cut(int left, int top, int cutWidth, int cutHe
     {
         for (int x = left; x < left + cutWidth; ++x)
         {
-            const std::uint32_t p = pixels[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) + static_cast<std::size_t>(x)];
+            const std::uint32_t p = pixels[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) +
+                                           static_cast<std::size_t>(x)];
             const std::uint32_t a = p >> 24U;
-            const auto straight = [a](std::uint32_t c) { return static_cast<std::uint8_t>(a == 0 ? 0 : std::min(255U, c * 255U / a)); };
-            out.rgba.insert(out.rgba.end(), {straight((p >> 16U) & 0xFFU), straight((p >> 8U) & 0xFFU), straight(p & 0xFFU),
-                                             static_cast<std::uint8_t>(a)});
+            const auto straight = [a](std::uint32_t c) {
+                return static_cast<std::uint8_t>(a == 0 ? 0 : std::min(255U, c * 255U / a));
+            };
+            out.rgba.insert(out.rgba.end(), {straight((p >> 16U) & 0xFFU), straight((p >> 8U) & 0xFFU),
+                                             straight(p & 0xFFU), static_cast<std::uint8_t>(a)});
         }
     }
     return out;
@@ -370,7 +375,8 @@ providers::IconPixels BarPicture::cut(int left, int top, int cutWidth, int cutHe
 
 bool BarWindow::isBar(void* hwnd) noexcept
 {
-    return hwnd != nullptr && std::ranges::any_of(g_bars, [&](const BarWindow* bar) { return bar->m_window == hwnd; });
+    return hwnd != nullptr &&
+           std::ranges::any_of(g_bars, [&](const BarWindow* bar) { return bar->m_window == hwnd; });
 }
 
 std::optional<domain::BarPosition> BarWindow::edgeOf(void* hwnd) noexcept
@@ -438,8 +444,8 @@ void BarWindow::registerAppBar()
     }
     else if (m_registerTries < kRegisterTries)
     {
-        // Explorer was busy (it is while Windows starts): without a place of its own the bar covers the windows
-        // and never hears of a fullscreen app. Asked again in 1, 2, 4... seconds.
+        // Explorer was busy (it is while Windows starts): without a place of its own the bar covers the
+        // windows and never hears of a fullscreen app. Asked again in 1, 2, 4... seconds.
         SetTimer(static_cast<HWND>(m_window), kRegisterTimer, 1000U << m_registerTries, nullptr);
         log::warn("bar: Windows did not take it as an app bar (try {})", ++m_registerTries);
     }
@@ -522,9 +528,9 @@ void BarWindow::checkStrip()
         // taskbar went in or out of auto-hide, Explorer may leave a strip it granted in the work area.
         // Asking again, or the bar leaving and coming back, changed nothing; the work area set and
         // announced is put back by Explorer at once. Set without the announcement, it stays.
-        log::warn("bar: Windows still counts the strip {},{} {}x{} in the work area ({},{} {}x{})", reserved.left,
-                  reserved.top, reserved.width(), reserved.height(), work.left, work.top, work.width(),
-                  work.height());
+        log::warn("bar: Windows still counts the strip {},{} {}x{} in the work area ({},{} {}x{})",
+                  reserved.left, reserved.top, reserved.width(), reserved.height(), work.left, work.top,
+                  work.width(), work.height());
         claimWorkArea(work);
         return;
     }
@@ -762,8 +768,8 @@ bool BarWindow::stepSlide()
 void BarWindow::growTo(double content)
 {
     m_placedContent = content;
-    // What it shows is moving by itself (an app's name unfolds): the bar goes with it, frame by frame. A second
-    // movement on top of that one lagged behind it and cut the name.
+    // What it shows is moving by itself (an app's name unfolds): the bar goes with it, frame by frame. A
+    // second movement on top of that one lagged behind it and cut the name.
     if (!animationsWanted() || m_rect.empty() || window().has_active_animations())
     {
         m_shownContent = content;
@@ -785,7 +791,8 @@ bool BarWindow::stepGrow()
         return false;
     }
     const double t =
-        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_growStart).count() / kGrowMs;
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_growStart).count() /
+        kGrowMs;
     m_growing = t < 1.0;
     m_shownContent = m_growing ? m_growFrom + ((m_placedContent - m_growFrom) * easeOut(t)) : m_placedContent;
     reshape();
@@ -943,16 +950,20 @@ void BarWindow::present()
                     std::uint32_t cover = 255;
                     if (cornerRow && (x < corner || x + corner >= width))
                     {
-                        cover = static_cast<std::uint32_t>(std::lround(
-                            255.0 * roundedCover(static_cast<double>(x), static_cast<double>(y), static_cast<double>(width),
-                                                 static_cast<double>(height), radius)));
+                        cover = static_cast<std::uint32_t>(
+                            std::lround(255.0 * roundedCover(static_cast<double>(x), static_cast<double>(y),
+                                                             static_cast<double>(width),
+                                                             static_cast<double>(height), radius)));
                     }
                     const std::uint32_t alpha = over >> 24U;
                     const std::uint32_t rest = cover > alpha ? cover - alpha : 0;
                     const auto channel = [&](unsigned shift) {
-                        return std::min<std::uint32_t>(255, ((over >> shift) & 0xFFU) + ((((under >> shift) & 0xFFU) * rest) + 127U) / 255U);
+                        return std::min<std::uint32_t>(
+                            255,
+                            ((over >> shift) & 0xFFU) + ((((under >> shift) & 0xFFU) * rest) + 127U) / 255U);
                     };
-                    frosted[at] = ((alpha + rest) << 24U) | (channel(16) << 16U) | (channel(8) << 8U) | channel(0);
+                    frosted[at] =
+                        ((alpha + rest) << 24U) | (channel(16) << 16U) | (channel(8) << 8U) | channel(0);
                 }
             }
             pixels = frosted;
@@ -964,16 +975,16 @@ void BarWindow::present()
     {
         return;
     }
-    // Row by row: the DIB may be wider than the bar is now (resizeTarget). Windows lets the mouse through a quite
-    // clear pixel of a layered window: on a bar without a color of its own the hollow of an icon was not part of
-    // the button, and the strip left of a tucked one would not feel the mouse. None is quite clear.
+    // Row by row: the DIB may be wider than the bar is now (resizeTarget). Windows lets the mouse through a
+    // quite clear pixel of a layered window: on a bar without a color of its own the hollow of an icon was
+    // not part of the button, and the strip left of a tucked one would not feel the mouse. None is quite
+    // clear.
     const std::span bits(static_cast<std::uint32_t*>(m_bits), stride * static_cast<std::size_t>(m_targetHeight));
     for (std::size_t y = 0; y < height; ++y)
     {
-        std::ranges::transform(pixels.subspan(y * width, width), bits.subspan(y * stride, width).begin(),
-                               [this](std::uint32_t pixel) {
-                                   return m_layered && (pixel >> 24U) == 0 ? 0x01000000U : pixel;
-                               });
+        std::ranges::transform(
+            pixels.subspan(y * width, width), bits.subspan(y * stride, width).begin(),
+            [this](std::uint32_t pixel) { return m_layered && (pixel >> 24U) == 0 ? 0x01000000U : pixel; });
     }
     const auto hwnd = static_cast<HWND>(m_window);
     if (m_layered)
@@ -996,8 +1007,8 @@ void BarWindow::show()
     POINT origin{0, 0};
     const double there = m_fades ? easeOut(std::clamp(m_reveal, 0.0, 1.0)) : 1.0;
     BLENDFUNCTION blend{AC_SRC_OVER, 0, static_cast<BYTE>(std::lround(there * 255.0)), AC_SRC_ALPHA};
-    UpdateLayeredWindow(static_cast<HWND>(m_window), nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0,
-                        &blend, ULW_ALPHA);
+    UpdateLayeredWindow(static_cast<HWND>(m_window), nullptr, &position, &extent, static_cast<HDC>(m_dc),
+                        &origin, 0, &blend, ULW_ALPHA);
 }
 
 void BarWindow::applyBackdrop()
@@ -1042,8 +1053,8 @@ void BarWindow::notified(unsigned what, std::intptr_t parameter)
     {
         // A fullscreen app (a game, a video) on our monitor: step behind it until it leaves.
         const bool opening = parameter != 0;
-        const bool ours =
-            MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTONULL) == static_cast<HMONITOR>(m_monitor);
+        const bool ours = MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTONULL) ==
+                          static_cast<HMONITOR>(m_monitor);
         if (opening && ours)
         {
             m_besideFullscreen = true;
@@ -1072,8 +1083,8 @@ void BarWindow::restyle(const domain::BarConfig& config)
     const auto kind = m_config.background.kind;
     m_translucent = kind != domain::BarBackground::Kind::Solid || m_config.radius > 0 ||
                     m_config.background.opacity.value_or(1.0) < 1.0;
-    // In somebody's hand: nothing is asked of the shell (every window would move at each step). The strip it holds
-    // is worked out again when the bar is made anew, as it was let go of.
+    // In somebody's hand: nothing is asked of the shell (every window would move at each step). The strip it
+    // holds is worked out again when the bar is made anew, as it was let go of.
     if (m_config.mode == domain::BarMode::Reserve && m_space && !m_space->granted().empty() && !m_autohide)
     {
         const bar::Rect held = m_space->granted();
@@ -1218,7 +1229,8 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
         m_pressed = true;
         if (m_taker)
         {
-            tellPointer(Pointer::Kind::Down, message == WM_RBUTTONDOWN, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            tellPointer(Pointer::Kind::Down, message == WM_RBUTTONDOWN, GET_X_LPARAM(lParam),
+                        GET_Y_LPARAM(lParam));
             return 0;
         }
         window().dispatch_pointer_press_event(
@@ -1234,7 +1246,8 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
         ReleaseCapture();
         if (m_taker)
         {
-            tellPointer(Pointer::Kind::Up, message == WM_RBUTTONUP, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            tellPointer(Pointer::Kind::Up, message == WM_RBUTTONUP, GET_X_LPARAM(lParam),
+                        GET_Y_LPARAM(lParam));
             return 0;
         }
         g_contextTaken = false;
@@ -1255,7 +1268,8 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
         {
             return 0;
         }
-        // Whole notches: a touchpad sends many small ones, and each counted as one (the volume went to an end).
+        // Whole notches: a touchpad sends many small ones, and each counted as one (the volume went to an
+        // end).
         m_wheel += GET_WHEEL_DELTA_WPARAM(wParam);
         const int notches = m_wheel / WHEEL_DELTA;
         m_wheel -= notches * WHEEL_DELTA;
@@ -1263,7 +1277,8 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
         {
             POINT at{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
             ScreenToClient(hwnd, &at);
-            window().dispatch_pointer_scroll_event(logical(at.x, at.y), 0.0F, static_cast<float>(notches) * 40.0F);
+            window().dispatch_pointer_scroll_event(logical(at.x, at.y), 0.0F,
+                                                   static_cast<float>(notches) * 40.0F);
         }
         return 0;
     }
@@ -1276,7 +1291,8 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
         {
             place(); // a floating bar follows the work area
         }
-        else if (wParam == SPI_SETWORKAREA && m_config.mode == domain::BarMode::Reserve && m_space && !m_space->granted().empty())
+        else if (wParam == SPI_SETWORKAREA && m_config.mode == domain::BarMode::Reserve && m_space &&
+                 !m_space->granted().empty())
         {
             SetTimer(hwnd, kStripTimer, kStripCheckMs, nullptr); // Explorer worked it out again: still clear?
         }

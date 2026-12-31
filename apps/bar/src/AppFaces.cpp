@@ -142,7 +142,8 @@ struct AppFaces::Loader : std::enable_shared_from_this<AppFaces::Loader>
                     if (answer.pixels.empty() && question.window != nullptr)
                     {
                         answer.pixels = providers::fitPixels(
-                            providers::iconPixels(windowIcon(static_cast<HWND>(question.window))), question.side);
+                            providers::iconPixels(windowIcon(static_cast<HWND>(question.window))),
+                            question.side);
                     }
                 }
             }
@@ -202,7 +203,8 @@ slint::Image AppPicture::at(int side, bool masked)
     {
         return {};
     }
-    return m_drawn.emplace(key, imageFromPixels(masked ? oneColor(*found->second) : *found->second)).first->second;
+    return m_drawn.emplace(key, imageFromPixels(masked ? oneColor(*found->second) : *found->second))
+        .first->second;
 }
 
 bool AppPicture::missing(int side) const
@@ -332,10 +334,11 @@ void AppFaces::show(slint::interpreter::Struct& row, const AppFace& face, bool c
         icon = face.picture->at(side, masked);
     }
     const bool none = icon.size().width == 0;
-    const std::string_view line = own || masked ? none && face.picture->missing(side)
-                                                      ? face.line.empty() ? std::string_view("window") : face.line
-                                                      : std::string_view()
-                                                : face.line;
+    const std::string_view line = own || masked
+                                      ? none && face.picture->missing(side)
+                                            ? face.line.empty() ? std::string_view("window") : face.line
+                                            : std::string_view()
+                                      : face.line;
     row.set_field("name", Value(slint::SharedString(face.name)));
     row.set_field("line", Value(slint::SharedString(line)));
     row.set_field("icon", Value(icon));

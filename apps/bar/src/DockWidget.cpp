@@ -73,7 +73,8 @@ public:
                 if (number && *number >= 0 && *number < static_cast<double>(m_groups.size()))
                 {
                     Tooltip::instance().hide();
-                    const Group group = m_groups[static_cast<std::size_t>(*number)]; // what it does may change the list
+                    const Group group =
+                        m_groups[static_cast<std::size_t>(*number)]; // what it does may change the list
                     (this->*act)(group);
                 }
                 return Value();
@@ -201,7 +202,8 @@ private:
                         .icon = "plus"});
         if (!group.pinnedId.empty())
         {
-            rows.push_back({.id = "unpin", .label = pt ? "Soltar da barra" : "Unpin from the bar", .icon = "pin"});
+            rows.push_back(
+                {.id = "unpin", .label = pt ? "Soltar da barra" : "Unpin from the bar", .icon = "pin"});
         }
         else if (!group.raw.empty())
         {
@@ -211,13 +213,15 @@ private:
         {
             rows.emplace_back();
             rows.push_back({.id = "close",
-                            .label = group.windows.size() > 1 ? (pt ? "Fechar todas as janelas" : "Close every window")
-                                                              : (pt ? "Fechar janela" : "Close window"),
+                            .label = group.windows.size() > 1
+                                         ? (pt ? "Fechar todas as janelas" : "Close every window")
+                                         : (pt ? "Fechar janela" : "Close window"),
                             .icon = "close",
                             .danger = true});
         }
-        PopupMenu::instance().show(**instance, barWindowOf(*instance), std::move(rows),
-                                   [this, group](std::string_view id) { chosen(group, id); }, this);
+        PopupMenu::instance().show(
+            **instance, barWindowOf(*instance), std::move(rows),
+            [this, group](std::string_view id) { chosen(group, id); }, this);
     }
 
     void chosen(const Group& group, std::string_view id)
@@ -241,24 +245,26 @@ private:
         else if (id == "pin")
         {
             // By the id Start lists it with, which opens it again: found by the ones that can be pinned.
-            platform::findAppInBackground(group.raw, [alive = std::weak_ptr<int>(m_alive), this](std::string found) {
-                slint::invoke_from_event_loop([alive, this, found = std::move(found)] {
-                    if (alive.expired())
-                    {
-                        return;
-                    }
-                    if (found.empty())
-                    {
-                        log::warn("bar: dock: Start does not list that app: it cannot be pinned");
-                        return;
-                    }
-                    if (m_pinned.size() < kMaxPinned && std::ranges::find(m_pinned, found, &Pinned::id) == m_pinned.end())
-                    {
-                        pin(found);
-                        keepPins();
-                    }
+            platform::findAppInBackground(
+                group.raw, [alive = std::weak_ptr<int>(m_alive), this](std::string found) {
+                    slint::invoke_from_event_loop([alive, this, found = std::move(found)] {
+                        if (alive.expired())
+                        {
+                            return;
+                        }
+                        if (found.empty())
+                        {
+                            log::warn("bar: dock: Start does not list that app: it cannot be pinned");
+                            return;
+                        }
+                        if (m_pinned.size() < kMaxPinned &&
+                            std::ranges::find(m_pinned, found, &Pinned::id) == m_pinned.end())
+                        {
+                            pin(found);
+                            keepPins();
+                        }
+                    });
                 });
-            });
         }
         else if (id.starts_with("window:"))
         {
@@ -346,11 +352,14 @@ private:
         for (std::size_t i = 0; i < groups.size(); ++i)
         {
             Group& group = groups[i];
-            const WindowTracker::Entry* first = group.windows.empty() ? nullptr : m_tracker->find(group.windows.front());
+            const WindowTracker::Entry* first =
+                group.windows.empty() ? nullptr : m_tracker->find(group.windows.front());
             const auto pinned = std::ranges::find(m_pinned, group.pinnedId, &Pinned::id);
             // A pin has its face by the id Start gives it; that of its windows when there is no such icon.
-            std::shared_ptr<const AppFace> face =
-                pinned != m_pinned.end() && !group.pinnedId.empty() ? pinned->face : first != nullptr ? first->face : nullptr;
+            std::shared_ptr<const AppFace> face = pinned != m_pinned.end() && !group.pinnedId.empty()
+                                                      ? pinned->face
+                                                  : first != nullptr ? first->face
+                                                                     : nullptr;
             if (first != nullptr && face != nullptr && face->line.empty() && face->picture->missing(side))
             {
                 face = first->face;

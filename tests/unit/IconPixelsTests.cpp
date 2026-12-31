@@ -70,7 +70,9 @@ TEST(IconPixels, APictureFitsTheExactSizeItIsDrawnAt)
     const IconPixels four = fitPixels(two, 4);
     ASSERT_EQ(four.width, 4);
     ASSERT_EQ(four.height, 4);
-    const auto at = [&](int x, int y, int channel) { return four.rgba[static_cast<std::size_t>((((y * 4) + x) * 4) + channel)]; };
+    const auto at = [&](int x, int y, int channel) {
+        return four.rgba[static_cast<std::size_t>((((y * 4) + x) * 4) + channel)];
+    };
     EXPECT_EQ(at(1, 1, 0), 255);
     EXPECT_EQ(at(2, 1, 1), 255);
     EXPECT_EQ(at(1, 2, 2), 255);

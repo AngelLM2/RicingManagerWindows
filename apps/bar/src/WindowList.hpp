@@ -49,8 +49,8 @@ public:
     // Oldest first, like the taskbar; a window keeps its place while its virtual desktop is away.
     [[nodiscard]] const std::vector<Entry>& windows() const noexcept { return m_windows; }
     [[nodiscard]] const Entry* find(void* window) const noexcept;
-    // The one in front, or the one a dialog in front belongs to. While something of ours is open in front (Start,
-    // the tray's panel): the one before.
+    // The one in front, or the one a dialog in front belongs to. While something of ours is open in front
+    // (Start, the tray's panel): the one before.
     [[nodiscard]] void* foreground() const noexcept { return m_foreground; }
 
     // Windows tells the shell's helpers that a window flashes (HSHELL_FLASH; BarApp hears it).

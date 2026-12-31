@@ -58,7 +58,8 @@ public:
     WorkspacesProvider(const bar::Slot& slot, const Instance& instance)
         : m_raw(instance.operator->())
     {
-        instance->set_property(slot.prefix + "-desktops", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+        instance->set_property(slot.prefix + "-desktops",
+                               Value(std::shared_ptr<slint::Model<Value>>(m_model)));
         instance->set_callback(slot.prefix + "-select", [this](std::span<const Value> arguments) {
             if (const auto index = arguments.empty() ? std::nullopt : arguments[0].to_number())
             {
@@ -107,7 +108,8 @@ public:
                 break;
             }
         }
-        syncRows(*m_model, m_shown, std::move(next), rows); // in place: the current one grows, it does not jump
+        syncRows(*m_model, m_shown, std::move(next),
+                 rows); // in place: the current one grows, it does not jump
     }
 
 private:

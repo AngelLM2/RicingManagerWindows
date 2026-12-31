@@ -248,8 +248,8 @@ private:
     // language of the same bars changed.
     void writeBarPlan(const std::optional<std::string>& plan, bool newBars);
     void setBarSource(const std::optional<std::filesystem::path>& folder);
-    // Whether the bars there are now take the place of Windows' taskbar (which is in auto-hide then); its auto-hide
-    // on the first day; and back to that, or to what the rice says.
+    // Whether the bars there are now take the place of Windows' taskbar (which is in auto-hide then); its
+    // auto-hide on the first day; and back to that, or to what the rice says.
     [[nodiscard]] bar::Plan shownPlan() const; // what barPlan() says, read; empty when there is none
     [[nodiscard]] static std::optional<std::filesystem::path> sourceOf(const bar::Plan& plan);
     [[nodiscard]] bool barHidesTaskbar() const;

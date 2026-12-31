@@ -23,8 +23,8 @@ constexpr std::array<bar::WidgetProperty, 1> kDesktopsProperties = {{{"desktops"
 constexpr std::array<std::string_view, 1> kClicked = {"clicked"};
 constexpr std::array<std::string_view, 2> kClockCallbacks = {"clicked", "hover(bool)"};
 constexpr std::array<std::string_view, 3> kStatusCallbacks = {"clicked", "scrolled(int)", "hover(bool)"};
-constexpr std::array<std::string_view, 4> kWindowsCallbacks = {"activate(int)", "hover(int, bool)", "context(int)",
-                                                               "middle(int)"};
+constexpr std::array<std::string_view, 4> kWindowsCallbacks = {"activate(int)", "hover(int, bool)",
+                                                               "context(int)", "middle(int)"};
 constexpr std::array<std::string_view, 1> kSelect = {"select(int)"};
 constexpr std::array<bar::WidgetProperty, 6> kMediaProperties = {{{"title", "string"},
                                                                   {"cover", "image"},

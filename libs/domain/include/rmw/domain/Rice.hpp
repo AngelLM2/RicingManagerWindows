@@ -252,7 +252,8 @@ struct CursorConfig
 {
     std::string source; // folder inside the package; "" with a style
     std::optional<CursorStyle> style;
-    std::optional<ColorRef> fill; // of a style; left out: the accent, a line that is seen on it, and the accent's own
+    std::optional<ColorRef>
+        fill; // of a style; left out: the accent, a line that is seen on it, and the accent's own
     std::optional<ColorRef> outline;
     std::optional<ColorRef> accent;
     std::optional<std::uint32_t> size;
@@ -612,16 +613,16 @@ struct DeskWidget
 // A little creature that walks on the bar (or along the bottom of the screen).
 struct PetConfig
 {
-    std::string kind = "cat"; // one of petKinds()
-    std::string coat;         // a cat's: one of petCoats(); "": the first
+    std::string kind = "cat";      // one of petKinds()
+    std::string coat;              // a cat's: one of petCoats(); "": the first
     std::optional<ColorRef> color; // the "eyes" creature's
 };
 
 [[nodiscard]] std::span<const std::string_view> petKinds() noexcept;
 [[nodiscard]] std::span<const std::string_view> petCoats() noexcept;
 
-// The island at the top of the screen: it opens under the mouse, with what is playing, the volume of each app, a
-// timer, the tasks of the day and a shelf for files.
+// The island at the top of the screen: it opens under the mouse, with what is playing, the volume of each
+// app, a timer, the tasks of the day and a shelf for files.
 struct IslandConfig
 {
     MonitorSelector monitor{MonitorSelector::Kind::Primary, {}};
@@ -700,8 +701,8 @@ struct Rice
     const PaletteEntry* findPalette(std::string_view name) const noexcept;
 };
 
-// Whether the bars of the rice open Ricing Manager's Start: what [start] menu says, else ours as soon as one of
-// them hides Windows' taskbar, Start button and all.
+// Whether the bars of the rice open Ricing Manager's Start: what [start] menu says, else ours as soon as one
+// of them hides Windows' taskbar, Start button and all.
 [[nodiscard]] bool opensOurStart(const Rice& rice);
 
 // Enum <-> rice.toml spelling, shared by the parser, the exporter and error messages.

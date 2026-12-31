@@ -219,8 +219,9 @@ void focusWindow(void* handle)
     }
     // With a dialog open, the app's own window takes no input: the dialog is what comes forward.
     const HWND popup = GetLastActivePopup(window);
-    const HWND target =
-        popup != nullptr && IsWindowVisible(popup) != FALSE && IsWindowEnabled(popup) != FALSE ? popup : window;
+    const HWND target = popup != nullptr && IsWindowVisible(popup) != FALSE && IsWindowEnabled(popup) != FALSE
+                            ? popup
+                            : window;
     // After a click on the bar Windows lets us hand the foreground over; if it still refuses
     // (the foreground lock), do what Alt+Tab does.
     if (SetForegroundWindow(target) == FALSE)
@@ -312,7 +313,8 @@ IconPixels shrinkPixels(const IconPixels& pixels, int side)
 IconPixels fitPixels(const IconPixels& pixels, int side)
 {
     const int longer = std::max(pixels.width, pixels.height);
-    const auto count = static_cast<std::size_t>(std::max(pixels.width, 0)) * static_cast<std::size_t>(std::max(pixels.height, 0));
+    const auto count = static_cast<std::size_t>(std::max(pixels.width, 0)) *
+                       static_cast<std::size_t>(std::max(pixels.height, 0));
     if (side <= 0 || longer <= 0 || longer == side || pixels.rgba.size() < count * 4)
     {
         return pixels;
@@ -330,19 +332,24 @@ IconPixels fitPixels(const IconPixels& pixels, int side)
     const auto sample = [&](int x, int y, std::size_t channel) {
         x = std::clamp(x, 0, pixels.width - 1);
         y = std::clamp(y, 0, pixels.height - 1);
-        const auto at = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(pixels.width)) + static_cast<std::size_t>(x)) * 4;
+        const auto at = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(pixels.width)) +
+                         static_cast<std::size_t>(x)) *
+                        4;
         return static_cast<double>(pixels.rgba[at + channel]);
     };
     for (int y = 0; y < out.height; ++y)
     {
         for (int x = 0; x < out.width; ++x)
         {
-            const auto to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(out.width)) + static_cast<std::size_t>(x)) * 4;
+            const auto to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(out.width)) +
+                             static_cast<std::size_t>(x)) *
+                            4;
             if (whole)
             {
                 for (std::size_t c = 0; c < 4; ++c)
                 {
-                    out.rgba[to + c] = static_cast<std::uint8_t>(sample(static_cast<int>(x / scale), static_cast<int>(y / scale), c));
+                    out.rgba[to + c] = static_cast<std::uint8_t>(
+                        sample(static_cast<int>(x / scale), static_cast<int>(y / scale), c));
                 }
                 continue;
             }
@@ -357,7 +364,8 @@ IconPixels fitPixels(const IconPixels& pixels, int side)
             {
                 for (int i = 0; i < 2; ++i)
                 {
-                    const double weight = (i == 0 ? 1.0 - (sx - x0) : sx - x0) * (j == 0 ? 1.0 - (sy - y0) : sy - y0);
+                    const double weight =
+                        (i == 0 ? 1.0 - (sx - x0) : sx - x0) * (j == 0 ? 1.0 - (sy - y0) : sy - y0);
                     const double solid = sample(x0 + i, y0 + j, 3) / 255.0 * weight;
                     alpha += solid;
                     for (std::size_t c = 0; c < color.size(); ++c)
@@ -369,7 +377,9 @@ IconPixels fitPixels(const IconPixels& pixels, int side)
             for (std::size_t c = 0; c < color.size(); ++c)
             {
                 out.rgba[to + c] =
-                    alpha > 0.0 ? static_cast<std::uint8_t>(std::clamp(std::lround(color[c] / alpha), 0L, 255L)) : 0;
+                    alpha > 0.0
+                        ? static_cast<std::uint8_t>(std::clamp(std::lround(color[c] / alpha), 0L, 255L))
+                        : 0;
             }
             out.rgba[to + 3] = static_cast<std::uint8_t>(std::clamp(std::lround(alpha * 255.0), 0L, 255L));
         }

@@ -26,7 +26,7 @@ constexpr const wchar_t* kMenuClass = L"RicingManagerWindows.Start";
 constexpr const wchar_t* kTipClass = L"RicingManagerWindows.Tip";
 constexpr double kOpenMs = 170.0;
 constexpr double kCloseMs = 110.0;
-constexpr double kRise = 14.0;      // logical pixels it comes from the bar's side
+constexpr double kRise = 14.0;       // logical pixels it comes from the bar's side
 constexpr double kMenuShadow = 22.0; // logical pixels around it
 constexpr double kTipShadow = 10.0;
 constexpr WORD kMaskKey = 0xE8; // unassigned: pressing it changes nothing anywhere (WinKeyHook.cpp)
@@ -36,8 +36,8 @@ constexpr WORD kMaskKey = 0xE8; // unassigned: pressing it changes nothing anywh
 bool g_wantsWindow = false; // the platform's next window is a menu's
 MenuWindow::Kind g_wantedKind = MenuWindow::Kind::Menu;
 MenuWindow* g_created = nullptr;
-std::vector<MenuWindow*> g_open;    // the menus on the screen, the last opened last
-std::uint64_t g_press = 0;          // how many times a button went down while we looked
+std::vector<MenuWindow*> g_open; // the menus on the screen, the last opened last
+std::uint64_t g_press = 0;       // how many times a button went down while we looked
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
 bool animationsWanted() noexcept
@@ -159,7 +159,8 @@ struct MenuWindow::Access
     static bool isOurs(HWND window)
     {
         DWORD process = 0;
-        return window != nullptr && GetWindowThreadProcessId(window, &process) != 0 && process == GetCurrentProcessId();
+        return window != nullptr && GetWindowThreadProcessId(window, &process) != 0 &&
+               process == GetCurrentProcessId();
     }
 
     // A button went down at that point (screen): the menus that are not there close.
@@ -261,7 +262,9 @@ double MenuWindow::eased() const noexcept
 
 void MenuWindow::resize(const MenuPlace& place)
 {
-    const auto pixels = [&](double length) { return static_cast<std::int32_t>(std::lround(length * place.scale)); };
+    const auto pixels = [&](double length) {
+        return static_cast<std::int32_t>(std::lround(length * place.scale));
+    };
     PanelShape shape;
     shape.margin = pixels(m_kind == Kind::Tip ? kTipShadow : kMenuShadow);
     shape.radius = place.radius * place.scale;
@@ -269,8 +272,8 @@ void MenuWindow::resize(const MenuPlace& place)
     shape.shadow = m_kind == Kind::Tip ? 0.30 : 0.42;
     const std::uint32_t factor = place.scale < 1.75 ? 2 : 1; // from 175% on, the pixels are small enough
     const bool sameSize = !m_panel.empty() && place.rect.width() == m_place.rect.width() &&
-                          place.rect.height() == m_place.rect.height() && factor == m_factor && shape == m_shape &&
-                          m_dc != nullptr;
+                          place.rect.height() == m_place.rect.height() && factor == m_factor &&
+                          shape == m_shape && m_dc != nullptr;
     const bool sameScale = place.scale == m_place.scale && factor == m_factor;
     m_place = place;
     if (sameSize)
@@ -280,8 +283,8 @@ void MenuWindow::resize(const MenuPlace& place)
     m_factor = factor;
     m_shape = shape;
     m_whole = true;
-    m_panel.resize(static_cast<std::uint32_t>(place.rect.width()), static_cast<std::uint32_t>(place.rect.height()),
-                   factor, shape);
+    m_panel.resize(static_cast<std::uint32_t>(place.rect.width()),
+                   static_cast<std::uint32_t>(place.rect.height()), factor, shape);
     releaseTarget();
     BITMAPINFO bitmap{};
     bitmap.bmiHeader.biSize = sizeof(bitmap.bmiHeader);
@@ -313,8 +316,9 @@ void MenuWindow::resize(const MenuPlace& place)
     {
         window().dispatch_scale_factor_change_event(static_cast<float>(place.scale * factor));
     }
-    window().dispatch_resize_event(slint::LogicalSize({static_cast<float>(place.rect.width() / place.scale),
-                                                       static_cast<float>(place.rect.height() / place.scale)}));
+    window().dispatch_resize_event(
+        slint::LogicalSize({static_cast<float>(place.rect.width() / place.scale),
+                            static_cast<float>(place.rect.height() / place.scale)}));
 }
 
 void MenuWindow::releaseTarget() noexcept
@@ -352,16 +356,16 @@ void MenuWindow::draw()
         m_panel.composeAll(out);
         return;
     }
-    m_panel.compose(out, {static_cast<std::uint32_t>(origin.x), static_cast<std::uint32_t>(origin.y), extent.width,
-                          extent.height});
+    m_panel.compose(out, {static_cast<std::uint32_t>(origin.x), static_cast<std::uint32_t>(origin.y),
+                          extent.width, extent.height});
 }
 
 void MenuWindow::present()
 {
     const auto hwnd = static_cast<HWND>(m_window);
     const double there = eased();
-    const auto away = static_cast<LONG>(std::lround((m_shown && m_kind == Kind::Menu ? 1.0 - there : 0.0) * kRise *
-                                                    m_place.scale));
+    const auto away = static_cast<LONG>(
+        std::lround((m_shown && m_kind == Kind::Menu ? 1.0 - there : 0.0) * kRise * m_place.scale));
     POINT position{m_place.rect.left - m_shape.margin, m_place.rect.top - m_shape.margin};
     switch (m_place.from)
     {
@@ -382,7 +386,8 @@ void MenuWindow::present()
     BLENDFUNCTION blend{AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA};
     SIZE extent{static_cast<LONG>(m_panel.outerWidth()), static_cast<LONG>(m_panel.outerHeight())};
     POINT origin{0, 0};
-    UpdateLayeredWindow(hwnd, nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0, &blend, ULW_ALPHA);
+    UpdateLayeredWindow(hwnd, nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0, &blend,
+                        ULW_ALPHA);
 }
 
 void MenuWindow::frame()
@@ -398,7 +403,8 @@ void MenuWindow::frame()
     const bool moving = m_seen != target;
     if (moving)
     {
-        m_seen = m_shown ? std::min(1.0, m_seen + (passed / kOpenMs)) : std::max(0.0, m_seen - (passed / kCloseMs));
+        m_seen = m_shown ? std::min(1.0, m_seen + (passed / kOpenMs))
+                         : std::max(0.0, m_seen - (passed / kCloseMs));
     }
     if (!m_shown && m_seen <= 0.0)
     {
@@ -485,8 +491,9 @@ void MenuWindow::moveTo(const bar::Rect& rect)
 void MenuWindow::takeFocus()
 {
     const auto hwnd = static_cast<HWND>(m_window);
-    // This process just had the input (a click on its bar, or the keys the Win key hook sent), so Windows lets
-    // it. When it does not all the same (an app that locks the foreground), a key of ours counts as input.
+    // This process just had the input (a click on its bar, or the keys the Win key hook sent), so Windows
+    // lets it. When it does not all the same (an app that locks the foreground), a key of ours counts as
+    // input.
     if (SetForegroundWindow(hwnd) == FALSE || GetForegroundWindow() != hwnd)
     {
         std::array<INPUT, 2> keys{};
@@ -606,8 +613,8 @@ void MenuWindow::rawInput(std::intptr_t input)
     {
         return;
     }
-    constexpr USHORT kDown = RI_MOUSE_LEFT_BUTTON_DOWN | RI_MOUSE_RIGHT_BUTTON_DOWN | RI_MOUSE_MIDDLE_BUTTON_DOWN |
-                             RI_MOUSE_BUTTON_4_DOWN | RI_MOUSE_BUTTON_5_DOWN;
+    constexpr USHORT kDown = RI_MOUSE_LEFT_BUTTON_DOWN | RI_MOUSE_RIGHT_BUTTON_DOWN |
+                             RI_MOUSE_MIDDLE_BUTTON_DOWN | RI_MOUSE_BUTTON_4_DOWN | RI_MOUSE_BUTTON_5_DOWN;
     if ((raw.data.mouse.usButtonFlags & kDown) == 0)
     {
         return;
@@ -665,11 +672,12 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
         break; // DefWindowProc lets go of it
     case WM_NCHITTEST:
         return m_shown && contains(m_place.rect, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)) ? HTCLIENT
-                                                                                                 : HTTRANSPARENT;
+                                                                                             : HTTRANSPARENT;
     case WM_ACTIVATE:
         if (LOWORD(wParam) == WA_INACTIVE && m_kind == Kind::Menu &&
             // Another menu of ours took it for a moment, and gives it back.
-            !(m_staysOverOurs && Access::isOurs(reinterpret_cast<HWND>(lParam)))) // NOLINT(performance-no-int-to-ptr)
+            !(m_staysOverOurs &&
+              Access::isOurs(reinterpret_cast<HWND>(lParam)))) // NOLINT(performance-no-int-to-ptr)
         {
             hide(false); // Alt+Tab, another window: like Windows' own Start
         }
@@ -719,19 +727,19 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
     case WM_RBUTTONDOWN:
     case WM_MBUTTONDOWN:
         SetCapture(hwnd);
-        window().dispatch_pointer_press_event(pointer(lParam), message == WM_LBUTTONDOWN ? slint::PointerEventButton::Left
-                                                               : message == WM_RBUTTONDOWN
-                                                                   ? slint::PointerEventButton::Right
-                                                                   : slint::PointerEventButton::Middle);
+        window().dispatch_pointer_press_event(
+            pointer(lParam), message == WM_LBUTTONDOWN   ? slint::PointerEventButton::Left
+                             : message == WM_RBUTTONDOWN ? slint::PointerEventButton::Right
+                                                         : slint::PointerEventButton::Middle);
         return 0;
     case WM_LBUTTONUP:
     case WM_RBUTTONUP:
     case WM_MBUTTONUP:
         ReleaseCapture();
-        window().dispatch_pointer_release_event(pointer(lParam), message == WM_LBUTTONUP ? slint::PointerEventButton::Left
-                                                                 : message == WM_RBUTTONUP
-                                                                     ? slint::PointerEventButton::Right
-                                                                     : slint::PointerEventButton::Middle);
+        window().dispatch_pointer_release_event(
+            pointer(lParam), message == WM_LBUTTONUP   ? slint::PointerEventButton::Left
+                             : message == WM_RBUTTONUP ? slint::PointerEventButton::Right
+                                                       : slint::PointerEventButton::Middle);
         return 0;
     case WM_MOUSEWHEEL: {
         POINT at{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
@@ -785,7 +793,8 @@ std::unique_ptr<slint::platform::WindowAdapter> makeMenuWindow()
     return window;
 }
 
-std::int32_t pixelsOf(const slint::interpreter::ComponentInstance& instance, const char* property, double scale)
+std::int32_t pixelsOf(const slint::interpreter::ComponentInstance& instance, const char* property,
+                      double scale)
 {
     const auto length = instance.get_property(property);
     return static_cast<std::int32_t>(std::lround((length ? length->to_number().value_or(0.0) : 0.0) * scale));

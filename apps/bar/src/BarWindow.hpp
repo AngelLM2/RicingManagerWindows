@@ -73,8 +73,8 @@ public:
     // The monitor's scale, before the bar is placed: its widgets draw their icons for it.
     void learnScale();
     void setMatte(Surface::Matte matte) { m_matte = std::move(matte); }
-    // Frosted glass for a bar Windows does not blur behind (blursBehind): the pixels for that part of the screen, row
-    // by row, 0xFFRRGGBB; empty while nobody knows them.
+    // Frosted glass for a bar Windows does not blur behind (blursBehind): the pixels for that part of the
+    // screen, row by row, 0xFFRRGGBB; empty while nobody knows them.
     using Glass = std::function<std::vector<std::uint32_t>(const bar::Rect& part)>;
     void setGlass(Glass glass);
     void glassChanged(); // the wallpaper did
@@ -102,7 +102,10 @@ public:
     // The window in front changed: a bar made beside a fullscreen app comes forward once it is gone.
     void lookAgain();
     // A right click no widget took (contextTaken()), at that point of the screen.
-    void setOnContext(std::function<void(std::int32_t x, std::int32_t y)> context) { m_onContext = std::move(context); }
+    void setOnContext(std::function<void(std::int32_t x, std::int32_t y)> context)
+    {
+        m_onContext = std::move(context);
+    }
     static void contextTaken() noexcept;
 
     // The mouse on the bar while it is being edited (BarEditor): it goes there and to no widget.
@@ -127,8 +130,8 @@ public:
     // source or its window's kind depends on).
     void restyle(const domain::BarConfig& config);
 
-    // For whoever knows a bar by its window: whether it is one of ours; and that a menu of it is open (one that
-    // hides by itself stays out until it closes).
+    // For whoever knows a bar by its window: whether it is one of ours; and that a menu of it is open (one
+    // that hides by itself stays out until it closes).
     [[nodiscard]] static bool isBar(void* hwnd) noexcept;
     [[nodiscard]] static std::optional<domain::BarPosition> edgeOf(void* hwnd) noexcept;
     // An app asks to be looked at: a hidden bar comes out for a moment.
@@ -205,10 +208,10 @@ private:
     bool m_besideFullscreen = false;
     bool m_sawFullscreen = false; // ... and it was us who saw it (when the bar was made)
     bool m_pressed = false;
-    bool m_aside = false;  // stepAside()
-    bool m_fades = false;  // on the way out of the way, or back
-    int m_holds = 0;       // menus of it that are open
-    int m_wheel = 0;       // of a turn of the wheel, what has not made a notch yet
+    bool m_aside = false; // stepAside()
+    bool m_fades = false; // on the way out of the way, or back
+    int m_holds = 0;      // menus of it that are open
+    int m_wheel = 0;      // of a turn of the wheel, what has not made a notch yet
     unsigned m_registerTries = 0;
     std::function<void(std::int32_t, std::int32_t)> m_onContext;
     std::function<void(const Pointer&)> m_taker;

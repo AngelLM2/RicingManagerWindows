@@ -175,7 +175,8 @@ public:
         constexpr std::int64_t kFar = 10'000;
         out.x = static_cast<std::int32_t>(std::clamp<std::int64_t>(json::intOr(json, "x", 0), -kFar, kFar));
         out.y = static_cast<std::int32_t>(std::clamp<std::int64_t>(json::intOr(json, "y", 0), -kFar, kFar));
-        if (auto done = colors(json, path, {{"tint", &out.tint}, {"foreground", &out.foreground}, {"accent", &out.accent}});
+        if (auto done = colors(
+                json, path, {{"tint", &out.tint}, {"foreground", &out.foreground}, {"accent", &out.accent}});
             !done)
         {
             return std::unexpected(std::move(done.error()));
@@ -221,14 +222,16 @@ public:
         out.monitor = std::move(*monitor);
         for (const auto& tab : shows)
         {
-            if (!tab.is_string() || std::ranges::find(tabs, std::string_view(tab.get<std::string>())) == tabs.end())
+            if (!tab.is_string() ||
+                std::ranges::find(tabs, std::string_view(tab.get<std::string>())) == tabs.end())
             {
                 return bad("island", "unknown tab");
             }
             out.shows.push_back(tab.get<std::string>());
         }
-        if (auto done = colors(json, "island",
-                               {{"tint", &out.tint}, {"foreground", &out.foreground}, {"accent", &out.accent}});
+        if (auto done =
+                colors(json, "island",
+                       {{"tint", &out.tint}, {"foreground", &out.foreground}, {"accent", &out.accent}});
             !done)
         {
             return std::unexpected(std::move(done.error()));
@@ -237,8 +240,9 @@ public:
     }
 
 private:
-    static Result<void> colors(const Json& json, const std::string& path,
-                               std::initializer_list<std::pair<std::string_view, std::optional<domain::ColorRef>*>> wanted)
+    static Result<void> colors(
+        const Json& json, const std::string& path,
+        std::initializer_list<std::pair<std::string_view, std::optional<domain::ColorRef>*>> wanted)
     {
         for (const auto& [key, into] : wanted)
         {
@@ -354,7 +358,8 @@ Result<Plan> planFromRice(const domain::Rice& rice, std::optional<domain::Color>
         }
         plan.bars.push_back(std::move(bar));
     }
-    const auto resolved = [&](std::initializer_list<std::optional<domain::ColorRef>*> colors) -> Result<void> {
+    const auto resolved =
+        [&](std::initializer_list<std::optional<domain::ColorRef>*> colors) -> Result<void> {
         for (auto* color : colors)
         {
             if (auto done = resolve(*color); !done)
@@ -507,7 +512,11 @@ std::string toJson(const Plan& plan)
                                {"widgets", plan.sources.widgets},
                                {"pet", plan.sources.pet},
                                {"island", plan.sources.island}}},
-                             {"start", {{"ours", plan.start.ours}, {"winKey", plan.start.winKey}, {"pinned", plan.start.pinned}, {"language", plan.start.language}}},
+                             {"start",
+                              {{"ours", plan.start.ours},
+                               {"winKey", plan.start.winKey},
+                               {"pinned", plan.start.pinned},
+                               {"language", plan.start.language}}},
                              {"bars", std::move(bars)},
                              {"plugins", std::move(plugins)},
                              {"appIcons", std::move(appIcons)}});
@@ -667,7 +676,7 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
 {
     const std::string from = utf16To8Lossy(folder.native());
     next.riceFolder = folder;
-    const auto part = [&](bool has, std::string PlanSources::*source, auto&& keep) {
+    const auto part = [&](bool has, std::string PlanSources::* source, auto&& keep) {
         if (has)
         {
             next.sources.*source = from;
@@ -688,10 +697,14 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
         next.appIcons = before.appIcons;
         next.start = before.start;
     });
-    const auto none = [&](std::string_view name) { return std::ranges::find(next.none, name) != next.none.end(); };
-    part(!next.widgets.empty() || none("widgets"), &PlanSources::widgets, [&] { next.widgets = before.widgets; });
+    const auto none = [&](std::string_view name) {
+        return std::ranges::find(next.none, name) != next.none.end();
+    };
+    part(!next.widgets.empty() || none("widgets"), &PlanSources::widgets,
+         [&] { next.widgets = before.widgets; });
     part(next.pet.has_value() || none("pet"), &PlanSources::pet, [&] { next.pet = before.pet; });
-    part(next.island.has_value() || none("island"), &PlanSources::island, [&] { next.island = before.island; });
+    part(next.island.has_value() || none("island"), &PlanSources::island,
+         [&] { next.island = before.island; });
     next.barsOff = before.barsOff;
     return next;
 }

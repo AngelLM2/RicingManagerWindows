@@ -485,7 +485,8 @@ std::vector<std::string> addOwnLook(domain::Rice& exported, const domain::Rice& 
         exported.cursors = applied.cursors;
         exported.cursors->size = size;
     }
-    if (applied.wallpaper && std::ranges::any_of(applied.wallpaper->monitors, &domain::MonitorWallpaper::live))
+    if (applied.wallpaper &&
+        std::ranges::any_of(applied.wallpaper->monitors, &domain::MonitorWallpaper::live))
     {
         // Windows only has the picture under it.
         exported.wallpaper = applied.wallpaper;

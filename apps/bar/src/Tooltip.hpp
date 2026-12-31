@@ -13,8 +13,8 @@
 namespace rmw::barapp
 {
 
-// The bar's tips, in its colors (apps/bar/ui/tip.slint): one for the whole process, over the bar's inner side,
-// shown after the mouse rests on something for a moment; from one thing to the next, at once.
+// The bar's tips, in its colors (apps/bar/ui/tip.slint): one for the whole process, over the bar's inner
+// side, shown after the mouse rests on something for a moment; from one thing to the next, at once.
 class Tooltip
 {
 public:

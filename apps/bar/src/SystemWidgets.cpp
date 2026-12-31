@@ -127,17 +127,18 @@ protected:
     {
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_callback(m_prefix + "-hover", [tip = std::move(tip)](std::span<const Value> arguments) {
-                if (!arguments.empty() && arguments[0].to_bool().value_or(false))
-                {
-                    Tooltip::instance().rest(tip);
-                }
-                else
-                {
-                    Tooltip::instance().hide();
-                }
-                return Value();
-            });
+            (*instance)->set_callback(m_prefix + "-hover",
+                                      [tip = std::move(tip)](std::span<const Value> arguments) {
+                                          if (!arguments.empty() && arguments[0].to_bool().value_or(false))
+                                          {
+                                              Tooltip::instance().rest(tip);
+                                          }
+                                          else
+                                          {
+                                              Tooltip::instance().hide();
+                                          }
+                                          return Value();
+                                      });
         }
     }
 
@@ -198,10 +199,11 @@ public:
         tells([] {
             const auto memory = providers::sampleMemory();
             constexpr double kGiB = 1024.0 * 1024.0 * 1024.0;
-            return memory ? std::format("{} {:.1f} / {:.0f} GB", portuguese() ? "Mem\u00F3ria:" : "Memory:",
-                                        static_cast<double>(memory->totalBytes - memory->availableBytes) / kGiB,
-                                        static_cast<double>(memory->totalBytes) / kGiB)
-                          : std::string();
+            return memory
+                       ? std::format("{} {:.1f} / {:.0f} GB", portuguese() ? "Mem\u00F3ria:" : "Memory:",
+                                     static_cast<double>(memory->totalBytes - memory->availableBytes) / kGiB,
+                                     static_cast<double>(memory->totalBytes) / kGiB)
+                       : std::string();
         });
         refresh();
     }
@@ -233,9 +235,10 @@ public:
             const auto link = providers::networkLink();
             const bool pt = portuguese();
             return std::string(link == providers::NetworkLink::Wireless ? "Wi-Fi"
-                               : link == providers::NetworkLink::Wired  ? pt ? "Rede por cabo" : "Wired network"
-                               : pt                                     ? "Sem internet"
-                                                                        : "No network");
+                               : link == providers::NetworkLink::Wired
+                                   ? pt ? "Rede por cabo" : "Wired network"
+                               : pt ? "Sem internet"
+                                    : "No network");
         });
         refresh();
     }

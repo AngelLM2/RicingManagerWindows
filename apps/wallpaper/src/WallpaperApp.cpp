@@ -51,7 +51,8 @@ WallpaperApp* g_app = nullptr; // the window procedure's
 bool isShellClass(std::wstring_view name)
 {
     constexpr std::array shell = {std::wstring_view(L"Progman"), std::wstring_view(L"WorkerW"),
-                                  std::wstring_view(L"Shell_TrayWnd"), std::wstring_view(L"Shell_SecondaryTrayWnd")};
+                                  std::wstring_view(L"Shell_TrayWnd"),
+                                  std::wstring_view(L"Shell_SecondaryTrayWnd")};
     // And everything of ours over the desktop: the bars, the widgets, the pet, the island, their menus.
     return std::ranges::find(shell, name) != shell.end() || name.starts_with(L"RicingManagerWindows.");
 }

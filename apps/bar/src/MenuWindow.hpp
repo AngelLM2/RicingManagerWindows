@@ -77,7 +77,8 @@ public:
     // "close".
     [[nodiscard]] bool closedByThisClick() const noexcept;
 
-    // What is pressed on the screen that is ours (a bar, a widget, another menu) leaves it open: it is about them.
+    // What is pressed on the screen that is ours (a bar, a widget, another menu) leaves it open: it is about
+    // them.
     void setStaysOverOurs(bool stays) noexcept { m_staysOverOurs = stays; }
     // The bar it opened from was made again: that one stays out now.
     void attachTo(void* bar);
@@ -116,15 +117,15 @@ private:
     void* m_bar = nullptr;    // HWND: held while open
     void* m_before = nullptr; // HWND: who had the focus
     bool m_staysOverOurs = false;
-    bool m_shown = false;     // open, or opening
-    bool m_onScreen = false;  // ... or still fading out
+    bool m_shown = false;    // open, or opening
+    bool m_onScreen = false; // ... or still fading out
     bool m_drawPending = false;
-    bool m_whole = true;      // the next frame is worked out whole, shadow and all
+    bool m_whole = true;         // the next frame is worked out whole, shadow and all
     bool m_leavePending = false; // Slint still has to hear that the mouse went
     bool m_trackingMouse = false;
-    double m_seen = 0.0; // 0 gone .. 1 there
+    double m_seen = 0.0;                           // 0 gone .. 1 there
     std::chrono::steady_clock::time_point m_moved; // the last step of that
-    std::uint64_t m_closedBy = 0; // the press that closed it
+    std::uint64_t m_closedBy = 0;                  // the press that closed it
     char16_t m_highSurrogate = 0; // the first half of a character typed in two WM_CHARs
 
     void* m_dc = nullptr;     // HDC
@@ -150,7 +151,7 @@ struct Menu
 [[nodiscard]] std::unique_ptr<slint::platform::WindowAdapter> makeMenuWindow();
 
 // A length property of a panel ("want-width"), in physical pixels.
-[[nodiscard]] std::int32_t pixelsOf(const slint::interpreter::ComponentInstance& instance, const char* property,
-                                    double scale);
+[[nodiscard]] std::int32_t pixelsOf(const slint::interpreter::ComponentInstance& instance,
+                                    const char* property, double scale);
 
 } // namespace rmw::barapp

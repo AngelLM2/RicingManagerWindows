@@ -2,11 +2,11 @@
 #include "BarWindow.hpp"
 #include "EmbeddedUi.hpp"
 #include "Panel.hpp"
+#include "PanelLook.hpp"
 #include "PluginWidgets.hpp"
 #include "ScreenWatch.hpp"
 #include "StartMenu.hpp"
 #include "Surface.hpp"
-#include "PanelLook.hpp"
 #include "Widgets.hpp"
 
 #include "rmw/bar/Source.hpp"
@@ -256,14 +256,15 @@ TEST(BarSurface, DockSpacerSeparatorAndTextDrawAndAutoLengthFollowsThem)
             auto model = std::make_shared<slint::VectorModel<Value>>();
             for (int i = 0; i < count; ++i)
             {
-                model->push_back(Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(i))},
-                                                                  {"name", Value(slint::SharedString("An app"))},
-                                                                  {"line", Value(slint::SharedString("web"))},
-                                                                  {"icon", Value(slint::Image())},
-                                                                  {"running", Value(i % 2 == 0)},
-                                                                  {"attention", Value(false)},
-                                                                  {"active", Value(i == 0)},
-                                                                  {"count", Value(i == 0 ? 2.0 : 1.0)}}));
+                model->push_back(
+                    Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(i))},
+                                                     {"name", Value(slint::SharedString("An app"))},
+                                                     {"line", Value(slint::SharedString("web"))},
+                                                     {"icon", Value(slint::Image())},
+                                                     {"running", Value(i % 2 == 0)},
+                                                     {"attention", Value(false)},
+                                                     {"active", Value(i == 0)},
+                                                     {"count", Value(i == 0 ? 2.0 : 1.0)}}));
             }
             return Value(std::shared_ptr<slint::Model<Value>>(model));
         };
@@ -340,8 +341,7 @@ TEST(BarSurface, TheNetworkIsAnIconAndNothingElse)
 
 TEST(BarSurface, TheTraysPanelGrowsWithItsIcons)
 {
-    auto instance =
-        compile(std::string(rmw::barapp::trayPanelSource()));
+    auto instance = compile(std::string(rmw::barapp::trayPanelSource()));
     auto icons = std::make_shared<slint::VectorModel<Value>>();
     const auto add = [&] {
         icons->push_back(Value(slint::interpreter::Struct{{"id", Value(static_cast<double>(icons->row_count()))},
@@ -366,7 +366,8 @@ TEST(BarSurface, TheTraysPanelGrowsWithItsIcons)
     Surface surface;
     // Opaque to the corners: MenuWindow rounds it (Panel.hpp).
     HeadlessPlatform::last->draw(surface, false, [](bool) {});
-    EXPECT_TRUE(std::ranges::any_of(surface.pixels(), [&](std::uint32_t p) { return p != surface.pixels()[0]; }));
+    EXPECT_TRUE(
+        std::ranges::any_of(surface.pixels(), [&](std::uint32_t p) { return p != surface.pixels()[0]; }));
 }
 
 TEST(BarSurface, ThePopupIsAsLargeAsItsRows)
@@ -413,8 +414,9 @@ TEST(BarSurface, ATipWrapsItsWords)
     const double low = side("want-height");
     EXPECT_LT(side("want-width"), 120.0);
     ASSERT_TRUE(instance->set_property(
-        "text", Value(slint::SharedString("A long title of a window that goes on and on, and on, and on until it "
-                                          "takes more than the width a tip may have on the screen"))));
+        "text",
+        Value(slint::SharedString("A long title of a window that goes on and on, and on, and on until it "
+                                  "takes more than the width a tip may have on the screen"))));
     EXPECT_LE(side("want-width"), 363.0);
     EXPECT_GT(side("want-height"), low + 10.0);
 }
@@ -795,12 +797,17 @@ TEST(BarTray, ThePanelOpensOverTheBarNextToTheClick)
     using rmw::bar::Rect;
     using rmw::barapp::panelRect;
     const Rect work{0, 0, 1920, 1032};
-    EXPECT_EQ(panelRect(Bottom, {0, 1032, 1920, 1080}, work, 1000, 1056, 300, 200, 8), (Rect{850, 824, 1150, 1024}));
+    EXPECT_EQ(panelRect(Bottom, {0, 1032, 1920, 1080}, work, 1000, 1056, 300, 200, 8),
+              (Rect{850, 824, 1150, 1024}));
     // Near the corner it stays on the screen.
-    EXPECT_EQ(panelRect(Bottom, {0, 1032, 1920, 1080}, work, 1900, 1056, 300, 200, 8), (Rect{1612, 824, 1912, 1024}));
-    EXPECT_EQ(panelRect(Top, {0, 0, 1920, 30}, {0, 30, 1920, 1080}, 1900, 15, 300, 200, 8), (Rect{1612, 38, 1912, 238}));
-    EXPECT_EQ(panelRect(Left, {0, 0, 52, 1080}, {52, 0, 1920, 1080}, 26, 900, 300, 200, 8), (Rect{60, 800, 360, 1000}));
-    EXPECT_EQ(panelRect(Right, {1868, 0, 1920, 1080}, {0, 0, 1868, 1080}, 1900, 20, 300, 200, 8), (Rect{1560, 8, 1860, 208}));
+    EXPECT_EQ(panelRect(Bottom, {0, 1032, 1920, 1080}, work, 1900, 1056, 300, 200, 8),
+              (Rect{1612, 824, 1912, 1024}));
+    EXPECT_EQ(panelRect(Top, {0, 0, 1920, 30}, {0, 30, 1920, 1080}, 1900, 15, 300, 200, 8),
+              (Rect{1612, 38, 1912, 238}));
+    EXPECT_EQ(panelRect(Left, {0, 0, 52, 1080}, {52, 0, 1920, 1080}, 26, 900, 300, 200, 8),
+              (Rect{60, 800, 360, 1000}));
+    EXPECT_EQ(panelRect(Right, {1868, 0, 1920, 1080}, {0, 0, 1868, 1080}, 1900, 20, 300, 200, 8),
+              (Rect{1560, 8, 1860, 208}));
 }
 
 TEST(BarWindows10, ARoundBarGoesWithoutBlurWhereWindowsRoundsNothing)

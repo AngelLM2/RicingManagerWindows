@@ -93,7 +93,9 @@ void askForPage(std::wstring_view page)
 std::string askedPage(HANDLE memory)
 {
     std::string page;
-    auto* const view = memory != nullptr ? static_cast<char*>(MapViewOfFile(memory, FILE_MAP_WRITE, 0, 0, kPageBytes)) : nullptr;
+    auto* const view = memory != nullptr
+                           ? static_cast<char*>(MapViewOfFile(memory, FILE_MAP_WRITE, 0, 0, kPageBytes))
+                           : nullptr;
     if (view != nullptr)
     {
         for (std::size_t i = 0; i + 1 < kPageBytes && view[i] != '\0'; ++i)
@@ -136,7 +138,8 @@ int run(HANDLE showEvent, HANDLE closeEvent, wil::unique_mutex_nothrow& instance
     const auto com = wil::CoInitializeEx_failfast(COINIT_APARTMENTTHREADED);
 
     settingsapp::SettingsApp app(dataDirectory);
-    const wil::unique_handle page(CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, kPageBytes, kPageMemory));
+    const wil::unique_handle page(
+        CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, kPageBytes, kPageMemory));
     if (const std::wstring wanted = argumentAfter(GetCommandLineW(), L"--page"); !wanted.empty())
     {
         slint::invoke_from_event_loop([&app, name = utf16To8Lossy(wanted)] { app.openPage(name); });
@@ -144,35 +147,36 @@ int run(HANDLE showEvent, HANDLE closeEvent, wil::unique_mutex_nothrow& instance
     std::jthread watcher;
     if (showEvent != nullptr && closeEvent != nullptr)
     {
-        watcher = std::jthread([&app, showEvent, closeEvent, memory = page.get()](const std::stop_token& stop) {
-            const std::array<HANDLE, 2> events = {showEvent, closeEvent};
-            while (!stop.stop_requested())
-            {
-                const DWORD signaled =
-                    WaitForMultipleObjects(static_cast<DWORD>(events.size()), events.data(), FALSE, 250);
-                if (signaled == WAIT_OBJECT_0)
+        watcher =
+            std::jthread([&app, showEvent, closeEvent, memory = page.get()](const std::stop_token& stop) {
+                const std::array<HANDLE, 2> events = {showEvent, closeEvent};
+                while (!stop.stop_requested())
                 {
-                    slint::invoke_from_event_loop([&app, name = askedPage(memory)] {
-                        app.bringToFront();
-                        if (!name.empty())
-                        {
-                            app.openPage(name);
-                        }
-                    });
+                    const DWORD signaled =
+                        WaitForMultipleObjects(static_cast<DWORD>(events.size()), events.data(), FALSE, 250);
+                    if (signaled == WAIT_OBJECT_0)
+                    {
+                        slint::invoke_from_event_loop([&app, name = askedPage(memory)] {
+                            app.bringToFront();
+                            if (!name.empty())
+                            {
+                                app.openPage(name);
+                            }
+                        });
+                    }
+                    else if (signaled == WAIT_OBJECT_0 + 1 && app.replacingCore())
+                    {
+                        // The core of another build this window asked to stop (v1.8.0's installer mixed a
+                        // v1.7 window with a v1.8 core: every window closed itself at once).
+                        log::info("settings: the core this window replaced closed it as it stopped; staying");
+                    }
+                    else if (signaled == WAIT_OBJECT_0 + 1)
+                    {
+                        app.closeForExit(); // at once: no call may start the core from here on
+                        slint::invoke_from_event_loop([&app] { app.hideForExit(); });
+                    }
                 }
-                else if (signaled == WAIT_OBJECT_0 + 1 && app.replacingCore())
-                {
-                    // The core of another build this window asked to stop (v1.8.0's installer mixed a
-                    // v1.7 window with a v1.8 core: every window closed itself at once).
-                    log::info("settings: the core this window replaced closed it as it stopped; staying");
-                }
-                else if (signaled == WAIT_OBJECT_0 + 1)
-                {
-                    app.closeForExit(); // at once: no call may start the core from here on
-                    slint::invoke_from_event_loop([&app] { app.hideForExit(); });
-                }
-            }
-        });
+            });
     }
     log::info("settings: open");
     app.run();

@@ -26,9 +26,10 @@
 
 #include <windows.h>
 
+#include <shellapi.h>
+
 #include <commdlg.h>
 #include <mmsystem.h>
-#include <shellapi.h>
 
 #include <algorithm>
 #include <array>
@@ -115,19 +116,22 @@ Look lookOf(const settings::Theme& theme)
 // The editor pages: they change a rice, so one must be open.
 bool isEditorPage(Page page)
 {
-    return page == Page::Appearance || page == Page::Wallpapers || page == Page::Cursors || page == Page::Sounds ||
-           page == Page::Icons || page == Page::Lockscreen || page == Page::Bar || page == Page::Desk ||
-           page == Page::Friends;
+    return page == Page::Appearance || page == Page::Wallpapers || page == Page::Cursors ||
+           page == Page::Sounds || page == Page::Icons || page == Page::Lockscreen || page == Page::Bar ||
+           page == Page::Desk || page == Page::Friends;
 }
 
 slint::Image imageOf(const std::vector<std::uint8_t>& rgba, int width, int height)
 {
-    if (width <= 0 || height <= 0 || rgba.size() < static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4)
+    if (width <= 0 || height <= 0 ||
+        rgba.size() < static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4)
     {
         return {};
     }
-    slint::SharedPixelBuffer<slint::Rgba8Pixel> pixels(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
-    std::memcpy(pixels.begin(), rgba.data(), static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
+    slint::SharedPixelBuffer<slint::Rgba8Pixel> pixels(static_cast<std::uint32_t>(width),
+                                                       static_cast<std::uint32_t>(height));
+    std::memcpy(pixels.begin(), rgba.data(),
+                static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
     return slint::Image(pixels);
 }
 
@@ -656,7 +660,8 @@ void SettingsApp::run()
             refreshDiagnostics();
         }
     });
-    // What is changed on the screen itself (the bar, a widget) is written into the rice's file: shown here too.
+    // What is changed on the screen itself (the bar, a widget) is written into the rice's file: shown here
+    // too.
     m_outside.start(slint::TimerMode::Repeated, std::chrono::milliseconds(700), [this] { readOutside(); });
     slint::run_event_loop();
     m_outside.stop();
@@ -722,7 +727,8 @@ void SettingsApp::notice(NoticeKind kind, const std::string& detail, bool canUnd
         m_noticeAway.stop();
         break;
     default:
-        m_noticeAway.start(slint::TimerMode::SingleShot, canUndo ? 14s : 8s, [this] { notice(NoticeKind::None); });
+        m_noticeAway.start(slint::TimerMode::SingleShot, canUndo ? 14s : 8s,
+                           [this] { notice(NoticeKind::None); });
         break;
     }
 }
@@ -938,7 +944,8 @@ void SettingsApp::refreshStatus()
         // Its name comes from the library (read on the worker thread): not a file read every 3 s.
         if (current != text(api.get_active_folder()))
         {
-            // The pages that change a rice go along with the one on the screen, when that was the one being changed.
+            // The pages that change a rice go along with the one on the screen, when that was the one being
+            // changed.
             const bool follows = m_edit && api.get_edit_active() && !current.empty() && !m_barSave.running();
             api.set_active_folder(shared(current));
             if (follows && !stillEditing(fs::path(utf8To16Lossy(current))))
@@ -1772,7 +1779,8 @@ void SettingsApp::startEditing(const fs::path& folder, std::optional<Page> page)
     const auto& api = m_ui->global<Api>();
     // As it is on the disk is how it was applied, for all this window knows.
     m_applied = appliedPart(m_edit->loaded.rice);
-    api.set_selected_rule(m_edit->loaded.rice.wallpaper && !m_edit->loaded.rice.wallpaper->monitors.empty() ? 0 : -1);
+    api.set_selected_rule(
+        m_edit->loaded.rice.wallpaper && !m_edit->loaded.rice.wallpaper->monitors.empty() ? 0 : -1);
     api.set_selected_bar(m_edit->loaded.rice.bars.empty() ? -1 : 0);
     api.set_renaming(false);
     m_selectedPlugin.clear();
@@ -1965,17 +1973,18 @@ void SettingsApp::showEdited()
     api.set_cursor_previews(previews);
     const domain::CursorColors pointerColors = domain::cursorColorsOf(rice);
     std::vector<CursorLook> looks;
-    for (const auto style : {domain::CursorStyle::Classic, domain::CursorStyle::Soft, domain::CursorStyle::Heart, domain::CursorStyle::Pixel})
+    for (const auto style : {domain::CursorStyle::Classic, domain::CursorStyle::Soft,
+                             domain::CursorStyle::Heart, domain::CursorStyle::Pixel})
     {
         const int side = static_cast<int>(std::lround(48.0F * m_ui->window().scale_factor()));
         const auto drawn = [&](domain::CursorRole role) {
             return imageOf(domain::drawCursorPicture(style, pointerColors, role, side), side, side);
         };
-        looks.push_back({drawn(domain::CursorRole::Normal), drawn(domain::CursorRole::Link), drawn(domain::CursorRole::Busy),
-                         drawn(domain::CursorRole::Text)});
+        looks.push_back({drawn(domain::CursorRole::Normal), drawn(domain::CursorRole::Link),
+                         drawn(domain::CursorRole::Busy), drawn(domain::CursorRole::Text)});
     }
     api.set_cursor_looks(modelOf(std::move(looks)));
-    api.set_cursor_style(!rice.cursors          ? -1
+    api.set_cursor_style(!rice.cursors         ? -1
                          : rice.cursors->style ? static_cast<int>(*rice.cursors->style)
                                                : 4);
     api.set_cursor_fill(rice.cursors ? shared(textOf(rice.cursors->fill)) : slint::SharedString());
@@ -2159,7 +2168,8 @@ void SettingsApp::showScreenParts()
     std::vector<DeskKind> kinds;
     for (const std::string_view kind : domain::deskWidgetKinds())
     {
-        kinds.push_back({shared(kind), static_cast<int>(std::ranges::count(rice.widgets, kind, &domain::DeskWidget::kind))});
+        kinds.push_back({shared(kind), static_cast<int>(std::ranges::count(rice.widgets, kind,
+                                                                           &domain::DeskWidget::kind))});
     }
     api.set_desk_kinds(modelOf(std::move(kinds)));
     api.set_desk_count(static_cast<int>(rice.widgets.size()));
@@ -2174,11 +2184,13 @@ void SettingsApp::showScreenParts()
     for (const std::string_view coat : domain::petCoats())
     {
         const std::string id = "cat:" + std::string(coat);
-        const bool there = rice.pet && rice.pet->kind == "cat" &&
-                           (rice.pet->coat == coat || (rice.pet->coat.empty() && coat == domain::petCoats().front()));
+        const bool there =
+            rice.pet && rice.pet->kind == "cat" &&
+            (rice.pet->coat == coat || (rice.pet->coat.empty() && coat == domain::petCoats().front()));
         pets.push_back({shared(id), words.invoke_pet(shared(id)), portrait("cat", coat), there});
     }
-    pets.push_back({shared("eyes"), words.invoke_pet(shared("eyes")), portrait("eyes", ""), rice.pet && rice.pet->kind == "eyes"});
+    pets.push_back({shared("eyes"), words.invoke_pet(shared("eyes")), portrait("eyes", ""),
+                    rice.pet && rice.pet->kind == "eyes"});
     api.set_pets(modelOf(std::move(pets)));
     api.set_pet_color(rice.pet ? shared(textOf(rice.pet->color)) : slint::SharedString());
 
@@ -2188,7 +2200,8 @@ void SettingsApp::showScreenParts()
     {
         for (const std::string_view part : domain::islandTabs())
         {
-            if (rice.island->shows.empty() || std::ranges::find(rice.island->shows, part) != rice.island->shows.end())
+            if (rice.island->shows.empty() ||
+                std::ranges::find(rice.island->shows, part) != rice.island->shows.end())
             {
                 parts.push_back(shared(part));
             }
@@ -2663,8 +2676,10 @@ void SettingsApp::applyFolder(const fs::path& folder)
             std::string left;
             for (const auto& entry : json::memberOr(*reply, "failed", Json::array()))
             {
-                const std::string module = json::stringOr(entry, "module", entry.is_string() ? entry.get<std::string>() : "");
-                left += (left.empty() ? "" : ", ") + text(m_ui->global<Words>().invoke_module(shared(module)));
+                const std::string module =
+                    json::stringOr(entry, "module", entry.is_string() ? entry.get<std::string>() : "");
+                left +=
+                    (left.empty() ? "" : ", ") + text(m_ui->global<Words>().invoke_module(shared(module)));
             }
             if (!left.empty())
             {
@@ -2892,7 +2907,8 @@ void SettingsApp::showApps(std::string_view filter)
     {
         for (const settings::RiceEntry& entry : m_riceEntries)
         {
-            if (entry.problem.empty() && (wanted.empty() || lower(entry.name).find(wanted) != std::string::npos))
+            if (entry.problem.empty() &&
+                (wanted.empty() || lower(entry.name).find(wanted) != std::string::npos))
             {
                 shown.push_back({shared(utf8(entry.folder)), shared(entry.name)});
             }
@@ -3020,7 +3036,8 @@ void SettingsApp::pickColor(const std::string& what)
     {
         return;
     }
-    const domain::Color picked{GetRValue(choose.rgbResult), GetGValue(choose.rgbResult), GetBValue(choose.rgbResult), 255};
+    const domain::Color picked{GetRValue(choose.rgbResult), GetGValue(choose.rgbResult),
+                               GetBValue(choose.rgbResult), 255};
     const slint::SharedString value = shared(picked.toHex());
     if (what == "bar-tint" || what == "bar-ink")
     {
@@ -3048,7 +3065,8 @@ void SettingsApp::customize(int tab)
     DWORD process = 0;
     GetWindowThreadProcessId(bar, &process);
     AllowSetForegroundWindow(process); // its panel comes to the front
-    PostMessageW(bar, RegisterWindowMessageW(kCustomizeMessage), static_cast<WPARAM>(std::clamp(tab, 0, 5)), 0);
+    PostMessageW(bar, RegisterWindowMessageW(kCustomizeMessage), static_cast<WPARAM>(std::clamp(tab, 0, 5)),
+                 0);
     ShowWindow(static_cast<HWND>(window()), SW_MINIMIZE); // out of the way of what is being changed
 }
 
@@ -3056,7 +3074,8 @@ void SettingsApp::removeRice(const fs::path& folder)
 {
     // The applied rice's files are on the screen; and only a folder with a rice in it goes.
     std::error_code ec;
-    if (sameFolder(folder, pathOf(m_ui->global<Api>().get_active_folder())) || !fs::exists(folder / L"rice.toml", ec))
+    if (sameFolder(folder, pathOf(m_ui->global<Api>().get_active_folder())) ||
+        !fs::exists(folder / L"rice.toml", ec))
     {
         return;
     }
@@ -4163,7 +4182,9 @@ void SettingsApp::bind()
         {
             return;
         }
-        (which == 0 ? rice->cursors->fill : which == 1 ? rice->cursors->outline : rice->cursors->accent) = *color;
+        (which == 0   ? rice->cursors->fill
+         : which == 1 ? rice->cursors->outline
+                      : rice->cursors->accent) = *color;
         saveEdited();
     });
     api.on_bar_color([this](int which, const slint::SharedString& value) {
@@ -4188,7 +4209,8 @@ void SettingsApp::bind()
     });
 
     // ---- the desktop: widgets, the pet, the island --------------------------------------------
-    // The rice says that the screen has none of a part it had, so that the one of the rice before does not stay.
+    // The rice says that the screen has none of a part it had, so that the one of the rice before does not
+    // stay.
     api.on_desk_add([this](const slint::SharedString& kind) {
         domain::Rice* rice = edited();
         if (rice == nullptr || rice->widgets.size() >= limits::kRiceMaxWidgets)
@@ -4301,7 +4323,8 @@ void SettingsApp::bind()
         }
         if (!shows.empty()) // an island of nothing is no island: its last part stays
         {
-            rice->island->shows = shows.size() == domain::islandTabs().size() ? std::vector<std::string>() : std::move(shows);
+            rice->island->shows =
+                shows.size() == domain::islandTabs().size() ? std::vector<std::string>() : std::move(shows);
         }
         saveEdited();
     });
@@ -4816,8 +4839,8 @@ void SettingsApp::bind()
         domain::Rice plain = *rice;
         plain.start.reset();
         start.menu = api.get_start_ours() == domain::opensOurStart(plain) ? std::nullopt
-                     : api.get_start_ours()                               ? std::optional(domain::StartMenuKind::Ours)
-                                                                          : std::optional(domain::StartMenuKind::Windows);
+                     : api.get_start_ours() ? std::optional(domain::StartMenuKind::Ours)
+                                            : std::optional(domain::StartMenuKind::Windows);
         const int layout = api.get_start_layout();
         start.layout = layout <= 0 ? std::nullopt : std::optional(static_cast<domain::StartLayout>(std::clamp(layout, 1, 3) - 1));
         const int recommended = api.get_start_recommended();
@@ -5252,13 +5275,15 @@ void SettingsApp::bind()
         const auto found = std::ranges::find(m_matchChoices, text(selector));
         return found == m_matchChoices.end() ? 0 : static_cast<int>(found - m_matchChoices.begin());
     });
-    // The rice a new action starts with: the applied one, or the first of the library; another is picked from the list.
+    // The rice a new action starts with: the applied one, or the first of the library; another is picked from
+    // the list.
     const auto firstRice = [this]() -> std::optional<std::string> {
         if (const std::string applied = text(m_ui->global<Api>().get_active_folder()); !applied.empty())
         {
             return applied;
         }
-        const auto good = std::ranges::find_if(m_riceEntries, [](const settings::RiceEntry& entry) { return entry.problem.empty(); });
+        const auto good = std::ranges::find_if(
+            m_riceEntries, [](const settings::RiceEntry& entry) { return entry.problem.empty(); });
         return good == m_riceEntries.end() ? std::nullopt : std::optional(utf8(good->folder));
     };
     const auto actionFor = [firstRice](domain::ActionCall& call, const std::string& name) {
@@ -5481,7 +5506,8 @@ void SettingsApp::bind()
                 m_settings->hotkeys[row].action.ricePath = text(id);
                 saveSettings();
             }
-            else if (!id.empty() && m_settings && target->first == kPickRice + 1 && row < m_settings->rules.size())
+            else if (!id.empty() && m_settings && target->first == kPickRice + 1 &&
+                     row < m_settings->rules.size())
             {
                 m_settings->rules[row].action.ricePath = text(id);
                 saveSettings();

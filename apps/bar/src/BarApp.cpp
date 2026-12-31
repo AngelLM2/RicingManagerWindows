@@ -19,8 +19,8 @@
 #include "rmw/base/Utf.hpp"
 #include "rmw/domain/CursorFiles.hpp"
 #include "rmw/domain/MonitorSelector.hpp"
-#include "rmw/platform/FileSystem.hpp"
 #include "rmw/platform/Apps.hpp"
+#include "rmw/platform/FileSystem.hpp"
 #include "rmw/platform/Pipe.hpp"
 #include "rmw/platform/Win32Ports.hpp"
 #include "rmw/platform/WindowsVersion.hpp"
@@ -49,7 +49,7 @@ using slint::interpreter::Value;
 constexpr const wchar_t* kEventsClass = L"RicingManagerWindows.BarEvents";
 constexpr UINT_PTR kRebuildTimer = 1;
 constexpr UINT_PTR kRecolorTimer = 2;
-constexpr UINT kRecolorDelayMs = 250;  // Windows says it several times
+constexpr UINT kRecolorDelayMs = 250; // Windows says it several times
 constexpr UINT kNoMonitorRetryMs = 3000;
 constexpr UINT kRebuildDelayMs = 1500; // displays and Explorer settle first (docs/03 §9)
 constexpr UINT kReloadDelayMs = 150;   // a saved plugin file: editors write in bursts
@@ -307,20 +307,23 @@ struct BarApp::Access
             {
                 // From the settings window: "edit on the screen".
                 const auto tab = static_cast<int>(std::min<WPARAM>(wParam, 5));
-                slint::invoke_from_event_loop([self, tab] { self->customize(static_cast<Customizer::Tab>(tab)); });
+                slint::invoke_from_event_loop(
+                    [self, tab] { self->customize(static_cast<Customizer::Tab>(tab)); });
                 return 0;
             }
-            if (message == WM_DISPLAYCHANGE || (message == self->m_taskbarCreated && self->m_taskbarCreated != 0))
+            if (message == WM_DISPLAYCHANGE ||
+                (message == self->m_taskbarCreated && self->m_taskbarCreated != 0))
             {
-                self->scheduleRebuild(message != WM_DISPLAYCHANGE); // an Explorer that starts knows no app bar
+                self->scheduleRebuild(message !=
+                                      WM_DISPLAYCHANGE); // an Explorer that starts knows no app bar
                 return 0;
             }
             if (message == self->m_shellHook && self->m_shellHook != 0)
             {
                 if (wParam == HSHELL_FLASH)
                 {
-                    WindowTracker::instance().asksForAttention(
-                        reinterpret_cast<void*>(lParam)); // NOLINT(performance-no-int-to-ptr): the hook's window
+                    WindowTracker::instance().asksForAttention(reinterpret_cast<void*>(
+                        lParam)); // NOLINT(performance-no-int-to-ptr): the hook's window
                 }
                 return 0;
             }
@@ -379,8 +382,8 @@ BarApp::BarApp(Win32Platform& loop, std::filesystem::path planFile, std::wstring
                                             });
     // <data>\bar\bars.json -> <data>\widgets.json
     Personal::instance().open(m_planFile.parent_path().parent_path() / L"widgets.json");
-    setItemEditor([this](const slint::ComponentHandle<slint::interpreter::ComponentInstance>& instance, std::size_t zone,
-                         std::size_t index, ItemEdit how) {
+    setItemEditor([this](const slint::ComponentHandle<slint::interpreter::ComponentInstance>& instance,
+                         std::size_t zone, std::size_t index, ItemEdit how) {
         const auto shown = std::ranges::find_if(
             m_bars, [&](const auto& bar) { return bar->instance.operator->() == instance.operator->(); });
         if (shown != m_bars.end())
@@ -543,9 +546,11 @@ bool BarApp::start()
             // that fell in between was lost.
             if (planVersion() != m_planVersion)
             {
-                // Something was changed here a moment ago: this plan may still be the one before it, and the last
-                // of them is what counts.
-                const auto since = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - m_edited).count();
+                // Something was changed here a moment ago: this plan may still be the one before it, and the
+                // last of them is what counts.
+                const auto since = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                       std::chrono::steady_clock::now() - m_edited)
+                                       .count();
                 const auto delay = std::max<long long>(kReloadDelayMs, kEditSettlesMs - since);
                 if (m_events != nullptr)
                 {
@@ -699,7 +704,8 @@ std::unique_ptr<slint::platform::WindowAdapter> BarApp::createAdapter()
         return std::make_unique<BarWindow>(domain::BarConfig{},
                                            MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY));
     }
-    auto window = std::make_unique<BarWindow>(m_pending->config, m_pending->monitor, std::move(m_pending->space));
+    auto window =
+        std::make_unique<BarWindow>(m_pending->config, m_pending->monitor, std::move(m_pending->space));
     m_created = window.get();
     return window;
 }
@@ -832,7 +838,8 @@ std::vector<BarApp::Screen> BarApp::screens()
         for (const auto& monitor : *monitors)
         {
             const POINT center{(monitor.left + monitor.right) / 2, (monitor.top + monitor.bottom) / 2};
-            found.push_back({{monitor.identityKey, monitor.primary, monitor.left, monitor.top, monitor.right, monitor.bottom},
+            found.push_back({{monitor.identityKey, monitor.primary, monitor.left, monitor.top, monitor.right,
+                              monitor.bottom},
                              MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST),
                              96});
         }
@@ -843,8 +850,8 @@ std::vector<BarApp::Screen> BarApp::screens()
     }
     if (found.empty())
     {
-        // Without the display drivers' word (a Remote Desktop session, a PC that wakes up): the rectangles alone.
-        // Better than no bar and no Windows' taskbar either.
+        // Without the display drivers' word (a Remote Desktop session, a PC that wakes up): the rectangles
+        // alone. Better than no bar and no Windows' taskbar either.
         EnumDisplayMonitors(
             nullptr, nullptr,
             [](HMONITOR monitor, HDC, LPRECT, LPARAM list) -> BOOL {
@@ -854,8 +861,9 @@ std::vector<BarApp::Screen> BarApp::screens()
                 {
                     // NOLINTNEXTLINE(performance-no-int-to-ptr): EnumDisplayMonitors hands our pointer back
                     reinterpret_cast<std::vector<Screen>*>(list)->push_back(
-                        {{utf16To8Lossy(info.szDevice), (info.dwFlags & MONITORINFOF_PRIMARY) != 0, info.rcMonitor.left,
-                          info.rcMonitor.top, info.rcMonitor.right, info.rcMonitor.bottom},
+                        {{utf16To8Lossy(info.szDevice), (info.dwFlags & MONITORINFOF_PRIMARY) != 0,
+                          info.rcMonitor.left, info.rcMonitor.top, info.rcMonitor.right,
+                          info.rcMonitor.bottom},
                          monitor,
                          96});
                 }
@@ -918,13 +926,14 @@ void BarApp::stepAside(const ScreenWatch::State& state)
         bool aside = state.switcher == Switcher::TaskView || (top && state.switcher == Switcher::AltTab);
         if (top && state.dragging)
         {
-            // Where Windows 11 lets its snap layouts down. It leaves as the window comes near, and comes back once
-            // it is well away.
+            // Where Windows 11 lets its snap layouts down. It leaves as the window comes near, and comes back
+            // once it is well away.
             const bar::Rect& rect = shown->window->rect();
             const double scale = shown->window->scale();
             const HMONITOR under = MonitorFromPoint({state.x, state.y}, MONITOR_DEFAULTTONEAREST);
             const double room = m_dragNear ? 180.0 : 60.0;
-            m_dragNear = under == shown->window->monitor() && state.y < rect.bottom + static_cast<int>(room * scale);
+            m_dragNear =
+                under == shown->window->monitor() && state.y < rect.bottom + static_cast<int>(room * scale);
             aside = aside || m_dragNear;
         }
         else if (top)
@@ -940,39 +949,48 @@ void BarApp::barMenu(const Shown& shown)
     const bool pt = portuguese();
     std::vector<PopupRow> rows = {
         {.id = "customize", .label = pt ? "Personalizar" : "Customize", .icon = "paint"},
-        {.id = "widgets", .label = pt ? "Widgets na \u00E1rea de trabalho" : "Widgets on the desktop", .icon = "sparkles"},
+        {.id = "widgets",
+         .label = pt ? "Widgets na \u00E1rea de trabalho" : "Widgets on the desktop",
+         .icon = "sparkles"},
         {.id = "looks", .label = pt ? "Trocar o visual" : "Change the look", .icon = "palette"},
         {},
-        {.id = "desktop", .label = pt ? "Mostrar a \u00E1rea de trabalho" : "Show the desktop", .icon = "desktop"},
+        {.id = "desktop",
+         .label = pt ? "Mostrar a \u00E1rea de trabalho" : "Show the desktop",
+         .icon = "desktop"},
         {.id = "tasks", .label = pt ? "Gerenciador de Tarefas" : "Task Manager", .icon = "pulse"}};
-    PopupMenu::instance().show(*shown.instance, shown.window->hwnd(), std::move(rows), [this, raw = &shown](std::string_view id) {
-        if (id == "customize" || id == "widgets")
-        {
-            // The bar may have been made again while the menu was open.
-            const bool there = std::ranges::any_of(m_bars, [&](const auto& one) { return one.get() == raw; });
-            customize(id == "widgets" ? Customizer::Tab::Desk : Customizer::Tab::Pieces, there ? raw : nullptr);
-        }
-        else if (id == "looks")
-        {
-            if (auto self = platform::currentExecutable())
+    PopupMenu::instance().show(
+        *shown.instance, shown.window->hwnd(), std::move(rows), [this, raw = &shown](std::string_view id) {
+            if (id == "customize" || id == "widgets")
             {
-                platform::openInBackground((self->parent_path() / L"rmw-settings.exe").native(), "bar: menu", L"--page home");
+                // The bar may have been made again while the menu was open.
+                const bool there =
+                    std::ranges::any_of(m_bars, [&](const auto& one) { return one.get() == raw; });
+                customize(id == "widgets" ? Customizer::Tab::Desk : Customizer::Tab::Pieces,
+                          there ? raw : nullptr);
             }
-        }
-        else if (id == "tasks")
-        {
-            platform::openInBackground(L"taskmgr.exe", "bar: menu");
-        }
-        else if (id == "desktop")
-        {
-            showDesktop();
-        }
-    });
+            else if (id == "looks")
+            {
+                if (auto self = platform::currentExecutable())
+                {
+                    platform::openInBackground((self->parent_path() / L"rmw-settings.exe").native(),
+                                               "bar: menu", L"--page home");
+                }
+            }
+            else if (id == "tasks")
+            {
+                platform::openInBackground(L"taskmgr.exe", "bar: menu");
+            }
+            else if (id == "desktop")
+            {
+                showDesktop();
+            }
+        });
 }
 
 std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
-                                               const slint::interpreter::ComponentDefinition& definition, void* monitor,
-                                               std::unique_ptr<AppBarSpace> space, bool replaces)
+                                               const slint::interpreter::ComponentDefinition& definition,
+                                               void* monitor, std::unique_ptr<AppBarSpace> space,
+                                               bool replaces)
 {
     m_pending = Pending{config, monitor, std::move(space)};
     m_created = nullptr;
@@ -1091,8 +1109,8 @@ void BarApp::present(bar::Plan plan, bool everything)
     const bool iconsChanged = useAppIcons(plan.appIcons);
     setPortuguese(plan.start.language == "pt-BR");
 
-    // The plugins' widgets. Loaded again, what a bar shows of the old ones is no more: every bar is made again. As
-    // when Explorer restarted, which knows none of the places the old ones hold.
+    // The plugins' widgets. Loaded again, what a bar shows of the old ones is no more: every bar is made
+    // again. As when Explorer restarted, which knows none of the places the old ones hold.
     if (everything || plan.plugins != m_loadedPlugins)
     {
         clear();
@@ -1104,8 +1122,8 @@ void BarApp::present(bar::Plan plan, bool everything)
     kinds.push_back(m_plugins.kinds());
     std::string pluginSources = m_plugins.sources(builtinSources());
 
-    // Which bar goes on which monitor (several may share one; each picks its monitors on its own), and what it is
-    // made from: with the same text, the one that is there is the one it should be.
+    // Which bar goes on which monitor (several may share one; each picks its monitors on its own), and what
+    // it is made from: with the same text, the one that is there is the one it should be.
     struct Wanted
     {
         const domain::BarConfig* config = nullptr;
@@ -1131,9 +1149,10 @@ void BarApp::present(bar::Plan plan, bool everything)
             if (owners[i] == 0)
             {
                 const auto& at = monitors[i].facts;
-                wanted.push_back({&config, static_cast<std::size_t>(&config - plan.bars.data()), &monitors[i],
-                                  std::format("{}|{}|{},{},{},{}|{}|{}", text, at.identityKey, at.left, at.top, at.right,
-                                              at.bottom, monitors[i].dpi, plan.start.language)});
+                wanted.push_back(
+                    {&config, static_cast<std::size_t>(&config - plan.bars.data()), &monitors[i],
+                     std::format("{}|{}|{},{},{},{}|{}|{}", text, at.identityKey, at.left, at.top, at.right,
+                                 at.bottom, monitors[i].dpi, plan.start.language)});
             }
         }
     }
@@ -1150,7 +1169,8 @@ void BarApp::present(bar::Plan plan, bool everything)
         }
     }
     // The new ones are compiled while the old ones still show, and take their places.
-    std::map<const domain::BarConfig*, std::pair<bar::GeneratedBar, std::optional<slint::interpreter::ComponentDefinition>>>
+    std::map<const domain::BarConfig*,
+             std::pair<bar::GeneratedBar, std::optional<slint::interpreter::ComponentDefinition>>>
         compiled;
     for (std::size_t i = 0; i < wanted.size(); ++i)
     {
@@ -1197,8 +1217,8 @@ void BarApp::present(bar::Plan plan, bool everything)
         }
         compiled.emplace(&config, std::pair(std::move(generated), std::move(definition)));
     }
-    // Which old bar each new one takes the place of: the same edge of the same monitor, holding the same kind of
-    // space. The others go first: their strips are given back before new ones ask for theirs.
+    // Which old bar each new one takes the place of: the same edge of the same monitor, holding the same kind
+    // of space. The others go first: their strips are given back before new ones ask for theirs.
     std::vector<std::size_t> replaces(wanted.size(), old.size());
     for (std::size_t i = 0; i < wanted.size(); ++i)
     {
@@ -1210,8 +1230,9 @@ void BarApp::present(bar::Plan plan, bool everything)
         for (std::size_t j = 0; j < old.size(); ++j)
         {
             if (old[j] && std::ranges::find(replaces, j) == replaces.end() &&
-                old[j]->window->monitor() == wanted[i].screen->handle && old[j]->config.position == config.position &&
-                old[j]->config.mode == config.mode && old[j]->config.autohide == config.autohide)
+                old[j]->window->monitor() == wanted[i].screen->handle &&
+                old[j]->config.position == config.position && old[j]->config.mode == config.mode &&
+                old[j]->config.autohide == config.autohide)
             {
                 replaces[i] = j;
                 break;
@@ -1264,8 +1285,8 @@ void BarApp::present(bar::Plan plan, bool everything)
             prefixes[slot.index] = slot.prefix;
             if (const PluginWidget* widget = m_plugins.find(slot.kind->id))
             {
-                PluginSlot plugin{std::format("{}/{}", fresh.number, slot.prefix), widget, slot.prefix, fresh.instance,
-                                  slot.item->config};
+                PluginSlot plugin{std::format("{}/{}", fresh.number, slot.prefix), widget, slot.prefix,
+                                  fresh.instance, slot.item->config};
                 for (const auto& callback : widget->manifest.callbacks)
                 {
                     fresh.instance->set_callback(
@@ -1376,22 +1397,24 @@ void BarApp::present(bar::Plan plan, bool everything)
 void BarApp::makeDesk()
 {
     m_desk = std::make_unique<Desk>(Desk::Host{
-        .edit = [this](std::vector<domain::DeskWidget> shown, std::function<void(std::vector<domain::DeskWidget>&)> how) {
-            const bool theirs = comesFromRice(m_plan.sources.widgets);
-            m_plan.widgets = shown;
-            how(m_plan.widgets); // the plan that says so comes later
-            editRice(m_plan.riceFolder,
-                     [shown = std::move(shown), how = std::move(how), theirs](domain::Rice& rice) {
-                         if (!theirs || rice.widgets.size() != shown.size())
-                         {
-                             rice.widgets = shown; // they came with another rice: this one takes them over
-                         }
-                         how(rice.widgets);
-                         sayNone(rice, "widgets", rice.widgets.empty() && !theirs);
-                     });
-            m_plan.sources.widgets = utf16To8Lossy(m_plan.riceFolder.native());
-            m_edited = std::chrono::steady_clock::now();
-        },
+        .edit =
+            [this](std::vector<domain::DeskWidget> shown,
+                   std::function<void(std::vector<domain::DeskWidget>&)> how) {
+                const bool theirs = comesFromRice(m_plan.sources.widgets);
+                m_plan.widgets = shown;
+                how(m_plan.widgets); // the plan that says so comes later
+                editRice(m_plan.riceFolder, [shown = std::move(shown), how = std::move(how),
+                                             theirs](domain::Rice& rice) {
+                    if (!theirs || rice.widgets.size() != shown.size())
+                    {
+                        rice.widgets = shown; // they came with another rice: this one takes them over
+                    }
+                    how(rice.widgets);
+                    sayNone(rice, "widgets", rice.widgets.empty() && !theirs);
+                });
+                m_plan.sources.widgets = utf16To8Lossy(m_plan.riceFolder.native());
+                m_edited = std::chrono::steady_clock::now();
+            },
         .addMore = [this] { customize(Customizer::Tab::Desk); },
     });
 }
@@ -1412,7 +1435,8 @@ void BarApp::showDesk(const std::vector<Screen>& monitors, bool again)
         MONITORINFO info{};
         info.cbSize = sizeof(info);
         GetMonitorInfoW(static_cast<HMONITOR>(screen.handle), &info);
-        screens.push_back({screen.facts, {info.rcWork.left, info.rcWork.top, info.rcWork.right, info.rcWork.bottom},
+        screens.push_back({screen.facts,
+                           {info.rcWork.left, info.rcWork.top, info.rcWork.right, info.rcWork.bottom},
                            screen.dpi / 96.0});
     }
     m_desk->show(m_plan, std::move(screens), again);
@@ -1423,24 +1447,26 @@ bool BarApp::comesFromRice(const std::string& source) const
     return source == utf16To8Lossy(m_plan.riceFolder.native());
 }
 
-void BarApp::editBar(std::size_t index, std::function<void(domain::BarConfig&, const std::vector<domain::PaletteEntry>&)> how)
+void BarApp::editBar(std::size_t index,
+                     std::function<void(domain::BarConfig&, const std::vector<domain::PaletteEntry>&)> how)
 {
     const bool theirs = comesFromRice(m_plan.sources.bars);
-    editRice(m_plan.riceFolder,
-             [shown = m_plan.bars, index, theirs, palette = m_plan.palette, how = std::move(how)](domain::Rice& rice) {
-                 if (!theirs || rice.bars.size() != shown.size())
-                 {
-                     rice.bars = shown; // they came with another rice: this one takes them over
-                 }
-                 if (index < rice.bars.size())
-                 {
-                     how(rice.bars[index], palette);
-                 }
-             });
+    editRice(m_plan.riceFolder, [shown = m_plan.bars, index, theirs, palette = m_plan.palette,
+                                 how = std::move(how)](domain::Rice& rice) {
+        if (!theirs || rice.bars.size() != shown.size())
+        {
+            rice.bars = shown; // they came with another rice: this one takes them over
+        }
+        if (index < rice.bars.size())
+        {
+            how(rice.bars[index], palette);
+        }
+    });
     m_edited = std::chrono::steady_clock::now();
 }
 
-// ---- changed on the screen -------------------------------------------------------------------------------------
+// ---- changed on the screen
+// -------------------------------------------------------------------------------------
 
 std::optional<Customizer::Target> BarApp::customized() const
 {
@@ -1485,20 +1511,21 @@ void BarApp::customize(Customizer::Tab tab, const Shown* bar)
         const auto keep = [this](const domain::BarConfig& config, std::vector<std::string> keys) {
             if (m_customIndex < m_plan.bars.size())
             {
-                editBar(m_customIndex, [before = m_plan.bars[m_customIndex], config, keys = std::move(keys)](
-                                           domain::BarConfig& raw, const std::vector<domain::PaletteEntry>& palette) {
-                    bar::writeChange(raw, before, config, keys, palette);
-                });
+                editBar(m_customIndex,
+                        [before = m_plan.bars[m_customIndex], config, keys = std::move(keys)](
+                            domain::BarConfig& raw, const std::vector<domain::PaletteEntry>& palette) {
+                            bar::writeChange(raw, before, config, keys, palette);
+                        });
             }
         };
         const auto wearStyle = [this, show](domain::BarStyle style) {
             if (m_customIndex < m_plan.bars.size())
             {
                 const domain::BarConfig before = m_plan.bars[m_customIndex];
-                editBar(m_customIndex,
-                        [before, style](domain::BarConfig& raw, const std::vector<domain::PaletteEntry>& palette) {
-                            bar::writeStyle(raw, before, style, palette);
-                        });
+                editBar(m_customIndex, [before, style](domain::BarConfig& raw,
+                                                       const std::vector<domain::PaletteEntry>& palette) {
+                    bar::writeStyle(raw, before, style, palette);
+                });
                 show(bar::inStyle(before, style));
             }
         };
@@ -1519,7 +1546,8 @@ void BarApp::customize(Customizer::Tab tab, const Shown* bar)
             .wearStyle = wearStyle,
             .addToDesk = addToDesk,
             .pet = [this](std::optional<domain::PetConfig> pet) { changePet(std::move(pet)); },
-            .island = [this](bool on) { changeIsland(on ? std::optional(domain::IslandConfig{}) : std::nullopt); },
+            .island =
+                [this](bool on) { changeIsland(on ? std::optional(domain::IslandConfig{}) : std::nullopt); },
             .closed = {},
         });
     }
@@ -1535,8 +1563,10 @@ PanelLook BarApp::anyLook() const
     // No bar: as Windows is, with its accent (the rice's, when it has one).
     const bool light = systemLight();
     PanelLook look;
-    look.tint = light ? slint::Color::from_rgb_uint8(0xf6, 0xf5, 0xfa) : slint::Color::from_rgb_uint8(0x1c, 0x1b, 0x24);
-    look.foreground = light ? slint::Color::from_rgb_uint8(0x1b, 0x1b, 0x1f) : slint::Color::from_rgb_uint8(0xf3, 0xf2, 0xf8);
+    look.tint = light ? slint::Color::from_rgb_uint8(0xf6, 0xf5, 0xfa)
+                      : slint::Color::from_rgb_uint8(0x1c, 0x1b, 0x24);
+    look.foreground = light ? slint::Color::from_rgb_uint8(0x1b, 0x1b, 0x1f)
+                            : slint::Color::from_rgb_uint8(0xf3, 0xf2, 0xf8);
     look.accent = colorOf(accentOf({}, light).color, 1.0);
     return look;
 }
@@ -1548,7 +1578,8 @@ PetGround BarApp::petGround() const
     const Shown* under = nullptr;
     for (const auto& shown : m_bars)
     {
-        if (shown->config.position == domain::BarPosition::Bottom && shown->window->rect().width() > 160 * shown->window->scale() &&
+        if (shown->config.position == domain::BarPosition::Bottom &&
+            shown->window->rect().width() > 160 * shown->window->scale() &&
             (under == nullptr || shown->window->monitor() == primary))
         {
             under = shown.get();
@@ -1592,10 +1623,12 @@ void BarApp::showPet()
     }
     if (!m_pet)
     {
-        m_pet = std::make_unique<PetWindow>(
-            *m_plan.pet, PetWindow::Host{.ground = [this] { return petGround(); }, .menu = [this] { petMenu(); }});
+        m_pet =
+            std::make_unique<PetWindow>(*m_plan.pet, PetWindow::Host{.ground = [this] { return petGround(); },
+                                                                     .menu = [this] { petMenu(); }});
     }
-    else if (m_petShown.kind != m_plan.pet->kind || m_petShown.coat != m_plan.pet->coat || m_petShown.color != m_plan.pet->color)
+    else if (m_petShown.kind != m_plan.pet->kind || m_petShown.coat != m_plan.pet->coat ||
+             m_petShown.color != m_plan.pet->color)
     {
         m_pet->wear(*m_plan.pet);
     }
@@ -1666,11 +1699,13 @@ void BarApp::showIsland()
     MONITORINFO info{};
     info.cbSize = sizeof(info);
     GetMonitorInfoW(static_cast<HMONITOR>(on->handle), &info);
-    Island::Place place{on->handle, (info.rcMonitor.left + info.rcMonitor.right) / 2, info.rcWork.top, on->dpi / 96.0};
+    Island::Place place{on->handle, (info.rcMonitor.left + info.rcMonitor.right) / 2, info.rcWork.top,
+                        on->dpi / 96.0};
     for (const auto& shown : m_bars)
     {
         // Under a bar at the top, the ones that take no room of the screen too.
-        if (shown->window->monitor() == on->handle && shown->config.position == domain::BarPosition::Top && !shown->config.autohide)
+        if (shown->window->monitor() == on->handle && shown->config.position == domain::BarPosition::Top &&
+            !shown->config.autohide)
         {
             place.line = std::max(place.line, shown->window->rect().bottom);
         }
@@ -1699,15 +1734,21 @@ void BarApp::petMenu()
     const domain::PetConfig now = m_plan.pet.value_or(domain::PetConfig{});
     for (const std::string_view coat : domain::petCoats())
     {
-        rows.push_back({.id = "cat:" + std::string(coat),
-                        .label = petName(coat, pt),
-                        .icon = "paw",
-                        .checked = now.kind == "cat" && (now.coat == coat || (now.coat.empty() && coat == domain::petCoats().front()))});
+        rows.push_back(
+            {.id = "cat:" + std::string(coat),
+             .label = petName(coat, pt),
+             .icon = "paw",
+             .checked = now.kind == "cat" &&
+                        (now.coat == coat || (now.coat.empty() && coat == domain::petCoats().front()))});
     }
-    rows.push_back({.id = "eyes", .label = pt ? "Olhinhos" : "Eyes", .icon = "eye", .checked = now.kind == "eyes"});
+    rows.push_back(
+        {.id = "eyes", .label = pt ? "Olhinhos" : "Eyes", .icon = "eye", .checked = now.kind == "eyes"});
     rows.emplace_back();
     rows.push_back({.id = "nap", .label = pt ? "Tirar uma soneca" : "Take a nap", .icon = "moon"});
-    rows.push_back({.id = "remove", .label = pt ? "Tirar o pet da tela" : "Send it away", .icon = "trash", .danger = true});
+    rows.push_back({.id = "remove",
+                    .label = pt ? "Tirar o pet da tela" : "Send it away",
+                    .icon = "trash",
+                    .danger = true});
     PanelLook look = anyLook();
     const PanelAnchor anchor = anchorAtMouse(look.edge);
     PopupMenu::instance().show(

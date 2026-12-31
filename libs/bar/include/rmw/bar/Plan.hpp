@@ -49,8 +49,8 @@ struct PlanAppIcon
     friend bool operator==(const PlanAppIcon&, const PlanAppIcon&) = default;
 };
 
-// Which rice each part on the screen came from (its folder, as text; "": none). A rice changes what it mentions:
-// the widgets of the one before stay when the new one has none.
+// Which rice each part on the screen came from (its folder, as text; "": none). A rice changes what it
+// mentions: the widgets of the one before stay when the new one has none.
 struct PlanSources
 {
     std::string bars;
@@ -81,17 +81,18 @@ struct Plan
 };
 
 // Resolves palette references. The rice parser checked the rice's own; a name only a skin uses and
-// the rice does not define is left out (the bar's default color shows). "palette.accent" always is a color: the
-// palette's, or the rice's accent, or `accent` (Windows').
-[[nodiscard]] Result<Plan> planFromRice(const domain::Rice& rice, std::optional<domain::Color> accent = std::nullopt);
+// the rice does not define is left out (the bar's default color shows). "palette.accent" always is a color:
+// the palette's, or the rice's accent, or `accent` (Windows').
+[[nodiscard]] Result<Plan> planFromRice(const domain::Rice& rice,
+                                        std::optional<domain::Color> accent = std::nullopt);
 // The rice's [icons.apps], its files in `riceFolder` (the parser checked their paths).
 void addAppIcons(Plan& plan, const domain::Rice& rice, const std::filesystem::path& riceFolder);
 
 [[nodiscard]] std::string toJson(const Plan& plan);
 [[nodiscard]] Result<Plan> planFromJson(std::string_view text);
 
-// What the screen shows once `next`, the plan of the rice in `folder`, comes after `before`: its parts, and the
-// parts it does not have as they were, unless they were its own (it had them, and has them no more).
+// What the screen shows once `next`, the plan of the rice in `folder`, comes after `before`: its parts, and
+// the parts it does not have as they were, unless they were its own (it had them, and has them no more).
 [[nodiscard]] Plan after(const Plan& before, Plan next, const std::filesystem::path& folder);
 // Nothing to put on the screen: no process is needed for it.
 [[nodiscard]] bool isEmpty(const Plan& plan) noexcept;

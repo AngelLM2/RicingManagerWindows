@@ -100,7 +100,8 @@ public:
         m_subscription = TrayHost::instance().subscribe([this] { update(); });
         update();
         // Compiled a while after the bar shows, not at the first click, which then seemed to do nothing.
-        m_ahead.start(slint::TimerMode::SingleShot, std::chrono::seconds(3), [this] { static_cast<void>(makePanel()); });
+        m_ahead.start(slint::TimerMode::SingleShot, std::chrono::seconds(3),
+                      [this] { static_cast<void>(makePanel()); });
     }
 
     ~TrayProvider() override
@@ -137,7 +138,8 @@ private:
         std::map<std::uint64_t, Cached> images;
         const auto shown = m_instance.lock();
         // The very pixels it is drawn with: Slint scales pictures by the nearest one.
-        const int side = static_cast<int>(std::lround(kIconSide * (shown ? (*shown)->window().scale_factor() : 1.0F)));
+        const int side =
+            static_cast<int>(std::lround(kIconSide * (shown ? (*shown)->window().scale_factor() : 1.0F)));
         for (const auto& view : TrayHost::instance().icons())
         {
             if (view.icon.hidden)
@@ -146,8 +148,9 @@ private:
             }
             const bool onBar = m_show == Show::All || (m_show == Show::Promoted && view.promoted);
             Cached& cached = images[view.icon.number];
-            if (const auto known = m_images.find(view.icon.number);
-                known != m_images.end() && known->second.revision == view.revision && known->second.side == side)
+            if (const auto known = m_images.find(view.icon.number); known != m_images.end() &&
+                                                                    known->second.revision == view.revision &&
+                                                                    known->second.side == side)
             {
                 cached = known->second;
             }
@@ -279,15 +282,16 @@ private:
         {
         case kLeft: {
             Tooltip::instance().hide();
-            // The second click of a double click is one (Explorer sends down, up, double, up — not two clicks and
-            // a double). Told apart here alone, by Windows' own time for it: Slint has another one, and between
-            // the two a click was lost.
+            // The second click of a double click is one (Explorer sends down, up, double, up — not two clicks
+            // and a double). Told apart here alone, by Windows' own time for it: Slint has another one, and
+            // between the two a click was lost.
             const auto now = std::chrono::steady_clock::now();
             const bool second = m_lastClick == number &&
                                 now - m_lastClickAt < std::chrono::milliseconds(GetDoubleClickTime());
             m_lastClick = second ? 0 : number;
             m_lastClickAt = now;
-            host.gesture(number, second ? tray::Gesture::DoubleClick : tray::Gesture::LeftClick, cursor.x, cursor.y);
+            host.gesture(number, second ? tray::Gesture::DoubleClick : tray::Gesture::LeftClick, cursor.x,
+                         cursor.y);
             break;
         }
         case kRight:

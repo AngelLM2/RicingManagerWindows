@@ -75,10 +75,12 @@ Win32Platform::Win32Platform(AdapterFactory factory)
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
     }
     m_messages = window;
-    m_frameTimer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    m_frameTimer =
+        CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
     if (m_frameTimer == nullptr)
     {
-        m_frameTimer = CreateWaitableTimerExW(nullptr, nullptr, 0, TIMER_ALL_ACCESS); // before Windows 10 1803
+        m_frameTimer =
+            CreateWaitableTimerExW(nullptr, nullptr, 0, TIMER_ALL_ACCESS); // before Windows 10 1803
     }
 }
 
@@ -146,10 +148,12 @@ void Win32Platform::armFrame()
     }
     // Never faster than what leaves the thread half its time for the rest.
     const Milliseconds period = std::clamp(std::max(m_refresh, m_cost * 2.0), kFastest, kSlowest);
-    m_frameDue = std::max(now, m_frameDue + std::chrono::duration_cast<std::chrono::steady_clock::duration>(period));
+    m_frameDue =
+        std::max(now, m_frameDue + std::chrono::duration_cast<std::chrono::steady_clock::duration>(period));
     using Ticks = std::chrono::duration<LONGLONG, std::ratio<1, 10'000'000>>;
     LARGE_INTEGER when{};
-    when.QuadPart = -std::max<LONGLONG>(1, std::chrono::duration_cast<Ticks>(m_frameDue - now).count()); // from now
+    when.QuadPart =
+        -std::max<LONGLONG>(1, std::chrono::duration_cast<Ticks>(m_frameDue - now).count()); // from now
     m_frameArmed = SetWaitableTimer(m_frameTimer, &when, 0, nullptr, nullptr, FALSE) != FALSE;
 }
 

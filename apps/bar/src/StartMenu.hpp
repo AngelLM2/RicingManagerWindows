@@ -54,8 +54,8 @@ public:
 
     // The rice's look: its tint, text, accent and corners.
     void setLook(const PanelLook& look);
-    // Opens it next to `anchor`, from its bar (HWND), or closes it when open. `click`: a click asks for it, on the
-    // button that, pressed with the menu open, already closed it.
+    // Opens it next to `anchor`, from its bar (HWND), or closes it when open. `click`: a click asks for it,
+    // on the button that, pressed with the menu open, already closed it.
     void toggle(const StartAnchor& anchor, void* bar, bool click);
     [[nodiscard]] bool shown() const noexcept;
 

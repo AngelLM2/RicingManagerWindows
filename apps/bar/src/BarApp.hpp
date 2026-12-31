@@ -11,8 +11,8 @@
 #include "ScreenWatch.hpp"
 #include "SlintPlatform.hpp"
 #include "StartMenu.hpp"
-#include "WinKeyHook.hpp"
 #include "Widgets.hpp"
+#include "WinKeyHook.hpp"
 
 #include "rmw/bar/Plan.hpp"
 #include "rmw/platform/NativeTaskbar.hpp"
@@ -60,7 +60,7 @@ private:
         BarWindow* window = nullptr; // Slint owns it
         domain::BarConfig config;
         std::array<std::vector<std::string>, 3> slots; // its widgets' names in its source, zone by zone
-        std::size_t index = 0;  // in the plan's list
+        std::size_t index = 0;                         // in the plan's list
         std::size_t number = 0; // of its plugin widgets' keys: no other bar on the screen has it
         std::string made;       // what it was made from: another text, another bar
     };
@@ -102,17 +102,20 @@ private:
     [[nodiscard]] static std::vector<Screen> screens();
     [[nodiscard]] std::unique_ptr<Shown> makeBar(const domain::BarConfig& config,
                                                  const slint::interpreter::ComponentDefinition& definition,
-                                                 void* monitor, std::unique_ptr<AppBarSpace> space, bool replaces);
+                                                 void* monitor, std::unique_ptr<AppBarSpace> space,
+                                                 bool replaces);
     // Windows' light or dark mode, or its accent, changed: the bars that are there take their colors again.
     void recolor();
     void wearColors(const Shown& shown, bool light) const;
     void dressPanels(); // Start, the menus and the tips, as the first bar
     void stepAside(const ScreenWatch::State& state);
-    void barMenu(const Shown& shown); // a right click on no widget
+    void barMenu(const Shown& shown);                               // a right click on no widget
     void showDesk(const std::vector<Screen>& monitors, bool again); // the widgets of the desktop
     void makeDesk();
-    // Changes a bar of the plan in the rice's file: `how` gets it as the file writes it, and the rice's colors.
-    void editBar(std::size_t index, std::function<void(domain::BarConfig&, const std::vector<domain::PaletteEntry>&)> how);
+    // Changes a bar of the plan in the rice's file: `how` gets it as the file writes it, and the rice's
+    // colors.
+    void editBar(std::size_t index,
+                 std::function<void(domain::BarConfig&, const std::vector<domain::PaletteEntry>&)> how);
     [[nodiscard]] bool comesFromRice(const std::string& source) const; // the applied one (PlanSources)
     // "Personalizar": that bar, or the first one.
     void customize(Customizer::Tab tab, const Shown* bar = nullptr);
@@ -166,10 +169,10 @@ private:
     std::optional<PlanVersion> m_planVersion; // the one the bars show
     std::string m_spaceText;     // what space.json holds (empty: no file of ours)
     unsigned m_taskbarCreated = 0;
-    unsigned m_customizeMessage = 0; // the settings window asks for "Personalizar"
-    unsigned m_shellHook = 0; // the message the shell tells of flashing windows with
-    bool m_everything = false; // of the rebuild that is coming
-    bool m_dragNear = false;   // a window is dragged at the top of the screen
+    unsigned m_customizeMessage = 0;    // the settings window asks for "Personalizar"
+    unsigned m_shellHook = 0;           // the message the shell tells of flashing windows with
+    bool m_everything = false;          // of the rebuild that is coming
+    bool m_dragNear = false;            // a window is dragged at the top of the screen
     std::size_t m_traySubscription = 0; // plugins watch "tray"
 
     PluginWidgets m_plugins;

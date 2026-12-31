@@ -5,8 +5,8 @@
 #include <windows.h>
 
 #include <objbase.h>
-#include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Graphics.Imaging.h>
 #include <winrt/Windows.Media.Control.h>
 #include <winrt/Windows.Storage.Streams.h>
@@ -116,8 +116,8 @@ constexpr std::uint32_t kCoverSide = 96;       // drawn at up to 36 logical px
 constexpr std::uint32_t kLargeCoverSide = 400; // and on the desktop at up to 180
 
 // The cover, made small. Pool thread; null when there is none or it does not decode.
-std::shared_ptr<const IconPixels> coverOf(const winrt::Windows::Storage::Streams::IRandomAccessStreamReference& picture,
-                                          std::uint32_t side)
+std::shared_ptr<const IconPixels> coverOf(
+    const winrt::Windows::Storage::Streams::IRandomAccessStreamReference& picture, std::uint32_t side)
 {
     using namespace winrt::Windows::Graphics::Imaging;
     if (!picture)

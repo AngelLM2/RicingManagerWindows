@@ -31,19 +31,19 @@ struct InstalledApp
 void launchAppInBackground(std::string id, std::string who);
 
 // What a middle click on a running app does: opens it once more. `identity`: providers::appIdentity's (an
-// AppUserModelID, or its program's path); found among installedApps(), or its program run as it is. On a thread
-// of its own, like launchAppInBackground().
+// AppUserModelID, or its program's path); found among installedApps(), or its program run as it is. On a
+// thread of its own, like launchAppInBackground().
 void launchAnotherInBackground(std::wstring identity, std::string who);
 
 // The id installedApps() has for the app `identity` names, or "": told to `found` on a thread of its own.
 void findAppInBackground(std::wstring identity, std::function<void(std::string id)> found);
 
-// Opens one of Windows' own pages, folders or programs ("ms-settings:", "taskmgr.exe") on a thread of its own:
-// ShellExecute may take seconds, and a UI thread that waits is taken for hung.
+// Opens one of Windows' own pages, folders or programs ("ms-settings:", "taskmgr.exe") on a thread of its
+// own: ShellExecute may take seconds, and a UI thread that waits is taken for hung.
 void openInBackground(std::wstring target, std::string who, std::wstring arguments = {});
 
-// An app's id made to compare: lower case, and "{known folder}\\path\\app.exe" (a desktop app's id) as the path it
-// is. COM need not be initialized.
+// An app's id made to compare: lower case, and "{known folder}\\path\\app.exe" (a desktop app's id) as the
+// path it is. COM need not be initialized.
 [[nodiscard]] std::wstring comparableAppId(std::wstring_view id);
 
 } // namespace rmw::platform

@@ -132,8 +132,8 @@ private:
     // The edited rice's file changed and it was not this window: read again.
     void readOutside();
     [[nodiscard]] static std::filesystem::file_time_type writtenAt(const std::filesystem::path& folder);
-    void pickColor(const std::string& what); // Windows' color window, for Api.pick-color
-    void customize(int tab);                 // the panel over the screen itself (rmw-bar's)
+    void pickColor(const std::string& what);              // Windows' color window, for Api.pick-color
+    void customize(int tab);                              // the panel over the screen itself (rmw-bar's)
     void removeRice(const std::filesystem::path& folder); // to the Recycle Bin
     // Writes rice.toml; `show` refreshes the pages from the model afterwards. A change that would
     // make the rice unreadable is not written: the model goes back to the file, the user hears why.

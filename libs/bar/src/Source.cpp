@@ -113,12 +113,14 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
             {
                 common += " on: root.bar-on; size: root.bar-size;";
             }
-            zones[zone] += std::format("            {} := {} {{{}{} }}\n", prefix, component, common, bindings);
+            zones[zone] +=
+                std::format("            {} := {} {{{}{} }}\n", prefix, component, common, bindings);
             // Where it stands along the bar, and how long it is: what is dragged when the bar is edited.
             places += std::format("    out property <length> {0}-at: {0}.absolute-position.{1};\n"
                                   "    out property <length> {0}-long: {0}.{2};\n",
                                   prefix, horizontal ? "x" : "y", horizontal ? "width" : "height");
-            generated.slots.push_back({prefix, &item, &*kind, zone, static_cast<std::size_t>(&item - items[zone]->data())});
+            generated.slots.push_back(
+                {prefix, &item, &*kind, zone, static_cast<std::size_t>(&item - items[zone]->data())});
         }
     }
 

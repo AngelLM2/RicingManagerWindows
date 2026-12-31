@@ -52,8 +52,8 @@ public:
     }
 
     // UI thread. `draw` runs once, at the next frame: the screen's pace (WM_TIMER ticks every 15.6 ms at best
-    // and comes after every other message: what moves by it stutters). Asked again before it ran, the last one
-    // counts. `owner` names who asks, for cancelFrame() before it goes.
+    // and comes after every other message: what moves by it stutters). Asked again before it ran, the last
+    // one counts. `owner` names who asks, for cancelFrame() before it goes.
     void nextFrame(const void* owner, std::function<void()> draw);
     void cancelFrame(const void* owner);
 
@@ -86,7 +86,7 @@ private:
     std::chrono::milliseconds m_period{500};
 
     std::vector<Frame> m_frames;
-    std::vector<Frame> m_due; // the ones of the frame being drawn, not run yet
+    std::vector<Frame> m_due;     // the ones of the frame being drawn, not run yet
     void* m_frameTimer = nullptr; // a high-resolution waitable timer
     bool m_frameArmed = false;
     std::chrono::steady_clock::time_point m_frameDue; // when the last one was due
