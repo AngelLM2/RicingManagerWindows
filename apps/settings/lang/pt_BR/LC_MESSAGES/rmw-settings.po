@@ -425,6 +425,24 @@ msgstr "Aero"
 msgid "Windows' sounds"
 msgstr "Sons do Windows"
 
+msgid "Soft"
+msgstr "Macio"
+
+msgid "Line"
+msgstr "Linha"
+
+msgid "Paper"
+msgstr "Papel"
+
+msgid "Neon"
+msgstr "Neon"
+
+msgid "Pixel"
+msgstr "Pixel"
+
+msgid "Windows' icons"
+msgstr "Ícones do Windows"
+
 msgid "Normal"
 msgstr "Normal"
 
@@ -1514,17 +1532,11 @@ msgstr "Botão"
 msgid "Classic"
 msgstr "Clássico"
 
-msgid "Soft"
-msgstr "Macio"
-
 msgid "Hearts"
 msgstr "Corações"
 
 msgid "Pixels"
 msgstr "Pixels"
-
-msgid "Neon"
-msgstr "Neon"
 
 msgid "Two colors"
 msgstr "Duas cores"

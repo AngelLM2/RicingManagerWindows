@@ -42,6 +42,9 @@ public:
     // machine's; "" when the type has none.
     [[nodiscard]] virtual Result<std::string> progIdOf(std::string_view extension) = 0;
 
+    // The letters of the disks in the PC ("C", "D"): not what is plugged in, nor the network's.
+    [[nodiscard]] virtual std::vector<std::string> disks() = 0;
+
     // Whether the file an icon location names is there ("%SystemRoot%\x.dll,-5": variables expanded,
     // the index left out).
     [[nodiscard]] virtual bool exists(std::string_view location) = 0;

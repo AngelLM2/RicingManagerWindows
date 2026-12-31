@@ -4,6 +4,7 @@
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
 #include "rmw/domain/CursorFiles.hpp"
+#include "rmw/domain/IconArt.hpp"
 
 #include <array>
 #include <format>
@@ -19,6 +20,8 @@ using engine::Json;
 constexpr std::string_view kFolderPrefix = "folder:";
 constexpr std::string_view kTypePrefix = "type:";
 constexpr std::string_view kRecycleBinNow = "recycle-bin-now";
+constexpr std::string_view kDrives = "drives";
+constexpr std::string_view kDrivesKey = R"(Software\Classes\Applications\Explorer.exe\Drives)";
 
 struct DesktopEntry
 {
@@ -50,6 +53,17 @@ std::string defaultIconKey(std::string_view clsid)
 std::string classKey(std::string_view progId)
 {
     return std::format(R"(Software\Classes\{})", progId);
+}
+
+// "C": what it is in the registry, and nothing else, becomes part of a path.
+bool isDrive(std::string_view letter) noexcept
+{
+    return letter.size() == 1 && letter[0] >= 'A' && letter[0] <= 'Z';
+}
+
+std::string driveKey(std::string_view letter)
+{
+    return std::format(R"({}\{}\DefaultIcon)", kDrivesKey, letter);
 }
 
 Json stringField(const std::optional<ports::RegistryValue>& value)
@@ -136,6 +150,19 @@ std::string iconFile(std::string_view location)
     return std::string(comma == std::string_view::npos ? location : location.substr(0, comma));
 }
 
+// One drawn here, in the store.
+Result<std::string> storeDrawn(engine::IAssetSink& assets, domain::IconPack pack,
+                               const domain::IconColors& colors, domain::IconSubject subject)
+{
+    auto stored = assets.fromBytes(domain::drawIconFile(pack, colors, subject), "ico");
+    if (!stored)
+    {
+        return std::unexpected(std::move(stored.error()));
+    }
+    const std::u8string path = stored->u8string();
+    return std::string(path.begin(), path.end()) + ",0";
+}
+
 // The package's .ico, checked and in the store: "C:\...\store\<hash>.ico,0".
 Result<std::string> storeIcon(engine::IAssetSink& assets, const std::string& file)
 {
@@ -170,8 +197,50 @@ bool sameApps(const Json& byProgram, const Json& byShortcut)
     for (const auto& [path, shortcut] : shortcuts.items())
     {
         const std::string program = json::stringOr(shortcut, "program", "");
-        if (const auto wanted = programs.find(program); wanted != programs.end() && wanted->is_string() &&
-                                                        json::stringOr(shortcut, "icon", "") != wanted->get<std::string>())
+        if (const auto wanted = programs.find(program);
+            wanted != programs.end() && wanted->is_string() &&
+            json::stringOr(shortcut, "icon", "") != wanted->get<std::string>())
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The disks' icons: all alike from a rice, one by one as captured. A disk that came or went since is no
+// change of anybody's.
+bool sameDrives(const Json& a, const Json& b)
+{
+    const Json allA = json::memberOr(a, "all", Json());
+    const Json allB = json::memberOr(b, "all", Json());
+    if (!allA.is_null() && !allB.is_null())
+    {
+        return comparable(allA) == comparable(allB);
+    }
+    const Json eachA = json::memberOr(a, "each", Json::object());
+    const Json eachB = json::memberOr(b, "each", Json::object());
+    const auto alike = [](const Json& each, const Json& all) {
+        for (const auto& [letter, drive] : each.items())
+        {
+            if (comparable(drive) != comparable(all))
+            {
+                return false;
+            }
+        }
+        return true;
+    };
+    if (!allA.is_null())
+    {
+        return alike(eachB, allA);
+    }
+    if (!allB.is_null())
+    {
+        return alike(eachA, allB);
+    }
+    for (const auto& [letter, drive] : eachA.items())
+    {
+        if (const auto other = eachB.find(letter);
+            other != eachB.end() && comparable(*other) != comparable(drive))
         {
             return false;
         }
@@ -191,7 +260,8 @@ bool sameShortcuts(const Json& a, const Json& b)
     for (const auto& [path, shortcut] : a.items())
     {
         const auto other = b.find(path);
-        if (other == b.end() || json::stringOr(*other, "program", "") != json::stringOr(shortcut, "program", ""))
+        if (other == b.end() ||
+            json::stringOr(*other, "program", "") != json::stringOr(shortcut, "program", ""))
         {
             continue;
         }
@@ -213,6 +283,42 @@ Result<Json> IconsLogic::desiredFromRice(const domain::Rice& rice, engine::IAsse
         return desired;
     }
     const domain::IconsConfig& config = *rice.icons;
+    if (config.pack)
+    {
+        // First what we draw; the rice's own files, below, go over it.
+        const domain::IconColors colors = domain::iconColorsOf(rice);
+        for (std::size_t i = 0; i < domain::kDesktopIconCount; ++i)
+        {
+            const auto icon = static_cast<domain::DesktopIcon>(i);
+            auto stored = storeDrawn(assets, *config.pack, colors, domain::subjectOf(icon));
+            if (!stored)
+            {
+                return std::unexpected(std::move(stored.error()));
+            }
+            const Json field{{"type", "expand"}, {"data", *stored}};
+            desired[std::string(domain::riceName(icon))] = field;
+            if (icon == domain::DesktopIcon::RecycleBin)
+            {
+                desired[std::string(kRecycleBinNow)] = field;
+            }
+        }
+        for (std::size_t i = 0; i < domain::kUserFolderCount; ++i)
+        {
+            const auto folder = static_cast<domain::UserFolder>(i);
+            auto stored = storeDrawn(assets, *config.pack, colors, domain::subjectOf(folder));
+            if (!stored)
+            {
+                return std::unexpected(std::move(stored.error()));
+            }
+            desired[std::string(kFolderPrefix) + std::string(domain::riceName(folder))] = *stored;
+        }
+        auto drive = storeDrawn(assets, *config.pack, colors, domain::IconSubject::Drive);
+        if (!drive)
+        {
+            return std::unexpected(std::move(drive.error()));
+        }
+        desired[std::string(kDrives)] = Json{{"all", {{"type", "expand"}, {"data", *drive}}}};
+    }
     for (const auto& [icon, file] : config.desktop)
     {
         auto stored = storeIcon(assets, file);
@@ -257,7 +363,8 @@ Result<Json> IconsLogic::desiredFromRice(const domain::Rice& rice, engine::IAsse
         {
             return std::unexpected(std::move(stored.error()));
         }
-        desired[std::string(kTypePrefix) + extension] = Json{{"icon", {{"type", "expand"}, {"data", *stored}}}};
+        desired[std::string(kTypePrefix) + extension] =
+            Json{{"icon", {{"type", "expand"}, {"data", *stored}}}};
     }
     return desired;
 }
@@ -305,10 +412,21 @@ Result<void> IconsLogic::internalize(Json& state, engine::IAssetSink& assets) co
             keep(value["data"].get<std::string>(), value);
         }
         else if (name.starts_with(kTypePrefix) && value.is_object() && value.contains("icon") &&
-                 value["icon"].is_object() && value["icon"].contains("data") && value["icon"]["data"].is_string())
+                 value["icon"].is_object() && value["icon"].contains("data") &&
+                 value["icon"]["data"].is_string())
         {
             Json& icon = value["icon"];
             keep(icon["data"].get<std::string>(), icon);
+        }
+        else if (name == kDrives && value.is_object() && value.contains("each") && value["each"].is_object())
+        {
+            for (auto& [letter, drive] : value["each"].items())
+            {
+                if (drive.is_object() && drive.contains("data") && drive["data"].is_string())
+                {
+                    keep(drive["data"].get<std::string>(), drive);
+                }
+            }
         }
         else if (name == "apps" && value.contains("byShortcut") && value["byShortcut"].is_object())
         {
@@ -341,10 +459,15 @@ bool IconsLogic::fieldEquivalent(std::string_view field, const Json& a, const Js
             return sameShortcuts(a["byShortcut"], b["byShortcut"]);
         }
     }
+    if (field == kDrives && a.is_object() && b.is_object())
+    {
+        return sameDrives(a, b);
+    }
     return comparable(a) == comparable(b);
 }
 
-void IconsLogic::addToOriginal(std::string_view field, Json& original, const Json& before, const Json& applied) const
+void IconsLogic::addToOriginal(std::string_view field, Json& original, const Json& before,
+                               const Json& applied) const
 {
     const Json now = json::memberOr(before, "byShortcut", Json());
     if (field != "apps" || !now.is_object() || !original.is_object() || !original.contains("byShortcut") ||
@@ -390,6 +513,17 @@ Result<engine::CaptureResult> IconsSystem::capture()
         }
         result.state[std::string(kFolderPrefix) + std::string(name)] = *icon ? Json(**icon) : Json(nullptr);
     }
+    Json drives = Json::object();
+    for (const std::string& letter : m_icons.disks())
+    {
+        auto value = m_registry.read(driveKey(letter), "");
+        if (!value)
+        {
+            return std::unexpected(std::move(value.error()));
+        }
+        drives[letter] = stringField(*value);
+    }
+    result.state[std::string(kDrives)] = Json{{"each", std::move(drives)}};
     auto shortcuts = m_icons.shortcuts();
     if (!shortcuts)
     {
@@ -416,7 +550,8 @@ Result<engine::CaptureResult> IconsSystem::captureFields(std::span<const std::st
     }
     for (const std::string& field : fields)
     {
-        if (!field.starts_with(kTypePrefix) || !domain::isValidFileExtension(field.substr(kTypePrefix.size())))
+        if (!field.starts_with(kTypePrefix) ||
+            !domain::isValidFileExtension(field.substr(kTypePrefix.size())))
         {
             continue;
         }
@@ -458,7 +593,8 @@ Result<void> IconsSystem::apply(const Json& desired)
     }
     if (const auto value = desired.find(kRecycleBinNow); value != desired.end())
     {
-        if (auto written = writeStringField(m_registry, m_icons, defaultIconKey(kDesktop[1].clsid), "", *value);
+        if (auto written =
+                writeStringField(m_registry, m_icons, defaultIconKey(kDesktop[1].clsid), "", *value);
             !written)
         {
             return written;
@@ -473,7 +609,8 @@ Result<void> IconsSystem::apply(const Json& desired)
             const bool held = value->is_object() && value->contains("data") && (*value)["data"].is_string();
             if (!value->is_null() && !value->is_string() && !held)
             {
-                return fail(ErrorCode::InvalidArgument, std::format("icon field 'folder:{}' is malformed", name));
+                return fail(ErrorCode::InvalidArgument,
+                            std::format("icon field 'folder:{}' is malformed", name));
             }
             std::optional<std::string> icon;
             if (value->is_string())
@@ -482,7 +619,8 @@ Result<void> IconsSystem::apply(const Json& desired)
             }
             else if (held)
             {
-                icon = chosen(m_icons, (*value)["data"].get<std::string>(), json::stringOr(*value, "copy", ""));
+                icon =
+                    chosen(m_icons, (*value)["data"].get<std::string>(), json::stringOr(*value, "copy", ""));
             }
             if (auto set = m_icons.setFolderIcon(name, icon); !set)
             {
@@ -490,6 +628,53 @@ Result<void> IconsSystem::apply(const Json& desired)
             }
             changed = true;
         }
+    }
+    if (const auto drives = desired.find(kDrives); drives != desired.end())
+    {
+        const Json all = json::memberOr(*drives, "all", Json());
+        const Json each = json::memberOr(*drives, "each", Json());
+        if (!all.is_object() && !each.is_object())
+        {
+            return fail(ErrorCode::InvalidArgument, "icon field 'drives' is malformed");
+        }
+        const auto wear = [&](const std::string& letter, const Json& icon) -> Result<void> {
+            if (!isDrive(letter))
+            {
+                return fail(ErrorCode::InvalidArgument, "icon field 'drives' names no drive");
+            }
+            if (auto written = writeStringField(m_registry, m_icons, driveKey(letter), "", icon); !written)
+            {
+                return written;
+            }
+            if (icon.is_null()) // a restore: the keys that were not there go too
+            {
+                [[maybe_unused]] auto key = m_registry.removeKeyIfEmpty(driveKey(letter));
+                [[maybe_unused]] auto drive =
+                    m_registry.removeKeyIfEmpty(std::format(R"({}\{})", kDrivesKey, letter));
+            }
+            return {};
+        };
+        if (all.is_object())
+        {
+            for (const std::string& letter : m_icons.disks())
+            {
+                if (auto worn = wear(letter, all); !worn)
+                {
+                    return worn;
+                }
+            }
+        }
+        else
+        {
+            for (const auto& [letter, icon] : each.items())
+            {
+                if (auto worn = wear(letter, icon); !worn)
+                {
+                    return worn;
+                }
+            }
+        }
+        changed = true;
     }
     if (const auto apps = desired.find("apps"); apps != desired.end())
     {
@@ -509,7 +694,8 @@ Result<void> IconsSystem::apply(const Json& desired)
             std::optional<std::string> wanted;
             if (programs.is_object())
             {
-                if (const auto icon = programs.find(shortcut.program); icon != programs.end() && icon->is_string())
+                if (const auto icon = programs.find(shortcut.program);
+                    icon != programs.end() && icon->is_string())
                 {
                     wanted = icon->get<std::string>();
                 }
@@ -518,7 +704,8 @@ Result<void> IconsSystem::apply(const Json& desired)
                      entry != byShortcut.end() && json::stringOr(*entry, "program", "") == shortcut.program)
             {
                 // A shortcut that now points elsewhere is someone else's: left alone.
-                wanted = chosen(m_icons, json::stringOr(*entry, "icon", ""), json::stringOr(*entry, "copy", ""));
+                wanted =
+                    chosen(m_icons, json::stringOr(*entry, "icon", ""), json::stringOr(*entry, "copy", ""));
             }
             if (wanted && *wanted != shortcut.icon)
             {
@@ -571,7 +758,8 @@ Result<void> IconsSystem::apply(const Json& desired)
     // A restore takes values off keys that were not there before: those go too.
     for (const auto& entry : kDesktop)
     {
-        if (const auto value = desired.find(domain::riceName(entry.icon)); value != desired.end() && value->is_null())
+        if (const auto value = desired.find(domain::riceName(entry.icon));
+            value != desired.end() && value->is_null())
         {
             [[maybe_unused]] auto icon = m_registry.removeKeyIfEmpty(defaultIconKey(entry.clsid));
             [[maybe_unused]] auto clsid = m_registry.removeKeyIfEmpty(clsidKey(entry.clsid));
@@ -584,7 +772,8 @@ Result<void> IconsSystem::apply(const Json& desired)
             const std::string progId = json::stringOr(value, "progId", "");
             if (!progId.empty())
             {
-                [[maybe_unused]] auto icon = m_registry.removeKeyIfEmpty(classKey(progId) + R"(\DefaultIcon)");
+                [[maybe_unused]] auto icon =
+                    m_registry.removeKeyIfEmpty(classKey(progId) + R"(\DefaultIcon)");
                 [[maybe_unused]] auto type = m_registry.removeKeyIfEmpty(classKey(progId));
             }
         }

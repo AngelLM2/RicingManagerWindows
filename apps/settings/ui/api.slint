@@ -351,6 +351,13 @@ export struct SoundRow {
 export struct IconRow {
     key: string,        // its name in [icons] / [icons.folders], or the program ("firefox.exe")
     file: string,       // the .ico in the rice, or ""
+    picture: image,     // the pack's, when the rice has one and no file for it
+}
+
+// A pack of icons we draw, in the look's colors.
+export struct IconPackRow {
+    kind: int,          // as in IconPack
+    pictures: [image],  // some of its icons
 }
 
 export struct RuleRow {
@@ -598,6 +605,9 @@ export global Api {
     callback lock-side-chosen(int);
 
     // ---- icons (M14) -----------------------------------------------------------------------
+    in property <[IconPackRow]> icon-packs;
+    in property <int> icon-pack: -1;           // below 0: none
+    callback icons-pack(int);
     in property <[IconRow]> icon-desktop-rows;
     in property <[IconRow]> icon-folder-rows;
     in property <[IconRow]> icon-app-rows;

@@ -341,6 +341,18 @@ void writeSounds(Writer& w, const SoundsConfig& sounds)
 void writeIcons(Writer& w, const IconsConfig& icons)
 {
     w.header("icons");
+    if (icons.pack)
+    {
+        w.string("pack", enumToName<IconPack>(kIconPackNames, *icons.pack));
+    }
+    if (icons.color)
+    {
+        w.string("color", icons.color->toString());
+    }
+    if (icons.second)
+    {
+        w.string("second", icons.second->toString());
+    }
     for (const auto& [icon, file] : icons.desktop)
     {
         w.string(riceName(icon), file);

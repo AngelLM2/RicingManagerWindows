@@ -146,14 +146,16 @@ void exportSounds(const Json& state, std::string& toml, ExportResult& result,
         }
         if (lower(extensionOf(source)) != "wav")
         {
-            result.notes.push_back(std::format("sound '{}' is not a .wav file; skipped", domain::riceName(event)));
+            result.notes.push_back(
+                std::format("sound '{}' is not a .wav file; skipped", domain::riceName(event)));
             continue;
         }
         const std::string file = std::format("assets/sounds/{}.wav", domain::riceName(event));
         result.files.push_back({source, file});
         events += std::format("{} = {}\n", domain::riceName(event), tomlString(file));
     }
-    if (anyField && allSilent && json::stringOr(json::memberOr(state, "scheme", nullptr), "data", "") == ".None")
+    if (anyField && allSilent &&
+        json::stringOr(json::memberOr(state, "scheme", nullptr), "data", "") == ".None")
     {
         toml += "\n[sounds]\nscheme = \"none\"\n";
         return;
@@ -202,7 +204,8 @@ void exportIcons(const Json& state, std::string& toml, ExportResult& result,
     for (std::size_t i = 0; i < domain::kDesktopIconCount; ++i)
     {
         const std::string name(domain::riceName(static_cast<domain::DesktopIcon>(i)));
-        const std::string file = userIconFile(capturedIcon(json::memberOr(state, name, nullptr), "data"), extensionOf);
+        const std::string file =
+            userIconFile(capturedIcon(json::memberOr(state, name, nullptr), "data"), extensionOf);
         if (!file.empty())
         {
             result.files.push_back({file, "assets/icons/" + name + ".ico"});
@@ -224,7 +227,8 @@ void exportIcons(const Json& state, std::string& toml, ExportResult& result,
     }
     std::string apps;
     std::vector<std::string> seen;
-    Json shortcuts = json::memberOr(json::memberOr(state, "apps", Json::object()), "byShortcut", Json::object());
+    Json shortcuts =
+        json::memberOr(json::memberOr(state, "apps", Json::object()), "byShortcut", Json::object());
     if (!shortcuts.is_object())
     {
         shortcuts = Json::object();
@@ -233,7 +237,8 @@ void exportIcons(const Json& state, std::string& toml, ExportResult& result,
     {
         const std::string program = json::stringOr(shortcut, "program", "");
         const std::string file = userIconFile(capturedIcon(shortcut, "icon"), extensionOf);
-        if (file.empty() || !domain::isValidProgramName(program) || std::ranges::find(seen, program) != seen.end())
+        if (file.empty() || !domain::isValidProgramName(program) ||
+            std::ranges::find(seen, program) != seen.end())
         {
             continue;
         }
@@ -283,7 +288,8 @@ void exportLockScreen(const Json& state, std::string& toml, ExportResult& result
         if (!file.empty() && !lower(file).starts_with(R"(c:\windows\)") &&
             (extension == "jpg" || extension == "jpeg" || extension == "png"))
         {
-            const std::string relative = std::string("assets/lockscreen.") + (extension == "png" ? "png" : "jpg");
+            const std::string relative =
+                std::string("assets/lockscreen.") + (extension == "png" ? "png" : "jpg");
             result.files.push_back({file, relative});
             section += std::format("image = {}\n", tomlString(relative));
         }
@@ -512,6 +518,24 @@ std::vector<std::string> addOwnLook(domain::Rice& exported, const domain::Rice& 
                 }
             }
         }
+    }
+    if (applied.icons && applied.icons->pack)
+    {
+        // As the sounds: by its name, with the rice's own files.
+        exported.icons = applied.icons;
+        const auto carry = [&files](const auto& entries) {
+            for (const auto& entry : entries)
+            {
+                if (std::ranges::find(files, entry.second) == files.end())
+                {
+                    files.push_back(entry.second);
+                }
+            }
+        };
+        carry(applied.icons->desktop);
+        carry(applied.icons->folders);
+        carry(applied.icons->types);
+        carry(applied.icons->machine);
     }
     if (applied.icons && !applied.icons->apps.empty())
     {

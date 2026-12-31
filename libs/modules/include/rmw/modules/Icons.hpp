@@ -17,6 +17,10 @@
 //   "type:<ext>"        a file type's icon: {"progId": "txtfile", "icon": {"type", "data"} or null},
 //                       HKCU\Software\Classes\<ProgID>\DefaultIcon. From a rice: {"icon": ...}; the
 //                       ProgID is found when it is applied (a restore uses the one captured)
+//   "drives"            the PC's disks, each by its letter: {"each": {"C": {"type", "data"} or null}} as
+//                       captured (HKCU\Software\Classes\Applications\Explorer.exe\Drives); from a rice's pack
+//                       {"all": {"type", "data"}}
+// A rice's `pack` is drawn here (domain::drawIconFile), for every icon it gives no file of its own.
 // Every .ico is checked by validateIconFile() before it reaches the store. A captured location of a
 // user's .ico keeps its path and gains "copy" (the same icon in the store): a restore puts the path
 // back while the file is there (a shortcut keeps pointing at its app's own .ico, not at our store),

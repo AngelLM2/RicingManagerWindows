@@ -397,6 +397,11 @@ std::string_view toString(SoundScheme value) noexcept
     return enumToName<SoundScheme>(kSoundSchemeNames, value);
 }
 
+std::string_view toString(IconPack value) noexcept
+{
+    return enumToName<IconPack>(kIconPackNames, value);
+}
+
 std::string_view toString(SoundPack value) noexcept
 {
     return enumToName<SoundPack>(kSoundPackNames, value);

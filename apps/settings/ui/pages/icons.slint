@@ -1,9 +1,54 @@
-import { Api, IconRow } from "../api.slint";
+import { Api, IconPackRow, IconRow } from "../api.slint";
 import {
     Button, Grid, Hint, Icon, IconButton, Icons, LineEdit, Metrics, Pressable, ScrollView, Section, Theme,
 } from "../common.slint";
 import { EditingBanner } from "editing.slint";
 import { Words } from "../words.slint";
+
+// One of the packs we draw, or Windows' own icons: a click chooses it.
+component PackCard inherits Pressable {
+    in property <IconPackRow> pack: { kind: -1 };
+    property <bool> on: Api.icon-pack == root.pack.kind;
+    label: Words.icon-pack(root.pack.kind);
+    background: self.has-hover ? Theme.line : Theme.panel;
+    animate background { duration: Theme.quick; }
+    border-radius: 18px;
+    ring-radius: 18px;
+    border-width: root.on ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-item-selected: root.on;
+    clicked => {
+        Api.icons-pack(root.pack.kind);
+    }
+
+    for picture[i] in root.pack.pictures: Image {
+        x: 18px + i * ((root.width - 36px - 46px) / max(1, root.pack.pictures.length - 1));
+        y: 20px;
+        width: 46px;
+        height: 46px;
+        source: picture;
+    }
+
+    if root.pack.kind < 0: Icon {
+        x: 18px;
+        y: 26px;
+        size: 34px;
+        source: Icons.window;
+        color: Theme.dim;
+    }
+
+    Text {
+        x: 18px;
+        y: 80px;
+        width: parent.width - 36px;
+        text: Words.icon-pack(root.pack.kind);
+        color: Theme.ink;
+        font-size: 15px;
+        font-weight: 600;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+}
 
 // One icon of the rice: a click chooses its .ico; the arrow gives Windows' own back.
 component IconTile inherits Pressable {
@@ -13,6 +58,7 @@ component IconTile inherits Pressable {
     in property <image> drawing;
     in property <int> index;
     property <bool> own: root.icon.file != "";
+    property <bool> drawn: !root.own && root.icon.picture.width > 0;
     property <color> tone: mod(root.index, 3) == 0 ? Theme.accent : mod(root.index, 3) == 1 ? Theme.accent2 : Theme.accent3;
     label: @tr("Choose an icon for {}", root.name);
     ring-radius: 16px;
@@ -23,7 +69,15 @@ component IconTile inherits Pressable {
         Api.icon-pick(root.kind, root.icon.key);
     }
 
-    Rectangle {
+    if root.drawn: Image {
+        x: (parent.width - self.width) / 2;
+        y: 16px;
+        width: 64px;
+        height: 64px;
+        source: root.icon.picture;
+    }
+
+    if !root.drawn: Rectangle {
         y: 18px;
         width: 60px;
         height: 60px;
@@ -51,7 +105,7 @@ component IconTile inherits Pressable {
     Hint {
         y: 109px;
         width: parent.width - 14px;
-        text: root.own ? root.icon.file : @tr("Windows' icon");
+        text: root.own ? root.icon.file : root.drawn ? Words.icon-pack(Api.icon-pack) : @tr("Windows' icon");
         font-size: 12.5px;
         horizontal-alignment: center;
         overflow: elide;
@@ -116,6 +170,28 @@ export component IconsPage inherits ScrollView {
         alignment: start;
 
         EditingBanner { }
+
+        if Api.editing: packs := Grid {
+            item-min: 214px;
+            item-height: 116px;
+            most: 4;
+            gap: 12px;
+            count: Api.icon-packs.length + 1;
+            PackCard {
+                x: packs.at-x(0);
+                y: packs.at-y(0);
+                width: packs.item-width;
+                height: packs.item-height;
+            }
+
+            for row[i] in Api.icon-packs: PackCard {
+                x: packs.at-x(i + 1);
+                y: packs.at-y(i + 1);
+                width: packs.item-width;
+                height: packs.item-height;
+                pack: row;
+            }
+        }
 
         if Api.editing: Section {
             title: @tr("Desktop");

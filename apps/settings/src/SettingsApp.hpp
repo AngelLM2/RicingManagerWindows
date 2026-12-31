@@ -8,6 +8,7 @@
 #include "rmw/base/Error.hpp"
 #include "rmw/client/CoreClient.hpp"
 #include "rmw/domain/CursorArt.hpp"
+#include "rmw/domain/IconArt.hpp"
 #include "rmw/ipc/JsonRpc.hpp"
 #include "rmw/settings/Model.hpp"
 #include "rmw/settings/WallpaperEngine.hpp"
@@ -28,6 +29,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace rmw::settingsapp
@@ -134,6 +136,8 @@ private:
     // What of the edited rice is on the screen, which may not be what its file says now.
     void askApplied(const std::filesystem::path& folder);
     // Saved, and on the screen at once when the edited rice is the one that is on.
+    void showIconPacks(const domain::Rice& rice);
+    std::optional<std::pair<domain::IconColors, float>> m_iconsShown; // what the packs were drawn from
     void pointersEdited();
     // The switches of the parts of a look, as the core and the applied rice say.
     void showParts();

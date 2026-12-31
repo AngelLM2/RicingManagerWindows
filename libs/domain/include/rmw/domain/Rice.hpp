@@ -395,8 +395,24 @@ std::optional<UserFolder> userFolderFromRiceName(std::string_view name) noexcept
 std::string_view riceName(MachineIcon icon) noexcept;
 std::optional<MachineIcon> machineIconFromRiceName(std::string_view name) noexcept;
 
+// Icons Ricing Manager draws itself (IconArt.hpp), in the look's colors: no files.
+enum class IconPack : std::uint8_t
+{
+    Aero,  // glass with a window's light on it
+    Soft,  // two calm tones
+    Line,  // only lines
+    Paper, // cut out of paper
+    Neon,  // dark, light in its edges
+    Pixel, // large squares, as in old games
+};
+
 struct IconsConfig
 {
+    // For every icon that has no file of its own below: the desktop's, the user's folders', and with the
+    // advanced mode every folder and drive.
+    std::optional<IconPack> pack;
+    std::optional<ColorRef> color;  // the folders' (none: the rice's accent)
+    std::optional<ColorRef> second; // what is on them (none: one of the palette that goes with it)
     std::vector<std::pair<DesktopIcon, std::string>> desktop; // .ico files of the package
     std::vector<std::pair<UserFolder, std::string>> folders;
     // By program ("firefox.exe", lower case): its shortcuts (Start, desktop, taskbar) and its icon in
@@ -808,6 +824,7 @@ std::optional<DeskStyle> deskStyleFromName(std::string_view name) noexcept;
 std::optional<IslandShape> islandShapeFromName(std::string_view name) noexcept;
 std::string_view toString(SoundScheme value) noexcept;
 std::string_view toString(SoundPack value) noexcept;
+std::string_view toString(IconPack value) noexcept;
 std::string_view toString(WindowCorners value) noexcept;
 std::string_view toString(WindowBackdrop value) noexcept;
 std::optional<WindowCorners> windowCornersFromName(std::string_view name) noexcept;

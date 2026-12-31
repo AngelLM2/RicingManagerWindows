@@ -13,6 +13,7 @@
 #include "rmw/base/Utf.hpp"
 #include "rmw/base/Version.hpp"
 #include "rmw/domain/CursorFiles.hpp"
+#include "rmw/domain/IconArt.hpp"
 #include "rmw/domain/Identifiers.hpp"
 #include "rmw/domain/Images.hpp"
 #include "rmw/domain/Parts.hpp"
@@ -322,6 +323,24 @@ Result<machine::Command> machineCommand(const domain::Rice& rice, const std::fil
         const auto source = std::filesystem::weakly_canonical(folder / *relative, ec);
         command.icons.push_back({icon, platform::toHex(*digest), source.native()});
     }
+    // The pack's, for the ones the rice has no file for: drawn here, and read by rmw-elevated from our store.
+    for (std::size_t i = 0; rice.icons->pack && i < domain::kMachineIconCount; ++i)
+    {
+        const auto icon = static_cast<domain::MachineIcon>(i);
+        if (std::ranges::find(command.icons, icon, &machine::IconRequest::icon) != command.icons.end())
+        {
+            continue;
+        }
+        const auto bytes =
+            domain::drawIconFile(*rice.icons->pack, domain::iconColorsOf(rice), domain::subjectOf(icon));
+        auto digest = platform::sha256(bytes);
+        auto stored = sink.fromBytes(bytes, "ico");
+        if (!digest || !stored)
+        {
+            return std::unexpected(std::move(!digest ? digest.error() : stored.error()));
+        }
+        command.icons.push_back({icon, platform::toHex(*digest), stored->native()});
+    }
     return command;
 }
 
@@ -337,7 +356,7 @@ std::optional<machine::Command> machineIconsOf(const Json& core, engine::Content
     }
     domain::Diagnostics ignored;
     const auto rice = domain::parseRice(text, ignored);
-    if (!rice || !rice->icons || rice->icons->machine.empty())
+    if (!rice || !rice->icons || (rice->icons->machine.empty() && !rice->icons->pack))
     {
         return std::nullopt;
     }
@@ -3259,14 +3278,18 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
         setWindowLook(tiling::lookFromRice(*rice.windows, rice.palette, systemAccent()));
     }
     bool machineAsked = false;
-    if (rice.icons && !rice.icons->machine.empty())
+    if (rice.icons && (rice.icons->pack || !rice.icons->machine.empty()))
     {
         bool allowed = false;
         {
             const std::scoped_lock lock(m_scheduleMutex);
             allowed = m_machineIconsAllowed;
         }
-        if (!allowed)
+        if (!allowed && rice.icons->machine.empty())
+        {
+            // A pack does what it can without an administrator, and says nothing of the rest.
+        }
+        else if (!allowed)
         {
             report->warnings.emplace_back(
                 "icons: the folder and drive icons of the whole PC are an advanced option: "

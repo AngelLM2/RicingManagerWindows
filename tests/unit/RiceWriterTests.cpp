@@ -202,7 +202,7 @@ TEST(RiceWriter, ANewBarWithoutKeysWritesThemAll)
     const Rice again = parse(writeRice(rice));
     ASSERT_EQ(again.bars.size(), 1u);
     EXPECT_EQ(again.bars[0].position, BarPosition::Right);
-    EXPECT_EQ(again.bars[0].keys.size(), 12u); // all but "foreground", which it does not set
+    EXPECT_EQ(again.bars[0].keys.size(), 13u); // all but "foreground", which it does not set
     ASSERT_EQ(again.bars[0].left.size(), 1u);
     EXPECT_EQ(again.bars[0].left[0].id, "clock");
 }

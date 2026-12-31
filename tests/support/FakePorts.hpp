@@ -167,7 +167,8 @@ public:
         m_registry.setDword(personalize, "SystemUsesLightTheme", look.systemLight ? 1 : 0);
         m_registry.setDword(R"(Software\Microsoft\Windows\DWM)", "ColorizationColor", look.colorizationArgb);
         m_registry.values[{R"(Software\Microsoft\Windows\CurrentVersion\Themes)", "CurrentTheme"}] =
-            ports::RegistryValue::fromString(R"(C:\Users\me\AppData\Local\Microsoft\Windows\Themes\RicingManager.theme)");
+            ports::RegistryValue::fromString(
+                R"(C:\Users\me\AppData\Local\Microsoft\Windows\Themes\RicingManager.theme)");
         return {};
     }
 
@@ -184,7 +185,8 @@ public:
             R"(Software\Microsoft\Windows\CurrentVersion\Themes\Personalize)";
         m_registry.setDword(personalize, "AppsUseLightTheme", found->second.appsLight ? 1 : 0);
         m_registry.setDword(personalize, "SystemUsesLightTheme", found->second.systemLight ? 1 : 0);
-        m_registry.setDword(R"(Software\Microsoft\Windows\DWM)", "ColorizationColor", found->second.colorizationArgb);
+        m_registry.setDword(R"(Software\Microsoft\Windows\DWM)", "ColorizationColor",
+                            found->second.colorizationArgb);
         m_registry.values[{R"(Software\Microsoft\Windows\CurrentVersion\Themes)", "CurrentTheme"}] =
             ports::RegistryValue::fromString(file);
         if (onThemeFile)
@@ -233,7 +235,7 @@ public:
     std::map<std::string, std::string> contents;
     std::map<std::string, ports::ThemeLook> copyLooks; // the look a copy carries
     std::vector<std::pair<std::string, std::string>> putBack;
-    std::function<void(const std::string&)> onPutBack; // e.g. the file exists again for FakeShell
+    std::function<void(const std::string&)> onPutBack;   // e.g. the file exists again for FakeShell
     std::function<void(const std::string&)> onThemeFile; // after a theme file applied: what Windows does then
 
     std::vector<std::string> files;
@@ -256,7 +258,7 @@ public:
     std::string shown = "saved"; // what currentImage() gives when the source is not there
     std::set<std::string, std::less<>> gone;
     int sets = 0;
-    bool broken = false;         // the API fails
+    bool broken = false; // the API fails
 
     Result<std::string> currentImage() override
     {
@@ -320,8 +322,11 @@ public:
         const auto found = progIds.find(std::string(extension));
         return found == progIds.end() ? std::string() : found->second;
     }
+    std::vector<std::string> disks() override { return drives; }
     bool exists(std::string_view location) override { return !gone.contains(std::string(location)); }
     void refresh() override { ++refreshes; }
+
+    std::vector<std::string> drives = {"C"};
 
     std::map<std::string, std::string> progIds; // extension -> ProgID
 

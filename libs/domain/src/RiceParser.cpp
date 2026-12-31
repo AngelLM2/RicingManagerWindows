@@ -683,6 +683,9 @@ private:
     {
         TableReader t(table, "icons", m_diagnostics);
         IconsConfig config;
+        config.pack = t.enumeration<IconPack>("pack", kIconPackNames);
+        config.color = readColorRef(t, "color");
+        config.second = readColorRef(t, "second");
         for (const auto& entry : kDesktopIconNames)
         {
             if (auto file = readPath(t, entry.name, kIconExtensions))
@@ -788,12 +791,12 @@ private:
             }
             m.reportUnknownKeys();
         }
-        if (config.desktop.empty() && config.folders.empty() && config.apps.empty() && config.types.empty() &&
-            config.machine.empty())
+        if (!config.pack && config.desktop.empty() && config.folders.empty() && config.apps.empty() &&
+            config.types.empty() && config.machine.empty())
         {
-            t.warning(
-                "folders",
-                "nothing to change: give desktop icons, [icons.folders], [icons.apps] or [icons.types]");
+            t.warning("folders",
+                      "nothing to change: say pack = \"soft\" (or aero, line, paper, neon, pixel), or give "
+                      "desktop icons, [icons.folders], [icons.apps] or [icons.types]");
         }
         t.reportUnknownKeys();
         m_rice.icons = std::move(config);

@@ -97,6 +97,17 @@ export global Words {
             : @tr("Windows' sounds");
     }
 
+    // A pack of icons, as in IconPack; below 0: none.
+    public pure function icon-pack(kind: int) -> string {
+        return kind == 0 ? @tr("Aero")
+            : kind == 1 ? @tr("Soft")
+            : kind == 2 ? @tr("Line")
+            : kind == 3 ? @tr("Paper")
+            : kind == 4 ? @tr("Neon")
+            : kind == 5 ? @tr("Pixel")
+            : @tr("Windows' icons");
+    }
+
     // A pointer by its name in [cursors.map], or its file's.
     public pure function cursor-role(name: string) -> string {
         return name == "normal" ? @tr("Normal")

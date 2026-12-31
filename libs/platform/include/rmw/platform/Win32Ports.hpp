@@ -76,10 +76,12 @@ class Win32Icons final : public ports::IIcons
 {
 public:
     [[nodiscard]] Result<std::optional<std::string>> folderIcon(std::string_view folder) override;
-    [[nodiscard]] Result<void> setFolderIcon(std::string_view folder, const std::optional<std::string>& icon) override;
+    [[nodiscard]] Result<void> setFolderIcon(std::string_view folder,
+                                             const std::optional<std::string>& icon) override;
     [[nodiscard]] Result<std::vector<ports::Shortcut>> shortcuts() override;
     [[nodiscard]] Result<void> setShortcutIcon(const std::string& path, const std::string& icon) override;
     [[nodiscard]] Result<std::string> progIdOf(std::string_view extension) override;
+    [[nodiscard]] std::vector<std::string> disks() override;
     [[nodiscard]] bool exists(std::string_view location) override;
     void refresh() override;
 };

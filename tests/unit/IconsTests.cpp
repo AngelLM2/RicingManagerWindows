@@ -3,6 +3,7 @@
 #include "TempDir.hpp"
 
 #include "rmw/domain/CursorFiles.hpp"
+#include "rmw/domain/IconArt.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
 #include "rmw/engine/ContentStore.hpp"
@@ -12,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -87,11 +89,12 @@ txt = "assets/icons/txt.ico"
     EXPECT_EQ(again->icons->types, rice->icons->types);
 
     for (const char* bad : {
-             "[icons]\nthis-pc = \"assets/pc.png\"\n",               // not an .ico
-             "[icons.folders]\nattic = \"assets/a.ico\"\n",          // no such folder (warning: unknown key)
-             "[icons.apps]\n\"firefox\" = \"assets/a.ico\"\n",       // not a program's name
+             "[icons]\nthis-pc = \"assets/pc.png\"\n",         // not an .ico
+             "[icons.folders]\nattic = \"assets/a.ico\"\n",    // no such folder (warning: unknown key)
+             "[icons.apps]\n\"firefox\" = \"assets/a.ico\"\n", // not a program's name
              "[icons.apps]\n\"../x.exe\" = \"assets/a.ico\"\n",
-             "[icons.apps]\n\"A.exe\" = \"assets/a.ico\"\n\"a.exe\" = \"assets/b.ico\"\n", // the same program twice
+             "[icons.apps]\n\"A.exe\" = \"assets/a.ico\"\n\"a.exe\" = \"assets/b.ico\"\n", // the same program
+                                                                                           // twice
              "[icons.types]\n\"TXT\" = \"assets/a.ico\"\n\".txt\" = \"assets/b.ico\"\n",
              "[icons.types]\n\"t x t\" = \"assets/a.ico\"\n",
          })
@@ -130,7 +133,8 @@ protected:
 TEST_F(IconsTest, IconsAreValidatedAndStored)
 {
     IconsConfig icons;
-    icons.desktop = {{DesktopIcon::ThisPc, "assets/icons/pc.ico"}, {DesktopIcon::RecycleBin, "assets/icons/pc.ico"}};
+    icons.desktop = {{DesktopIcon::ThisPc, "assets/icons/pc.ico"},
+                     {DesktopIcon::RecycleBin, "assets/icons/pc.ico"}};
     icons.folders = {{UserFolder::Music, "assets/icons/pc.ico"}};
     icons.apps = {{"firefox.exe", "assets/icons/pc.ico"}};
     m_rice.icons = icons;
@@ -166,8 +170,8 @@ TEST_F(IconsTest, RestorePutsTheOriginalBackOrItsCopy)
     EXPECT_EQ(state["folder:music"]["copy"], copy);
     EXPECT_EQ(state["apps"]["byShortcut"][link]["copy"], copy);
     EXPECT_TRUE(IconsLogic().fieldEquivalent("folder:music", state["folder:music"], location));
-    EXPECT_TRUE(
-        IconsLogic().fieldEquivalent("this-pc", state["this-pc"], Json{{"type", "string"}, {"data", location}}));
+    EXPECT_TRUE(IconsLogic().fieldEquivalent("this-pc", state["this-pc"],
+                                             Json{{"type", "string"}, {"data", location}}));
 
     FakeRegistry registry;
     FakeIcons icons;
@@ -185,10 +189,105 @@ TEST_F(IconsTest, RestorePutsTheOriginalBackOrItsCopy)
     EXPECT_EQ(icons.links[0].icon, copy);
 }
 
+TEST_F(IconsTest, APackDrawsWhatTheRiceHasNoFileFor)
+{
+    Diagnostics diagnostics;
+    const auto parsed = parseRice(
+        "schema = 1\n[meta]\nname = \"Pack\"\n[palette]\nrose = \"#F4A0B9\"\n[icons]\npack = \"soft\"\n"
+        "color = \"palette.rose\"\n",
+        diagnostics);
+    ASSERT_TRUE(parsed.has_value()) << diagnostics.errorSummary("rice.toml");
+    ASSERT_TRUE(parsed->icons.has_value());
+    EXPECT_EQ(parsed->icons->pack, IconPack::Soft);
+    EXPECT_EQ(iconColorsOf(*parsed).main, (Color{0xF4, 0xA0, 0xB9, 255}));
+    const auto again = parseRice(writeRice(*parsed), diagnostics);
+    ASSERT_TRUE(again.has_value() && again->icons.has_value());
+    EXPECT_EQ(again->icons->pack, IconPack::Soft);
+    EXPECT_EQ(again->icons->color, parsed->icons->color);
+    EXPECT_FALSE(
+        parseRice("schema = 1\n[meta]\nname = \"x\"\n[icons]\npack = \"gold\"\n", diagnostics).has_value());
+
+    m_rice.icons = parsed->icons;
+    m_rice.palette = parsed->palette;
+    const auto drawn = desired();
+    ASSERT_TRUE(drawn.has_value()) << drawn.error().toString();
+    for (const char* field :
+         {"this-pc", "recycle-bin", "recycle-bin-full", "network", "user-files", "control-panel",
+          "recycle-bin-now", "folder:documents", "folder:videos", "drives"})
+    {
+        EXPECT_TRUE(drawn->contains(field)) << field;
+    }
+    EXPECT_NE((*drawn)["folder:documents"], (*drawn)["folder:videos"]);
+    // A file of the rice's own goes over it.
+    m_rice.icons->desktop = {{DesktopIcon::ThisPc, "assets/icons/pc.ico"}};
+    const auto mixed = desired();
+    ASSERT_TRUE(mixed.has_value());
+    EXPECT_NE((*mixed)["this-pc"], (*drawn)["this-pc"]);
+    EXPECT_EQ((*mixed)["network"], (*drawn)["network"]);
+}
+
+TEST(IconArt, EveryIconOfEveryPackIsAFileWindowsReads)
+{
+    EXPECT_EQ(iconPacks().size(), 6u);
+    for (const IconPack pack : iconPacks())
+    {
+        std::vector<std::vector<std::uint8_t>> seen;
+        for (std::size_t i = 0; i < kIconSubjectCount; ++i)
+        {
+            const auto subject = static_cast<IconSubject>(i);
+            const auto picture = drawIconPicture(pack, {}, subject, 48);
+            ASSERT_EQ(picture.size(), std::size_t{48} * 48 * 4);
+            EXPECT_EQ(std::ranges::find(seen, picture), seen.end())
+                << toString(pack) << " " << i << " is like another";
+            int solid = 0;
+            for (std::size_t p = 3; p < picture.size(); p += 4)
+            {
+                solid += picture[p] > 128 ? 1 : 0;
+            }
+            EXPECT_GT(solid, 48 * 48 / 6) << toString(pack) << " " << i << " is seen";
+            EXPECT_EQ(picture[3], 0) << "its corners are empty";
+            seen.push_back(picture);
+        }
+        const auto file = drawIconFile(pack, {}, IconSubject::Folder);
+        const auto valid = validateIconFile(file);
+        EXPECT_TRUE(valid.has_value()) << toString(pack) << ": " << valid.error().message();
+        EXPECT_EQ(file, drawIconFile(pack, {}, IconSubject::Folder));
+        EXPECT_NE(file, drawIconFile(pack, {{200, 30, 60, 255}, {240, 200, 40, 255}}, IconSubject::Folder));
+    }
+}
+
+TEST(IconsSystem, TheDisksWearItAndGiveItBack)
+{
+    FakeRegistry registry;
+    FakeIcons icons;
+    icons.drives = {"C", "D"};
+    const std::string keyD = R"(Software\Classes\Applications\Explorer.exe\Drives\D\DefaultIcon)";
+    registry.values[{keyD, ""}] = rmw::ports::RegistryValue::fromString(R"(C:\old\d.ico)");
+    IconsSystem system(registry, icons);
+    const auto before = system.capture();
+    ASSERT_TRUE(before.has_value());
+    EXPECT_EQ(before->state["drives"]["each"]["C"], nullptr);
+
+    const Json worn = {{"drives", {{"all", {{"type", "expand"}, {"data", R"(C:\store\d.ico,0)"}}}}}};
+    ASSERT_TRUE(system.apply(worn));
+    EXPECT_EQ(registry.values.at({keyD, ""}).text, R"(C:\store\d.ico,0)");
+    const auto after = system.capture();
+    ASSERT_TRUE(after.has_value());
+    EXPECT_TRUE(IconsLogic().fieldEquivalent("drives", worn["drives"], after->state["drives"]));
+    EXPECT_FALSE(IconsLogic().fieldEquivalent("drives", worn["drives"], before->state["drives"]));
+
+    ASSERT_TRUE(system.apply(before->state));
+    EXPECT_EQ(registry.values.at({keyD, ""}).text, R"(C:\old\d.ico)");
+    EXPECT_FALSE(
+        registry.values.contains({R"(Software\Classes\Applications\Explorer.exe\Drives\C\DefaultIcon)", ""}));
+    EXPECT_FALSE(system.apply({{"drives", {{"each", {{"..", nullptr}}}}}}).has_value());
+}
+
 TEST(IconsSystem, DesktopFoldersAndShortcuts)
 {
     FakeRegistry registry;
-    registry.values[{kThisPc, ""}] = rmw::ports::RegistryValue::fromExpandString(R"(%SystemRoot%\x.dll,-109)");
+    registry.values[{kThisPc, ""}] =
+        rmw::ports::RegistryValue::fromExpandString(R"(%SystemRoot%\x.dll,-109)");
     FakeIcons icons;
     icons.folders["documents"] = R"(C:\old\docs.ico,0)";
     icons.links = {{R"(C:\Start\Firefox.lnk)", "firefox.exe", ""},
@@ -265,8 +364,8 @@ TEST(IconsSystem, FileTypesAndNoEmptyKeysLeft)
     EXPECT_FALSE(registry.values.contains({txtKey, ""}));
     EXPECT_FALSE(registry.values.contains({kThisPc, ""}));
     const std::string thisPc = kThisPc;
-    for (const std::string& key : {txtKey, std::string(R"(Software\Classes\txtfile)"), thisPc,
-                                   thisPc.substr(0, thisPc.rfind('\\'))})
+    for (const std::string& key :
+         {txtKey, std::string(R"(Software\Classes\txtfile)"), thisPc, thisPc.substr(0, thisPc.rfind('\\'))})
     {
         EXPECT_NE(std::ranges::find(registry.removedKeys, key), registry.removedKeys.end()) << key;
     }
@@ -275,11 +374,14 @@ TEST(IconsSystem, FileTypesAndNoEmptyKeysLeft)
 TEST(IconsExport, OnlyTheUsersIcoFiles)
 {
     rmw::modules::CapturedLook look;
-    look.icons = Json{{"this-pc", {{"type", "expand"}, {"data", R"(C:\Users\me\pc.ico,0)"}}},
-                      {"network", {{"type", "expand"}, {"data", R"(%SystemRoot%\system32\imageres.dll,-25)"}}},
-                      {"folder:documents", R"(C:\Users\me\docs.ico,0)"},
-                      {"apps", {{"byShortcut", {{R"(C:\a.lnk)", {{"program", "firefox.exe"}, {"icon", R"(C:\Users\me\fox.ico,0)"}}},
-                                                {R"(C:\b.lnk)", {{"program", "notepad.exe"}, {"icon", ""}}}}}}}};
+    look.icons =
+        Json{{"this-pc", {{"type", "expand"}, {"data", R"(C:\Users\me\pc.ico,0)"}}},
+             {"network", {{"type", "expand"}, {"data", R"(%SystemRoot%\system32\imageres.dll,-25)"}}},
+             {"folder:documents", R"(C:\Users\me\docs.ico,0)"},
+             {"apps",
+              {{"byShortcut",
+                {{R"(C:\a.lnk)", {{"program", "firefox.exe"}, {"icon", R"(C:\Users\me\fox.ico,0)"}}},
+                 {R"(C:\b.lnk)", {{"program", "notepad.exe"}, {"icon", ""}}}}}}}};
     const auto exported = rmw::modules::exportRice("Mine", look, [](std::string_view file) {
         return std::string(file.ends_with(".ico") ? "ico" : "dll");
     });
@@ -301,7 +403,8 @@ TEST(IconsModule, AShortcutThatAppearedSinceJoinsTheOriginal)
     const Json ours = {{"program", "a.exe"}, {"icon", "ours.ico"}};
     const Json added = {{"program", "b.exe"}, {"icon", "b.ico"}};
     Json original = links({{"a.lnk", old}});
-    IconsLogic().addToOriginal("apps", original, links({{"a.lnk", ours}, {"b.lnk", added}}), links({{"a.lnk", ours}}));
+    IconsLogic().addToOriginal("apps", original, links({{"a.lnk", ours}, {"b.lnk", added}}),
+                               links({{"a.lnk", ours}}));
     EXPECT_EQ(original, links({{"a.lnk", old}, {"b.lnk", added}}));
     // One we set already is not the original.
     IconsLogic().addToOriginal("apps", original, links({{"c.lnk", ours}}), links({{"c.lnk", ours}}));

@@ -1,18 +1,18 @@
-#include "rmw/platform/Win32Ports.hpp"
-
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
+#include "rmw/platform/Win32Ports.hpp"
 #include "rmw/platform/WinError.hpp"
 
 #include <windows.h>
 
-#include <knownfolders.h>
-#include <objbase.h>
 #include <shlobj.h>
-#include <shlwapi.h>
 #include <shobjidl.h>
 #include <wil/com.h>
 #include <wil/resource.h>
+
+#include <knownfolders.h>
+#include <objbase.h>
+#include <shlwapi.h>
 
 #include <algorithm>
 #include <array>
@@ -94,7 +94,8 @@ private:
 
 std::wstring lowerWide(std::wstring text)
 {
-    std::ranges::transform(text, text.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    std::ranges::transform(text, text.begin(),
+                           [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
     return text;
 }
 
@@ -140,7 +141,8 @@ std::optional<ports::Shortcut> readShortcut(const fs::path& file)
 void collect(const fs::path& folder, int depth, std::vector<ports::Shortcut>& out)
 {
     std::error_code ec;
-    for (fs::directory_iterator it(folder, ec), end; !ec && it != end && out.size() < kMaxShortcuts; it.increment(ec))
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end && out.size() < kMaxShortcuts;
+         it.increment(ec))
     {
         if (it->is_symlink(ec))
         {
@@ -218,7 +220,8 @@ Result<void> Win32Icons::setFolderIcon(std::string_view folder, const std::optio
         }
         // (The read-only attribute on a folder means "read its desktop.ini" to Explorer.)
         if (const DWORD attributes = GetFileAttributesW(path->c_str());
-            attributes != INVALID_FILE_ATTRIBUTES && (attributes & (FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_SYSTEM)) == 0)
+            attributes != INVALID_FILE_ATTRIBUTES &&
+            (attributes & (FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_SYSTEM)) == 0)
         {
             SetFileAttributesW(path->c_str(), attributes | FILE_ATTRIBUTE_READONLY);
         }
@@ -302,6 +305,21 @@ Result<void> Win32Icons::setShortcutIcon(const std::string& path, const std::str
     return {};
 }
 
+std::vector<std::string> Win32Icons::disks()
+{
+    std::vector<std::string> out;
+    const DWORD there = GetLogicalDrives();
+    for (int i = 0; i < 26; ++i)
+    {
+        const std::array<wchar_t, 4> root = {static_cast<wchar_t>(L'A' + i), L':', L'\\', L'\0'};
+        if ((there & (1UL << static_cast<unsigned>(i))) != 0 && GetDriveTypeW(root.data()) == DRIVE_FIXED)
+        {
+            out.emplace_back(1, static_cast<char>('A' + i));
+        }
+    }
+    return out;
+}
+
 Result<std::string> Win32Icons::progIdOf(std::string_view extension)
 {
     auto wide = utf8To16("." + std::string(extension));
@@ -311,16 +329,21 @@ Result<std::string> Win32Icons::progIdOf(std::string_view extension)
     }
     std::array<wchar_t, 256> progId{};
     auto size = static_cast<DWORD>(progId.size());
-    if (FAILED(AssocQueryStringW(ASSOCF_NOTRUNCATE, ASSOCSTR_PROGID, wide->c_str(), nullptr, progId.data(), &size)))
+    if (FAILED(AssocQueryStringW(ASSOCF_NOTRUNCATE, ASSOCSTR_PROGID, wide->c_str(), nullptr, progId.data(),
+                                 &size)))
     {
         return std::string(); // no program for it
     }
     std::string name = utf16To8Lossy(progId.data());
     // It becomes part of a registry path: a name, nothing else.
-    const bool plain = !name.empty() && name.size() < 200 && std::ranges::all_of(name, [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' ||
-               c == '-' || c == '!' || c == '+';
-    });
+    const bool plain = !name.empty() && name.size() < 200 &&
+                       std::ranges::all_of(
+                           name,
+                           [](char c) {
+                               return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                                      (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' ||
+                                      c == '!' || c == '+';
+                           });
     // "Unknown" is Windows' class for every type no program opens: its icon is theirs all.
     if (!plain || CompareStringOrdinal(progId.data(), -1, L"Unknown", -1, TRUE) == CSTR_EQUAL)
     {
@@ -338,7 +361,8 @@ bool Win32Icons::exists(std::string_view location)
         int index = 0;
         const char* const first = file.data() + comma + 1;
         const char* const last = file.data() + file.size();
-        if (const auto [end, error] = std::from_chars(first, last, index); error == std::errc{} && end == last)
+        if (const auto [end, error] = std::from_chars(first, last, index);
+            error == std::errc{} && end == last)
         {
             file.resize(comma);
         }
@@ -353,7 +377,8 @@ bool Win32Icons::exists(std::string_view location)
         return false;
     }
     std::array<wchar_t, MAX_PATH * 2> expanded{};
-    const DWORD length = ExpandEnvironmentStringsW(wide->c_str(), expanded.data(), static_cast<DWORD>(expanded.size()));
+    const DWORD length =
+        ExpandEnvironmentStringsW(wide->c_str(), expanded.data(), static_cast<DWORD>(expanded.size()));
     if (length == 0 || length > expanded.size())
     {
         return false;

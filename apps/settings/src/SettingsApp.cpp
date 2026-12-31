@@ -12,6 +12,7 @@
 #include "rmw/base/Version.hpp"
 #include "rmw/domain/Color.hpp"
 #include "rmw/domain/CursorArt.hpp"
+#include "rmw/domain/IconArt.hpp"
 #include "rmw/domain/MonitorSelector.hpp"
 #include "rmw/domain/Parts.hpp"
 #include "rmw/domain/PathRules.hpp"
@@ -2137,6 +2138,37 @@ void SettingsApp::showPointers(const domain::Rice& rice)
     m_pointersShown = now;
 }
 
+void SettingsApp::showIconPacks(const domain::Rice& rice)
+{
+    auto& api = m_ui->global<Api>();
+    const auto packs = domain::iconPacks();
+    const auto chosen =
+        rice.icons && rice.icons->pack ? std::ranges::find(packs, *rice.icons->pack) : packs.end();
+    api.set_icon_pack(chosen == packs.end() ? -1 : static_cast<int>(chosen - packs.begin()));
+    // In the look's colors; drawn again only when those change (this runs with every edit of any page).
+    const float scale = m_ui->window().scale_factor();
+    const std::pair now{domain::iconColorsOf(rice), scale};
+    if (m_iconsShown == now)
+    {
+        return;
+    }
+    const int side = static_cast<int>(std::lround(46.0F * scale));
+    std::vector<IconPackRow> rows;
+    for (std::size_t i = 0; i < packs.size(); ++i)
+    {
+        std::vector<slint::Image> pictures;
+        for (const auto subject :
+             {domain::IconSubject::Folder, domain::IconSubject::ThisPc, domain::IconSubject::RecycleBinFull})
+        {
+            pictures.push_back(
+                imageOf(domain::drawIconPicture(packs[i], now.first, subject, side), side, side));
+        }
+        rows.push_back({static_cast<int>(i), modelOf(std::move(pictures))});
+    }
+    api.set_icon_packs(modelOf(std::move(rows)));
+    m_iconsShown = now;
+}
+
 void SettingsApp::pointersEdited()
 {
     saveEdited();
@@ -2502,13 +2534,24 @@ void SettingsApp::showEdited()
         const auto found = std::ranges::find(list, key, [](const auto& entry) { return entry.first; });
         return found == list.end() ? std::string() : found->second;
     };
+    showIconPacks(rice);
+    // What the rice's pack draws for the ones it has no file for.
+    const float iconScale = m_ui->window().scale_factor();
+    const auto drawnIcon = [&, colors = domain::iconColorsOf(rice),
+                            side = static_cast<int>(std::lround(64.0F * iconScale))](
+                               domain::IconSubject subject) {
+        return rice.icons && rice.icons->pack
+                   ? imageOf(domain::drawIconPicture(*rice.icons->pack, colors, subject, side), side, side)
+                   : slint::Image();
+    };
     std::vector<IconRow> desktopIcons;
     for (std::size_t i = 0; i < domain::kDesktopIconCount; ++i)
     {
         const auto icon = static_cast<domain::DesktopIcon>(i);
         desktopIcons.push_back(
             {shared(domain::riceName(icon)),
-             shared(iconOf([](const domain::IconsConfig& c) -> const auto& { return c.desktop; }, icon))});
+             shared(iconOf([](const domain::IconsConfig& c) -> const auto& { return c.desktop; }, icon)),
+             drawnIcon(domain::subjectOf(icon))});
     }
     api.set_icon_desktop_rows(modelOf(std::move(desktopIcons)));
     std::vector<IconRow> folderIcons;
@@ -2517,7 +2560,8 @@ void SettingsApp::showEdited()
         const auto folder = static_cast<domain::UserFolder>(i);
         folderIcons.push_back(
             {shared(domain::riceName(folder)),
-             shared(iconOf([](const domain::IconsConfig& c) -> const auto& { return c.folders; }, folder))});
+             shared(iconOf([](const domain::IconsConfig& c) -> const auto& { return c.folders; }, folder)),
+             drawnIcon(domain::subjectOf(folder))});
     }
     api.set_icon_folder_rows(modelOf(std::move(folderIcons)));
     std::vector<IconRow> appIcons;
@@ -2525,7 +2569,7 @@ void SettingsApp::showEdited()
     {
         for (const auto& [program, file] : rice.icons->apps)
         {
-            appIcons.push_back({shared(program), shared(file)});
+            appIcons.push_back({shared(program), shared(file), {}});
         }
     }
     api.set_icon_app_rows(modelOf(std::move(appIcons)));
@@ -2534,7 +2578,7 @@ void SettingsApp::showEdited()
     {
         for (const auto& [extension, file] : rice.icons->types)
         {
-            typeIcons.push_back({shared(extension), shared(file)});
+            typeIcons.push_back({shared(extension), shared(file), {}});
         }
     }
     api.set_icon_type_rows(modelOf(std::move(typeIcons)));
@@ -2544,7 +2588,8 @@ void SettingsApp::showEdited()
         const auto icon = static_cast<domain::MachineIcon>(i);
         machineIcons.push_back(
             {shared(domain::riceName(icon)),
-             shared(iconOf([](const domain::IconsConfig& c) -> const auto& { return c.machine; }, icon))});
+             shared(iconOf([](const domain::IconsConfig& c) -> const auto& { return c.machine; }, icon)),
+             drawnIcon(domain::subjectOf(icon))});
     }
     api.set_icon_machine_rows(modelOf(std::move(machineIcons)));
 
@@ -5403,13 +5448,35 @@ void SettingsApp::bind()
             }
         }
         // Nothing left of [icons]: the rice leaves the icons alone.
-        if (icons.desktop.empty() && icons.folders.empty() && icons.apps.empty() && icons.types.empty() &&
-            icons.machine.empty())
+        if (!icons.pack && icons.desktop.empty() && icons.folders.empty() && icons.apps.empty() &&
+            icons.types.empty() && icons.machine.empty())
         {
             rice->icons.reset();
         }
         return known;
     };
+    api.on_icons_pack([this](int kind) {
+        domain::Rice* rice = edited();
+        if (rice == nullptr)
+        {
+            return;
+        }
+        if (!rice->icons)
+        {
+            rice->icons.emplace();
+        }
+        auto& icons = *rice->icons;
+        const auto packs = domain::iconPacks();
+        icons.pack = kind >= 0 && std::cmp_less(kind, packs.size())
+                         ? std::optional(packs[static_cast<std::size_t>(kind)])
+                         : std::nullopt;
+        if (!icons.pack && icons.desktop.empty() && icons.folders.empty() && icons.apps.empty() &&
+            icons.types.empty() && icons.machine.empty())
+        {
+            rice->icons.reset();
+        }
+        saveEdited();
+    });
     api.on_icon_pick([this, setIcon](const slint::SharedString& kind, const slint::SharedString& key) {
         if (edited() == nullptr)
         {
