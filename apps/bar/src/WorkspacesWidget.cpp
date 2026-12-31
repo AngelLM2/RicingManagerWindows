@@ -56,10 +56,9 @@ class WorkspacesProvider final : public Provider
 {
 public:
     WorkspacesProvider(const bar::Slot& slot, const Instance& instance)
-        : m_property(slot.prefix + "-desktops")
-        , m_instance(instance)
-        , m_raw(instance.operator->())
+        : m_raw(instance.operator->())
     {
+        instance->set_property(slot.prefix + "-desktops", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
         instance->set_callback(slot.prefix + "-select", [this](std::span<const Value> arguments) {
             if (const auto index = arguments.empty() ? std::nullopt : arguments[0].to_number())
             {
@@ -80,7 +79,8 @@ public:
 
     void refresh()
     {
-        auto model = std::make_shared<slint::VectorModel<Value>>();
+        std::vector<std::uint32_t> next;
+        std::vector<Value> rows;
         const auto state = TilerFeed::instance().read();
         if (const auto bounds = monitorBounds(); state && bounds && state->paused == 0)
         {
@@ -99,17 +99,15 @@ public:
                     const bool active = i == monitor.active;
                     if (active || (monitor.occupied & (1U << i)) != 0)
                     {
-                        model->push_back(Value(slint::interpreter::Struct{
-                            {"index", Value(static_cast<double>(i))}, {"active", Value(active)}}));
+                        next.push_back(i);
+                        rows.emplace_back(slint::interpreter::Struct{{"index", Value(static_cast<double>(i))},
+                                                                     {"active", Value(active)}});
                     }
                 }
                 break;
             }
         }
-        if (auto strong = m_instance.lock())
-        {
-            (*strong)->set_property(m_property, Value(std::shared_ptr<slint::Model<Value>>(model)));
-        }
+        syncRows(*m_model, m_shown, std::move(next), rows); // in place: the current one grows, it does not jump
     }
 
 private:
@@ -144,9 +142,9 @@ private:
                      MAKELPARAM(static_cast<WORD>(x), static_cast<WORD>(y)));
     }
 
-    std::string m_property;
-    slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
     const slint::interpreter::ComponentInstance* m_raw;
+    std::shared_ptr<slint::VectorModel<Value>> m_model = std::make_shared<slint::VectorModel<Value>>();
+    std::vector<std::uint32_t> m_shown;
     slint::Timer m_first;
 };
 

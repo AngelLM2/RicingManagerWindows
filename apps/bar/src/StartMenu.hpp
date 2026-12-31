@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MenuWindow.hpp"
+#include "PanelLook.hpp"
 
 #include "rmw/bar/Geometry.hpp"
 #include "rmw/bar/Plan.hpp"
@@ -53,10 +53,10 @@ public:
     StartMenu& operator=(StartMenu&&) = delete;
 
     // The rice's look: its tint, text, accent and corners.
-    void setLook(slint::Color background, slint::Color foreground, slint::Color accent, double radius);
-    // Opens it next to `anchor`, or closes it when open (or when it just closed by itself: the
-    // click on the button that made it go is not another open).
-    void toggle(const StartAnchor& anchor);
+    void setLook(const PanelLook& look);
+    // Opens it next to `anchor`, from its bar (HWND), or closes it when open. `click`: a click asks for it, on the
+    // button that, pressed with the menu open, already closed it.
+    void toggle(const StartAnchor& anchor, void* bar, bool click);
     [[nodiscard]] bool shown() const noexcept;
 
     using Instance = slint::ComponentHandle<slint::interpreter::ComponentInstance>;
@@ -71,7 +71,7 @@ private:
     // The app list and every icon, pinned ones first, on a thread of its own (the Shell takes up to
     // 50 ms per icon and hundreds of milliseconds for the list: on the bar's thread a rebuild or a typed
     // letter could take it past its heartbeat). What it finds comes back to onApps() and onIcons().
-    static void loadInBackground(Self self, std::vector<std::string> pinned);
+    static void loadInBackground(Self self, std::vector<std::string> pinned, int iconSide);
     void onApps(std::vector<platform::InstalledApp> apps);
     void onIcons(Batch icons);
     void search(std::string_view query);
@@ -82,6 +82,8 @@ private:
 
     std::optional<Instance> m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
+    double m_radius = 14.0;
+    int m_iconSide = 0; // physical pixels its icons were made for
     bar::StartPlan m_plan;
     Self m_self = std::make_shared<std::atomic<StartMenu*>>(nullptr);
     std::vector<platform::InstalledApp> m_apps;

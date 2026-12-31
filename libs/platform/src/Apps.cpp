@@ -15,6 +15,8 @@
 #include <objbase.h>
 
 #include <algorithm>
+#include <cwctype>
+#include <filesystem>
 #include <format>
 #include <thread>
 
@@ -139,6 +141,117 @@ void launchAppInBackground(std::string id, std::string who)
     {
         log::warn("{}: open {}: {}", who, id, e.what());
     }
+}
+
+namespace
+{
+
+// `work` on a thread of its own, in the apartment the shell wants; what goes wrong is written down after `who`.
+template <class Work>
+void inBackground(std::string who, Work work)
+{
+    try
+    {
+        std::thread([who, work = std::move(work)]() mutable {
+            try
+            {
+                const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+                if (auto done = work(); !done)
+                {
+                    log::warn("{}: {}", who, done.error().toString());
+                }
+                if (SUCCEEDED(com))
+                {
+                    CoUninitialize();
+                }
+            }
+            catch (const std::exception& e)
+            {
+                log::warn("{}: {}", who, e.what());
+            }
+        }).detach();
+    }
+    catch (const std::system_error& e)
+    {
+        log::warn("{}: no thread: {}", who, e.what());
+    }
+}
+
+Result<void> shellOpen(const std::wstring& target, const std::wstring& arguments)
+{
+    SHELLEXECUTEINFOW info{};
+    info.cbSize = sizeof(info);
+    info.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+    info.lpVerb = L"open";
+    info.lpFile = target.c_str();
+    info.lpParameters = arguments.empty() ? nullptr : arguments.c_str();
+    info.nShow = SW_SHOWNORMAL;
+    if (ShellExecuteExW(&info) == FALSE)
+    {
+        return std::unexpected(win32Error(GetLastError(), std::format("open {}", utf16To8Lossy(target))));
+    }
+    return {};
+}
+
+} // namespace
+
+void openInBackground(std::wstring target, std::string who, std::wstring arguments)
+{
+    inBackground(std::move(who), [target = std::move(target), arguments = std::move(arguments)] {
+        return shellOpen(target, arguments);
+    });
+}
+
+void launchAnotherInBackground(std::wstring identity, std::string who)
+{
+    inBackground(std::move(who), [identity = std::move(identity)]() -> Result<void> {
+        const std::wstring wanted = comparableAppId(identity);
+        if (wanted.empty())
+        {
+            return fail(ErrorCode::NotFound, "nobody knows what app it is");
+        }
+        if (auto apps = enumerate())
+        {
+            for (const auto& app : *apps)
+            {
+                if (const std::wstring id = utf8To16Lossy(app.id); comparableAppId(id) == wanted)
+                {
+                    return shellOpen(L"shell:AppsFolder\\" + id, {});
+                }
+            }
+        }
+        // Not in Start: its own program, the one that is running already.
+        const std::filesystem::path program(identity);
+        if (!program.is_absolute() || comparableAppId(program.extension().native()) != L".exe")
+        {
+            return fail(ErrorCode::NotFound, "Start does not list it");
+        }
+        return shellOpen(identity, {});
+    });
+}
+
+std::wstring comparableAppId(std::wstring_view id)
+{
+    const auto lower = [](std::wstring text) {
+        std::ranges::transform(text, text.begin(),
+                               [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+        return text;
+    };
+    // "{GUID}\\path\\app.exe": a known folder and a path inside it (a desktop app's id).
+    if (id.size() > 39 && id.front() == L'{' && id[37] == L'}' && id[38] == L'\\')
+    {
+        GUID folder{};
+        const std::wstring guid(id.substr(0, 38));
+        if (SUCCEEDED(CLSIDFromString(guid.c_str(), &folder)))
+        {
+            wil::unique_cotaskmem_string path;
+            if (SUCCEEDED(SHGetKnownFolderPath(folder, KF_FLAG_DEFAULT, nullptr, &path)))
+            {
+                return lower(std::wstring(path.get()) + std::wstring(id.substr(38)));
+            }
+        }
+    }
+    return lower(std::wstring(id));
 }
 
 } // namespace rmw::platform

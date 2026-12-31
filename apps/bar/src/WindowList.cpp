@@ -1,17 +1,20 @@
 #include "WindowList.hpp"
 
-#include "AppLook.hpp"
+#include "BarWindow.hpp"
+#include "PopupMenu.hpp"
 #include "Tooltip.hpp"
+#include "WorkspacesWidget.hpp"
 
 #include "rmw/base/Log.hpp"
+#include "rmw/platform/Apps.hpp"
 #include "rmw/providers/Windows.hpp"
 
 #include <windows.h>
 
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <chrono>
+#include <optional>
 #include <utility>
 
 namespace rmw::barapp
@@ -22,73 +25,47 @@ namespace
 using slint::interpreter::Value;
 using namespace std::chrono_literals;
 
-constexpr int kIconSize = 32;       // a window's own icon, for an app the Shell has none for
 constexpr int kPluginIconSize = 48; // sharp up to 200%
 constexpr auto kSettle = 60ms;      // events come in bursts: look once they stop
-constexpr UINT kIconTimeoutMs = 50;
-// Asking windows for their icons costs up to 3 x 50 ms each: at most this much per pass (the UI
-// thread's heartbeat is watched), the rest on the next pass.
-constexpr auto kIconBudget = 250ms;
+constexpr auto kSaysWhoItIs = 2s;   // some apps set their id a moment after their window
 
 std::atomic<WindowTracker*> g_tracker{nullptr}; // WinEvent callbacks carry no context
-
-HICON iconHandle(HWND window)
-{
-    for (const WPARAM kind : {ICON_SMALL2, ICON_SMALL, ICON_BIG})
-    {
-        DWORD_PTR result = 0;
-        // A hung window must not hang the bar.
-        if (SendMessageTimeoutW(window, WM_GETICON, kind, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, kIconTimeoutMs,
-                                &result) != 0 &&
-            result != 0)
-        {
-            return reinterpret_cast<HICON>(result); // NOLINT(performance-no-int-to-ptr): WM_GETICON
-        }
-    }
-    if (const ULONG_PTR classIcon = GetClassLongPtrW(window, GCLP_HICONSM); classIcon != 0)
-    {
-        return reinterpret_cast<HICON>(classIcon); // NOLINT(performance-no-int-to-ptr): class icon
-    }
-    return reinterpret_cast<HICON>(GetClassLongPtrW(window, GCLP_HICON)); // NOLINT(performance-no-int-to-ptr)
-}
-
-providers::IconPixels windowIcon(HWND window)
-{
-    return providers::iconPixels(iconHandle(window), kIconSize);
-}
 
 class WindowListProvider final : public Provider
 {
 public:
     WindowListProvider(const bar::Slot& slot, const Instance& instance)
-        : m_property(slot.prefix + "-windows")
+        : m_prefix(slot.prefix)
         , m_instance(instance)
         , m_tracker(&WindowTracker::instance())
-        , m_color(settingString(*slot.item, "icons", "line") == "color")
+        , m_color(settingString(*slot.item, "icons", "color") != "line")
     {
-        instance->set_property(slot.prefix + "-labels", Value(settingBool(*slot.item, "labels", true)));
-        instance->set_callback(slot.prefix + "-activate", [this](std::span<const Value> arguments) {
-            if (!arguments.empty())
-            {
-                if (const auto number = arguments[0].to_number();
-                    number && *number >= 0 && *number < static_cast<double>(m_shown.size()))
+        instance->set_property(m_prefix + "-labels", Value(settingBool(*slot.item, "labels", true)));
+        instance->set_property(m_prefix + "-filled", Value(!m_color));
+        const auto on = [&](const char* callback, void (WindowListProvider::*act)(void*)) {
+            instance->set_callback(m_prefix + callback, [this, act](std::span<const Value> arguments) {
+                if (void* const window = windowAt(arguments))
                 {
                     Tooltip::instance().hide();
-                    WindowTracker::activate(m_shown[static_cast<std::size_t>(*number)]);
+                    (this->*act)(window);
                 }
-            }
-            return Value();
-        });
-        instance->set_callback(slot.prefix + "-hover", [this](std::span<const Value> arguments) {
-            const auto number = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
+                return Value();
+            });
+        };
+        on("-activate", &WindowListProvider::activate);
+        on("-middle", &WindowListProvider::openAnother);
+        on("-context", &WindowListProvider::menu);
+        instance->set_callback(m_prefix + "-hover", [this](std::span<const Value> arguments) {
             const bool over = arguments.size() == 2 && arguments[1].to_bool().value_or(false);
-            if (over && number && *number >= 0 && *number < static_cast<double>(m_shown.size()))
+            void* const window = windowAt(arguments);
+            if (over && window != nullptr)
             {
-                m_hovered = m_shown[static_cast<std::size_t>(*number)];
+                m_hovered = window;
                 Tooltip::instance().rest([this] { return titleOf(m_hovered); });
             }
             else if (!over)
             {
+                m_hovered = nullptr;
                 Tooltip::instance().hide();
             }
             return Value();
@@ -100,6 +77,7 @@ public:
     ~WindowListProvider() override
     {
         Tooltip::instance().hide();
+        PopupMenu::instance().forget(this);
         m_tracker->unsubscribe(m_subscription);
     }
     WindowListProvider(const WindowListProvider&) = delete;
@@ -108,11 +86,62 @@ public:
     WindowListProvider& operator=(WindowListProvider&&) = delete;
 
 private:
+    [[nodiscard]] void* windowAt(std::span<const Value> arguments) const
+    {
+        const auto number = arguments.empty() ? std::nullopt : arguments[0].to_number();
+        return number && *number >= 0 && *number < static_cast<double>(m_shown.size())
+                   ? m_shown[static_cast<std::size_t>(*number)]
+                   : nullptr;
+    }
+
     [[nodiscard]] std::string titleOf(void* window) const
     {
-        const auto& windows = m_tracker->windows();
-        const auto entry = std::ranges::find(windows, window, &WindowTracker::Entry::window);
-        return entry != windows.end() ? entry->title : std::string();
+        const auto* entry = m_tracker->find(window);
+        return entry != nullptr ? entry->title : std::string();
+    }
+
+    void activate(void* window) { WindowTracker::activate(window); }
+
+    void openAnother(void* window)
+    {
+        if (const auto* entry = m_tracker->find(window))
+        {
+            platform::launchAnotherInBackground(entry->identity, "bar: window list");
+        }
+    }
+
+    void menu(void* window)
+    {
+        const auto* entry = m_tracker->find(window);
+        const auto instance = m_instance.lock();
+        if (entry == nullptr || !instance)
+        {
+            return;
+        }
+        BarWindow::contextTaken();
+        const bool pt = portuguese();
+        std::vector<PopupRow> rows = {
+            {.label = entry->face->name, .heading = true},
+            {.id = "new", .label = pt ? "Abrir outra janela" : "Open another window", .icon = "plus"},
+            {.id = "minimize", .label = pt ? "Minimizar" : "Minimize", .icon = "minus"},
+            {},
+            {.id = "close", .label = pt ? "Fechar janela" : "Close window", .icon = "close", .danger = true}};
+        PopupMenu::instance().show(**instance, barWindowOf(*instance), std::move(rows),
+                                   [this, window](std::string_view id) {
+                                       if (id == "new")
+                                       {
+                                           openAnother(window);
+                                       }
+                                       else if (id == "minimize")
+                                       {
+                                           providers::minimizeWindow(window);
+                                       }
+                                       else if (id == "close")
+                                       {
+                                           providers::closeWindow(window);
+                                       }
+                                   },
+                                   this);
     }
 
     void update()
@@ -120,16 +149,26 @@ private:
         std::vector<void*> next;
         std::vector<Value> rows;
         const auto shown = m_instance.lock();
-        const int side = shown ? AppFaces::sideIn(*shown) : 0;
+        if (!shown)
+        {
+            return;
+        }
+        const int side = AppFaces::sideIn(*shown);
+        int current = -1;
         for (const auto& entry : m_tracker->windows())
         {
-            const auto id = static_cast<double>(next.size());
-            next.push_back(entry.window);
+            const bool active = entry.window == m_tracker->foreground();
+            if (active)
+            {
+                current = static_cast<int>(next.size());
+            }
             slint::interpreter::Struct item{
-                {"id", Value(id)},
-                {"active", Value(entry.window == m_tracker->foreground())},
+                {"id", Value(static_cast<double>(next.size()))},
+                {"active", Value(active)},
+                {"attention", Value(entry.attention)},
             };
-            AppFaces::show(item, entry.face, m_color, side);
+            next.push_back(entry.window);
+            AppFaces::show(item, *entry.face, m_color, side);
             rows.emplace_back(item);
         }
         const bool fresh = m_model == nullptr;
@@ -138,16 +177,22 @@ private:
             m_model = std::make_shared<slint::VectorModel<Value>>();
         }
         syncRows(*m_model, m_shown, std::move(next), rows);
-        if (auto instance = m_instance.lock(); instance && fresh)
+        if (fresh)
         {
-            (*instance)->set_property(m_property, Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+            (*shown)->set_property(m_prefix + "-windows", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+        }
+        (*shown)->set_property(m_prefix + "-current", Value(static_cast<double>(current)));
+        if (m_hovered != nullptr && std::ranges::find(m_shown, m_hovered) == m_shown.end())
+        {
+            m_hovered = nullptr; // it closed under the mouse: its tip would stay for ever
+            Tooltip::instance().hide();
         }
     }
 
-    std::string m_property;
+    std::string m_prefix;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
     WindowTracker* m_tracker;
-    bool m_color = false; // the apps' own icons
+    bool m_color = true; // the apps' own icons
     void* m_hovered = nullptr;
     std::size_t m_subscription = 0;
     std::shared_ptr<slint::VectorModel<Value>> m_model; // one for good: its rows change in place
@@ -177,6 +222,7 @@ WindowTracker::WindowTracker()
 {
     g_tracker = this;
     m_hooks = std::make_unique<providers::WindowEventHooks>(&Access::changed);
+    AppFaces::instance().setOnChanged([this] { tell(); });
     refresh();
 }
 
@@ -198,6 +244,21 @@ void WindowTracker::unsubscribe(std::size_t id)
     m_subscribers.erase(id);
 }
 
+const WindowTracker::Entry* WindowTracker::find(void* window) const noexcept
+{
+    const auto entry = std::ranges::find(m_windows, window, &Entry::window);
+    return entry != m_windows.end() ? &*entry : nullptr;
+}
+
+void WindowTracker::tell()
+{
+    const auto subscribers = m_subscribers; // a callback may unsubscribe
+    for (const auto& [id, callback] : subscribers)
+    {
+        callback();
+    }
+}
+
 void WindowTracker::schedule()
 {
     if (m_scheduled)
@@ -214,102 +275,122 @@ void WindowTracker::schedule()
 void WindowTracker::forgetIcons()
 {
     AppFaces::instance().forget();
-    for (auto& entry : m_windows)
-    {
-        entry.iconLoaded = false;
-    }
-    schedule(); // drawn again a few at a time, like new windows
+    refresh(true);
 }
 
-AppFace WindowTracker::faceFor(void* window, bool& fromApp)
+void WindowTracker::asksForAttention(void* window)
 {
-    AppFace face = AppFaces::instance().of(providers::appIdentity(window), window);
-    fromApp = !face.line.empty() || (face.picture && !face.picture->empty());
-    if (!fromApp)
+    const auto entry = std::ranges::find(m_windows, window, &Entry::window);
+    if (entry == m_windows.end() || entry->attention || entry->window == m_foreground)
     {
-        face.picture = std::make_shared<AppPicture>(windowIcon(static_cast<HWND>(window)));
+        return;
     }
-    return face;
+    entry->attention = true;
+    tell();
+    if (m_onAttention)
+    {
+        m_onAttention();
+    }
 }
 
 slint::Image WindowTracker::iconOf(const Entry& entry)
 {
-    if (entry.face.picture && !entry.face.picture->empty())
-    {
-        return entry.face.picture->at(kPluginIconSize, false);
-    }
-    return imageFromPixels(windowIcon(static_cast<HWND>(entry.window)));
+    return entry.face->picture->at(kPluginIconSize, false); // empty at first; subscribers are told when it comes
 }
 
-void WindowTracker::refresh()
+void WindowTracker::refresh(bool facesToo)
 {
     const std::vector<void*> current = providers::taskbarWindows();
-
-    bool changed = false;
+    const auto now = std::chrono::steady_clock::now();
+    bool changed = facesToo;
+    bool young = false;
     std::vector<Entry> next;
     next.reserve(current.size());
-    for (auto& entry : m_windows)
-    {
-        if (std::ranges::find(current, entry.window) == current.end())
-        {
-            changed = true; // closed, hidden, or moved to another desktop
-            continue;
-        }
-        if (std::string title = providers::windowTitle(entry.window); title != entry.title)
-        {
-            entry.title = std::move(title);
-            // A window's own icon may change with its title (some apps show what they hold); the app's
-            // does not (a browser's title changes all the time).
-            entry.iconLoaded = entry.iconLoaded && entry.appIcon;
-            changed = true;
-        }
-        next.push_back(std::move(entry));
-    }
-    // New windows after the known ones, the oldest (lowest in the z-order) first.
+    // The oldest (lowest in the z-order) first: the order new ones take their places in.
     for (auto it = current.rbegin(); it != current.rend(); ++it)
     {
-        if (std::ranges::none_of(next, [&](const Entry& entry) { return entry.window == *it; }))
+        void* const window = *it;
+        const auto known = std::ranges::find(m_windows, window, &Entry::window);
+        Entry entry;
+        if (known != m_windows.end())
         {
-            // Until its app's name and icon are asked for (just below, or on the next pass).
-            Entry entry{.window = *it, .title = providers::windowTitle(*it)};
-            entry.face.name = tidyAppName(providers::windowApp(*it));
-            next.push_back(std::move(entry));
+            entry = std::move(*known);
+            known->window = nullptr; // taken
+        }
+        else
+        {
+            entry.window = window;
+            entry.since = now;
             changed = true;
         }
+        if (std::string title = providers::windowTitle(window); title != entry.title)
+        {
+            entry.title = std::move(title);
+            changed = true;
+        }
+        const bool settling = now - entry.since < kSaysWhoItIs + 1s;
+        young = young || settling;
+        if (!entry.face || facesToo || settling)
+        {
+            std::wstring identity = providers::appIdentity(window);
+            if (!entry.face || facesToo || identity != entry.identity)
+            {
+                entry.identity = std::move(identity);
+                entry.face = AppFaces::instance().of(entry.identity, window);
+                changed = true;
+            }
+        }
+        m_places.try_emplace(window, m_nextPlace);
+        ++m_nextPlace;
+        next.push_back(std::move(entry));
     }
-    const auto started = std::chrono::steady_clock::now();
-    bool iconsLeft = false;
-    for (auto& entry : next)
+    // One that left (closed, hidden, on another desktop). Its place is kept while it lives.
+    changed = changed || std::ranges::any_of(m_windows, [](const Entry& entry) { return entry.window != nullptr; });
+    std::erase_if(m_places, [&](const auto& place) {
+        return IsWindow(static_cast<HWND>(place.first)) == FALSE;
+    });
+    std::ranges::sort(next, {}, [this](const Entry& entry) { return m_places.at(entry.window); });
+    m_windows = std::move(next);
+
+    // What is in front: the window itself, or the one its dialog belongs to; ours do not count.
+    void* front = GetForegroundWindow();
+    DWORD process = 0;
+    if (front != nullptr)
     {
-        if (entry.iconLoaded)
-        {
-            continue;
-        }
-        if (std::chrono::steady_clock::now() - started > kIconBudget)
-        {
-            iconsLeft = true;
-            continue;
-        }
-        entry.face = faceFor(entry.window, entry.appIcon);
-        entry.iconLoaded = true;
+        GetWindowThreadProcessId(static_cast<HWND>(front), &process);
+    }
+    if (process == GetCurrentProcessId())
+    {
+        front = m_foreground;
+    }
+    else if (front != nullptr && find(front) == nullptr)
+    {
+        front = providers::ownerWindow(front);
+    }
+    if (front != m_foreground)
+    {
+        m_foreground = front;
         changed = true;
     }
-    if (iconsLeft)
+    if (const auto entry = std::ranges::find(m_windows, front, &Entry::window); entry != m_windows.end())
     {
-        schedule();
+        if (entry->used != m_uses || m_uses == 0)
+        {
+            entry->used = ++m_uses;
+        }
+        entry->attention = false;
     }
-    void* foreground = GetForegroundWindow();
-    changed = changed || foreground != m_foreground;
-    m_windows = std::move(next);
-    m_foreground = foreground;
-    if (!changed)
+    if (young && !m_lookAgain)
     {
-        return;
+        m_lookAgain = true;
+        slint::Timer::single_shot(kSaysWhoItIs, [this] {
+            m_lookAgain = false;
+            refresh();
+        });
     }
-    const auto subscribers = m_subscribers; // a callback may unsubscribe
-    for (const auto& [id, callback] : subscribers)
+    if (changed)
     {
-        callback();
+        tell();
     }
 }
 

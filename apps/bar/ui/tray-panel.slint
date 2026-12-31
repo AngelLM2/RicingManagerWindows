@@ -1,13 +1,12 @@
 
 // The tray's panel: the apps in the background, a tile each, and the name of the one under the mouse.
-// Compiled after widgets.slint (TrayPanel.cpp).
+// Compiled after widgets.slint (EmbeddedUi.hpp).
 
 export component RmwTrayPanel inherits Window {
-    in property <brush> menu-matte: #000000;
-    background: root.menu-matte;
+    background: root.tint; // opaque to the corners: MenuWindow rounds it
     no-frame: true;
     default-font-family: "Onest";
-    in property <color> tint: #202020f7;
+    in property <color> tint: #202020;
     in property <color> foreground: #ffffff;
     in property <length> radius: 14px;
     in property <string> heading;
@@ -23,7 +22,6 @@ export component RmwTrayPanel inherits Window {
 
     Rectangle {
         border-radius: root.radius;
-        background: root.tint;
         border-width: 1px;
         border-color: root.foreground.with-alpha(12%);
         Text {
@@ -44,7 +42,6 @@ export component RmwTrayPanel inherits Window {
             width: 42px;
             height: 42px;
             side: 42px;
-            picture: 16px; // what apps draw: larger, the renderer would make it jagged
             grounded: true;
             item: item;
             foreground: root.foreground;

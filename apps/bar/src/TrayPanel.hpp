@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MenuWindow.hpp"
+#include "PanelLook.hpp"
 
 #include "rmw/bar/Geometry.hpp"
 #include "rmw/domain/Rice.hpp"
@@ -14,12 +14,6 @@
 
 namespace rmw::barapp
 {
-
-// Where the panel goes: on the bar's inner side, centered on `at` (the click) along the bar, inside the
-// monitor's work area. Physical pixels.
-[[nodiscard]] bar::Rect trayPanelRect(domain::BarPosition edge, const bar::Rect& barRect,
-                                      const bar::Rect& work, std::int32_t atX, std::int32_t atY,
-                                      std::int32_t width, std::int32_t height, std::int32_t gap) noexcept;
 
 // The apps in the background, in a panel the tray's chevron opens over the bar
 // (apps/bar/ui/tray-panel.slint).
@@ -44,7 +38,7 @@ public:
     void setIcons(const slint::interpreter::Value& icons);
     // ... and, once they changed, the size it needs.
     void refit();
-    // In the colors of `bar`, over the bar's window; closes it when open.
+    // In the colors of `bar`, over the bar's window; closes it when open (or when this very click just did).
     void toggle(const slint::interpreter::ComponentInstance& bar, void* barWindow);
     void hide();
     [[nodiscard]] bool shown() const noexcept;
@@ -52,15 +46,13 @@ public:
 
 private:
     TrayPanel() = default;
-    void place();
+    [[nodiscard]] bar::Rect wanted() const;
 
     std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     Events m_events;
-    void* m_bar = nullptr; // HWND
-    domain::BarPosition m_edge = domain::BarPosition::Bottom;
-    std::int32_t m_atX = 0;
-    std::int32_t m_atY = 0;
+    PanelLook m_look;
+    PanelAnchor m_anchor; // where the bar and the mouse were when it opened: it does not follow them
     bar::Rect m_rect;
 };
 

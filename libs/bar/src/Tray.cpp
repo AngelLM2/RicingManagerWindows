@@ -337,6 +337,10 @@ std::vector<Post> postsFor(const Icon& icon, Gesture gesture, int x, int y)
         break;
     case Gesture::DoubleClick:
         events = {kLeftDouble, kLeftUp};
+        if (three)
+        {
+            events.push_back(kSelect); // it comes with every release of the left button
+        }
         break;
     case Gesture::MiddleClick:
         events = {kMiddleDown, kMiddleUp};

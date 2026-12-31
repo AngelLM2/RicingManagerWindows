@@ -22,6 +22,7 @@
 #include <chrono>
 #include <cwctype>
 #include <format>
+#include <thread>
 
 namespace rmw::barapp
 {
@@ -33,11 +34,10 @@ using slint::interpreter::Value;
 constexpr int kMenuWidth = 640;   // logical pixels
 constexpr int kMenuHeight = 700;
 constexpr int kMenuGap = 8;       // from the bar
-constexpr int kIconSize = 48;
+constexpr double kIconSize = 32.0; // logical pixels
 constexpr std::size_t kResults = 24;
 constexpr std::size_t kIconsPerBatch = 24;                 // handed to the menu together
 constexpr auto kBatchEvery = std::chrono::milliseconds(100); // ... or what there is after this long
-constexpr auto kReopenGuard = std::chrono::milliseconds(300);
 
 struct Words
 {
@@ -116,9 +116,15 @@ void openKnownFolder(const KNOWNFOLDERID& folder)
     PWSTR path = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(folder, KF_FLAG_DEFAULT, nullptr, &path)))
     {
-        ShellExecuteW(nullptr, L"open", path, nullptr, nullptr, SW_SHOWNORMAL);
+        platform::openInBackground(path, "start menu");
     }
     CoTaskMemFree(path);
+}
+
+// The physical pixels an icon takes on a monitor of that scale, as the menu's window is drawn (MenuWindow).
+int iconSideAt(double scale)
+{
+    return static_cast<int>(std::lround(kIconSize * scale * (scale < 1.75 ? 2.0 : 1.0)));
 }
 
 // Shutting down, restarting and signing out need the shutdown privilege, which a user has but
@@ -235,7 +241,6 @@ std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan)
     menu->m_window->setOnHidden([self] {
         if (auto& i = self->m_instance)
         {
-            (*i)->set_property("open", Value(false));
             (*i)->set_property("query", Value(slint::SharedString()));
             (*i)->set_property("all-apps", Value(false));
             (*i)->set_property("power-open", Value(false));
@@ -290,15 +295,18 @@ std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan)
     instance->set_property("words", wordsValue(plan.language == "pt-BR" ? kPortuguese : kEnglish));
     instance->show(); // prepared, not shown: MenuWindow shows it on toggle()
     menu->m_self->store(self);
-    loadInBackground(menu->m_self, plan.pinned);
     // Its first frame, unseen, at the main monitor's scale.
     UINT dpiX = 96;
     UINT dpiY = 96;
     GetDpiForMonitor(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
     const double scale = dpiX / 96.0;
-    menu->m_window->warmUp({0, 0, static_cast<std::int32_t>(std::lround(kMenuWidth * scale)),
-                            static_cast<std::int32_t>(std::lround(kMenuHeight * scale))},
-                           scale);
+    menu->m_iconSide = iconSideAt(scale);
+    loadInBackground(menu->m_self, plan.pinned, menu->m_iconSide);
+    MenuPlace place;
+    place.rect = {0, 0, static_cast<std::int32_t>(std::lround(kMenuWidth * scale)),
+                  static_cast<std::int32_t>(std::lround(kMenuHeight * scale))};
+    place.scale = scale;
+    menu->m_window->warmUp(place);
     return menu;
 }
 
@@ -311,17 +319,13 @@ StartMenu::~StartMenu()
     }
 }
 
-void StartMenu::setLook(slint::Color background, slint::Color foreground, slint::Color accent, double radius)
+void StartMenu::setLook(const PanelLook& look)
 {
-    if (!m_instance)
+    if (m_instance)
     {
-        return;
+        m_radius = std::clamp(look.radius, 10.0, 18.0);
+        wear(**m_instance, look, m_radius);
     }
-    auto& instance = *m_instance;
-    instance->set_property("tint", Value(slint::Brush(background)));
-    instance->set_property("foreground", Value(slint::Brush(foreground)));
-    instance->set_property("accent", Value(slint::Brush(accent)));
-    instance->set_property("radius", Value(std::clamp(radius, 0.0, 24.0)));
 }
 
 bool StartMenu::shown() const noexcept
@@ -329,7 +333,7 @@ bool StartMenu::shown() const noexcept
     return m_window != nullptr && m_window->shown();
 }
 
-void StartMenu::toggle(const StartAnchor& anchor)
+void StartMenu::toggle(const StartAnchor& anchor, void* bar, bool click)
 {
     if (m_window == nullptr || !m_instance)
     {
@@ -340,15 +344,23 @@ void StartMenu::toggle(const StartAnchor& anchor)
         hide();
         return;
     }
-    if (m_window->sinceHidden() < kReopenGuard)
+    if (click && m_window->closedByThisClick())
     {
-        return; // the click that closed it
+        return; // the button went down with the menu open: that closed it
+    }
+    if (const int side = iconSideAt(anchor.scale); side != m_iconSide)
+    {
+        m_iconSide = side; // a monitor of another scale: the icons are made again for it
+        loadInBackground(m_self, m_plan.pinned, side);
     }
     const auto width = static_cast<std::int32_t>(std::lround(kMenuWidth * anchor.scale));
     const auto height = static_cast<std::int32_t>(std::lround(kMenuHeight * anchor.scale));
-    const bar::Rect rect = startMenuRect(anchor, width, height);
-    m_window->showAt(rect, anchor.scale);
-    (*m_instance)->set_property("open", Value(true));
+    MenuPlace place;
+    place.rect = startMenuRect(anchor, width, height);
+    place.scale = anchor.scale;
+    place.from = anchor.edge;
+    place.radius = m_radius;
+    m_window->showAt(place, bar);
 }
 
 void StartMenu::hide()
@@ -359,7 +371,7 @@ void StartMenu::hide()
     }
 }
 
-void StartMenu::loadInBackground(Self self, std::vector<std::string> pinned)
+void StartMenu::loadInBackground(Self self, std::vector<std::string> pinned, int iconSide)
 {
     const auto send = [](const Self& to, auto work) {
         slint::invoke_from_event_loop([to, work = std::move(work)]() mutable {
@@ -371,7 +383,7 @@ void StartMenu::loadInBackground(Self self, std::vector<std::string> pinned)
     };
     try
     {
-        std::thread([self = std::move(self), pinned = std::move(pinned), send] {
+        std::thread([self = std::move(self), pinned = std::move(pinned), iconSide, send] {
             const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
             try
             {
@@ -415,7 +427,8 @@ void StartMenu::loadInBackground(Self self, std::vector<std::string> pinned)
                         {
                             break; // the menu is gone (a rebuild): nobody wants the rest
                         }
-                        batch.emplace_back(index, providers::appIconPixels(ids[index], kIconSize));
+                        batch.emplace_back(index,
+                                           providers::fitPixels(providers::appIconPixels(ids[index], iconSide), iconSide));
                         if (batch.size() >= kIconsPerBatch || std::chrono::steady_clock::now() - sent > kBatchEvery)
                         {
                             send(self, [icons = std::move(batch)](StartMenu& menu) mutable {
@@ -546,7 +559,7 @@ void StartMenu::place(std::string_view name)
     }
     else if (name == "settings")
     {
-        ShellExecuteW(nullptr, L"open", L"ms-settings:", nullptr, nullptr, SW_SHOWNORMAL);
+        platform::openInBackground(L"ms-settings:", "start menu");
     }
 }
 
@@ -561,7 +574,8 @@ void StartMenu::power(std::string_view action)
     }
     if (action == "sleep")
     {
-        SetSuspendState(FALSE, FALSE, FALSE);
+        // It only comes back when the PC wakes up: not on the thread whose pulse the core counts.
+        std::thread([] { SetSuspendState(FALSE, FALSE, FALSE); }).detach();
         return;
     }
     // EWX_LOGOFF is 0: what to do is told apart by name, not by flags.

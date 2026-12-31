@@ -7,69 +7,7 @@
 //   size         the side of an icon's tile: the bar's thickness less 10 px, 20..40
 //   item-radius  a tile's corners
 //   vertical     a bar at a side of the screen
-// The build puts the icons inside the program (cmake/RmwEmbed.cmake): only "icons/<name>.svg" is read here.
-
-export global RmwIcons {
-    // A line icon by its name; an unknown one is the generic window.
-    public pure function named(name: string) -> image {
-        return name == "term" ? @image-url("icons/term.svg")
-            : name == "web" ? @image-url("icons/web.svg")
-            : name == "files" ? @image-url("icons/files.svg")
-            : name == "code" ? @image-url("icons/code.svg")
-            : name == "music" ? @image-url("icons/music.svg")
-            : name == "photo" ? @image-url("icons/photo.svg")
-            : name == "video" ? @image-url("icons/video.svg")
-            : name == "mail" ? @image-url("icons/mail.svg")
-            : name == "calendar" ? @image-url("icons/calendar.svg")
-            : name == "note" ? @image-url("icons/note.svg")
-            : name == "game" ? @image-url("icons/game.svg")
-            : name == "chat" ? @image-url("icons/chat.svg")
-            : name == "gear" ? @image-url("icons/gear.svg")
-            : name == "paint" ? @image-url("icons/paint.svg")
-            : name == "calc" ? @image-url("icons/calc.svg")
-            : name == "bag" ? @image-url("icons/bag.svg")
-            : name == "pulse" ? @image-url("icons/pulse.svg")
-            : name == "wifi" ? @image-url("icons/wifi.svg")
-            : name == "wired" ? @image-url("icons/wired.svg")
-            : name == "offline" ? @image-url("icons/offline.svg")
-            : name == "volume" ? @image-url("icons/volume.svg")
-            : name == "volume-low" ? @image-url("icons/volume-low.svg")
-            : name == "volume-off" ? @image-url("icons/volume-off.svg")
-            : name == "battery" ? @image-url("icons/battery.svg")
-            : name == "bolt" ? @image-url("icons/bolt.svg")
-            : name == "cpu" ? @image-url("icons/cpu.svg")
-            : name == "memory" ? @image-url("icons/memory.svg")
-            : name == "bell" ? @image-url("icons/bell.svg")
-            : name == "up" ? @image-url("icons/up.svg")
-            : name == "down" ? @image-url("icons/down.svg")
-            : name == "left" ? @image-url("icons/left.svg")
-            : name == "right" ? @image-url("icons/right.svg")
-            : name == "play" ? @image-url("icons/play.svg")
-            : name == "pause" ? @image-url("icons/pause.svg")
-            : name == "next" ? @image-url("icons/next.svg")
-            : @image-url("icons/window.svg");
-    }
-}
-
-component RmwIcon inherits Image {
-    in property <string> name;
-    in property <length> size: 18px;
-    width: root.size;
-    height: root.size;
-    source: RmwIcons.named(root.name);
-    image-fit: contain;
-}
-
-// What answers the mouse behind a small widget: it fades in and out.
-component RmwHighlight inherits Rectangle {
-    in property <color> foreground;
-    in property <length> item-radius;
-    in property <bool> hovered;
-    in property <bool> pressed;
-    border-radius: root.item-radius;
-    background: root.foreground.with-alpha(root.pressed ? 18% : root.hovered ? 10% : 0%);
-    animate background { duration: 120ms; easing: ease-out; }
-}
+// Its icons and highlights are base.slint's.
 
 // ---- Start: the app's face -----------------------------------------------------------------------
 
@@ -114,18 +52,20 @@ export component RmwStart inherits Rectangle {
 
 // ---- apps: open windows, and the dock ------------------------------------------------------------
 
-// An app's tile: its icon; the one in front on the accent, with its name.
+// An app's tile: its icon, and its name when it is the one in front. What marks that one slides behind the tiles
+// (RmwActive): they only answer the mouse.
 component RmwTile inherits Rectangle {
     in property <string> name;
     in property <string> line;     // a line icon's name; "": the picture below
-    in property <image> icon;
+    in property <image> icon;      // made for the size it is drawn at
     in property <bool> mask;       // the picture has one color: the bar's
     in property <bool> active;
+    in property <bool> filled;     // the one in front is on the accent
     in property <bool> labels;
-    in property <bool> grounded;   // on a tile of its own (a dock's running apps)
+    in property <bool> marked;     // it has windows (a dock's)
     in property <bool> faint;      // pinned, not running
+    in property <bool> attention;  // it asks to be looked at
     in property <int> count: 1;
-    in property <bool> grows;      // the dock's: the icon answers the mouse
     in property <color> foreground;
     in property <color> accent;
     in property <color> on;
@@ -133,19 +73,22 @@ component RmwTile inherits Rectangle {
     in property <length> item-radius;
     in property <bool> vertical;
     callback clicked();
+    callback middle();
+    callback context();
     callback hovered(bool);
 
     // A new one grows in; the name unfolds.
     property <bool> born;
     init => { self.born = true; }
-    property <float> appear: self.born ? 1 : 0;
-    animate appear { duration: 200ms; easing: ease-out; }
+    property <float> appear: self.born || !RmwMotion.settled ? 1 : 0;
+    animate appear { duration: 220ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     property <float> unfold: root.active && root.labels && !root.vertical ? 1 : 0;
-    animate unfold { duration: 200ms; easing: ease-out; }
-    property <length> drawn: root.size * (root.size < 26px ? 0.78 : 0.62);
+    animate unfold { duration: 240ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    property <length> drawn: root.size * (root.size < 26px ? 0.78 : 0.66);
     property <length> inset: (root.size - root.drawn) / 2;
     property <length> words: min(label.preferred-width, 180px) + 19px - root.inset; // 7 before it, 12 after
-    property <color> ink: root.active ? root.on : root.foreground;
+    property <color> ink: root.active && root.filled ? root.on : root.foreground;
+    animate ink { duration: 160ms; easing: ease-out; }
 
     opacity: root.appear;
     min-width: root.vertical ? 0px : root.size * root.appear;
@@ -162,46 +105,46 @@ component RmwTile inherits Rectangle {
         width: root.vertical ? root.size : parent.width;
         height: root.size;
         border-radius: root.item-radius;
-        background: root.active ? root.accent
-            : root.foreground.with-alpha(touch.pressed ? 24% : touch.has-hover ? 16% : root.grounded ? 10% : 0%);
+        background: root.attention ? root.accent.with-alpha(blink)
+            : (root.active && root.filled ? root.on : root.foreground).with-alpha(touch.pressed ? 16% : touch.has-hover ? 9% : 0%);
         clip: true;
         animate background { duration: 140ms; easing: ease-out; }
+        // Three slow breaths, and it stays lit.
+        property <float> blink: root.attention ? 0.42 : 0;
+        animate blink { duration: 520ms; iteration-count: 3; easing: ease-in-out; }
 
-        Rectangle {
+        picture := Rectangle {
             x: 0px;
+            y: touch.pressed ? 1px : root.lifted ? -2px : 0px;
             width: root.size;
             height: root.size;
-            opacity: root.faint && !touch.has-hover ? 0.62 : 1;
-            property <length> side: root.drawn * (root.grows && touch.has-hover && !touch.pressed ? 1.16 : 1);
-            animate side { duration: 140ms; easing: ease-out; }
+            opacity: root.faint && !touch.has-hover ? 0.75 : touch.pressed ? 0.8 : 1;
+            animate y, opacity { duration: 160ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
             if root.line != "": RmwIcon {
                 name: root.line;
-                size: parent.side;
+                size: root.drawn;
                 colorize: root.ink;
             }
             if root.line == "" && root.mask: Image {
-                width: parent.side;
-                height: self.width;
+                width: root.icon.width * 1phx;
+                height: root.icon.height * 1phx;
                 source: root.icon;
-                image-fit: contain;
-                image-rendering: smooth;
                 colorize: root.ink;
             }
             if root.line == "" && !root.mask: Image {
-                width: parent.side;
-                height: self.width;
+                width: root.icon.width * 1phx;
+                height: root.icon.height * 1phx;
                 source: root.icon;
-                image-fit: contain;
-                image-rendering: smooth;
             }
         }
 
         label := Text {
             visible: root.unfold > 0;
+            opacity: root.unfold;
             x: root.inset + root.drawn + 7px;
             width: max(0px, parent.width - self.x - 12px);
             text: root.name;
-            color: root.on;
+            color: root.ink;
             font-size: 13px;
             font-weight: 600;
             overflow: elide;
@@ -209,19 +152,60 @@ component RmwTile inherits Rectangle {
             accessible-role: none;
         }
 
-        // Several windows of one app behind this icon.
-        if root.count > 1: Rectangle {
-            x: root.size - 9px;
-            y: 5px;
-            width: 4px;
-            height: 4px;
-            border-radius: 2px;
-            background: root.active ? root.on : root.accent;
+        // It has windows; several: two marks.
+        if root.marked && !root.active: Rectangle {
+            x: root.vertical ? 1px : (root.size - self.width) / 2;
+            y: root.vertical ? (parent.height - self.height) / 2 : root.size - self.height - 1px;
+            width: root.vertical ? 3px : (root.count > 1 ? 9px : 5px);
+            height: root.vertical ? (root.count > 1 ? 9px : 5px) : 3px;
+            for i in root.count > 1 ? 2 : 1: Rectangle {
+                x: root.vertical ? 0px : i * 5px;
+                y: root.vertical ? i * 5px : 0px;
+                width: root.vertical ? 3px : root.count > 1 ? 4px : 5px;
+                height: root.vertical ? (root.count > 1 ? 4px : 5px) : 3px;
+                border-radius: 1.5px;
+                background: root.foreground.with-alpha(55%);
+            }
         }
     }
+    in property <bool> lifts; // the dock's: the icon answers the mouse
+    property <bool> lifted: root.lifts && touch.has-hover;
     touch := TouchArea {
         clicked => { root.clicked(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
+                root.context();
+            }
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.middle) {
+                root.middle();
+            }
+        }
         changed has-hover => { root.hovered(self.has-hover); }
+    }
+}
+
+// What marks the app in front. There is one for the whole list: when another app comes forward it slides there.
+component RmwActive inherits Rectangle {
+    in property <bool> shown;
+    in property <bool> filled;
+    in property <bool> vertical;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <length> size;
+    in property <length> item-radius;
+    height: root.size;
+    border-radius: root.item-radius;
+    background: root.filled ? root.accent : root.foreground.with-alpha(13%);
+    opacity: root.shown ? 1 : 0;
+    animate x, y, width { duration: 240ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate opacity { duration: 160ms; easing: ease-out; }
+    if !root.filled: Rectangle {
+        x: root.vertical ? 1px : (root.size - self.width) / 2;
+        y: root.vertical ? (root.size - self.height) / 2 : root.size - self.height - 1px;
+        width: root.vertical ? 3px : 14px;
+        height: root.vertical ? 14px : 3px;
+        border-radius: 1.5px;
+        background: root.accent;
     }
 }
 
@@ -232,9 +216,11 @@ export struct RmwWindowItem {
     icon: image,
     mask: bool,
     active: bool,
+    attention: bool,
 }
 
-export component RmwWindows inherits HorizontalLayout {
+// A tile a window. `current`: the one in front (-1: none of these).
+export component RmwWindows inherits Rectangle {
     in property <color> foreground;
     in property <color> on;
     in property <bool> vertical;
@@ -242,28 +228,65 @@ export component RmwWindows inherits HorizontalLayout {
     in property <length> size: 28px;
     in property <color> accent: #60cdff;
     in property <[RmwWindowItem]> windows;
+    in property <int> current: -1;
     in property <bool> labels: true;
+    in property <bool> filled;
     callback activate(int);
     callback hover(int, bool);
-    spacing: 4px;
-    for item in root.windows: RmwTile {
-        name: item.name;
-        line: item.line;
-        icon: item.icon;
-        mask: item.mask;
-        active: item.active;
-        labels: root.labels;
+    callback context(int);
+    callback middle(int);
+    property <length> step: root.size + 4px;
+    property <int> at; // where it was, while none of these is in front
+    property <int> now: root.current >= 0 ? root.current : root.at;
+    changed current => { if (root.current >= 0) { root.at = root.current; } }
+    property <length> drawn: root.size * (root.size < 26px ? 0.78 : 0.66);
+    property <length> words: root.labels && root.current >= 0
+        ? min(measure.preferred-width, 180px) + 19px - (root.size - root.drawn) / 2 : 0px;
+    min-width: row.min-width;
+    preferred-width: row.preferred-width;
+    max-width: row.preferred-width;
+    measure := Text {
+        visible: false;
+        text: root.windows[root.now].name;
+        font-size: 13px;
+        font-weight: 600;
+        accessible-role: none;
+    }
+    RmwActive {
+        x: root.now * root.step;
+        width: min(root.size + root.words, max(root.size, root.width - (root.windows.length - 1) * root.step));
+        shown: root.current >= 0;
+        filled: root.filled;
         foreground: root.foreground;
         accent: root.accent;
-        on: root.on;
         size: root.size;
         item-radius: root.item-radius;
-        clicked => { root.activate(item.id); }
-        hovered(on) => { root.hover(item.id, on); }
+    }
+    row := HorizontalLayout {
+        spacing: 4px;
+        for item in root.windows: RmwTile {
+            name: item.name;
+            line: item.line;
+            icon: item.icon;
+            mask: item.mask;
+            active: item.active;
+            attention: item.attention;
+            filled: root.filled;
+            labels: root.labels;
+            foreground: root.foreground;
+            accent: root.accent;
+            on: root.on;
+            size: root.size;
+            item-radius: root.item-radius;
+            clicked => { root.activate(item.id); }
+            middle => { root.middle(item.id); }
+            context => { root.context(item.id); }
+            hovered(on) => { root.hover(item.id, on); }
+        }
     }
 }
 
-export component RmwWindowsColumn inherits VerticalLayout {
+export component RmwWindowsColumn inherits Rectangle {
     in property <color> foreground;
     in property <color> on;
     in property <bool> vertical;
@@ -271,24 +294,50 @@ export component RmwWindowsColumn inherits VerticalLayout {
     in property <length> size: 28px;
     in property <color> accent: #60cdff;
     in property <[RmwWindowItem]> windows;
+    in property <int> current: -1;
     in property <bool> labels;
+    in property <bool> filled;
     callback activate(int);
     callback hover(int, bool);
-    spacing: 4px;
-    for item in root.windows: RmwTile {
+    callback context(int);
+    callback middle(int);
+    property <int> at;
+    changed current => { if (root.current >= 0) { root.at = root.current; } }
+    min-height: column.min-height;
+    preferred-height: column.preferred-height;
+    max-height: column.preferred-height;
+    RmwActive {
         vertical: true;
-        name: item.name;
-        line: item.line;
-        icon: item.icon;
-        mask: item.mask;
-        active: item.active;
+        y: (root.current >= 0 ? root.current : root.at) * (root.size + 4px);
+        width: root.size;
+        shown: root.current >= 0;
+        filled: root.filled;
         foreground: root.foreground;
         accent: root.accent;
-        on: root.on;
         size: root.size;
         item-radius: root.item-radius;
-        clicked => { root.activate(item.id); }
-        hovered(on) => { root.hover(item.id, on); }
+    }
+    column := VerticalLayout {
+        spacing: 4px;
+        for item in root.windows: RmwTile {
+            vertical: true;
+            name: item.name;
+            line: item.line;
+            icon: item.icon;
+            mask: item.mask;
+            active: item.active;
+            attention: item.attention;
+            filled: root.filled;
+            foreground: root.foreground;
+            accent: root.accent;
+            on: root.on;
+            size: root.size;
+            item-radius: root.item-radius;
+            clicked => { root.activate(item.id); }
+            middle => { root.middle(item.id); }
+            context => { root.context(item.id); }
+            hovered(on) => { root.hover(item.id, on); }
+        }
     }
 }
 
@@ -300,10 +349,11 @@ export struct RmwDockItem {
     mask: bool,
     running: bool,
     active: bool,
+    attention: bool,
     count: int,
 }
 
-export component RmwDock inherits HorizontalLayout {
+export component RmwDock inherits Rectangle {
     in property <color> foreground;
     in property <color> on;
     in property <bool> vertical;
@@ -311,32 +361,69 @@ export component RmwDock inherits HorizontalLayout {
     in property <length> size: 40px;
     in property <color> accent: #60cdff;
     in property <[RmwDockItem]> apps;
+    in property <int> current: -1;
     in property <bool> labels: true;
+    in property <bool> filled;
     callback open(int);
     callback hover(int, bool);
-    spacing: 8px;
-    for app in root.apps: RmwTile {
-        name: app.name;
-        line: app.line;
-        icon: app.icon;
-        mask: app.mask;
-        active: app.active;
-        labels: root.labels;
-        grounded: app.running;
-        faint: !app.running;
-        count: app.count;
-        grows: true;
+    callback context(int);
+    callback middle(int);
+    property <length> step: root.size + 6px;
+    property <int> at;
+    property <int> now: root.current >= 0 ? root.current : root.at;
+    changed current => { if (root.current >= 0) { root.at = root.current; } }
+    property <length> drawn: root.size * (root.size < 26px ? 0.78 : 0.66);
+    property <length> words: root.labels && root.current >= 0
+        ? min(measure.preferred-width, 180px) + 19px - (root.size - root.drawn) / 2 : 0px;
+    min-width: row.min-width;
+    preferred-width: row.preferred-width;
+    max-width: row.preferred-width;
+    measure := Text {
+        visible: false;
+        text: root.apps[root.now].name;
+        font-size: 13px;
+        font-weight: 600;
+        accessible-role: none;
+    }
+    RmwActive {
+        x: root.now * root.step;
+        width: min(root.size + root.words, max(root.size, root.width - (root.apps.length - 1) * root.step));
+        shown: root.current >= 0;
+        filled: root.filled;
         foreground: root.foreground;
         accent: root.accent;
-        on: root.on;
         size: root.size;
         item-radius: root.item-radius;
-        clicked => { root.open(app.id); }
-        hovered(on) => { root.hover(app.id, on); }
+    }
+    row := HorizontalLayout {
+        spacing: 6px;
+        for app in root.apps: RmwTile {
+            name: app.name;
+            line: app.line;
+            icon: app.icon;
+            mask: app.mask;
+            active: app.active;
+            attention: app.attention;
+            filled: root.filled;
+            labels: root.labels;
+            marked: app.running;
+            faint: !app.running;
+            count: app.count;
+            lifts: true;
+            foreground: root.foreground;
+            accent: root.accent;
+            on: root.on;
+            size: root.size;
+            item-radius: root.item-radius;
+            clicked => { root.open(app.id); }
+            middle => { root.middle(app.id); }
+            context => { root.context(app.id); }
+            hovered(on) => { root.hover(app.id, on); }
+        }
     }
 }
 
-export component RmwDockColumn inherits VerticalLayout {
+export component RmwDockColumn inherits Rectangle {
     in property <color> foreground;
     in property <color> on;
     in property <bool> vertical;
@@ -344,28 +431,54 @@ export component RmwDockColumn inherits VerticalLayout {
     in property <length> size: 40px;
     in property <color> accent: #60cdff;
     in property <[RmwDockItem]> apps;
+    in property <int> current: -1;
     in property <bool> labels;
+    in property <bool> filled;
     callback open(int);
     callback hover(int, bool);
-    spacing: 8px;
-    for app in root.apps: RmwTile {
+    callback context(int);
+    callback middle(int);
+    property <int> at;
+    changed current => { if (root.current >= 0) { root.at = root.current; } }
+    min-height: column.min-height;
+    preferred-height: column.preferred-height;
+    max-height: column.preferred-height;
+    RmwActive {
         vertical: true;
-        name: app.name;
-        line: app.line;
-        icon: app.icon;
-        mask: app.mask;
-        active: app.active;
-        grounded: app.running;
-        faint: !app.running;
-        count: app.count;
-        grows: true;
+        y: (root.current >= 0 ? root.current : root.at) * (root.size + 6px);
+        width: root.size;
+        shown: root.current >= 0;
+        filled: root.filled;
         foreground: root.foreground;
         accent: root.accent;
-        on: root.on;
         size: root.size;
         item-radius: root.item-radius;
-        clicked => { root.open(app.id); }
-        hovered(on) => { root.hover(app.id, on); }
+    }
+    column := VerticalLayout {
+        spacing: 6px;
+        for app in root.apps: RmwTile {
+            vertical: true;
+            name: app.name;
+            line: app.line;
+            icon: app.icon;
+            mask: app.mask;
+            active: app.active;
+            attention: app.attention;
+            filled: root.filled;
+            marked: app.running;
+            faint: !app.running;
+            count: app.count;
+            lifts: true;
+            foreground: root.foreground;
+            accent: root.accent;
+            on: root.on;
+            size: root.size;
+            item-radius: root.item-radius;
+            clicked => { root.open(app.id); }
+            middle => { root.middle(app.id); }
+            context => { root.context(app.id); }
+            hovered(on) => { root.hover(app.id, on); }
+        }
     }
 }
 
@@ -681,7 +794,6 @@ export component RmwTrayButton inherits Rectangle {
     in property <color> foreground;
     in property <length> item-radius;
     in property <length> side: 26px;
-    in property <length> picture: 16px;
     in property <bool> grounded; // on a tile of its own (the panel's)
     in property <bool> vertical;
     out property <bool> pointed: touch.has-hover;
@@ -690,7 +802,7 @@ export component RmwTrayButton inherits Rectangle {
     // A new one grows in.
     property <bool> born;
     init => { self.born = true; }
-    property <float> grow: self.born ? 1 : 0;
+    property <float> grow: self.born || !RmwMotion.settled ? 1 : 0;
     animate grow { duration: 180ms; easing: ease-out; }
     opacity: root.grow;
     min-width: root.vertical ? 0px : root.side * root.grow;
@@ -707,12 +819,11 @@ export component RmwTrayButton inherits Rectangle {
         background: root.foreground.with-alpha(touch.pressed ? 22% : touch.has-hover ? 16% : root.grounded ? 7% : 0%);
         animate background { duration: 120ms; easing: ease-out; }
     }
+    // Made for the size it is drawn at (TrayWidget.cpp): Slint scales pictures by the nearest pixel.
     Image {
         source: root.item.icon;
-        width: root.picture;
-        height: root.picture;
-        image-fit: contain;
-        image-rendering: smooth;
+        width: root.item.icon.width * 1phx;
+        height: root.item.icon.height * 1phx;
     }
     touch := TouchArea {
         clicked => { root.act(root.item.id, 0); }

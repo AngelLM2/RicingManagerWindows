@@ -47,10 +47,12 @@ public:
 private:
     struct Access;
     void rehide(void* window) noexcept;
+    [[nodiscard]] bool ours(void* window) const noexcept; // on one of m_monitors
 
     std::vector<void*> m_monitors;
     std::vector<void*> m_hidden; // HWNDs
     void* m_hook = nullptr;      // HWINEVENTHOOK
+    unsigned long m_explorer = 0; // the process it watches
 };
 
 } // namespace rmw::platform

@@ -1,30 +1,38 @@
-// Draws the five styles of bar without Windows: the widgets as they are, the root rmw-bar would generate,
-// sample data, over a plain wallpaper. For looking beside the prototype while drawing.
+// Draws rmw-bar's look without Windows: the bars, their panels and menus, over a wallpaper made here, with
+// sample data. The same sources, the same painting (Surface.cpp, Panel.cpp) as on a PC, for looking while
+// drawing.
 //
-//   barpreview <out-prefix> [scale] [hover-x/hover-y]
+//   barpreview <out-prefix> [scale] [scene...]
 //
-// Writes <out-prefix>-<style>.ppm, and <out-prefix>-tray.ppm (the tray's panel) and
-// <out-prefix>-start.ppm (the Start menu). Build: see README.md.
+// Writes <out-prefix>-<scene>.ppm; without scenes, all of them. Build: see README.md.
 #define SLINT_FEATURE_INTERPRETER
 #include "EmbeddedUi.hpp"
+#include "Panel.hpp"
+#include "Surface.hpp"
 #include "WidgetKinds.hpp"
 
 #include <slint-interpreter.h>
 #include <slint-platform.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <functional>
 #include <iostream>
-#include <sstream>
+#include <map>
 #include <thread>
 
 namespace
 {
 
+using rmw::barapp::PanelFrame;
+using rmw::barapp::PanelShape;
 using slint::interpreter::Struct;
 using slint::interpreter::Value;
 using Model = slint::VectorModel<Value>;
+using Instance = slint::ComponentHandle<slint::interpreter::ComponentInstance>;
 
 class Adapter : public slint::platform::WindowAdapter
 {
@@ -33,20 +41,12 @@ public:
     slint::platform::AbstractRenderer& renderer() override { return m_renderer; }
     void resize(float width, float height, float scale)
     {
-        m_size = slint::PhysicalSize(
-            {static_cast<std::uint32_t>(width * scale), static_cast<std::uint32_t>(height * scale)});
+        m_size = slint::PhysicalSize({static_cast<std::uint32_t>(std::lround(width * scale)),
+                                      static_cast<std::uint32_t>(std::lround(height * scale))});
         window().dispatch_scale_factor_change_event(scale);
         window().dispatch_resize_event(slint::LogicalSize({width, height}));
     }
-    void save(const std::string& file)
-    {
-        std::vector<slint::Rgb8Pixel> pixels(static_cast<std::size_t>(m_size.width) * m_size.height);
-        m_renderer.render(pixels, m_size.width);
-        std::ofstream out(file, std::ios::binary);
-        out << "P6\n" << m_size.width << " " << m_size.height << "\n255\n";
-        out.write(reinterpret_cast<const char*>(pixels.data()),
-                  static_cast<std::streamsize>(pixels.size() * 3));
-    }
+    void draw(std::span<slint::Rgb8Pixel> pixels, std::size_t stride) { m_renderer.render(pixels, stride); }
 
 private:
     slint::platform::SoftwareRenderer m_renderer{
@@ -68,27 +68,34 @@ public:
 
 struct Look
 {
-    std::uint32_t tint, ink, accent, on, wall1, wall2;
+    std::uint32_t tint, ink, accent, on;
     double opacity;
 };
 
-struct Case
-{
-    std::string name;
-    rmw::domain::BarPosition position;
-    float width, height;
-    double radius;
-    Look look;
-    std::vector<std::string> left, center, right;
-    bool fit = false;
-    bool thick = false; // room for the day of the week
-};
+constexpr Look kDiva{0x0B1026, 0xE8FCFF, 0x2CD5C4, 0x04211E, 0.88};
+constexpr Look kMocha{0x181825, 0xE4E9FB, 0xF5C2E7, 0x3A1F33, 0.82};
+constexpr Look kTokyo{0x24283B, 0xDDE3FB, 0x7AA2F7, 0x10131F, 0.86};
+constexpr Look kSakura{0xFFFAF3, 0x453F62, 0xA3506A, 0xFFFAF3, 0.94};
 
 slint::Color rgb(std::uint32_t c, double alpha = 1.0)
 {
-    return slint::Color::from_argb_uint8(static_cast<std::uint8_t>(alpha * 255),
-                                         static_cast<std::uint8_t>(c >> 16U),
+    return slint::Color::from_argb_uint8(static_cast<std::uint8_t>(alpha * 255), static_cast<std::uint8_t>(c >> 16U),
                                          static_cast<std::uint8_t>(c >> 8U), static_cast<std::uint8_t>(c));
+}
+
+Value text(const std::string& words)
+{
+    return Value(slint::SharedString(words));
+}
+
+Value brush(std::uint32_t c, double alpha = 1.0)
+{
+    return Value(slint::Brush(rgb(c, alpha)));
+}
+
+Value modelOf(std::vector<Value> rows)
+{
+    return Value(std::shared_ptr<slint::Model<Value>>(std::make_shared<Model>(std::move(rows))));
 }
 
 void pass(int ms)
@@ -100,296 +107,618 @@ void pass(int ms)
     }
 }
 
+// The desktop: a sky with hills, so that what is translucent shows it is.
+class Canvas
+{
+public:
+    Canvas(int width, int height)
+        : m_width(width)
+        , m_height(height)
+        , m_pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height))
+    {
+        const auto mix = [](double a, double b, double t) { return a + ((b - a) * t); };
+        for (int y = 0; y < height; ++y)
+        {
+            for (int x = 0; x < width; ++x)
+            {
+                const double u = static_cast<double>(x) / width;
+                const double v = static_cast<double>(y) / height;
+                std::array<double, 3> c = {mix(74, 246, v * 0.95), mix(52, 148, v * 0.95), mix(142, 164, v)};
+                const double sun = std::hypot((u - 0.7) * width / height, v - 0.42);
+                const double glow = std::exp(-sun * sun * 16.0);
+                c = {mix(c[0], 255, glow * 0.85), mix(c[1], 214, glow * 0.8), mix(c[2], 170, glow * 0.6)};
+                const std::array<std::array<double, 6>, 3> hills = {{{0.62, 0.05, 6.0, 122, 74, 150},
+                                                                     {0.74, 0.06, 4.0, 72, 48, 116},
+                                                                     {0.86, 0.05, 7.5, 34, 26, 70}}};
+                for (std::size_t i = 0; i < hills.size(); ++i)
+                {
+                    const auto& h = hills[i];
+                    const double top =
+                        h[0] + (h[1] * std::sin((u * h[2]) + (static_cast<double>(i) * 1.7))) + (0.018 * std::sin(u * 23.0));
+                    if (v > top)
+                    {
+                        const double shade = std::min(1.0, (v - top) * 5.0);
+                        c = {mix(h[3] + 22, h[3], shade), mix(h[4] + 14, h[4], shade), mix(h[5] + 16, h[5], shade)};
+                    }
+                }
+                at(x, y) = c;
+            }
+        }
+    }
+
+    std::array<double, 3>& at(int x, int y)
+    {
+        return m_pixels[(static_cast<std::size_t>(y) * static_cast<std::size_t>(m_width)) + static_cast<std::size_t>(x)];
+    }
+
+    // Premultiplied BGRA over what is there, as Windows puts a layered window.
+    void put(std::span<const std::uint32_t> bgra, int width, int height, int left, int top)
+    {
+        for (int y = std::max(0, -top); y < std::min(height, m_height - top); ++y)
+        {
+            for (int x = std::max(0, -left); x < std::min(width, m_width - left); ++x)
+            {
+                const std::uint32_t p = bgra[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) +
+                                             static_cast<std::size_t>(x)];
+                const double through = 1.0 - ((p >> 24U) / 255.0);
+                auto& c = at(left + x, top + y);
+                c = {((p >> 16U) & 0xFFU) + (c[0] * through), ((p >> 8U) & 0xFFU) + (c[1] * through),
+                     (p & 0xFFU) + (c[2] * through)};
+            }
+        }
+    }
+
+    void save(const std::string& file)
+    {
+        std::ofstream out(file, std::ios::binary);
+        out << "P6\n" << m_width << " " << m_height << "\n255\n";
+        for (const auto& c : m_pixels)
+        {
+            for (const double v : c)
+            {
+                out.put(static_cast<char>(std::clamp(static_cast<int>(std::lround(v)), 0, 255)));
+            }
+        }
+    }
+
+    [[nodiscard]] int width() const { return m_width; }
+    [[nodiscard]] int height() const { return m_height; }
+
+private:
+    int m_width;
+    int m_height;
+    std::vector<std::array<double, 3>> m_pixels;
+};
+
+float g_scale = 1.0F;
+
+std::uint32_t factor()
+{
+    return g_scale < 1.75F ? 2 : 1; // as the app: twice the size below 175%
+}
+
+int px(double length)
+{
+    return static_cast<int>(std::lround(length * g_scale));
+}
+
+Instance make(const std::string& source)
+{
+    slint::interpreter::ComponentCompiler compiler;
+    const auto definition = compiler.build_from_source(source, "preview.slint");
+    for (const auto& d : compiler.diagnostics())
+    {
+        std::cerr << d.line << ":" << d.column << ": " << std::string(d.message) << "\n";
+    }
+    if (!definition)
+    {
+        std::exit(1);
+    }
+    auto made = definition->create();
+    static bool registered = false; // once for every window, as rmw-bar does
+    if (const auto font = rmw::barapp::barFont(); !std::exchange(registered, true))
+    {
+        if (const auto problem =
+                Platform::last->window().window_handle().register_font_from_data(font.data(), font.size()))
+        {
+            std::cerr << "font: " << std::string(*problem) << "\n";
+        }
+    }
+    return made;
+}
+
+void set(const Instance& instance, const std::string& name, const Value& value)
+{
+    if (!instance->set_property(name, value))
+    {
+        std::cerr << "no such property, or another type: " << name << "\n";
+    }
+}
+
+double number(const Instance& instance, const char* name)
+{
+    const auto value = instance->get_property(name);
+    return value ? value->to_number().value_or(0.0) : 0.0;
+}
+
+// An opaque panel, rounded and with its shadow, its top left corner at `x`, `y` (logical).
+void putPanel(Canvas& canvas, Adapter& adapter, double x, double y, double width, double height, double radius,
+              double shadow = 0.42, double margin = 22.0, double opacity = 1.0)
+{
+    PanelFrame frame;
+    PanelShape shape{px(margin), radius * g_scale, opacity, shadow};
+    frame.resize(static_cast<std::uint32_t>(px(width)), static_cast<std::uint32_t>(px(height)), factor(), shape);
+    adapter.draw(frame.drawn(), frame.stride());
+    std::vector<std::uint32_t> pixels(static_cast<std::size_t>(frame.outerWidth()) * frame.outerHeight());
+    frame.composeAll(pixels);
+    canvas.put(pixels, static_cast<int>(frame.outerWidth()), static_cast<int>(frame.outerHeight()),
+               px(x) - shape.margin, px(y) - shape.margin);
+}
+
+// ---- sample data ----------------------------------------------------------------------------------
+
+// An app's own icon: a rounded square in two colors with a drawing on it.
+slint::Image appIcon(const std::string& glyph, std::uint32_t from, std::uint32_t to, double side)
+{
+    static std::map<std::string, slint::Image> made;
+    const int pixels = static_cast<int>(std::lround(side * g_scale * factor()));
+    const std::string key = glyph + std::to_string(from) + "/" + std::to_string(pixels);
+    if (const auto known = made.find(key); known != made.end())
+    {
+        return known->second;
+    }
+    auto icon = make(std::string(rmw::barapp::uiSource("popup")) + R"(
+export component Sample inherits Window {
+    in property <color> from; in property <color> to; in property <string> glyph;
+    background: @linear-gradient(145deg, root.from 0%, root.to 100%);
+    RmwIcon { name: root.glyph; size: root.width * 0.62; colorize: white; }
+})");
+    Adapter& adapter = *Platform::last;
+    set(icon, "from", brush(from));
+    set(icon, "to", brush(to));
+    set(icon, "glyph", text(glyph));
+    icon->show();
+    constexpr int kOver = 4;
+    adapter.resize(static_cast<float>(pixels * kOver), static_cast<float>(pixels * kOver), 1.0F);
+    std::vector<slint::Rgb8Pixel> drawn(static_cast<std::size_t>(pixels * kOver) * static_cast<std::size_t>(pixels * kOver));
+    adapter.draw(drawn, static_cast<std::size_t>(pixels * kOver));
+    slint::SharedPixelBuffer<slint::Rgba8Pixel> out(static_cast<std::uint32_t>(pixels),
+                                                    static_cast<std::uint32_t>(pixels));
+    for (int y = 0; y < pixels; ++y)
+    {
+        for (int x = 0; x < pixels; ++x)
+        {
+            int r = 0;
+            int g = 0;
+            int b = 0;
+            for (int dy = 0; dy < kOver; ++dy)
+            {
+                for (int dx = 0; dx < kOver; ++dx)
+                {
+                    const auto& p = drawn[(static_cast<std::size_t>((y * kOver) + dy) * static_cast<std::size_t>(pixels * kOver)) +
+                                          static_cast<std::size_t>((x * kOver) + dx)];
+                    r += p.r;
+                    g += p.g;
+                    b += p.b;
+                }
+            }
+            constexpr int kArea = kOver * kOver;
+            const double cover = rmw::barapp::roundedCover(x, y, pixels, pixels, pixels * 0.24);
+            out.begin()[(y * pixels) + x] = {static_cast<std::uint8_t>(r / kArea), static_cast<std::uint8_t>(g / kArea),
+                                             static_cast<std::uint8_t>(b / kArea),
+                                             static_cast<std::uint8_t>(std::lround(cover * 255))};
+        }
+    }
+    return made.emplace(key, slint::Image(out)).first->second;
+}
+
+struct App
+{
+    const char* name;
+    const char* glyph;
+    std::uint32_t from, to;
+};
+constexpr std::array<App, 12> kApps = {{{"Terminal", "term", 0x3A3F4B, 0x14161C},
+                                        {"Navegador", "web", 0x46A6FF, 0x1C5BE0},
+                                        {"Arquivos", "files", 0xFFCF5C, 0xF29A1F},
+                                        {"Editor", "code", 0x4FC3F7, 0x0277BD},
+                                        {"Spotify", "music", 0x35E07A, 0x118C45},
+                                        {"Fotos", "photo", 0xFF8AC4, 0xC2408F},
+                                        {"Discord", "chat", 0x7C8CFF, 0x4A54D8},
+                                        {"Calendário", "calendar", 0xFF7B6B, 0xD5402F},
+                                        {"Notas", "note", 0xFFE27A, 0xE8B11E},
+                                        {"Jogos", "game", 0x9B7BFF, 0x5B34D6},
+                                        {"E-mail", "mail", 0x5CC8FF, 0x1F7FD0},
+                                        {"Pintura", "paint", 0xFFB26B, 0xE0662F}}};
+
+// ---- bars -------------------------------------------------------------------------------------------
+
+struct BarCase
+{
+    std::string name;
+    rmw::domain::BarPosition position;
+    double length; // 0: as long as what it shows
+    double thickness, radius, margin;
+    Look look;
+    std::vector<std::string> left, center, right;
+    bool lines = false; // our line icons, the one in front on the accent
+};
+
+using enum rmw::domain::BarPosition;
+
+const std::vector<BarCase>& barCases()
+{
+    static const std::vector<BarCase> cases = {
+        {"windows", Bottom, -1, 48, 0, 0, kDiva, {}, {"start", "windows"}, {"tray", "network", "volume", "battery", "clock"}},
+        {"dock", Bottom, 0, 60, 20, 12, kMocha, {}, {"start", "dock", "separator", "tray", "volume", "clock"}, {}},
+        {"island", Top, 0, 40, 20, 10, kTokyo, {}, {"start", "windows", "separator", "media", "volume", "network", "battery", "clock"}, {}},
+        {"status", Top, -1, 32, 0, 0, kSakura, {"start", "desktops", "windows"}, {"clock"}, {"cpu", "memory", "network", "volume", "battery", "tray"}, true},
+        {"side", Left, -1, 54, 0, 0, kDiva, {"start", "desktops", "windows"}, {}, {"tray", "volume", "network", "battery", "clock"}},
+    };
+    return cases;
+}
+
+struct DrawnBar
+{
+    Instance instance;
+    Adapter* adapter;
+    std::map<std::string, std::string, std::less<>> prefix; // widget -> slot
+};
+
+DrawnBar makeBar(const BarCase& c, int front)
+{
+    rmw::domain::BarConfig config;
+    config.position = c.position;
+    config.thickness = static_cast<std::uint32_t>(c.thickness);
+    const auto items = [](const std::vector<std::string>& ids) {
+        std::vector<rmw::domain::BarItem> out;
+        for (const auto& id : ids)
+        {
+            out.push_back({id, {}});
+        }
+        return out;
+    };
+    config.left = items(c.left);
+    config.center = items(c.center);
+    config.right = items(c.right);
+    const bool upright = c.position == Left;
+    const auto generated =
+        rmw::bar::generateBarSource(config, rmw::barapp::builtinKinds(), rmw::barapp::builtinSources());
+    DrawnBar bar{make(generated.source), Platform::last, {}};
+    set(bar.instance, "bar-background", brush(c.look.tint, c.look.opacity));
+    set(bar.instance, "bar-foreground", brush(c.look.ink));
+    set(bar.instance, "bar-accent", brush(c.look.accent));
+    set(bar.instance, "bar-on", brush(c.look.on));
+    set(bar.instance, "bar-radius", Value(c.radius));
+    const double tile = std::clamp(c.thickness - 10.0, 20.0, 40.0);
+    const double drawn = tile * (tile < 26.0 ? 0.78 : 0.66);
+    for (const auto& slot : generated.slots)
+    {
+        const std::string id(slot.kind->id);
+        bar.prefix[id] = slot.prefix;
+        const auto put = [&](const char* name, const Value& value) { set(bar.instance, slot.prefix + "-" + name, value); };
+        if (id == "windows" || id == "dock")
+        {
+            const bool dock = id == "dock";
+            std::vector<Value> rows;
+            for (int i = 0; i < (dock ? 6 : upright ? 4 : 5); ++i)
+            {
+                const App& app = kApps[static_cast<std::size_t>(i)];
+                Struct item{{"id", Value(double(i))},
+                            {"name", text(app.name)},
+                            {"line", text(c.lines ? app.glyph : "")},
+                            {"icon", Value(c.lines ? slint::Image() : appIcon(app.glyph, app.from, app.to, drawn))},
+                            {"mask", Value(false)},
+                            {"attention", Value(false)},
+                            {"active", Value(i == front)}};
+                if (dock)
+                {
+                    item.set_field("running", Value(i < 4));
+                    item.set_field("count", Value(i == 2 ? 2.0 : 1.0));
+                }
+                rows.emplace_back(item);
+            }
+            put(dock ? "apps" : "windows", modelOf(std::move(rows)));
+            put("current", Value(double(front)));
+            put("labels", Value(!dock));
+            put("filled", Value(c.lines));
+        }
+        else if (id == "desktops")
+        {
+            std::vector<Value> rows;
+            for (int i = 0; i < 4; ++i)
+            {
+                rows.emplace_back(Struct{{"index", Value(double(i))}, {"active", Value(i == 1)}});
+            }
+            put("desktops", modelOf(std::move(rows)));
+        }
+        else if (id == "clock")
+        {
+            put("text", text("23:47"));
+            put("date", text(c.thickness > 38 ? "qui, 31 dez" : "31 dez"));
+            put("parts", modelOf({text("23"), text("47")}));
+        }
+        else if (id == "media")
+        {
+            put("title", text("Chuva em Shibuya"));
+            put("shown", Value(true));
+            put("playing", Value(true));
+            put("progress", Value(0.6));
+        }
+        else if (id == "tray")
+        {
+            put("hidden-count", Value(3.0));
+            put("arrow", text(c.position == Top ? "down" : upright ? "right" : "up"));
+        }
+        else if (id != "start" && id != "separator")
+        {
+            put("show-text", Value(true));
+            put("shown", Value(true));
+            put("line", text(id == "network" ? "wifi" : id));
+            put("text", text(id == "volume"    ? "64"
+                             : id == "battery" ? "82"
+                             : id == "cpu"     ? "7%"
+                             : id == "memory"  ? "41%"
+                                               : ""));
+            put("level", Value(id == "battery" ? 0.82 : -1.0));
+        }
+    }
+    bar.instance->show();
+    return bar;
+}
+
+struct Placed
+{
+    double x = 0, y = 0, width = 0, height = 0;
+};
+
+// Where the bar is on the canvas (logical), drawn as rmw-bar draws it.
+Placed putBar(Canvas& canvas, const BarCase& c, DrawnBar& bar, const std::function<void(DrawnBar&)>& before = {})
+{
+    const bool upright = c.position == Left;
+    const double screenWidth = canvas.width() / static_cast<double>(g_scale);
+    const double screenHeight = canvas.height() / static_cast<double>(g_scale);
+    const auto drawnScale = static_cast<float>(g_scale * static_cast<float>(factor()));
+    double length = c.length < 0 ? (upright ? screenHeight : screenWidth) : c.length;
+    if (length == 0)
+    {
+        bar.adapter->resize(1200, static_cast<float>(c.thickness), drawnScale);
+        pass(400);
+        length = std::ceil(number(bar.instance, "content-length"));
+    }
+    Placed at;
+    at.width = upright ? c.thickness : length;
+    at.height = upright ? length : c.thickness;
+    at.x = upright ? c.margin : (screenWidth - length) / 2;
+    at.y = c.position == Bottom ? screenHeight - c.margin - c.thickness : upright ? 0 : c.margin;
+    bar.adapter->resize(static_cast<float>(at.width), static_cast<float>(at.height), drawnScale);
+    pass(400);
+    if (before)
+    {
+        before(bar);
+    }
+    rmw::barapp::Surface surface;
+    surface.resize(static_cast<std::uint32_t>(px(at.width)), static_cast<std::uint32_t>(px(at.height)), factor());
+    surface.paint([&](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) { bar.adapter->draw(buffer, stride); },
+                  true, [&](bool white) { set(bar.instance, "bar-matte", brush(white ? 0xFFFFFF : 0)); });
+    canvas.put(surface.pixels(), static_cast<int>(surface.width()), static_cast<int>(surface.height()), px(at.x), px(at.y));
+    return at;
+}
+
+const BarCase& caseOf(const std::string& name)
+{
+    return *std::ranges::find(barCases(), name, &BarCase::name);
+}
+
+// ---- panels -----------------------------------------------------------------------------------------
+
+void drawStart(Canvas& canvas, const Look& look, double x, double y, bool power)
+{
+    auto start = make(std::string(rmw::barapp::startMenuSource()));
+    Adapter& adapter = *Platform::last;
+    std::vector<Value> names;
+    for (std::size_t i = 0; i < 18; ++i)
+    {
+        const App& app = kApps[i % kApps.size()];
+        names.emplace_back(Struct{{"id", text("app" + std::to_string(i))},
+                                  {"name", text(app.name)},
+                                  {"icon", Value(appIcon(app.glyph, app.from, app.to, 32))}});
+    }
+    Struct words;
+    for (const auto& [name, word] : std::vector<std::pair<const char*, const char*>>{{"search", "Digite para buscar apps"},
+                                                                                     {"pinned", "Fixados"},
+                                                                                     {"all-apps-button", "Todos os apps \u203A"},
+                                                                                     {"lock", "Bloquear"},
+                                                                                     {"sleep", "Suspender"},
+                                                                                     {"sign-out", "Sair"},
+                                                                                     {"restart", "Reiniciar"},
+                                                                                     {"shut-down", "Desligar"}})
+    {
+        words.set_field(name, text(word));
+    }
+    set(start, "tint", brush(look.tint));
+    set(start, "foreground", brush(look.ink));
+    set(start, "accent", brush(look.accent));
+    set(start, "radius", Value(16.0));
+    set(start, "user", text("Ana"));
+    set(start, "words", Value(words));
+    set(start, "pinned", modelOf(std::move(names)));
+    set(start, "power-open", Value(power));
+    start->show();
+    adapter.resize(640, 700, g_scale * static_cast<float>(factor()));
+    pass(200);
+    putPanel(canvas, adapter, x, y, 640, 700, 16);
+}
+
+void drawTray(Canvas& canvas, const Look& look, double middle, double bottom)
+{
+    auto panel = make(std::string(rmw::barapp::trayPanelSource()));
+    Adapter& adapter = *Platform::last;
+    std::vector<Value> icons;
+    for (std::size_t i = 0; i < 9; ++i)
+    {
+        const App& app = kApps[(i + 3) % kApps.size()];
+        icons.emplace_back(Struct{{"id", Value(double(i))},
+                                  {"icon", Value(appIcon(app.glyph, app.from, app.to, 16))},
+                                  {"name", text(app.name)}});
+    }
+    set(panel, "tint", brush(look.tint));
+    set(panel, "foreground", brush(look.ink));
+    set(panel, "heading", text("Em segundo plano"));
+    set(panel, "icons", modelOf(std::move(icons)));
+    panel->show();
+    const double width = number(panel, "want-width");
+    const double height = number(panel, "want-height");
+    adapter.resize(static_cast<float>(width), static_cast<float>(height), g_scale * static_cast<float>(factor()));
+    pass(300);
+    putPanel(canvas, adapter, middle - (width / 2), bottom - height, width, height, 14);
+}
+
+struct Row
+{
+    const char* id;
+    const char* label;
+    const char* icon;
+    bool heading = false;
+    bool danger = false;
+    bool checked = false;
+};
+
+void drawPopup(Canvas& canvas, const Look& look, double x, double bottom, const std::vector<Row>& rows, int current)
+{
+    auto menu = make(std::string(rmw::barapp::uiSource("popup")));
+    Adapter& adapter = *Platform::last;
+    std::vector<Value> items;
+    for (const Row& row : rows)
+    {
+        items.emplace_back(Struct{{"id", text(row.id)},
+                                  {"label", text(row.label)},
+                                  {"icon", text(row.icon)},
+                                  {"checked", Value(row.checked)},
+                                  {"danger", Value(row.danger)},
+                                  {"heading", Value(row.heading)}});
+    }
+    set(menu, "tint", brush(look.tint));
+    set(menu, "foreground", brush(look.ink));
+    set(menu, "accent", brush(look.accent));
+    set(menu, "items", modelOf(std::move(items)));
+    set(menu, "current", Value(double(current)));
+    menu->show();
+    const double width = number(menu, "want-width");
+    const double height = number(menu, "want-height");
+    adapter.resize(static_cast<float>(width), static_cast<float>(height), g_scale * static_cast<float>(factor()));
+    pass(200);
+    putPanel(canvas, adapter, x, bottom - height, width, height, 13);
+}
+
+void drawTip(Canvas& canvas, const Look& look, double middle, double bottom, const std::string& words)
+{
+    auto tip = make(std::string(rmw::barapp::uiSource("tip")));
+    Adapter& adapter = *Platform::last;
+    set(tip, "tint", brush(look.tint));
+    set(tip, "foreground", brush(look.ink));
+    set(tip, "text", text(words));
+    tip->show();
+    const double width = number(tip, "want-width");
+    const double height = number(tip, "want-height");
+    adapter.resize(static_cast<float>(width), static_cast<float>(height), g_scale * static_cast<float>(factor()));
+    pass(50);
+    putPanel(canvas, adapter, middle - (width / 2), bottom - height, width, height, 9, 0.30, 10);
+}
+
 } // namespace
 
 int main(int argc, char** argv)
 {
     if (argc < 2)
     {
-        std::cerr << "usage: barpreview <out-prefix> [scale] [hover-x/hover-y]\n";
+        std::cerr << "usage: barpreview <out-prefix> [scale] [scene...]\n";
         return 2;
     }
-    using enum rmw::domain::BarPosition;
-    const Look diva{0x0B1026, 0xE8FCFF, 0x2CD5C4, 0x04211E, 0x5B3F9A, 0x14506A, 0.88};
-    const Look mocha{0x181825, 0xE4E9FB, 0xF5C2E7, 0x3A1F33, 0x5B3F9A, 0x14506A, 0.82};
-    const Look tokyo{0x24283B, 0xDDE3FB, 0x7AA2F7, 0x10131F, 0x5B3F9A, 0x14506A, 0.86};
-    const Look sakura{0xFFFAF3, 0x453F62, 0xA3506A, 0xFFFAF3, 0x5B3F9A, 0x14506A, 0.96};
-    const std::vector<Case> cases = {
-        {"windows",
-         Bottom,
-         1090,
-         48,
-         0,
-         diva,
-         {},
-         {"start", "windows"},
-         {"tray", "network", "volume", "battery", "clock"},
-         false,
-         true},
-        {"dock",
-         Bottom,
-         0,
-         60,
-         20,
-         mocha,
-         {},
-         {"start", "dock", "separator", "tray", "clock"},
-         {},
-         true,
-         true},
-        {"island",
-         Top,
-         0,
-         38,
-         19,
-         tokyo,
-         {},
-         {"start", "windows", "separator", "media", "volume", "network", "battery", "clock"},
-         {},
-         true},
-        {"status",
-         Top,
-         1090,
-         30,
-         0,
-         sakura,
-         {"start", "desktops", "windows"},
-         {"clock"},
-         {"cpu", "memory", "network", "volume", "battery", "tray"}},
-        {"side",
-         Left,
-         52,
-         866,
-         0,
-         diva,
-         {"start", "desktops", "windows"},
-         {},
-         {"tray", "volume", "network", "battery", "clock"}},
-    };
-    const float scale = argc > 2 ? std::stof(argv[2]) : 2.0F;
     const std::string prefix = argv[1];
+    g_scale = argc > 2 ? std::stof(argv[2]) : 1.0F;
     slint::platform::set_platform(std::make_unique<Platform>());
 
-    const auto make = [](const std::string& source) {
-        slint::interpreter::ComponentCompiler compiler;
-        const auto definition = compiler.build_from_source(source, "bar.slint");
-        for (const auto& d : compiler.diagnostics())
-        {
-            std::cerr << d.line << ":" << d.column << ": " << std::string(d.message) << "\n";
-        }
-        if (!definition)
-        {
-            std::exit(1);
-        }
-        auto made = definition->create();
-        // Once for every window, as rmw-bar does.
-        static bool registered = false;
-        if (const auto font = rmw::barapp::barFont(); !std::exchange(registered, true))
-        {
-            if (const auto problem = Platform::last->window().window_handle().register_font_from_data(
-                    font.data(), font.size()))
-            {
-                std::cerr << "font: " << std::string(*problem) << "\n";
-            }
-        }
-        return made;
-    };
-    const auto hover = [&] {
-        if (argc > 3)
-        {
-            float x = 0;
-            float y = 0;
-            std::sscanf(argv[3], "%f/%f", &x, &y);
-            Platform::last->window().dispatch_pointer_move_event(slint::LogicalPosition({x, y}));
-            pass(300);
-        }
-    };
-    const auto apps = [](bool dock, int count) {
-        auto model = std::make_shared<Model>();
-        const std::vector<std::pair<const char*, const char*>> all = {{"Terminal", "term"},
-                                                                      {"Navegador", "web"},
-                                                                      {"Arquivos", "files"},
-                                                                      {"Editor", "code"},
-                                                                      {"Música", "music"}};
-        for (int i = 0; i < count; ++i)
-        {
-            Struct item{{"id", Value(double(i))},
-                        {"name", Value(slint::SharedString(all[i].first))},
-                        {"line", Value(slint::SharedString(all[i].second))},
-                        {"icon", Value(slint::Image())},
-                        {"mask", Value(false)},
-                        {"active", Value(i == 0)}};
-            if (dock)
-            {
-                item.set_field("running", Value(true));
-                item.set_field("count", Value(1.0));
-            }
-            model->push_back(Value(item));
-        }
-        return Value(std::shared_ptr<slint::Model<Value>>(model));
-    };
-    for (const auto& c : cases)
+    const auto desktop = [](double width = 1366, double height = 768) { return Canvas(px(width), px(height)); };
+    std::vector<std::pair<std::string, std::function<void(const std::string&)>>> scenes;
+    for (const auto& c : barCases())
     {
-        rmw::domain::BarConfig config;
-        config.position = c.position;
-        const auto items = [](const std::vector<std::string>& ids) {
-            std::vector<rmw::domain::BarItem> out;
-            for (const auto& id : ids)
-            {
-                out.push_back({id, {}});
-            }
-            return out;
-        };
-        config.left = items(c.left);
-        config.center = items(c.center);
-        config.right = items(c.right);
-        const bool upright = c.position == Left;
-        auto generated =
-            rmw::bar::generateBarSource(config, rmw::barapp::builtinKinds(), rmw::barapp::builtinSources());
-        auto bar = make(generated.source);
-        bar->set_property("bar-matte", Value(slint::Brush(rgb(upright ? c.look.wall1 : 0x3B4783))));
-        bar->set_property("bar-background", Value(slint::Brush(rgb(c.look.tint, c.look.opacity))));
-        bar->set_property("bar-foreground", Value(slint::Brush(rgb(c.look.ink))));
-        bar->set_property("bar-accent", Value(slint::Brush(rgb(c.look.accent))));
-        bar->set_property("bar-on", Value(slint::Brush(rgb(c.look.on))));
-        bar->set_property("bar-radius", Value(c.radius));
-        for (const auto& slot : generated.slots)
+        scenes.emplace_back(c.name, [&](const std::string& file) {
+            Canvas canvas = desktop(1366, c.position == Left ? 768 : 240);
+            auto bar = makeBar(c, 1);
+            putBar(canvas, c, bar);
+            canvas.save(file);
+        });
+    }
+    // The highlight on its way from one app to the next.
+    scenes.emplace_back("slide", [&](const std::string&) {
+        const BarCase& c = caseOf("windows");
+        auto bar = makeBar(c, 1);
+        for (int step = 0; step < 4; ++step)
         {
-            const auto set = [&](const char* name, Value value) {
-                if (!bar->set_property(slot.prefix + "-" + name, value))
+            Canvas canvas = desktop(1366, 60);
+            putBar(canvas, c, bar, [&](DrawnBar& b) {
+                if (step == 0)
                 {
-                    std::cerr << "no such property: " << slot.kind->id << "." << name << "\n";
+                    return;
                 }
-            };
-            const auto text = [&](const char* name, const char* value) {
-                set(name, Value(slint::SharedString(value)));
-            };
-            const std::string_view id = slot.kind->id;
-            if (id == "windows" || id == "dock")
-            {
-                set(id == "dock" ? "apps" : "windows", apps(id == "dock", id == "dock" ? 5
-                                                                          : upright    ? 3
-                                                                                       : 4));
-                set("labels", Value(true));
-            }
-            else if (id == "desktops")
-            {
-                auto model = std::make_shared<Model>();
-                for (int i = 0; i < 4; ++i)
+                const std::string& windows = b.prefix["windows"];
+                const auto rows = b.instance->get_property(windows + "-windows")->to_array().value();
+                std::vector<Value> next;
+                for (std::size_t i = 0; i < rows.size(); ++i)
                 {
-                    model->push_back(Value(Struct{{"index", Value(double(i))}, {"active", Value(i == 1)}}));
+                    Struct item = rows[i].to_struct().value();
+                    item.set_field("active", Value(i == (step % 2 == 1 ? 3U : 1U)));
+                    next.emplace_back(item);
                 }
-                set("desktops", Value(std::shared_ptr<slint::Model<Value>>(model)));
-            }
-            else if (id == "clock")
-            {
-                text("text", "23:47");
-                text("date", c.thick ? "dom, 27 dez" : "27 dez");
-                auto parts = std::make_shared<Model>();
-                parts->push_back(Value(slint::SharedString("23")));
-                parts->push_back(Value(slint::SharedString("47")));
-                set("parts", Value(std::shared_ptr<slint::Model<Value>>(parts)));
-            }
-            else if (id == "media")
-            {
-                text("title", "Chuva em Shibuya");
-                set("shown", Value(true));
-                set("playing", Value(true));
-                set("progress", Value(0.6));
-            }
-            else if (id == "tray")
-            {
-                set("hidden-count", Value(3.0));
-                text("arrow", c.position == Top ? "down" : upright ? "right" : "up");
-            }
-            else if (id != "start" && id != "separator")
-            {
-                set("show-text", Value(true));
-                set("shown", Value(true));
-                text("line", id == "network" ? "wifi" : std::string(id).c_str());
-                text("text", id == "volume"    ? "64"
-                             : id == "battery" ? "82"
-                             : id == "cpu"     ? "7%"
-                             : id == "memory"  ? "41%"
-                                               : "");
-                set("level", Value(id == "battery" ? 0.82 : -1.0));
-            }
+                auto* model = new Model(next);
+                set(b.instance, windows + "-windows", Value(std::shared_ptr<slint::Model<Value>>(model)));
+                set(b.instance, windows + "-current", Value(step % 2 == 1 ? 3.0 : 1.0));
+                slint::platform::update_timers_and_animations();
+                b.adapter->window().request_redraw();
+                pass(step * 32);
+            });
+            canvas.save(prefix + "-slide" + std::to_string(step) + ".ppm");
         }
-        bar->show();
-        Platform::last->resize(c.width > 0 ? c.width : 1090, c.height, scale);
-        pass(300);
-        if (c.fit)
-        {
-            const auto length = bar->get_property("content-length")->to_number().value();
-            Platform::last->resize(static_cast<float>(length), c.height, scale);
-            std::cout << c.name << " is " << length << " long\n";
-            pass(100);
-        }
-        hover();
-        Platform::last->save(prefix + "-" + c.name + ".ppm");
-    }
-    // The Start menu, with the power list open.
-    auto start = make(std::string(rmw::barapp::startMenuSource()));
-    auto names = std::make_shared<Model>();
-    for (int i = 0; i < 18; ++i)
-    {
-        names->push_back(Value(Struct{{"id", Value(slint::SharedString("app" + std::to_string(i)))},
-                                      {"name", Value(slint::SharedString("App " + std::to_string(i + 1)))},
-                                      {"icon", Value(slint::Image())}}));
-    }
-    Struct words;
-    for (const auto& [name, text] :
-         std::vector<std::pair<const char*, const char*>>{{"search", "Digite para buscar apps"},
-                                                          {"pinned", "Fixados"},
-                                                          {"all-apps-button", "Todos os apps"},
-                                                          {"lock", "Bloquear"},
-                                                          {"sleep", "Suspender"},
-                                                          {"sign-out", "Sair"},
-                                                          {"restart", "Reiniciar"},
-                                                          {"shut-down", "Desligar"}})
-    {
-        words.set_field(name, Value(slint::SharedString(text)));
-    }
-    start->set_property("menu-matte", Value(slint::Brush(rgb(0x3B4783))));
-    start->set_property("tint", Value(slint::Brush(rgb(mocha.tint, 0.96))));
-    start->set_property("foreground", Value(slint::Brush(rgb(mocha.ink))));
-    start->set_property("accent", Value(slint::Brush(rgb(mocha.accent))));
-    start->set_property("radius", Value(16.0));
-    start->set_property("user", Value(slint::SharedString("Ana")));
-    start->set_property("words", Value(words));
-    start->set_property("pinned", Value(std::shared_ptr<slint::Model<Value>>(names)));
-    start->set_property("open", Value(true));
-    start->set_property("power-open", Value(true));
-    start->show();
-    Platform::last->resize(640, 700, scale);
-    pass(400);
-    Platform::last->save(prefix + "-start.ppm");
+    });
+    scenes.emplace_back("start", [&](const std::string& file) {
+        Canvas canvas = desktop(1366, 820);
+        auto bar = makeBar(caseOf("dock"), 1);
+        const Placed at = putBar(canvas, caseOf("dock"), bar);
+        drawStart(canvas, kMocha, at.x + ((at.width - 640) / 2), at.y - 708, true);
+        canvas.save(file);
+    });
+    scenes.emplace_back("menus", [&](const std::string& file) {
+        Canvas canvas = desktop(1366, 520);
+        auto bar = makeBar(caseOf("windows"), 1);
+        const Placed at = putBar(canvas, caseOf("windows"), bar);
+        drawTray(canvas, kDiva, at.x + at.width - 220, at.y - 8);
+        drawPopup(canvas, kDiva, 520, at.y - 8,
+                  {{"", "Navegador", "", true},
+                   {"new", "Abrir outra janela", "plus"},
+                   {"pin", "Fixar na barra", "pin"},
+                   {"", "", ""},
+                   {"close", "Fechar janela", "close", false, true}},
+                  1);
+        drawPopup(canvas, kDiva, 140, at.y - 8,
+                  {{"edit", "Editar a barra", "edit"},
+                   {"looks", "Trocar o visual", "palette"},
+                   {"", "", ""},
+                   {"desktop", "Mostrar a área de trabalho", "desktop"},
+                   {"tasks", "Gerenciador de Tarefas", "pulse"},
+                   {"settings", "Configurações do Ricing Manager", "sliders"}},
+                  0);
+        drawTip(canvas, kDiva, 830, at.y - 10, "Chuva em Shibuya - YouTube\nMais uma janela");
+        canvas.save(file);
+    });
 
-    auto panel =
-        make(std::string(rmw::barapp::builtinSources()) + std::string(rmw::barapp::trayPanelSource()));
-    auto icons = std::make_shared<Model>();
-    for (int i = 0; i < 9; ++i)
+    std::vector<std::string> wanted(argv + std::min(argc, 3), argv + argc);
+    for (const auto& [name, draw] : scenes)
     {
-        slint::SharedPixelBuffer<slint::Rgba8Pixel> picture(20, 20);
-        for (auto& pixel : picture)
+        if (wanted.empty() || std::ranges::find(wanted, name) != wanted.end())
         {
-            pixel = {static_cast<std::uint8_t>(40 * i), 140, static_cast<std::uint8_t>(255 - (20 * i)), 255};
+            draw(prefix + "-" + name + ".ppm");
         }
-        icons->push_back(Value(Struct{{"id", Value(double(i))},
-                                      {"icon", Value(slint::Image(picture))},
-                                      {"name", Value(slint::SharedString("App " + std::to_string(i + 1)))}}));
     }
-    panel->set_property("menu-matte", Value(slint::Brush(rgb(0x3B4783))));
-    panel->set_property("tint", Value(slint::Brush(rgb(diva.tint, 0.97))));
-    panel->set_property("foreground", Value(slint::Brush(rgb(diva.ink))));
-    panel->set_property("heading", Value(slint::SharedString("Em segundo plano")));
-    panel->set_property("icons", Value(std::shared_ptr<slint::Model<Value>>(icons)));
-    panel->show();
-    Platform::last->resize(static_cast<float>(panel->get_property("want-width")->to_number().value()),
-                           static_cast<float>(panel->get_property("want-height")->to_number().value()),
-                           scale);
-    pass(300);
-    hover();
-    Platform::last->save(prefix + "-tray.ppm");
     return 0;
 }

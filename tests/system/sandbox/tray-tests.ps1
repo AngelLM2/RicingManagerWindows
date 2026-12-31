@@ -294,13 +294,13 @@ if ($point) {
     Double-Click $point.X $point.Y
     $cLog = App-Log $c
     Check 'tray:v3-double-click' ($cLog -match 'event dblclk' -and ([regex]::Matches($cLog, 'event lbuttondown')).Count -eq 1) $cLog
-    # A tip on hovering (the standard one: version 3).
+    # A tip on hovering (the bar's own one: version 3).
     Away
     [void][Rmw.Win]::SetCursorPos($point.X, $point.Y)
     $bar = Bar-Process
     $tip = Wait-Until {
         $window = [IntPtr]::Zero
-        while (($window = [Rmw.Win]::FindWindowExW([IntPtr]::Zero, $window, 'tooltips_class32', [NullString]::Value)) -ne [IntPtr]::Zero) {
+        while (($window = [Rmw.Win]::FindWindowExW([IntPtr]::Zero, $window, 'RicingManagerWindows.Tip', [NullString]::Value)) -ne [IntPtr]::Zero) {
             if ((Pid-Of $window) -eq $bar.Id -and [Rmw.Win]::IsWindowVisible($window)) { return $true }
         }
         $false

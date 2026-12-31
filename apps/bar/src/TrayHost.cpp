@@ -712,8 +712,11 @@ void TrayHost::gesture(std::uint64_t number, tray::Gesture gesture, int x, int y
                                RECT{x - kAnchorHalf, y - kAnchorHalf, x + kAnchorHalf, y + kAnchorHalf},
                                std::chrono::steady_clock::now()};
         }
-        // The app shows its menu or window in answer: let it come to the front.
-        AllowSetForegroundWindow(view->pid);
+        // The app shows its menu or window in answer: let it come to the front. The process the window belongs to
+        // now: an app that restarts keeps its icon (by its GUID) and has another one.
+        DWORD pid = view->pid;
+        GetWindowThreadProcessId(windowOf(icon.owner), &pid);
+        AllowSetForegroundWindow(pid);
         log::info("tray: {} on icon {} ({})",
                   gesture == tray::Gesture::LeftClick     ? "left click"
                   : gesture == tray::Gesture::RightClick  ? "right click"

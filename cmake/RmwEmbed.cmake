@@ -12,9 +12,10 @@ if(NOT CMAKE_SCRIPT_MODE_FILE)
     function(rmw_embed_bar_ui target folder font)
         set(out "${CMAKE_CURRENT_BINARY_DIR}/EmbeddedUi.cpp")
         file(GLOB icons CONFIGURE_DEPENDS "${folder}/icons/*.svg")
+        file(GLOB sources CONFIGURE_DEPENDS "${folder}/*.slint")
         add_custom_command(OUTPUT "${out}"
             COMMAND ${CMAKE_COMMAND} "-DFOLDER=${folder}" "-DFONT=${font}" "-DOUT=${out}" -P "${RMW_EMBED_SCRIPT}"
-            DEPENDS "${folder}/widgets.slint" "${folder}/tray-panel.slint" "${folder}/start.slint" "${font}" ${icons} "${RMW_EMBED_SCRIPT}"
+            DEPENDS ${sources} "${font}" ${icons} "${RMW_EMBED_SCRIPT}"
             COMMENT "Embedding the bar's look"
             VERBATIM)
         target_sources(${target} PRIVATE "${out}")
@@ -56,9 +57,18 @@ function(embed_text name file result)
     set(${result} "${out}" PARENT_SCOPE)
 endfunction()
 
-embed_text(Widgets "${FOLDER}/widgets.slint" widgets)
-embed_text(TrayPanel "${FOLDER}/tray-panel.slint" panel)
-embed_text(Start "${FOLDER}/start.slint" start)
+# Every source, by its file's name.
+file(GLOB sources RELATIVE "${FOLDER}" "${FOLDER}/*.slint")
+list(SORT sources)
+set(texts "")
+set(table "")
+foreach(source IN LISTS sources)
+    get_filename_component(stem "${source}" NAME_WE)
+    string(MAKE_C_IDENTIFIER "${stem}" id)
+    embed_text(_${id} "${FOLDER}/${source}" text)
+    string(APPEND texts "${text}\n")
+    string(APPEND table "    {\"${stem}\", k_${id}},\n")
+endforeach()
 file(READ "${FONT}" font HEX)
 string(REGEX REPLACE "(..)" "0x\\1," font "${font}")
 string(REGEX REPLACE "(................................................................................)" "\\1\n" font "${font}")
@@ -67,6 +77,8 @@ file(WRITE "${OUT}.new" "// Written by cmake/RmwEmbed.cmake from apps/bar/ui: do
 #include \"EmbeddedUi.hpp\"
 #include \"WidgetKinds.hpp\"
 
+#include <functional>
+#include <map>
 #include <span>
 #include <string>
 
@@ -75,18 +87,29 @@ namespace rmw::barapp
 namespace
 {
 
-${widgets}
-${panel}
-${start}
+${texts}struct Source
+{
+    std::string_view name;
+    std::span<const std::string_view> pieces;
+};
+constexpr Source kSources[] = {
+${table}};
+
 constexpr unsigned char kFont[] = {
 ${font}};
 
-std::string joined(std::span<const std::string_view> pieces)
+std::string textOf(std::string_view name)
 {
     std::string text;
-    for (const std::string_view piece : pieces)
+    for (const Source& source : kSources)
     {
-        text += piece;
+        if (source.name == name)
+        {
+            for (const std::string_view piece : source.pieces)
+            {
+                text += piece;
+            }
+        }
     }
     return text;
 }
@@ -95,20 +118,31 @@ std::string joined(std::span<const std::string_view> pieces)
 
 std::string_view builtinSources() noexcept
 {
-    static const std::string text = joined(kWidgets);
+    static const std::string text = textOf(\"base\") + textOf(\"widgets\");
     return text;
 }
 
-std::string_view trayPanelSource() noexcept
+std::string_view uiSource(std::string_view name)
 {
-    static const std::string text = joined(kTrayPanel);
+    static std::map<std::string, std::string, std::less<>> made;
+    const auto known = made.find(name);
+    if (known != made.end())
+    {
+        return known->second;
+    }
+    const std::string own = textOf(name);
+    return made.emplace(std::string(name), own.empty() ? own : textOf(\"base\") + own).first->second;
+}
+
+std::string_view trayPanelSource()
+{
+    static const std::string text = std::string(builtinSources()) + textOf(\"tray-panel\");
     return text;
 }
 
-std::string_view startMenuSource() noexcept
+std::string_view startMenuSource()
 {
-    static const std::string text = joined(kStart);
-    return text;
+    return uiSource(\"start\");
 }
 
 std::span<const unsigned char> barFont() noexcept

@@ -1,0 +1,29 @@
+// A tip under (or over) the mouse, in the bar's colors (Tooltip.cpp). Compiled after base.slint.
+
+export component RmwTip inherits Window {
+    background: root.tint;
+    no-frame: true;
+    default-font-family: "Onest";
+    in property <color> tint: #202020;
+    in property <color> foreground: #ffffff;
+    in property <length> radius: 9px;
+    in property <string> text;
+    out property <length> want-width: min(words.preferred-width, 340px) + 22px;
+    out property <length> want-height: words.preferred-height + 13px;
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(12%);
+    }
+    words := Text {
+        x: 11px;
+        y: 6px;
+        width: root.want-width - 22px;
+        height: self.preferred-height;
+        text: root.text;
+        color: root.foreground;
+        font-size: 12.5px;
+        font-weight: 500;
+        wrap: word-wrap;
+    }
+}

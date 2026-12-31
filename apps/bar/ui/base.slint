@@ -1,0 +1,122 @@
+// What every panel, menu and widget of rmw-bar is drawn with. Compiled before each of them (EmbeddedUi.hpp).
+
+export global RmwIcons {
+    // A line icon by its name; an unknown one is the generic window.
+    public pure function named(name: string) -> image {
+        return name == "arrows" ? @image-url("icons/arrows.svg")
+            : name == "bag" ? @image-url("icons/bag.svg")
+            : name == "battery" ? @image-url("icons/battery.svg")
+            : name == "bell" ? @image-url("icons/bell.svg")
+            : name == "bolt" ? @image-url("icons/bolt.svg")
+            : name == "calc" ? @image-url("icons/calc.svg")
+            : name == "calendar" ? @image-url("icons/calendar.svg")
+            : name == "chat" ? @image-url("icons/chat.svg")
+            : name == "check" ? @image-url("icons/check.svg")
+            : name == "clock" ? @image-url("icons/clock.svg")
+            : name == "close" ? @image-url("icons/close.svg")
+            : name == "cloud" ? @image-url("icons/cloud.svg")
+            : name == "code" ? @image-url("icons/code.svg")
+            : name == "corner" ? @image-url("icons/corner.svg")
+            : name == "countdown" ? @image-url("icons/countdown.svg")
+            : name == "cpu" ? @image-url("icons/cpu.svg")
+            : name == "cursor" ? @image-url("icons/cursor.svg")
+            : name == "desktop" ? @image-url("icons/desktop.svg")
+            : name == "dock" ? @image-url("icons/dock.svg")
+            : name == "down" ? @image-url("icons/down.svg")
+            : name == "download" ? @image-url("icons/download.svg")
+            : name == "drop" ? @image-url("icons/drop.svg")
+            : name == "drophalf" ? @image-url("icons/drophalf.svg")
+            : name == "edit" ? @image-url("icons/edit.svg")
+            : name == "eye" ? @image-url("icons/eye.svg")
+            : name == "files" ? @image-url("icons/files.svg")
+            : name == "fog" ? @image-url("icons/fog.svg")
+            : name == "game" ? @image-url("icons/game.svg")
+            : name == "gear" ? @image-url("icons/gear.svg")
+            : name == "grip" ? @image-url("icons/grip.svg")
+            : name == "heart" ? @image-url("icons/heart.svg")
+            : name == "home" ? @image-url("icons/home.svg")
+            : name == "layers" ? @image-url("icons/layers.svg")
+            : name == "left" ? @image-url("icons/left.svg")
+            : name == "line" ? @image-url("icons/line.svg")
+            : name == "lock" ? @image-url("icons/lock.svg")
+            : name == "mail" ? @image-url("icons/mail.svg")
+            : name == "maximize" ? @image-url("icons/maximize.svg")
+            : name == "memory" ? @image-url("icons/memory.svg")
+            : name == "minus" ? @image-url("icons/minus.svg")
+            : name == "monitor" ? @image-url("icons/monitor.svg")
+            : name == "moon" ? @image-url("icons/moon.svg")
+            : name == "music" ? @image-url("icons/music.svg")
+            : name == "next" ? @image-url("icons/next.svg")
+            : name == "note" ? @image-url("icons/note.svg")
+            : name == "offline" ? @image-url("icons/offline.svg")
+            : name == "paint" ? @image-url("icons/paint.svg")
+            : name == "palette" ? @image-url("icons/palette.svg")
+            : name == "panel" ? @image-url("icons/panel.svg")
+            : name == "partly" ? @image-url("icons/partly.svg")
+            : name == "pause" ? @image-url("icons/pause.svg")
+            : name == "paw" ? @image-url("icons/paw.svg")
+            : name == "photo" ? @image-url("icons/photo.svg")
+            : name == "pin" ? @image-url("icons/pin.svg")
+            : name == "play" ? @image-url("icons/play.svg")
+            : name == "plus" ? @image-url("icons/plus.svg")
+            : name == "power" ? @image-url("icons/power.svg")
+            : name == "previous" ? @image-url("icons/previous.svg")
+            : name == "pulse" ? @image-url("icons/pulse.svg")
+            : name == "rain" ? @image-url("icons/rain.svg")
+            : name == "refresh" ? @image-url("icons/refresh.svg")
+            : name == "restart" ? @image-url("icons/restart.svg")
+            : name == "right" ? @image-url("icons/right.svg")
+            : name == "search" ? @image-url("icons/search.svg")
+            : name == "shelf" ? @image-url("icons/shelf.svg")
+            : name == "sign-out" ? @image-url("icons/sign-out.svg")
+            : name == "sliders" ? @image-url("icons/sliders.svg")
+            : name == "snow" ? @image-url("icons/snow.svg")
+            : name == "space" ? @image-url("icons/space.svg")
+            : name == "sparkles" ? @image-url("icons/sparkles.svg")
+            : name == "star" ? @image-url("icons/star.svg")
+            : name == "storm" ? @image-url("icons/storm.svg")
+            : name == "sun" ? @image-url("icons/sun.svg")
+            : name == "tasks" ? @image-url("icons/tasks.svg")
+            : name == "term" ? @image-url("icons/term.svg")
+            : name == "text" ? @image-url("icons/text.svg")
+            : name == "timer" ? @image-url("icons/timer.svg")
+            : name == "trash" ? @image-url("icons/trash.svg")
+            : name == "undo" ? @image-url("icons/undo.svg")
+            : name == "up" ? @image-url("icons/up.svg")
+            : name == "user" ? @image-url("icons/user.svg")
+            : name == "video" ? @image-url("icons/video.svg")
+            : name == "volume" ? @image-url("icons/volume.svg")
+            : name == "volume-low" ? @image-url("icons/volume-low.svg")
+            : name == "volume-off" ? @image-url("icons/volume-off.svg")
+            : name == "web" ? @image-url("icons/web.svg")
+            : name == "wifi" ? @image-url("icons/wifi.svg")
+            : name == "wired" ? @image-url("icons/wired.svg")
+            : @image-url("icons/window.svg");
+    }
+}
+
+// Whether what comes now comes to something that is already there: it grows in. A bar that is made again does not
+// unfold its apps one more time.
+export global RmwMotion {
+    in-out property <bool> settled;
+}
+
+export component RmwIcon inherits Image {
+    in property <string> name;
+    in property <length> size: 18px;
+    width: root.size;
+    height: root.size;
+    source: RmwIcons.named(root.name);
+    image-fit: contain;
+}
+
+// What answers the mouse behind a small widget: it fades in and out.
+export component RmwHighlight inherits Rectangle {
+    in property <color> foreground;
+    in property <length> item-radius;
+    in property <bool> hovered;
+    in property <bool> pressed;
+    border-radius: root.item-radius;
+    background: root.foreground.with-alpha(root.pressed ? 18% : root.hovered ? 10% : 0%);
+    animate background { duration: 120ms; easing: ease-out; }
+}

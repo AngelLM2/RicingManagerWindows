@@ -1,6 +1,7 @@
 #include "TrayWidget.hpp"
 
 #include "AppLook.hpp"
+#include "BarWindow.hpp"
 #include "Tooltip.hpp"
 #include "TrayHost.hpp"
 #include "TrayPanel.hpp"
@@ -12,6 +13,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <map>
@@ -51,6 +53,8 @@ Show showOf(const domain::BarItem& item)
     const std::string show = settingString(item, "show", "panel");
     return show == "all" ? Show::All : show == "promoted" ? Show::Promoted : Show::Panel;
 }
+
+constexpr double kIconSide = 16.0; // logical pixels: what apps draw
 
 // What the panel calls an icon: the first line of its tip ("OneDrive"), or its program ("Discord").
 std::string nameOf(const TrayHost::IconView& view)
@@ -95,6 +99,8 @@ public:
                                Value(std::shared_ptr<slint::Model<Value>>(m_inBar.model)));
         m_subscription = TrayHost::instance().subscribe([this] { update(); });
         update();
+        // Compiled a while after the bar shows, not at the first click, which then seemed to do nothing.
+        m_ahead.start(slint::TimerMode::SingleShot, std::chrono::seconds(3), [this] { static_cast<void>(makePanel()); });
     }
 
     ~TrayProvider() override
@@ -111,6 +117,7 @@ private:
     struct Cached
     {
         std::uint64_t revision = 0;
+        int side = 0;
         slint::Image image;
     };
     // The icons of one place, in order. The rows are changed in place (syncRows): the buttons stay (and so
@@ -128,6 +135,9 @@ private:
         std::vector<Value> barRows;
         std::vector<Value> panelRows;
         std::map<std::uint64_t, Cached> images;
+        const auto shown = m_instance.lock();
+        // The very pixels it is drawn with: Slint scales pictures by the nearest one.
+        const int side = static_cast<int>(std::lround(kIconSide * (shown ? (*shown)->window().scale_factor() : 1.0F)));
         for (const auto& view : TrayHost::instance().icons())
         {
             if (view.icon.hidden)
@@ -137,13 +147,13 @@ private:
             const bool onBar = m_show == Show::All || (m_show == Show::Promoted && view.promoted);
             Cached& cached = images[view.icon.number];
             if (const auto known = m_images.find(view.icon.number);
-                known != m_images.end() && known->second.revision == view.revision)
+                known != m_images.end() && known->second.revision == view.revision && known->second.side == side)
             {
                 cached = known->second;
             }
             else
             {
-                cached = {view.revision, imageFromPixels(view.pixels)};
+                cached = {view.revision, side, imageFromPixels(providers::fitPixels(view.pixels, side))};
             }
             auto& numbers = onBar ? inBar : inPanel;
             (onBar ? barRows : panelRows)
@@ -163,9 +173,15 @@ private:
         const double overflow = static_cast<double>(inPanel.size());
         syncRows(*m_inBar.model, m_inBar.numbers, std::move(inBar), barRows);
         syncRows(*m_inPanel.model, m_inPanel.numbers, std::move(inPanel), panelRows);
-        if (auto instance = m_instance.lock())
+        if (shown)
         {
-            (*instance)->set_property(m_prefix + "-hidden-count", Value(overflow));
+            (*shown)->set_property(m_prefix + "-hidden-count", Value(overflow));
+        }
+        if (m_hovered != 0 && std::ranges::find(m_inBar.numbers, m_hovered) == m_inBar.numbers.end() &&
+            std::ranges::find(m_inPanel.numbers, m_hovered) == m_inPanel.numbers.end())
+        {
+            m_hovered = 0; // it went away under the mouse: its tip would stay for ever
+            Tooltip::instance().hide();
         }
         if (m_panel && m_panel->shown())
         {
@@ -199,9 +215,21 @@ private:
         {
             return;
         }
+        if (!makePanel())
+        {
+            return;
+        }
+        m_panel->toggle(**instance, barWindowOf(*instance));
+        if (m_panel->shown())
+        {
+            logPanel();
+        }
+    }
+
+    bool makePanel()
+    {
         if (!m_panel)
         {
-            // Made at the first click: most of the time nobody looks.
             m_panel = TrayPanel::create({[this](int index, int kind) { act(m_inPanel, index, kind); },
                                          [this](bool open) {
                                              Tooltip::instance().hide();
@@ -217,15 +245,11 @@ private:
                                          }});
             if (!m_panel)
             {
-                return;
+                return false;
             }
             m_panel->setIcons(Value(std::shared_ptr<slint::Model<Value>>(m_inPanel.model)));
         }
-        m_panel->toggle(**instance, barWindowOf(*instance));
-        if (m_panel->shown())
-        {
-            logPanel();
-        }
+        return true;
     }
 
     void logPanel()
@@ -255,26 +279,24 @@ private:
         {
         case kLeft: {
             Tooltip::instance().hide();
-            // The second click of a double click: the double click itself comes next (Explorer sends
-            // down, up, double, up — not two clicks and a double).
+            // The second click of a double click is one (Explorer sends down, up, double, up — not two clicks and
+            // a double). Told apart here alone, by Windows' own time for it: Slint has another one, and between
+            // the two a click was lost.
             const auto now = std::chrono::steady_clock::now();
             const bool second = m_lastClick == number &&
                                 now - m_lastClickAt < std::chrono::milliseconds(GetDoubleClickTime());
             m_lastClick = second ? 0 : number;
             m_lastClickAt = now;
-            if (!second)
-            {
-                host.gesture(number, tray::Gesture::LeftClick, cursor.x, cursor.y);
-            }
+            host.gesture(number, second ? tray::Gesture::DoubleClick : tray::Gesture::LeftClick, cursor.x, cursor.y);
             break;
         }
         case kRight:
+            BarWindow::contextTaken(); // the app's menu, not the bar's
             Tooltip::instance().hide();
             host.gesture(number, tray::Gesture::RightClick, cursor.x, cursor.y);
             break;
         case kDouble:
-            host.gesture(number, tray::Gesture::DoubleClick, cursor.x, cursor.y);
-            break;
+            break; // kLeft came for it too
         case kMiddle:
             host.gesture(number, tray::Gesture::MiddleClick, cursor.x, cursor.y);
             break;
@@ -325,6 +347,7 @@ private:
     std::uint64_t m_hovered = 0;
     std::uint64_t m_lastClick = 0;
     std::chrono::steady_clock::time_point m_lastClickAt;
+    slint::Timer m_ahead;
     std::unique_ptr<TrayPanel> m_panel; // last: it goes before what it calls
 };
 

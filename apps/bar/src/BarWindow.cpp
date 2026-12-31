@@ -1,5 +1,9 @@
 #include "BarWindow.hpp"
 
+#include "AppBarSpace.hpp"
+#include "MenuWindow.hpp"
+#include "SlintPlatform.hpp"
+
 #include "rmw/base/Log.hpp"
 #include "rmw/platform/NativeTaskbar.hpp"
 #include "rmw/platform/WindowsVersion.hpp"
@@ -13,9 +17,11 @@
 #include <windowsx.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <string_view>
 #include <utility>
-#include <cstring>
+#include <vector>
 
 namespace rmw::barapp
 {
@@ -23,19 +29,22 @@ namespace
 {
 
 constexpr const wchar_t* kClassName = L"RicingManagerWindows.Bar";
-constexpr UINT kAppBarMessage = WM_APP + 10;
-constexpr UINT kRender = WM_APP + 11;
-constexpr UINT_PTR kAnimationTimer = 1;
 constexpr UINT_PTR kTuckTimer = 2;
-constexpr UINT_PTR kSlideTimer = 3;
 constexpr UINT_PTR kStripTimer = 5;
-constexpr UINT_PTR kGrowTimer = 6;
+constexpr UINT_PTR kRegisterTimer = 7;
 constexpr double kGrowMs = 180.0; // an auto-length bar changing length
 constexpr UINT kStripCheckMs = 1000;
 constexpr double kSlideMs = 200.0; // the bar sliding in, out of sight and back (M10)
 constexpr UINT kTuckDelayMs = 700;
+constexpr UINT kPeekMs = 3500; // an app asked for attention
 constexpr LONG kPeek = 2; // physical pixels left at the edge of an auto-hidden bar
-constexpr UINT kFrameMs = 16;
+constexpr unsigned kRegisterTries = 5;
+
+// UI thread only.
+// NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
+std::vector<BarWindow*> g_bars;
+bool g_contextTaken = false;
+// NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
 // Undocumented, stable since Windows 10 and what lets a window that never takes focus keep its
 // acrylic (TranslucentTB uses it on the taskbar): asks DWM to draw acrylic behind OUR window.
@@ -71,7 +80,7 @@ double easeOut(double t) noexcept
     return 1.0 - (rest * rest * rest);
 }
 
-UINT edgeOf(domain::BarPosition position) noexcept
+UINT shellEdge(domain::BarPosition position) noexcept
 {
     switch (position)
     {
@@ -135,9 +144,10 @@ struct BarWindow::Access
     }
 };
 
-BarWindow::BarWindow(domain::BarConfig config, void* monitor)
+BarWindow::BarWindow(domain::BarConfig config, void* monitor, std::unique_ptr<AppBarSpace> space)
     : m_config(std::move(config))
     , m_monitor(monitor)
+    , m_space(space ? std::move(space) : std::make_unique<AppBarSpace>(monitor))
     , m_autohide(m_config.autohide)
 {
     const auto kind = m_config.background.kind;
@@ -168,37 +178,25 @@ BarWindow::BarWindow(domain::BarConfig config, void* monitor)
     {
         applyBackdrop();
     }
+    m_space->setOnNotified([this](unsigned what, std::intptr_t parameter) { notified(what, parameter); });
+    m_sawFullscreen = besideFullscreenNow(); // Windows says so only when it changes
+    m_besideFullscreen = m_sawFullscreen;
+    g_bars.push_back(this);
 }
 
 BarWindow::~BarWindow()
 {
+    std::erase(g_bars, this);
+    if (auto* loop = Win32Platform::current())
+    {
+        loop->cancelFrame(this);
+    }
     const auto hwnd = static_cast<HWND>(m_window);
     if (hwnd != nullptr)
     {
-        // First: giving the space back makes the shell (and our own broadcast) send messages to the app
-        // bars, this one included, at once; one half torn down must take none of them.
-        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0); // one half torn down takes no message
     }
-    if (m_appBar)
-    {
-        APPBARDATA data{};
-        data.cbSize = sizeof(data);
-        data.hWnd = hwnd;
-        SHAppBarMessage(ABM_REMOVE, &data); // gives the reserved space back
-    }
-    MONITORINFO info{};
-    info.cbSize = sizeof(info);
-    if (m_claimed && GetMonitorInfoW(static_cast<HMONITOR>(m_monitor), &info) != FALSE)
-    {
-        // The strip we set aside ourselves goes back too; announced, so Explorer works the area out
-        // again its own way.
-        RECT area = info.rcWork;
-        area.left = std::min(area.left, static_cast<LONG>(m_reserved.left));
-        area.top = std::min(area.top, static_cast<LONG>(m_reserved.top));
-        area.right = std::max(area.right, static_cast<LONG>(m_reserved.right));
-        area.bottom = std::max(area.bottom, static_cast<LONG>(m_reserved.bottom));
-        SystemParametersInfoW(SPI_SETWORKAREA, 0, &area, SPIF_SENDCHANGE);
-    }
+    m_space.reset(); // gives the reserved space back, unless another bar took it over
     releaseTarget();
     if (hwnd != nullptr)
     {
@@ -208,11 +206,20 @@ BarWindow::~BarWindow()
 
 bar::SpaceEntry BarWindow::space() const noexcept
 {
-    if (!m_appBar || m_window == nullptr)
+    if (!m_space || !m_space->enrolled() || m_window == nullptr)
     {
         return {};
     }
-    return {reinterpret_cast<std::uintptr_t>(m_window), m_screen, m_reserved, m_claimed};
+    return {reinterpret_cast<std::uintptr_t>(m_space->window()), m_screen, m_space->granted(), m_space->claimed()};
+}
+
+std::unique_ptr<AppBarSpace> BarWindow::handOverSpace()
+{
+    if (m_space)
+    {
+        m_space->setOnNotified({});
+    }
+    return std::move(m_space);
 }
 
 void BarWindow::noteSpace()
@@ -272,21 +279,134 @@ void BarWindow::request_redraw()
     if (!m_painting && !m_redrawPending && m_window != nullptr)
     {
         m_redrawPending = true;
-        PostMessageW(static_cast<HWND>(m_window), kRender, 0, 0);
+        wantFrame();
     }
+}
+
+void BarWindow::wantFrame()
+{
+    if (auto* loop = Win32Platform::current())
+    {
+        loop->nextFrame(this, [this] { frame(); });
+    }
+}
+
+void BarWindow::frame()
+{
+    bool more = stepSlide();
+    more = stepGrow() || more;
+    if (m_redrawPending || window().has_active_animations())
+    {
+        render();
+        more = more || window().has_active_animations();
+    }
+    if (more || m_growing || m_redrawPending)
+    {
+        wantFrame();
+    }
+}
+
+void BarWindow::drawNow()
+{
+    slint::platform::update_timers_and_animations();
+    render();
+}
+
+bool BarWindow::isBar(void* hwnd) noexcept
+{
+    return hwnd != nullptr && std::ranges::any_of(g_bars, [&](const BarWindow* bar) { return bar->m_window == hwnd; });
+}
+
+std::optional<domain::BarPosition> BarWindow::edgeOf(void* hwnd) noexcept
+{
+    const auto bar = std::ranges::find_if(g_bars, [&](const BarWindow* b) { return b->m_window == hwnd; });
+    return hwnd != nullptr && bar != g_bars.end() ? std::optional((*bar)->m_config.position) : std::nullopt;
+}
+
+void BarWindow::peek()
+{
+    for (BarWindow* bar : g_bars)
+    {
+        if (bar->m_autohide && bar->m_tucked)
+        {
+            bar->untuck();
+            SetTimer(static_cast<HWND>(bar->m_window), kTuckTimer, kPeekMs, nullptr);
+        }
+    }
+}
+
+void BarWindow::hold(void* hwnd, bool on)
+{
+    const auto bar = std::ranges::find_if(g_bars, [&](const BarWindow* b) { return b->m_window == hwnd; });
+    if (hwnd == nullptr || bar == g_bars.end())
+    {
+        return;
+    }
+    (*bar)->m_holds = std::max(0, (*bar)->m_holds + (on ? 1 : -1));
+    if (!on && (*bar)->m_autohide)
+    {
+        SetTimer(static_cast<HWND>(hwnd), kTuckTimer, kTuckDelayMs, nullptr);
+    }
+}
+
+void BarWindow::contextTaken() noexcept
+{
+    g_contextTaken = true;
+}
+
+void BarWindow::lookAgain()
+{
+    if (m_sawFullscreen && !besideFullscreenNow())
+    {
+        m_sawFullscreen = false;
+        m_besideFullscreen = false;
+        SetWindowPos(static_cast<HWND>(m_window), HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+bool BarWindow::besideFullscreenNow() const
+{
+    const HWND front = GetForegroundWindow();
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    RECT rect{};
+    if (front == nullptr || IsZoomed(front) != FALSE || MonitorFromWindow(front, MONITOR_DEFAULTTONULL) != m_monitor ||
+        GetMonitorInfoW(static_cast<HMONITOR>(m_monitor), &info) == FALSE || GetWindowRect(front, &rect) == FALSE)
+    {
+        return false;
+    }
+    // The desktop and Windows' own switcher cover the monitor too.
+    std::array<wchar_t, 64> name{};
+    GetClassNameW(front, name.data(), static_cast<int>(name.size()));
+    const std::wstring_view kind(name.data());
+    constexpr std::array<std::wstring_view, 6> kNotApps = {L"Progman",
+                                                           L"WorkerW",
+                                                           L"XamlExplorerHostIslandWindow",
+                                                           L"MultitaskingViewFrame",
+                                                           L"Windows.UI.Core.CoreWindow",
+                                                           L"ForegroundStaging"};
+    return std::ranges::find(kNotApps, kind) == kNotApps.end() && rect.left <= info.rcMonitor.left &&
+           rect.top <= info.rcMonitor.top && rect.right >= info.rcMonitor.right && rect.bottom >= info.rcMonitor.bottom;
 }
 
 void BarWindow::registerAppBar()
 {
-    if (m_appBar)
+    if (m_space->enrolled())
     {
         return;
     }
-    APPBARDATA data{};
-    data.cbSize = sizeof(data);
-    data.hWnd = static_cast<HWND>(m_window);
-    data.uCallbackMessage = kAppBarMessage;
-    m_appBar = SHAppBarMessage(ABM_NEW, &data) != FALSE;
+    if (m_space->enroll())
+    {
+        m_registerTries = 0;
+    }
+    else if (m_registerTries < kRegisterTries)
+    {
+        // Explorer was busy (it is while Windows starts): without a place of its own the bar covers the windows
+        // and never hears of a fullscreen app. Asked again in 1, 2, 4... seconds.
+        SetTimer(static_cast<HWND>(m_window), kRegisterTimer, 1000U << m_registerTries, nullptr);
+        log::warn("bar: Windows did not take it as an app bar (try {})", ++m_registerTries);
+    }
 }
 
 void BarWindow::place()
@@ -295,7 +415,7 @@ void BarWindow::place()
     const auto monitor = static_cast<HMONITOR>(m_monitor);
     MONITORINFO info{};
     info.cbSize = sizeof(info);
-    if (hwnd == nullptr || GetMonitorInfoW(monitor, &info) == FALSE)
+    if (hwnd == nullptr || !m_space || GetMonitorInfoW(monitor, &info) == FALSE)
     {
         return; // the monitor is gone: the app rebuilds its bars
     }
@@ -306,40 +426,9 @@ void BarWindow::place()
     m_screen = fromRect(info.rcMonitor);
     // An auto-hidden bar takes no space and sits at the very edge, like Windows' own.
     bar::Rect area = m_autohide ? m_screen : fromRect(info.rcWork);
-    if (m_config.mode == domain::BarMode::Reserve && m_appBar && !m_autohide)
+    if (m_config.mode == domain::BarMode::Reserve && m_space->enrolled() && !m_autohide)
     {
-        const bar::Rect wanted = bar::reservation(m_config, fromRect(info.rcMonitor), m_scale);
-        APPBARDATA data{};
-        data.cbSize = sizeof(data);
-        data.hWnd = hwnd;
-        data.uEdge = edgeOf(m_config.position);
-        data.rc = {wanted.left, wanted.top, wanted.right, wanted.bottom};
-        SHAppBarMessage(ABM_QUERYPOS, &data);
-        // The system may move the strip inward (another bar on that edge): keep our depth.
-        const LONG depth = bar::isHorizontal(m_config.position) ? wanted.height() : wanted.width();
-        switch (data.uEdge)
-        {
-        case ABE_TOP:
-            data.rc.bottom = data.rc.top + depth;
-            break;
-        case ABE_BOTTOM:
-            data.rc.top = data.rc.bottom - depth;
-            break;
-        case ABE_LEFT:
-            data.rc.right = data.rc.left + depth;
-            break;
-        default:
-            data.rc.left = data.rc.right - depth;
-            break;
-        }
-        SHAppBarMessage(ABM_SETPOS, &data);
-        area = fromRect(data.rc);
-        if (area != m_reserved)
-        {
-            log::info("bar: reserves {},{} {}x{} (asked {},{} {}x{})", area.left, area.top, area.width(),
-                      area.height(), wanted.left, wanted.top, wanted.width(), wanted.height());
-            m_reserved = area;
-        }
+        area = m_space->take(shellEdge(m_config.position), bar::reservation(m_config, m_screen, m_scale));
         // Explorer works the work area out a moment later: looked at then (for the logs).
         SetTimer(hwnd, kStripTimer, kStripCheckMs, nullptr);
     }
@@ -348,7 +437,7 @@ void BarWindow::place()
     m_area = area;
     m_placedContent = m_config.length.fit && m_contentLength ? m_contentLength() : 0.0;
     m_shownContent = m_placedContent; // placed anew: no growing on the way
-    KillTimer(hwnd, kGrowTimer);
+    m_growing = false;
     const bar::Rect rect = bar::windowRect(m_config, area, m_scale, m_placedContent);
     if (rect.empty())
     {
@@ -361,7 +450,7 @@ void BarWindow::place()
     }
     m_rect = rect;
     const bar::Rect at = currentRect();
-    SetWindowPos(hwnd, m_besideFullscreen ? HWND_NOTOPMOST : HWND_TOPMOST, at.left, at.top, rect.width(),
+    SetWindowPos(hwnd, m_besideFullscreen ? HWND_BOTTOM : HWND_TOPMOST, at.left, at.top, rect.width(),
                  rect.height(), SWP_NOACTIVATE);
     if (m_autohide && !m_tucked)
     {
@@ -383,21 +472,22 @@ void BarWindow::checkStrip()
 {
     MONITORINFO info{};
     info.cbSize = sizeof(info);
-    if (m_config.mode != domain::BarMode::Reserve || !m_appBar || m_autohide || m_reserved.empty() ||
-        GetMonitorInfoW(static_cast<HMONITOR>(m_monitor), &info) == FALSE)
+    if (m_config.mode != domain::BarMode::Reserve || !m_space || !m_space->enrolled() || m_autohide ||
+        m_space->granted().empty() || GetMonitorInfoW(static_cast<HMONITOR>(m_monitor), &info) == FALSE)
     {
         return;
     }
     const bar::Rect work = fromRect(info.rcWork);
-    if (work.left < m_reserved.right && m_reserved.left < work.right && work.top < m_reserved.bottom &&
-        m_reserved.top < work.bottom)
+    const bar::Rect& reserved = m_space->granted();
+    if (work.left < reserved.right && reserved.left < work.right && work.top < reserved.bottom &&
+        reserved.top < work.bottom)
     {
         // Seen in the Sandbox and on the owner's PC (v1.6, at every apply): right after Windows'
         // taskbar went in or out of auto-hide, Explorer may leave a strip it granted in the work area.
         // Asking again, or the bar leaving and coming back, changed nothing; the work area set and
         // announced is put back by Explorer at once. Set without the announcement, it stays.
-        log::warn("bar: Windows still counts the strip {},{} {}x{} in the work area ({},{} {}x{})", m_reserved.left,
-                  m_reserved.top, m_reserved.width(), m_reserved.height(), work.left, work.top, work.width(),
+        log::warn("bar: Windows still counts the strip {},{} {}x{} in the work area ({},{} {}x{})", reserved.left,
+                  reserved.top, reserved.width(), reserved.height(), work.left, work.top, work.width(),
                   work.height());
         claimWorkArea(work);
         return;
@@ -405,16 +495,16 @@ void BarWindow::checkStrip()
     // The other way round: after Explorer restarts it may keep counting its own taskbar, which this bar
     // hides, and windows would stop short of the bar by that much.
     const LONG gap = [&]() -> LONG {
-        switch (edgeOf(m_config.position))
+        switch (shellEdge(m_config.position))
         {
         case ABE_TOP:
-            return work.top - m_reserved.bottom;
+            return work.top - reserved.bottom;
         case ABE_BOTTOM:
-            return m_reserved.top - work.bottom;
+            return reserved.top - work.bottom;
         case ABE_LEFT:
-            return work.left - m_reserved.right;
+            return work.left - reserved.right;
         default:
-            return m_reserved.left - work.right;
+            return reserved.left - work.right;
         }
     }();
     if (gap > 0 && m_config.hideNativeTaskbar && gap == platform::hiddenTaskbarDepth(m_monitor))
@@ -443,19 +533,19 @@ void BarWindow::claimWorkArea(const bar::Rect& work)
         return;
     }
     RECT area{work.left, work.top, work.right, work.bottom};
-    switch (edgeOf(m_config.position))
+    switch (shellEdge(m_config.position))
     {
     case ABE_TOP:
-        area.top = m_reserved.bottom;
+        area.top = m_space->granted().bottom;
         break;
     case ABE_BOTTOM:
-        area.bottom = m_reserved.top;
+        area.bottom = m_space->granted().top;
         break;
     case ABE_LEFT:
-        area.left = m_reserved.right;
+        area.left = m_space->granted().right;
         break;
     default:
-        area.right = m_reserved.left;
+        area.right = m_space->granted().left;
         break;
     }
     if (area.right <= area.left || area.bottom <= area.top)
@@ -467,7 +557,7 @@ void BarWindow::claimWorkArea(const bar::Rect& work)
         log::warn("bar: cannot set the work area aside ({})", GetLastError());
         return;
     }
-    m_claimed = true;
+    m_space->claim();
     noteSpace();
     log::info("bar: the work area is now {},{} {}x{}, set by the bar", area.left, area.top, area.right - area.left,
               area.bottom - area.top);
@@ -512,6 +602,7 @@ void BarWindow::refitMaximized(const bar::Rect& before, const bar::Rect& after) 
 bar::Rect BarWindow::tuckedRect() const noexcept
 {
     bar::Rect at = m_rect;
+    const LONG peek = m_fades ? 0 : kPeek; // out of the way: all of it
     const auto shift = [&](std::int32_t dx, std::int32_t dy) {
         at.left += dx;
         at.right += dx;
@@ -521,50 +612,62 @@ bar::Rect BarWindow::tuckedRect() const noexcept
     switch (m_config.position)
     {
     case domain::BarPosition::Top:
-        shift(0, m_screen.top - (m_rect.bottom - kPeek));
+        shift(0, m_screen.top - (m_rect.bottom - peek));
         break;
     case domain::BarPosition::Left:
-        shift(m_screen.left - (m_rect.right - kPeek), 0);
+        shift(m_screen.left - (m_rect.right - peek), 0);
         break;
     case domain::BarPosition::Right:
-        shift(m_screen.right - kPeek - m_rect.left, 0);
+        shift(m_screen.right - peek - m_rect.left, 0);
         break;
     case domain::BarPosition::Bottom:
-        shift(0, m_screen.bottom - kPeek - m_rect.top);
+        shift(0, m_screen.bottom - peek - m_rect.top);
         break;
     }
     return at;
 }
 
-void BarWindow::tuck()
+void BarWindow::settle()
 {
+    const double wanted = m_aside || m_tucked ? 0.0 : 1.0;
+    request_redraw(); // tucked, its clear pixels catch the mouse; shown, they let it through
     if (!animationsWanted())
     {
-        m_reveal = 0.0;
-        m_revealTarget = 0.0;
-        m_tucked = true;
-        const bar::Rect at = currentRect();
-        SetWindowPos(static_cast<HWND>(m_window), nullptr, at.left, at.top, 0, 0,
-                     SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-        request_redraw();
+        m_revealTarget = wanted;
+        m_reveal = wanted;
+        moveThere();
         return;
     }
-    slideTo(0.0); // tucked when it gets there
+    if (m_reveal != wanted)
+    {
+        slideTo(wanted);
+    }
+    else
+    {
+        m_revealTarget = wanted;
+    }
+}
+
+void BarWindow::tuck()
+{
+    m_tucked = true;
+    settle();
 }
 
 void BarWindow::untuck()
 {
     m_tucked = false;
-    request_redraw(); // its transparent pixels let the mouse through again
-    if (!animationsWanted())
+    settle();
+}
+
+void BarWindow::stepAside(bool aside)
+{
+    if (aside != m_aside && m_window != nullptr && !m_rect.empty())
     {
-        m_reveal = 1.0;
-        m_revealTarget = 1.0;
-        SetWindowPos(static_cast<HWND>(m_window), nullptr, m_rect.left, m_rect.top, 0, 0,
-                     SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-        return;
+        m_aside = aside;
+        m_fades = m_fades || aside; // it fades too: past the edge there may be another monitor
+        settle();
     }
-    slideTo(1.0);
 }
 
 bar::Rect BarWindow::currentRect() const noexcept
@@ -582,65 +685,75 @@ bar::Rect BarWindow::currentRect() const noexcept
             mix(hidden.bottom, m_rect.bottom)};
 }
 
+void BarWindow::moveThere()
+{
+    const bar::Rect at = currentRect();
+    SetWindowPos(static_cast<HWND>(m_window), nullptr, at.left, at.top, 0, 0,
+                 SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    if (m_fades)
+    {
+        show(); // as solid as it is there
+        m_fades = m_aside || m_reveal < 1.0;
+    }
+}
+
 void BarWindow::slideTo(double reveal)
 {
     m_revealTarget = reveal;
     m_slideLast = std::chrono::steady_clock::now();
-    SetTimer(static_cast<HWND>(m_window), kSlideTimer, kFrameMs, nullptr);
+    wantFrame();
 }
 
-void BarWindow::slideStep()
+bool BarWindow::stepSlide()
 {
+    if (m_reveal == m_revealTarget)
+    {
+        return false;
+    }
     const auto now = std::chrono::steady_clock::now();
     const double step = std::chrono::duration<double, std::milli>(now - m_slideLast).count() / kSlideMs;
     m_slideLast = now;
     m_reveal = m_revealTarget > m_reveal ? std::min(m_revealTarget, m_reveal + step)
                                          : std::max(m_revealTarget, m_reveal - step);
-    const bar::Rect at = currentRect();
-    SetWindowPos(static_cast<HWND>(m_window), nullptr, at.left, at.top, 0, 0,
-                 SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    moveThere();
     if (m_reveal == m_revealTarget)
     {
-        KillTimer(static_cast<HWND>(m_window), kSlideTimer);
-        if (m_revealTarget <= 0.0)
-        {
-            m_tucked = true;
-            request_redraw(); // tucked: nothing quite transparent, so the edge still catches the mouse
-        }
+        request_redraw(); // there: what is clear catches the mouse, or not (present())
     }
+    return m_reveal != m_revealTarget;
 }
 
 void BarWindow::growTo(double content)
 {
     m_placedContent = content;
-    if (!animationsWanted() || m_rect.empty())
+    // What it shows is moving by itself (an app's name unfolds): the bar goes with it, frame by frame. A second
+    // movement on top of that one lagged behind it and cut the name.
+    if (!animationsWanted() || m_rect.empty() || window().has_active_animations())
     {
         m_shownContent = content;
-        KillTimer(static_cast<HWND>(m_window), kGrowTimer);
+        m_growing = false;
         reshape();
         return;
     }
     // From where it is now (a change on the way starts again from there).
     m_growFrom = m_shownContent;
     m_growStart = std::chrono::steady_clock::now();
-    SetTimer(static_cast<HWND>(m_window), kGrowTimer, kFrameMs, nullptr);
-    growStep();
+    m_growing = true;
+    wantFrame();
 }
 
-void BarWindow::growStep()
+bool BarWindow::stepGrow()
 {
+    if (!m_growing)
+    {
+        return false;
+    }
     const double t =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_growStart).count() / kGrowMs;
-    if (t >= 1.0)
-    {
-        m_shownContent = m_placedContent;
-        KillTimer(static_cast<HWND>(m_window), kGrowTimer);
-    }
-    else
-    {
-        m_shownContent = m_growFrom + ((m_placedContent - m_growFrom) * easeOut(t));
-    }
+    m_growing = t < 1.0;
+    m_shownContent = m_growing ? m_growFrom + ((m_placedContent - m_growFrom) * easeOut(t)) : m_placedContent;
     reshape();
+    return m_growing;
 }
 
 void BarWindow::reshape()
@@ -749,11 +862,6 @@ void BarWindow::render()
     {
         growTo(m_contentLength());
     }
-    if (window().has_active_animations())
-    {
-        SetTimer(static_cast<HWND>(m_window), kAnimationTimer, kFrameMs,
-                 nullptr); // ~60 frames/s, no busy loop
-    }
 }
 
 void BarWindow::present()
@@ -767,37 +875,40 @@ void BarWindow::present()
     {
         return;
     }
-    // Row by row: the DIB may be wider than the bar is now (resizeTarget).
+    // Row by row: the DIB may be wider than the bar is now (resizeTarget). Windows lets the mouse through a quite
+    // clear pixel of a layered window: on a bar without a color of its own the hollow of an icon was not part of
+    // the button, and the strip left of a tucked one would not feel the mouse. None is quite clear.
     const std::span bits(static_cast<std::uint32_t*>(m_bits), stride * static_cast<std::size_t>(m_targetHeight));
     for (std::size_t y = 0; y < height; ++y)
     {
-        std::memcpy(&bits[y * stride], &pixels[y * width], width * sizeof(std::uint32_t));
+        std::ranges::transform(pixels.subspan(y * width, width), bits.subspan(y * stride, width).begin(),
+                               [this](std::uint32_t pixel) {
+                                   return m_layered && (pixel >> 24U) == 0 ? 0x01000000U : pixel;
+                               });
     }
     const auto hwnd = static_cast<HWND>(m_window);
     if (m_layered)
     {
-        if (m_tucked)
-        {
-            // Fully transparent pixels let the mouse through: the strip left at the edge must
-            // still catch it, so nothing is quite transparent while tucked.
-            for (std::size_t y = 0; y < height; ++y)
-            {
-                for (auto& pixel : bits.subspan(y * stride, width))
-                {
-                    pixel = (pixel >> 24) == 0 ? 0x01000000U : pixel;
-                }
-            }
-        }
-        const bar::Rect at = currentRect();
-        POINT position{at.left, at.top};
-        SIZE extent{m_rect.width(), m_rect.height()};
-        POINT origin{0, 0};
-        BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-        UpdateLayeredWindow(hwnd, nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0, &blend,
-                            ULW_ALPHA);
+        show();
         return;
     }
     InvalidateRect(hwnd, nullptr, FALSE); // WM_PAINT copies the premultiplied pixels over the backdrop
+}
+
+void BarWindow::show()
+{
+    if (!m_layered || m_dc == nullptr)
+    {
+        return;
+    }
+    const bar::Rect at = currentRect();
+    POINT position{at.left, at.top};
+    SIZE extent{m_rect.width(), m_rect.height()};
+    POINT origin{0, 0};
+    const double there = m_fades ? easeOut(std::clamp(m_reveal, 0.0, 1.0)) : 1.0;
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, static_cast<BYTE>(std::lround(there * 255.0)), AC_SRC_ALPHA};
+    UpdateLayeredWindow(static_cast<HWND>(m_window), nullptr, &position, &extent, static_cast<HDC>(m_dc), &origin, 0,
+                        &blend, ULW_ALPHA);
 }
 
 void BarWindow::applyBackdrop()
@@ -831,6 +942,50 @@ slint::LogicalPosition BarWindow::logical(std::int32_t x, std::int32_t y) const
     return slint::LogicalPosition({static_cast<float>(x / m_scale), static_cast<float>(y / m_scale)});
 }
 
+void BarWindow::notified(unsigned what, std::intptr_t parameter)
+{
+    const auto hwnd = static_cast<HWND>(m_window);
+    if (what == ABN_POSCHANGED)
+    {
+        place();
+    }
+    else if (what == ABN_FULLSCREENAPP)
+    {
+        // A fullscreen app (a game, a video) on our monitor: step behind it until it leaves.
+        const bool opening = parameter != 0;
+        const bool ours =
+            MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTONULL) == static_cast<HMONITOR>(m_monitor);
+        if (opening && ours)
+        {
+            m_besideFullscreen = true;
+            SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        else if (!opening && m_besideFullscreen)
+        {
+            m_besideFullscreen = false;
+            m_sawFullscreen = false;
+            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
+}
+
+void BarWindow::tellPointer(Pointer::Kind kind, bool right, std::int32_t clientX, std::int32_t clientY)
+{
+    POINT at{clientX, clientY};
+    ClientToScreen(static_cast<HWND>(m_window), &at);
+    const auto taker = m_taker; // it may take itself away
+    taker({kind, right, at.x, at.y});
+}
+
+void BarWindow::restyle(const domain::BarConfig& config)
+{
+    m_config = config;
+    const auto kind = m_config.background.kind;
+    m_translucent = kind != domain::BarBackground::Kind::Solid || m_config.radius > 0 ||
+                    m_config.background.opacity.value_or(1.0) < 1.0;
+    place();
+}
+
 std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::intptr_t lParam)
 {
     const auto hwnd = static_cast<HWND>(m_window);
@@ -839,22 +994,11 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
     };
     switch (message)
     {
-    case kRender:
-        render();
-        return 0;
     case WM_TIMER:
-        if (wParam == kAnimationTimer)
+        if (wParam == kRegisterTimer)
         {
-            KillTimer(hwnd, kAnimationTimer);
-            request_redraw();
-        }
-        else if (wParam == kSlideTimer)
-        {
-            slideStep();
-        }
-        else if (wParam == kGrowTimer)
-        {
-            growStep();
+            KillTimer(hwnd, kRegisterTimer);
+            place();
         }
         else if (wParam == kStripTimer)
         {
@@ -868,9 +1012,13 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
             RECT now{};
             GetCursorPos(&cursor);
             GetWindowRect(hwnd, &now);
-            if (m_autohide && !m_tucked && m_revealTarget > 0.0)
+            if (m_autohide && !m_tucked)
             {
-                if (PtInRect(&now, cursor) == FALSE)
+                if (m_holds > 0)
+                {
+                    SetTimer(hwnd, kTuckTimer, kTuckDelayMs, nullptr); // a menu of it is open
+                }
+                else if (PtInRect(&now, cursor) == FALSE)
                 {
                     tuck();
                 }
@@ -897,7 +1045,7 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
     case WM_MOUSEACTIVATE:
         return MA_NOACTIVATE;
     case WM_MOUSEMOVE:
-        if (m_tucked || m_revealTarget < 1.0)
+        if (m_tucked)
         {
             untuck(); // also while it slides away
         }
@@ -906,10 +1054,27 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
             TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, hwnd, 0};
             m_trackingMouse = TrackMouseEvent(&track) != FALSE;
         }
+        if (m_taker)
+        {
+            tellPointer(Pointer::Kind::Move, false, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            return 0;
+        }
         window().dispatch_pointer_move_event(pointer(lParam));
+        return 0;
+    case WM_CAPTURECHANGED:
+        // Another window took the mouse with a button down here: nothing stays pressed.
+        if (std::exchange(m_pressed, false) && !m_taker)
+        {
+            window().dispatch_pointer_exit_event();
+        }
         return 0;
     case WM_MOUSELEAVE:
         m_trackingMouse = false;
+        if (m_taker)
+        {
+            tellPointer(Pointer::Kind::Leave, false, -1, -1);
+            return 0;
+        }
         if (m_autohide && !m_tucked)
         {
             SetTimer(hwnd, kTuckTimer, kTuckDelayMs, nullptr);
@@ -918,27 +1083,62 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
         return 0;
     case WM_LBUTTONDOWN:
     case WM_RBUTTONDOWN:
-    case WM_MBUTTONDOWN:
+    case WM_MBUTTONDOWN: {
+        // Whatever is open closes, unless it is the menu of the very button pressed (it closes itself).
+        POINT at{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        ClientToScreen(hwnd, &at);
+        MenuWindow::pressed(at.x, at.y);
         SetCapture(hwnd);
+        m_pressed = true;
+        if (m_taker)
+        {
+            tellPointer(Pointer::Kind::Down, message == WM_RBUTTONDOWN, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            return 0;
+        }
         window().dispatch_pointer_press_event(
             pointer(lParam), message == WM_LBUTTONDOWN   ? slint::PointerEventButton::Left
                              : message == WM_RBUTTONDOWN ? slint::PointerEventButton::Right
                                                          : slint::PointerEventButton::Middle);
         return 0;
+    }
     case WM_LBUTTONUP:
     case WM_RBUTTONUP:
-    case WM_MBUTTONUP:
+    case WM_MBUTTONUP: {
+        m_pressed = false;
         ReleaseCapture();
+        if (m_taker)
+        {
+            tellPointer(Pointer::Kind::Up, message == WM_RBUTTONUP, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            return 0;
+        }
+        g_contextTaken = false;
         window().dispatch_pointer_release_event(
             pointer(lParam), message == WM_LBUTTONUP   ? slint::PointerEventButton::Left
                              : message == WM_RBUTTONUP ? slint::PointerEventButton::Right
                                                        : slint::PointerEventButton::Middle);
-        return 0;
-    case WM_MOUSEWHEEL: {
         POINT at{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
-        ScreenToClient(hwnd, &at);
-        const float notches = static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / WHEEL_DELTA;
-        window().dispatch_pointer_scroll_event(logical(at.x, at.y), 0.0F, notches * 40.0F);
+        ClientToScreen(hwnd, &at);
+        if (message == WM_RBUTTONUP && !g_contextTaken && m_onContext)
+        {
+            m_onContext(at.x, at.y);
+        }
+        return 0;
+    }
+    case WM_MOUSEWHEEL: {
+        if (m_taker)
+        {
+            return 0;
+        }
+        // Whole notches: a touchpad sends many small ones, and each counted as one (the volume went to an end).
+        m_wheel += GET_WHEEL_DELTA_WPARAM(wParam);
+        const int notches = m_wheel / WHEEL_DELTA;
+        m_wheel -= notches * WHEEL_DELTA;
+        if (notches != 0)
+        {
+            POINT at{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+            ScreenToClient(hwnd, &at);
+            window().dispatch_pointer_scroll_event(logical(at.x, at.y), 0.0F, static_cast<float>(notches) * 40.0F);
+        }
         return 0;
     }
     case WM_DPICHANGED:
@@ -950,35 +1150,12 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
         {
             place(); // a floating bar follows the work area
         }
-        else if (wParam == SPI_SETWORKAREA && m_config.mode == domain::BarMode::Reserve && !m_reserved.empty())
+        else if (wParam == SPI_SETWORKAREA && m_config.mode == domain::BarMode::Reserve && m_space && !m_space->granted().empty())
         {
             SetTimer(hwnd, kStripTimer, kStripCheckMs, nullptr); // Explorer worked it out again: still clear?
         }
 
         break;
-    case kAppBarMessage:
-        if (wParam == ABN_POSCHANGED)
-        {
-            place();
-        }
-        else if (wParam == ABN_FULLSCREENAPP)
-        {
-            // A fullscreen app (a game, a video) on our monitor: step behind it until it leaves.
-            const bool opening = lParam != 0;
-            const bool ours = MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTONULL) ==
-                              static_cast<HMONITOR>(m_monitor);
-            if (opening && ours)
-            {
-                m_besideFullscreen = true;
-                SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-            }
-            else if (!opening && m_besideFullscreen)
-            {
-                m_besideFullscreen = false;
-                SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-            }
-        }
-        return 0;
     default:
         break;
     }

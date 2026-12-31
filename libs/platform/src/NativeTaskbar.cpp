@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 
 namespace rmw::platform
@@ -144,28 +145,47 @@ NativeTaskbarHider::~NativeTaskbarHider()
 
 void NativeTaskbarHider::hide(std::vector<void*> monitors)
 {
-    show();
     m_monitors = std::move(monitors);
     if (m_monitors.empty())
     {
+        show();
         return;
     }
+    // Only what changes: shown and hidden again, the taskbar flashed at every change of the bar.
+    std::vector<void*> hidden;
+    DWORD explorer = 0;
     for (auto* const window : taskbarWindows())
     {
-        auto* const monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
-        if (std::ranges::find(m_monitors, static_cast<void*>(monitor)) != m_monitors.end())
+        if (explorer == 0)
+        {
+            GetWindowThreadProcessId(window, &explorer);
+        }
+        if (ours(window))
         {
             ShowWindowAsync(window, SW_HIDE);
-            m_hidden.push_back(window);
+            hidden.push_back(window);
+        }
+        else if (std::ranges::find(m_hidden, static_cast<void*>(window)) != m_hidden.end())
+        {
+            ShowWindowAsync(window, SW_SHOWNA);
         }
     }
-    if (m_hidden.empty())
+    m_hidden = std::move(hidden);
+    g_hider = this;
+    if (m_hook != nullptr && explorer == m_explorer)
     {
         return;
     }
-    g_hider = this;
-    DWORD explorer = 0;
-    GetWindowThreadProcessId(static_cast<HWND>(m_hidden.front()), &explorer);
+    if (m_hook != nullptr)
+    {
+        UnhookWinEvent(static_cast<HWINEVENTHOOK>(m_hook));
+        m_hook = nullptr;
+    }
+    if (explorer == 0)
+    {
+        return; // no Explorer: it says TaskbarCreated when it comes, and we are called again
+    }
+    m_explorer = explorer;
     m_hook = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, nullptr, &Access::onShow, explorer, 0,
                              WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
     if (m_hook == nullptr)
@@ -175,12 +195,34 @@ void NativeTaskbarHider::hide(std::vector<void*> monitors)
     }
 }
 
+bool NativeTaskbarHider::ours(void* window) const noexcept
+{
+    auto* const monitor = MonitorFromWindow(static_cast<HWND>(window), MONITOR_DEFAULTTONEAREST);
+    return std::ranges::find(m_monitors, static_cast<void*>(monitor)) != m_monitors.end();
+}
+
 void NativeTaskbarHider::rehide(void* window) noexcept
 {
-    if (std::ranges::find(m_hidden, window) != m_hidden.end())
+    const auto known = std::ranges::find(m_hidden, window);
+    if (known == m_hidden.end())
     {
-        ShowWindowAsync(static_cast<HWND>(window), SW_HIDE);
+        // A monitor just plugged in gets a taskbar of its own a moment later.
+        std::array<wchar_t, 64> name{};
+        if (GetClassNameW(static_cast<HWND>(window), name.data(), static_cast<int>(name.size())) == 0 ||
+            lstrcmpW(name.data(), L"Shell_SecondaryTrayWnd") != 0 || !ours(window))
+        {
+            return;
+        }
+        try
+        {
+            m_hidden.push_back(window);
+        }
+        catch (...) // out of memory: it stays shown
+        {
+            return;
+        }
     }
+    ShowWindowAsync(static_cast<HWND>(window), SW_HIDE);
 }
 
 void NativeTaskbarHider::show() noexcept
@@ -190,6 +232,7 @@ void NativeTaskbarHider::show() noexcept
         UnhookWinEvent(static_cast<HWINEVENTHOOK>(m_hook));
         m_hook = nullptr;
     }
+    m_explorer = 0;
     NativeTaskbarHider* self = this;
     g_hider.compare_exchange_strong(self, nullptr);
     for (void* window : m_hidden)

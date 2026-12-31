@@ -15,8 +15,6 @@
 
 #include <windows.h>
 
-#include <shellapi.h>
-
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -190,7 +188,7 @@ public:
         instance->set_callback(slot.prefix + "-clicked", [](std::span<const Value>) {
             Tooltip::instance().hide();
             // Calendar and notifications.
-            ShellExecuteW(nullptr, L"open", L"ms-actioncenter:", nullptr, nullptr, SW_SHOWNORMAL);
+            platform::openInBackground(L"ms-actioncenter:", "bar: clock");
             return Value();
         });
         instance->set_callback(slot.prefix + "-hover", [](std::span<const Value> arguments) {

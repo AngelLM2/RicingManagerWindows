@@ -1,0 +1,133 @@
+// The menu of a right click, in the bar's colors (PopupMenu.cpp gives it its rows). Compiled after base.slint.
+
+export struct RmwPopupItem {
+    id: string,      // "": a line between two groups
+    label: string,
+    icon: string,    // a line icon's name; "": none
+    checked: bool,
+    danger: bool,
+    heading: bool,   // the name of what the menu is of
+}
+
+component RmwPopupRow inherits Rectangle {
+    in property <RmwPopupItem> item;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <bool> current;
+    callback chosen();
+    callback pointed();
+    property <bool> line: root.item.id == "" && !root.item.heading;
+    height: root.line ? 9px : root.item.heading ? 32px : 34px;
+    preferred-width: root.line ? 0px : words.preferred-width + 60px;
+    accessible-role: button;
+    accessible-label: root.item.label;
+    accessible-action-default => { root.chosen(); }
+    if root.line: Rectangle {
+        x: 8px;
+        width: parent.width - 16px;
+        height: 1px;
+        background: root.foreground.with-alpha(12%);
+    }
+    Rectangle {
+        visible: !root.line && !root.item.heading;
+        border-radius: 8px;
+        background: root.item.danger && root.current ? #ff5c6c.with-alpha(22%)
+            : root.foreground.with-alpha(touch.pressed ? 18% : root.current ? 10% : 0%);
+        animate background { duration: 90ms; easing: ease-out; }
+    }
+    if !root.line && root.item.icon != "": RmwIcon {
+        x: 11px;
+        name: root.item.icon;
+        size: 17px;
+        colorize: root.item.danger ? #ff7a87 : root.foreground.with-alpha(root.item.heading ? 60% : 86%);
+    }
+    words := Text {
+        x: root.item.heading && root.item.icon == "" ? 12px : 39px;
+        width: parent.width - self.x - 12px;
+        text: root.item.label;
+        color: root.item.danger ? #ff7a87 : root.foreground.with-alpha(root.item.heading ? 62% : 100%);
+        font-size: root.item.heading ? 12px : 13px;
+        font-weight: root.item.heading ? 600 : 500;
+        overflow: elide;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    if root.item.checked: RmwIcon {
+        x: parent.width - 26px;
+        name: "check";
+        size: 16px;
+        colorize: root.accent;
+    }
+    touch := TouchArea {
+        enabled: !root.line && !root.item.heading;
+        clicked => { root.chosen(); }
+        changed has-hover => { if (self.has-hover) { root.pointed(); } }
+    }
+}
+
+export component RmwPopup inherits Window {
+    background: root.tint;
+    no-frame: true;
+    default-font-family: "Onest";
+    in property <color> tint: #202020;
+    in property <color> foreground: #ffffff;
+    in property <color> accent: #60cdff;
+    in property <length> radius: 13px;
+    in property <[RmwPopupItem]> items;
+    in-out property <int> current: -1;
+    callback choose(string);
+    callback dismiss();
+    out property <length> want-width: clamp(rows.preferred-width, 190px, 320px);
+    out property <length> want-height: rows.preferred-height;
+    forward-focus: keys;
+
+    // The next row that can be chosen, from `at` on.
+    pure function after(at: int, by: int) -> int {
+        return root.items.length == 0 || at < 0 || at >= root.items.length ? -1
+            : root.items[at].id != "" && !root.items[at].heading ? at
+            : at + by < 0 || at + by >= root.items.length ? -1
+            : root.items[at + by].id != "" && !root.items[at + by].heading ? at + by
+            : at + 2 * by < 0 || at + 2 * by >= root.items.length ? -1 : at + 2 * by;
+    }
+
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(12%);
+    }
+    rows := VerticalLayout {
+        padding: 6px;
+        for item[i] in root.items: RmwPopupRow {
+            item: item;
+            foreground: root.foreground;
+            accent: root.accent;
+            current: root.current == i;
+            chosen => { root.choose(item.id); }
+            pointed => { root.current = i; }
+        }
+    }
+    keys := FocusScope {
+        x: 0px;
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.dismiss();
+                return accept;
+            }
+            if (event.text == Key.DownArrow || event.text == Key.Tab) {
+                if (root.after(root.current + 1, 1) >= 0) { root.current = root.after(root.current + 1, 1); }
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                if (root.after(root.current - 1, -1) >= 0) { root.current = root.after(root.current - 1, -1); }
+                return accept;
+            }
+            if (event.text == Key.Return && root.current >= 0) {
+                root.choose(root.items[root.current].id);
+                return accept;
+            }
+            reject
+        }
+    }
+}

@@ -125,12 +125,15 @@ component RmwStartTile inherits Rectangle {
         alignment: center;
         HorizontalLayout {
             alignment: center;
-            Image {
-                source: root.app.icon;
-                width: 32px;
-                height: 32px;
-                image-fit: contain;
-                image-rendering: smooth;
+            // Made for the size it is drawn at (StartMenu.cpp): Slint scales pictures by the nearest pixel.
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                Image {
+                    source: root.app.icon;
+                    width: root.app.icon.width * 1phx;
+                    height: root.app.icon.height * 1phx;
+                }
             }
         }
         Text {
@@ -152,8 +155,8 @@ component RmwStartRow inherits Rectangle {
     in property <color> accent;
     in property <bool> first;
     callback launch(string);
-    height: 40px;
-    border-radius: 6px;
+    height: 46px;
+    border-radius: 9px;
     background: touch.pressed ? root.foreground.transparentize(84%)
         : touch.has-hover ? root.foreground.transparentize(91%)
         : root.first ? root.accent.transparentize(80%) : transparent;
@@ -166,12 +169,14 @@ component RmwStartRow inherits Rectangle {
         spacing: 12px;
         VerticalLayout {
             alignment: center;
-            Image {
-                source: root.app.icon;
-                width: 24px;
-                height: 24px;
-                image-fit: contain;
-                image-rendering: smooth;
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                Image {
+                    source: root.app.icon;
+                    width: root.app.icon.width * 1phx;
+                    height: root.app.icon.height * 1phx;
+                }
             }
         }
         Text {
@@ -189,9 +194,8 @@ component RmwStartRow inherits Rectangle {
 
 export component RmwStartMenu inherits Window {
     default-font-family: "Onest";
-    in property <brush> menu-matte: #000000;
-    background: root.menu-matte;
-    in property <color> tint: #202020f0;
+    background: root.tint; // opaque to the corners: MenuWindow rounds it and brings it in
+    in property <color> tint: #202020;
     in property <color> foreground: #ffffff;
     in property <color> accent: #60cdff;
     in property <length> radius: 12px;
@@ -203,7 +207,6 @@ export component RmwStartMenu inherits Window {
     in-out property <string> query;
     in-out property <bool> all-apps;
     in-out property <bool> power-open;
-    in-out property <bool> open;
     callback search(string);
     callback launch(string);
     callback power(string);
@@ -228,11 +231,7 @@ export component RmwStartMenu inherits Window {
         }
 
         panel := Rectangle {
-            y: root.open ? 0px : 18px;
-            opacity: root.open ? 1 : 0;
-            animate y, opacity { duration: 170ms; easing: ease-out; }
             border-radius: root.radius;
-            background: root.tint;
             border-width: 1px;
             border-color: root.foreground.transparentize(86%);
             clip: true;
@@ -398,7 +397,7 @@ export component RmwStartMenu inherits Window {
                 width: 200px;
                 height: power-list.preferred-height;
                 border-radius: 8px;
-                background: root.tint.with-alpha(1);
+                background: root.tint;
                 border-width: 1px;
                 border-color: root.foreground.transparentize(80%);
                 power-list := VerticalLayout {

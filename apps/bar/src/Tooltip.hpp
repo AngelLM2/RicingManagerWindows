@@ -1,19 +1,20 @@
 #pragma once
 
-#include <windows.h>
+#include "PanelLook.hpp"
 
-#include <commctrl.h>
 #include <slint.h>
 
+#include <chrono>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace rmw::barapp
 {
 
-// The bar's tips: one standard tooltip for the whole process, placed by hand (above the cursor on a bar at
-// the bottom of the screen, below it otherwise), shown after the mouse rests on something for a moment.
+// The bar's tips, in its colors (apps/bar/ui/tip.slint): one for the whole process, over the bar's inner side,
+// shown after the mouse rests on something for a moment; from one thing to the next, at once.
 class Tooltip
 {
 public:
@@ -23,6 +24,8 @@ public:
     Tooltip(Tooltip&&) = delete;
     Tooltip& operator=(Tooltip&&) = delete;
 
+    // How the bars look (their edge is found under the mouse).
+    void setLook(const PanelLook& look);
     // The mouse came to something: its tip, asked for when it is time (empty: none), `shown` once it is up.
     void rest(std::function<std::string()> text, std::function<void()> shown = {});
     // The mouse left, or something was clicked.
@@ -34,11 +37,12 @@ private:
     Tooltip() = default;
     ~Tooltip() = default;
     bool ensure();
-    bool show(const std::string& text, POINT at);
+    bool show(std::string text);
 
-    HWND m_window = nullptr;
-    TTTOOLINFOW m_tool{};
-    std::wstring m_text = L" ";
+    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
+    MenuWindow* m_window = nullptr; // Slint owns it
+    PanelLook m_look;
+    std::chrono::steady_clock::time_point m_hiddenAt;
     std::unique_ptr<slint::Timer> m_timer;
 };
 

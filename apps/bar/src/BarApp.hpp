@@ -1,8 +1,10 @@
 #pragma once
 
+#include "AppBarSpace.hpp"
 #include "BarWindow.hpp"
 #include "PluginBridge.hpp"
 #include "PluginWidgets.hpp"
+#include "ScreenWatch.hpp"
 #include "SlintPlatform.hpp"
 #include "StartMenu.hpp"
 #include "WinKeyHook.hpp"
@@ -22,10 +24,10 @@
 namespace rmw::barapp
 {
 
-// The bars of the plan, one window per matching monitor. Rebuilt when the plan changes (the core
-// rewrote it), when monitors come and go, and when Explorer restarts (app bars and the hidden
-// taskbar belong to it). With nothing to show it ends the loop: the core shows the native
-// taskbar again when we exit.
+// The bars of the plan, one window per matching monitor. When the plan changes (the core rewrote it) or
+// monitors come and go, the bars that are not what they should be are made again; all of them when Explorer
+// restarts (app bars and the hidden taskbar belong to it). With nothing to show it ends the loop: the core
+// shows the native taskbar again when we exit.
 class BarApp
 {
 public:
@@ -51,11 +53,21 @@ private:
         std::vector<std::unique_ptr<Provider>> providers;
         BarWindow* window = nullptr; // Slint owns it
         domain::BarConfig config;
+        std::size_t number = 0; // of its plugin widgets' keys: no other bar on the screen has it
+        std::string made;       // what it was made from: another text, another bar
     };
     struct Pending
     {
         domain::BarConfig config;
         void* monitor = nullptr;
+        std::unique_ptr<AppBarSpace> space; // of the bar it replaces
+    };
+    // A monitor, for the plan's rules and for its bars.
+    struct Screen
+    {
+        domain::MonitorFacts facts;
+        void* handle = nullptr; // HMONITOR
+        unsigned dpi = 96;
     };
     // A plugin widget on screen: what the host addresses as `key` ("<bar>/<slot>").
     struct PluginSlot
@@ -75,7 +87,18 @@ private:
         bool operator==(const PlanVersion&) const = default;
     };
     [[nodiscard]] std::optional<PlanVersion> planVersion() const;
-    [[nodiscard]] bool rebuild();
+    // `everything`: also the bars that are as they should be (Explorer restarted, a plugin was rewritten).
+    [[nodiscard]] bool rebuild(bool everything);
+    [[nodiscard]] static std::vector<Screen> screens();
+    [[nodiscard]] std::unique_ptr<Shown> makeBar(const domain::BarConfig& config, const bar::GeneratedBar& generated,
+                                                 const slint::interpreter::ComponentDefinition& definition,
+                                                 void* monitor, std::unique_ptr<AppBarSpace> space, bool replaces);
+    // Windows' light or dark mode, or its accent, changed: the bars that are there take their colors again.
+    void recolor();
+    void wearColors(const Shown& shown, bool light) const;
+    void dressPanels(); // Start, the menus and the tips, as the first bar
+    void stepAside(const ScreenWatch::State& state);
+    void barMenu(const Shown& shown); // a right click on no widget
     // <data>\bar\space.json: what the bars hold of the screen now, for the core to give back if this
     // process ends badly (rmw/bar/Space.hpp); gone when they give it back themselves.
     void writeSpace();
@@ -83,7 +106,8 @@ private:
     // The plan's program icons that are valid .ico files go to the icon drawing; true when they changed.
     bool useAppIcons(const std::vector<bar::PlanAppIcon>& icons);
     void clear();
-    void scheduleRebuild();
+    void drop(std::unique_ptr<Shown> shown);
+    void scheduleRebuild(bool everything = false);
     void scheduleReload(); // a plugin being written changed: rebuild soon
     void watchDevPlugins(const std::vector<bar::PlanPlugin>& plugins);
     [[nodiscard]] bool leaveOutBrokenWidgets(const domain::BarConfig& config);
@@ -108,9 +132,13 @@ private:
     std::optional<PlanVersion> m_planVersion; // the one the bars show
     std::string m_spaceText;     // what space.json holds (empty: no file of ours)
     unsigned m_taskbarCreated = 0;
+    unsigned m_shellHook = 0; // the message the shell tells of flashing windows with
+    bool m_everything = false; // of the rebuild that is coming
+    bool m_dragNear = false;   // a window is dragged at the top of the screen
     std::size_t m_traySubscription = 0; // plugins watch "tray"
 
     PluginWidgets m_plugins;
+    std::vector<bar::PlanPlugin> m_loadedPlugins; // the ones m_plugins has
     std::vector<PluginSlot> m_pluginSlots;
     // What the host last set on each widget (and for which plugin): shown again after a rebuild.
     struct CachedValues
@@ -125,6 +153,7 @@ private:
     bar::StartPlan m_startPlan;
     std::map<std::wstring, std::wstring> m_appIconFiles; // the rice's program icons, checked
     std::unique_ptr<WinKeyHook> m_winKey;
+    std::unique_ptr<ScreenWatch> m_watch;
     std::unique_ptr<PluginBridge> m_bridge; // last: its callbacks reach everything above
 };
 

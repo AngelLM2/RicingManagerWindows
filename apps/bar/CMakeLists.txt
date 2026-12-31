@@ -10,6 +10,7 @@ endif()
 
 # Everything but main, so the bar's own tests link it too.
 add_library(rmw_bar_ui STATIC
+    src/AppBarSpace.cpp
     src/AppFaces.cpp
     src/AppLook.cpp
     src/BarApp.cpp
@@ -17,8 +18,12 @@ add_library(rmw_bar_ui STATIC
     src/DockWidget.cpp
     src/MediaWidget.cpp
     src/MenuWindow.cpp
+    src/Panel.cpp
+    src/PanelLook.cpp
     src/PluginBridge.cpp
     src/PluginWidgets.cpp
+    src/PopupMenu.cpp
+    src/ScreenWatch.cpp
     src/SlintPlatform.cpp
     src/StartMenu.cpp
     src/Surface.cpp
@@ -44,7 +49,6 @@ target_link_libraries(rmw_bar_ui PUBLIC
     rmw::providers
     rmw::tiling
     Slint::Slint
-    comctl32
     dwmapi
     gdi32
     iphlpapi

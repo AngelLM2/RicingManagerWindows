@@ -1,22 +1,24 @@
 #include "SystemWidgets.hpp"
 
 #include "SlintPlatform.hpp"
+#include "Tooltip.hpp"
 
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
+#include "rmw/platform/Apps.hpp"
 #include "rmw/platform/WindowsVersion.hpp"
 #include "rmw/providers/System.hpp"
 #include "rmw/providers/Volume.hpp"
 
 #include <windows.h>
 
-#include <shellapi.h>
 #include <wil/resource.h>
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <format>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -113,7 +115,27 @@ protected:
         if (auto instance = m_instance.lock())
         {
             (*instance)->set_callback(m_prefix + "-clicked", [uri](std::span<const Value>) {
-                ShellExecuteW(nullptr, L"open", uri, nullptr, nullptr, SW_SHOWNORMAL);
+                Tooltip::instance().hide();
+                platform::openInBackground(uri, "bar: a widget's page");
+                return Value();
+            });
+        }
+    }
+
+    // What the mouse reads when it rests on it.
+    void tells(std::function<std::string()> tip)
+    {
+        if (auto instance = m_instance.lock())
+        {
+            (*instance)->set_callback(m_prefix + "-hover", [tip = std::move(tip)](std::span<const Value> arguments) {
+                if (!arguments.empty() && arguments[0].to_bool().value_or(false))
+                {
+                    Tooltip::instance().rest(tip);
+                }
+                else
+                {
+                    Tooltip::instance().hide();
+                }
                 return Value();
             });
         }
@@ -146,6 +168,8 @@ public:
         , m_format(settingString(*slot.item, "format", "{}%"))
     {
         showLine("cpu");
+        opensOnClick(L"taskmgr.exe");
+        tells([] { return std::string(portuguese() ? "Processador" : "Processor"); });
         refresh();
     }
 
@@ -170,6 +194,15 @@ public:
         , m_format(settingString(*slot.item, "format", "{}%"))
     {
         showLine("memory");
+        opensOnClick(L"taskmgr.exe");
+        tells([] {
+            const auto memory = providers::sampleMemory();
+            constexpr double kGiB = 1024.0 * 1024.0 * 1024.0;
+            return memory ? std::format("{} {:.1f} / {:.0f} GB", portuguese() ? "Mem\u00F3ria:" : "Memory:",
+                                        static_cast<double>(memory->totalBytes - memory->availableBytes) / kGiB,
+                                        static_cast<double>(memory->totalBytes) / kGiB)
+                          : std::string();
+        });
         refresh();
     }
 
@@ -196,6 +229,14 @@ public:
         , m_rates(settingBool(*slot.item, "label", slot.item->config.find("format") != nullptr))
     {
         opensOnClick(L"ms-availablenetworks:");
+        tells([] {
+            const auto link = providers::networkLink();
+            const bool pt = portuguese();
+            return std::string(link == providers::NetworkLink::Wireless ? "Wi-Fi"
+                               : link == providers::NetworkLink::Wired  ? pt ? "Rede por cabo" : "Wired network"
+                               : pt                                     ? "Sem internet"
+                                                                        : "No network");
+        });
         refresh();
     }
 
@@ -229,11 +270,19 @@ class BatteryProvider final : public LabelProvider
 {
 public:
     BatteryProvider(const bar::Slot& slot, const Instance& instance)
-        : LabelProvider(slot, instance, 30s, true)
+        : LabelProvider(slot, instance, 5s, true) // cheap to ask, and the cable shows as soon as it is in
         , m_format(settingString(*slot.item, "format", "{}"))
     {
         showLine("battery");
         opensOnClick(L"ms-settings:powersleep");
+        tells([] {
+            const auto battery = providers::sampleBattery();
+            const bool pt = portuguese();
+            return std::format("{}: {}%{}", pt ? "Bateria" : "Battery", battery.percent,
+                               !battery.pluggedIn ? ""
+                               : pt               ? ", na tomada"
+                                                  : ", plugged in");
+        });
         refresh();
     }
 
@@ -275,6 +324,17 @@ public:
             m_watcher.toggleMute();
             return Value();
         });
+        instance->set_callback(m_prefix + "-hover", [this](std::span<const Value> arguments) {
+            if (!arguments.empty() && arguments[0].to_bool().value_or(false))
+            {
+                Tooltip::instance().rest([this] { return tip(); });
+            }
+            else
+            {
+                Tooltip::instance().hide();
+            }
+            return Value();
+        });
         instance->set_callback(m_prefix + "-scrolled", [this](std::span<const Value> arguments) {
             if (const auto notches = arguments.empty() ? std::nullopt : arguments[0].to_number())
             {
@@ -287,6 +347,7 @@ public:
 
     ~VolumeProvider() override
     {
+        Tooltip::instance().hide();
         const std::scoped_lock lock(m_owner->mutex);
         m_owner->provider = nullptr;
     }
@@ -318,8 +379,20 @@ private:
         });
     }
 
+    [[nodiscard]] std::string tip() const
+    {
+        const bool pt = portuguese();
+        if (!m_state || !m_state->device)
+        {
+            return pt ? "Nenhuma sa\u00EDda de som" : "No sound output";
+        }
+        return m_state->muted ? std::string(pt ? "Som desligado" : "Muted")
+                              : std::format("Volume: {}%", std::lround(m_state->level * 100.0F));
+    }
+
     void show(const std::optional<providers::VolumeState>& state)
     {
+        m_state = state;
         // No device yet: the speaker alone.
         std::string_view line = "volume";
         std::string text;
@@ -340,6 +413,7 @@ private:
     std::string m_prefix;
     slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
     std::shared_ptr<Owner> m_owner;
+    std::optional<providers::VolumeState> m_state;
     providers::VolumeWatcher m_watcher; // last: stops before the rest goes away
 };
 
@@ -354,7 +428,7 @@ public:
                                  ? L"ms-actioncenter:controlcenter/&showFooter=true"
                                  : L"ms-actioncenter:";
         instance->set_callback(slot.prefix + "-clicked", [uri](std::span<const Value>) {
-            ShellExecuteW(nullptr, L"open", uri, nullptr, nullptr, SW_SHOWNORMAL);
+            platform::openInBackground(uri, "bar: notifications");
             return Value();
         });
     }
@@ -367,7 +441,6 @@ class DesktopsProvider final : public Provider
 public:
     DesktopsProvider(const bar::Slot& slot, const Instance& instance)
         : m_property(slot.prefix + "-desktops")
-        , m_instance(instance)
     {
         // The component's callback is `select` (RmwDesktops): under another name a click did nothing.
         if (!instance->set_callback(slot.prefix + "-select", [this](std::span<const Value> arguments) {
@@ -408,6 +481,7 @@ public:
                 });
             }
         }
+        instance->set_property(m_property, Value(std::shared_ptr<slint::Model<Value>>(m_model)));
         refresh();
     }
 
@@ -438,16 +512,16 @@ private:
         const auto desktops = providers::readVirtualDesktops();
         m_current = desktops.current;
         m_count = desktops.count;
-        auto model = std::make_shared<slint::VectorModel<Value>>();
+        std::vector<int> next;
+        std::vector<Value> rows;
         for (int i = 0; i < m_count; ++i)
         {
-            model->push_back(Value(slint::interpreter::Struct{{"index", Value(static_cast<double>(i))},
-                                                              {"active", Value(i == m_current)}}));
+            next.push_back(i);
+            rows.emplace_back(slint::interpreter::Struct{{"index", Value(static_cast<double>(i))},
+                                                         {"active", Value(i == m_current)}});
         }
-        if (auto instance = m_instance.lock())
-        {
-            (*instance)->set_property(m_property, Value(std::shared_ptr<slint::Model<Value>>(model)));
-        }
+        // In place: with a new model each dot was made again, and the current one jumped instead of growing.
+        syncRows(*m_model, m_shown, std::move(next), rows);
     }
 
     void go(int index) const
@@ -480,7 +554,8 @@ private:
     }
 
     std::string m_property;
-    slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
+    std::shared_ptr<slint::VectorModel<Value>> m_model = std::make_shared<slint::VectorModel<Value>>();
+    std::vector<int> m_shown;
     std::vector<wil::unique_hkey> m_keys;
     wil::unique_event_nothrow m_changed;
     int m_current = 0;

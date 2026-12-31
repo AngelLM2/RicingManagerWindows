@@ -184,6 +184,12 @@ std::vector<void*> taskbarWindows()
     return windows;
 }
 
+void* ownerWindow(void* window)
+{
+    HWND owner = GetAncestor(static_cast<HWND>(window), GA_ROOTOWNER);
+    return owner != nullptr ? owner : window;
+}
+
 void activateWindow(void* handle)
 {
     const auto window = static_cast<HWND>(handle);
@@ -191,7 +197,8 @@ void activateWindow(void* handle)
     {
         return;
     }
-    if (window == GetForegroundWindow() && IsIconic(window) == FALSE)
+    const HWND front = GetForegroundWindow();
+    if ((window == front || (front != nullptr && ownerWindow(front) == window)) && IsIconic(window) == FALSE)
     {
         ShowWindowAsync(window, SW_MINIMIZE);
         return;
@@ -210,11 +217,15 @@ void focusWindow(void* handle)
     {
         ShowWindowAsync(window, SW_RESTORE);
     }
+    // With a dialog open, the app's own window takes no input: the dialog is what comes forward.
+    const HWND popup = GetLastActivePopup(window);
+    const HWND target =
+        popup != nullptr && IsWindowVisible(popup) != FALSE && IsWindowEnabled(popup) != FALSE ? popup : window;
     // After a click on the bar Windows lets us hand the foreground over; if it still refuses
     // (the foreground lock), do what Alt+Tab does.
-    if (SetForegroundWindow(window) == FALSE)
+    if (SetForegroundWindow(target) == FALSE)
     {
-        SwitchToThisWindow(window, TRUE);
+        SwitchToThisWindow(target, TRUE);
     }
 }
 
@@ -293,6 +304,74 @@ IconPixels shrinkPixels(const IconPixels& pixels, int side)
             }
             out.rgba[to + 3] =
                 area > 0.0 ? static_cast<std::uint8_t>(std::clamp(std::lround(alpha / area * 255.0), 0L, 255L)) : 0;
+        }
+    }
+    return out;
+}
+
+IconPixels fitPixels(const IconPixels& pixels, int side)
+{
+    const int longer = std::max(pixels.width, pixels.height);
+    const auto count = static_cast<std::size_t>(std::max(pixels.width, 0)) * static_cast<std::size_t>(std::max(pixels.height, 0));
+    if (side <= 0 || longer <= 0 || longer == side || pixels.rgba.size() < count * 4)
+    {
+        return pixels;
+    }
+    if (longer > side)
+    {
+        return shrinkPixels(pixels, side);
+    }
+    const bool whole = side % longer == 0;
+    const double scale = static_cast<double>(side) / longer;
+    IconPixels out;
+    out.width = std::max(1, static_cast<int>(std::lround(pixels.width * scale)));
+    out.height = std::max(1, static_cast<int>(std::lround(pixels.height * scale)));
+    out.rgba.resize(static_cast<std::size_t>(out.width) * static_cast<std::size_t>(out.height) * 4);
+    const auto sample = [&](int x, int y, std::size_t channel) {
+        x = std::clamp(x, 0, pixels.width - 1);
+        y = std::clamp(y, 0, pixels.height - 1);
+        const auto at = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(pixels.width)) + static_cast<std::size_t>(x)) * 4;
+        return static_cast<double>(pixels.rgba[at + channel]);
+    };
+    for (int y = 0; y < out.height; ++y)
+    {
+        for (int x = 0; x < out.width; ++x)
+        {
+            const auto to = ((static_cast<std::size_t>(y) * static_cast<std::size_t>(out.width)) + static_cast<std::size_t>(x)) * 4;
+            if (whole)
+            {
+                for (std::size_t c = 0; c < 4; ++c)
+                {
+                    out.rgba[to + c] = static_cast<std::uint8_t>(sample(static_cast<int>(x / scale), static_cast<int>(y / scale), c));
+                }
+                continue;
+            }
+            // Between the four nearest, their colors weighed by how solid they are.
+            const double sx = ((x + 0.5) / scale) - 0.5;
+            const double sy = ((y + 0.5) / scale) - 0.5;
+            const int x0 = static_cast<int>(std::floor(sx));
+            const int y0 = static_cast<int>(std::floor(sy));
+            std::array<double, 3> color{};
+            double alpha = 0.0;
+            for (int j = 0; j < 2; ++j)
+            {
+                for (int i = 0; i < 2; ++i)
+                {
+                    const double weight = (i == 0 ? 1.0 - (sx - x0) : sx - x0) * (j == 0 ? 1.0 - (sy - y0) : sy - y0);
+                    const double solid = sample(x0 + i, y0 + j, 3) / 255.0 * weight;
+                    alpha += solid;
+                    for (std::size_t c = 0; c < color.size(); ++c)
+                    {
+                        color[c] += sample(x0 + i, y0 + j, c) * solid;
+                    }
+                }
+            }
+            for (std::size_t c = 0; c < color.size(); ++c)
+            {
+                out.rgba[to + c] =
+                    alpha > 0.0 ? static_cast<std::uint8_t>(std::clamp(std::lround(color[c] / alpha), 0L, 255L)) : 0;
+            }
+            out.rgba[to + 3] = static_cast<std::uint8_t>(std::clamp(std::lround(alpha * 255.0), 0L, 255L));
         }
     }
     return out;

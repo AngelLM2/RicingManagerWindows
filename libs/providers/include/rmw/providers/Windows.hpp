@@ -19,7 +19,11 @@ namespace rmw::providers
 // Taskbar windows, top of the z-order first.
 [[nodiscard]] std::vector<void*> taskbarWindows();
 
-// What a taskbar button does: brings it forward, or minimizes it when it already is in front.
+// The window of the taskbar that `window` belongs to: itself, or the one that owns it ("Save as" belongs to
+// the app's window).
+[[nodiscard]] void* ownerWindow(void* window);
+// What a taskbar button does: brings it forward, or minimizes it when it already is in front. A dialog of it
+// that is open counts as it, and gets the focus.
 void activateWindow(void* window);
 // Brings it forward (restoring it when minimized).
 void focusWindow(void* window);
@@ -41,6 +45,11 @@ struct IconPixels
 // The same picture made to fit in `side` x `side` (aspect kept), each pixel the average of the area it
 // covers; as it is when it already fits. What the Shell hands out at 256 px is shown at 24.
 [[nodiscard]] IconPixels shrinkPixels(const IconPixels& pixels, int side);
+
+// The picture at exactly `side` pixels on its longer side, for a renderer that scales by the nearest pixel:
+// shrinkPixels() when it is larger; a smaller one is enlarged, pixel by pixel when `side` is a multiple of it
+// (what was drawn for 16 px stays as crisp at 32), smoothly otherwise.
+[[nodiscard]] IconPixels fitPixels(const IconPixels& pixels, int side);
 
 // Draws an HICON at `size` x `size` pixels; 0 takes the icon's own size (at most 64). Icons without
 // an alpha channel take it from their mask. Any thread: an HICON is usable from any process of the
