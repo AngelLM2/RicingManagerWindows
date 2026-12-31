@@ -2304,6 +2304,12 @@ void CoreServer::rememberMonitors()
 Result<void> CoreServer::dressAgain(const std::vector<std::string>& keys)
 {
     const std::scoped_lock lock(m_operation);
+    if (!liveRice())
+    {
+        // The look is gone. What the person had changed under it is still written down as ours after a
+        // restore that kept their changes, for a later one that brings everything back.
+        return {};
+    }
     auto ours = m_state->applied("wallpaper");
     if (!ours)
     {
