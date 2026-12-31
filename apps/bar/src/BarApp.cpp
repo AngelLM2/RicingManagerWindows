@@ -1662,7 +1662,7 @@ void BarApp::switchPart(std::string_view part, bool on)
     }
     const std::filesystem::path data = m_planFile.parent_path().parent_path();
     std::wstring line =
-        std::format(LR"("{}" part {} {} --data-dir "{}")", (self->parent_path() / L"rmw.exe").native(),
+        std::format(LR"("{}" part {} {} --wait --data-dir "{}")", (self->parent_path() / L"rmw.exe").native(),
                     utf8To16Lossy(part), on ? L"on" : L"off", data.native());
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);

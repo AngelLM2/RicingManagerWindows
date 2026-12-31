@@ -253,7 +253,6 @@ private:
     [[nodiscard]] engine::IModuleRunner& runner() noexcept;
     void setSchedule(std::optional<domain::AppearanceSchedule> schedule);
     void setRotation(const ipc::Json& plan);
-    void setBarPlan(const std::optional<std::string>& plan);
     // `newBars`: other bars, meant to be seen (the off switch goes); not when only the Win key or the
     // language of the same bars changed.
     void writeBarPlan(const std::optional<std::string>& plan, bool newBars);

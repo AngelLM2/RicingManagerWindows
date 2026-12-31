@@ -933,11 +933,6 @@ void CoreServer::setStartOptions(bool winKey, std::string language)
     }
 }
 
-void CoreServer::setBarPlan(const std::optional<std::string>& plan)
-{
-    writeBarPlan(plan, true);
-}
-
 void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newBars)
 {
     // The user's Win key choice (settings.toml) goes with the rice's bars.
@@ -1206,7 +1201,11 @@ void CoreServer::giveTaskbarBackAfterOff()
 {
     const std::scoped_lock lock(m_operation);
     const OperationMark mark(*this);
-    if (barPlan() && !barHidesTaskbar())
+    bar::Plan plan = shownPlan();
+    const bool hides = bar::hidesNativeTaskbar(plan);
+    plan.barsOff = false;
+    plan.off.clear();
+    if (!hides && bar::hidesNativeTaskbar(plan)) // it did, while it was on
     {
         giveTaskbarBack(nullptr);
     }
@@ -1214,8 +1213,24 @@ void CoreServer::giveTaskbarBackAfterOff()
 
 void CoreServer::giveTaskbarBack(const domain::Rice* rice)
 {
-    const auto wanted = rice != nullptr && rice->taskbar && rice->taskbar->autohide ? rice->taskbar->autohide
-                                                                                    : originalAutoHide();
+    // What the rice says of it (nullptr: the one that is on), or as it was on the first day.
+    std::optional<bool> wanted;
+    if (rice != nullptr)
+    {
+        wanted = rice->taskbar ? rice->taskbar->autohide : std::nullopt;
+    }
+    else if (const auto live = liveRice())
+    {
+        if (const auto loaded = loadRice(Json{{"path", utf8Path(*live)}});
+            loaded && loaded->rice && loaded->rice->taskbar)
+        {
+            wanted = loaded->rice->taskbar->autohide;
+        }
+    }
+    if (!wanted)
+    {
+        wanted = originalAutoHide();
+    }
     if (auto applied =
             m_engine->applyFields("taskbar", Json{{"autohide", wanted.value_or(false)}}, "Taskbar");
         !applied)
@@ -3043,7 +3058,9 @@ void CoreServer::bringBack(const Json& core)
         }
     }
     keepPartsOff(std::move(off));
-    setBarPlan(text("barPlan"));
+    // The switch before the bars it is of: they did not flash on their way off.
+    setBarOff(json::boolOr(core, "barOff", false));
+    writeBarPlan(text("barPlan"), false);
     std::optional<std::filesystem::path> source;
     if (const auto saved = text("barSource"))
     {
@@ -3053,7 +3070,6 @@ void CoreServer::bringBack(const Json& core)
         }
     }
     setBarSource(source);
-    setBarOff(json::boolOr(core, "barOff", false));
     setVideoPlan(text("videoPlan"));
     std::optional<tiling::WindowLook> look;
     if (const auto saved = text("windowLook"))
