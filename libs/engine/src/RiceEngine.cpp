@@ -7,6 +7,7 @@
 #include <chrono>
 #include <format>
 #include <ranges>
+#include <utility>
 
 namespace rmw::engine
 {
@@ -595,7 +596,8 @@ Result<bool> RiceEngine::ensureBaseSnapshot()
 // ---- operations -----------------------------------------------------------------------------
 
 Result<OperationReport> RiceEngine::apply(const domain::Rice& rice, const std::filesystem::path& packageRoot,
-                                          bool changesElsewhere, std::string label)
+                                          bool changesElsewhere, std::string label,
+                                          const std::function<void()>& shown)
 {
     if (label.empty())
     {
@@ -635,7 +637,7 @@ Result<OperationReport> RiceEngine::apply(const domain::Rice& rice, const std::f
         report.historyId = *recorded;
         return report;
     }
-    return run("apply", label, std::move(*steps), AppliedUpdate::Merge, {});
+    return run("apply", label, std::move(*steps), AppliedUpdate::Merge, {}, false, shown);
 }
 
 Result<std::vector<RiceEngine::Step>> RiceEngine::stepsFromRice(const domain::Rice& rice,
@@ -665,7 +667,8 @@ Result<std::vector<RiceEngine::Step>> RiceEngine::stepsFromRice(const domain::Ri
 
 Result<OperationReport> RiceEngine::applyAutomatic(const domain::Rice& rice,
                                                    const std::filesystem::path& packageRoot,
-                                                   const std::string& label, bool changesElsewhere)
+                                                   const std::string& label, bool changesElsewhere,
+                                                   const std::function<void()>& shown)
 {
     if (auto clean = undoOpenJournalIfAny(); !clean)
     {
@@ -689,7 +692,7 @@ Result<OperationReport> RiceEngine::applyAutomatic(const domain::Rice& rice,
         }
         return OperationReport{};
     }
-    return run("automatic", label, std::move(*steps), AppliedUpdate::Merge, {}, true);
+    return run("automatic", label, std::move(*steps), AppliedUpdate::Merge, {}, true, shown);
 }
 
 Result<OperationReport> RiceEngine::applyFields(std::string_view moduleId, const Json& fields,
@@ -1114,7 +1117,7 @@ Result<void> RiceEngine::rememberOriginals(const Json& beforeModules, const Json
 
 Result<OperationReport> RiceEngine::run(std::string_view operation, const std::string& label,
                                         std::vector<Step> steps, AppliedUpdate update, OperationReport report,
-                                        bool automatic)
+                                        bool automatic, const std::function<void()>& shown)
 {
     // How long each part takes, for the log: what to look at where it is slow.
     std::string laps;
@@ -1224,6 +1227,19 @@ Result<OperationReport> RiceEngine::run(std::string_view operation, const std::s
 
     // 4. apply in dependency order; undo everything touched on the first failure (a restore goes on)
     const bool bestEffort = isRestore(operation);
+    // A look goes on as one change: Windows is waited for once, at its end. What comes back waits for each
+    // part, as it always did: all of it has to be as it was.
+    bool together = !bestEffort && operation != "reapply";
+    if (together)
+    {
+        m_runner.together(true);
+    }
+    const auto settle = [&] {
+        if (std::exchange(together, false))
+        {
+            m_runner.together(false);
+        }
+    };
     std::vector<std::string> touched;
     std::size_t applyFailures = 0;
     std::optional<Error> firstFailure;
@@ -1254,6 +1270,7 @@ Result<OperationReport> RiceEngine::run(std::string_view operation, const std::s
             continue;
         }
         log::error("{} failed: {}; undoing", operation, error.toString());
+        settle();
         const auto notUndone = undo(beforeModules, desiredAll, touched);
         const JournalEntry entry{std::string(operation), snapshotId, desiredAll, 0};
         if (auto closed = closeUndone(entry, beforeModules, label, notUndone, false); !closed)
@@ -1268,6 +1285,13 @@ Result<OperationReport> RiceEngine::run(std::string_view operation, const std::s
         }
         return std::unexpected(std::move(error));
     }
+
+    if (shown)
+    {
+        shown();
+    }
+    settle();
+    lap("settled");
 
     if (firstFailure && applyFailures == steps.size())
     {

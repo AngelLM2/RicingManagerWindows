@@ -2,6 +2,7 @@
 #include "rmw/base/ScopeExit.hpp"
 #include "rmw/base/Utf.hpp"
 #include "rmw/platform/FileSystem.hpp"
+#include "rmw/platform/Settling.hpp"
 #include "rmw/platform/Win32Ports.hpp"
 #include "rmw/platform/WinError.hpp"
 
@@ -374,7 +375,8 @@ Result<void> Win32WallpaperApi::setDesktopWallpaper(std::string_view file)
     {
         return fail(ErrorCode::InvalidArgument, "wallpaper path is not valid UTF-8");
     }
-    if (SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, path->data(), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE) == FALSE)
+    if (SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, path->data(), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE) ==
+        FALSE)
     {
         return fail(ErrorCode::System, "SPI_SETDESKWALLPAPER", GetLastError());
     }
@@ -423,8 +425,8 @@ Result<std::uint32_t> Win32WallpaperApi::backgroundColor()
 Result<void> Win32WallpaperApi::setBackgroundColor(std::uint32_t rgb)
 {
     const COLORREF color = RGB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
-    const auto set = [&] {
-        return onSta<void>([&](IDesktopWallpaper& api) -> Result<void> {
+    const auto set = [color] {
+        return onSta<void>([color](IDesktopWallpaper& api) -> Result<void> {
             const HRESULT hr = api.SetBackgroundColor(color);
             if (FAILED(hr))
             {
@@ -439,24 +441,29 @@ Result<void> Win32WallpaperApi::setBackgroundColor(std::uint32_t rgb)
     }
     // Explorer may still be finishing the picture set just before, and write the color it had over ours (the
     // fidelity suite, once: the rice's color after a restore). Read back while it settles, and set it again.
-    const std::wstring wanted = std::format(L"{} {} {}", GetRValue(color), GetGValue(color), GetBValue(color));
-    for (const auto wait : {std::chrono::milliseconds(400), std::chrono::milliseconds(1200)})
-    {
-        std::this_thread::sleep_for(wait);
-        std::array<wchar_t, 32> text{};
-        auto size = static_cast<DWORD>(text.size() * sizeof(wchar_t));
-        if (RegGetValueW(HKEY_CURRENT_USER, LR"(Control Panel\Colors)", L"Background", RRF_RT_REG_SZ, nullptr,
-                         text.data(), &size) == ERROR_SUCCESS &&
-            text.data() != wanted)
-        {
-            log::info("wallpaper: Explorer wrote the background color over ours ({}); set again",
-                      utf16To8Lossy(text.data()));
-            if (auto again = set(); !again)
-            {
-                return again;
-            }
-        }
-    }
+    const std::wstring wanted =
+        std::format(L"{} {} {}", GetRValue(color), GetGValue(color), GetBValue(color));
+    Settling::instance().add(
+        {.name = "background color",
+         .look =
+             [set, wanted] {
+                 std::array<wchar_t, 32> text{};
+                 auto size = static_cast<DWORD>(text.size() * sizeof(wchar_t));
+                 if (RegGetValueW(HKEY_CURRENT_USER, LR"(Control Panel\Colors)", L"Background", RRF_RT_REG_SZ,
+                                  nullptr, text.data(), &size) == ERROR_SUCCESS &&
+                     text.data() != wanted)
+                 {
+                     log::info("wallpaper: Explorer wrote the background color over ours ({}); "
+                               "set again",
+                               utf16To8Lossy(text.data()));
+                     if (auto again = set(); !again)
+                     {
+                         log::warn("wallpaper: {}", again.error().toString());
+                     }
+                 }
+             },
+         .changed = {},
+         .done = {}});
     return {};
 }
 
@@ -593,8 +600,8 @@ std::string Win32WallpaperApi::defaultWallpaper()
 {
     std::array<wchar_t, MAX_PATH> windows{};
     const UINT length = GetWindowsDirectoryW(windows.data(), static_cast<UINT>(windows.size()));
-    const std::wstring folder =
-        length > 0 && length < windows.size() ? std::wstring(windows.data(), length) : std::wstring(L"C:\\Windows");
+    const std::wstring folder = length > 0 && length < windows.size() ? std::wstring(windows.data(), length)
+                                                                      : std::wstring(L"C:\\Windows");
     return utf16To8Lossy(folder + LR"(\Web\Wallpaper\Windows\img0.jpg)");
 }
 
@@ -630,8 +637,8 @@ Result<std::string> Win32WallpaperApi::sniffImageType(std::string_view file)
     {
         return std::string("jxr");
     }
-    if (read >= 12 && magic[0] == 'R' && magic[1] == 'I' && magic[2] == 'F' && magic[3] == 'F' && magic[8] == 'W' &&
-        magic[9] == 'E' && magic[10] == 'B' && magic[11] == 'P')
+    if (read >= 12 && magic[0] == 'R' && magic[1] == 'I' && magic[2] == 'F' && magic[3] == 'F' &&
+        magic[8] == 'W' && magic[9] == 'E' && magic[10] == 'B' && magic[11] == 'P')
     {
         return std::string("webp");
     }

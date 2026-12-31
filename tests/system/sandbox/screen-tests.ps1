@@ -419,6 +419,9 @@ $process = [uint32]0
 $shell = [Rmw.Win]::OpenThread(2, $false, [Rmw.Win]::GetWindowThreadProcessId([Rmw.Win]::GetShellWindow(), [ref]$process)) # THREAD_SUSPEND_RESUME
 [void][Rmw.Win]::SuspendThread($shell)
 try {
+    # Over the desktop first, which cannot take it in now: what comes after it waited behind.
+    foreach ($step in 0..6) { Move-To ($screen.Left + 500 + 40 * $step) ($screen.Top + 560 + 10 * $step) }
+    Start-Sleep -Milliseconds 300
     Right-Click $onClock[0] $onClock[1]
     $hears = Wait-Until { @(Ours 'Start').Count -eq 1 } 4
 }

@@ -100,9 +100,13 @@ public:
     // `changesElsewhere`: the rice also changes what no module holds (Ricing Manager's bars, which the
     // core runs): a rice that changes nothing of the modules is then no mistake but an empty report
     // (historyId 0). Without it, such a rice fails: it would do nothing at all.
+    // `shown`: called once every module is on, before Windows is waited for (it finishes some of it late):
+    // what the core itself shows of the look goes on with the rest. Not called when nothing of a module
+    // changes.
     [[nodiscard]] Result<OperationReport> apply(const domain::Rice& rice,
                                                 const std::filesystem::path& packageRoot,
-                                                bool changesElsewhere = false, std::string label = {});
+                                                bool changesElsewhere = false, std::string label = {},
+                                                const std::function<void()>& shown = {});
 
     // Puts back the original value of every field we changed, except fields the user changed
     // after us (listed in `skipped`) unless `force`. Fails only when no module came back. A field
@@ -123,7 +127,8 @@ public:
     [[nodiscard]] Result<OperationReport> applyAutomatic(const domain::Rice& rice,
                                                          const std::filesystem::path& packageRoot,
                                                          const std::string& label,
-                                                         bool changesElsewhere = false);
+                                                         bool changesElsewhere = false,
+                                                         const std::function<void()>& shown = {});
 
     // A few fields of one module chosen by the core itself (a slideshow turning a page): an
     // automatic change like applyAutomatic().
@@ -165,7 +170,8 @@ private:
     // `automatic`: no history entry, and modules already as desired are skipped.
     [[nodiscard]] Result<OperationReport> run(std::string_view operation, const std::string& label,
                                               std::vector<Step> steps, AppliedUpdate update,
-                                              OperationReport report, bool automatic = false);
+                                              OperationReport report, bool automatic = false,
+                                              const std::function<void()>& shown = {});
     // Step 5: what is ours now per field, the history entry, the journal closed — one transaction.
     // Modules in report.failed are left as they were. Returns the history id (0 when automatic).
     [[nodiscard]] Result<std::int64_t> recordOperation(const std::string& label, std::span<const Step> steps,

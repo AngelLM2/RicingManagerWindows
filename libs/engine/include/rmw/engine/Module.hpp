@@ -93,7 +93,8 @@ public:
     }
     // A field we hold is about to be set again. One that keeps many things by name (shortcuts, sound events)
     // may have some now that were not there the first time: their value goes into the original too.
-    virtual void addToOriginal(std::string_view field, Json& original, const Json& before, const Json& applied) const
+    virtual void addToOriginal(std::string_view field, Json& original, const Json& before,
+                               const Json& applied) const
     {
         (void)field;
         (void)original;
@@ -136,6 +137,9 @@ public:
     [[nodiscard]] virtual Result<CaptureResult> capture(std::string_view moduleId,
                                                         std::span<const std::string> fields) = 0;
     [[nodiscard]] virtual Result<void> apply(std::string_view moduleId, const Json& desired) = 0;
+    // Several modules one after another, as one change; then (`on` false) its end. What each of them would
+    // wait for after itself (Explorer finishes some things late) is waited for once, there.
+    virtual void together(bool on) { (void)on; }
 };
 
 } // namespace rmw::engine

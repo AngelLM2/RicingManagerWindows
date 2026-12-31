@@ -5,11 +5,15 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <format>
 #include <fstream>
 #include <optional>
+#include <span>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace
 {
@@ -129,6 +133,66 @@ TEST_F(RiceEngineTest, FailureUndoesEveryTouchedModuleInReverseOrder)
     EXPECT_FALSE(m_engine->needsRestore().value());
 }
 
+// What the modules' runner is told, in order.
+class ToldRunner final : public rmw::engine::IModuleRunner
+{
+public:
+    ToldRunner(LocalModuleRunner& runner, std::vector<std::string>& told)
+        : m_runner(&runner)
+        , m_told(&told)
+    {
+    }
+
+    rmw::Result<rmw::engine::CaptureResult> capture(std::string_view moduleId,
+                                                    std::span<const std::string> fields) override
+    {
+        return m_runner->capture(moduleId, fields);
+    }
+    rmw::Result<void> apply(std::string_view moduleId, const Json& desired) override
+    {
+        m_told->push_back("apply " + std::string(moduleId));
+        return m_runner->apply(moduleId, desired);
+    }
+    void together(bool on) override { m_told->emplace_back(on ? "together" : "settled"); }
+
+private:
+    LocalModuleRunner* m_runner;
+    std::vector<std::string>* m_told;
+};
+
+TEST_F(RiceEngineTest, ALookGoesOnAsOneChangeAndWhatComesBackWaitsForEachPart)
+{
+    m_appearance.desired = wants({{"dark", true}});
+    m_wallpaper.desired = wants({{"monitor:A", "new-a.jpg"}});
+    build();
+    using Told = std::vector<std::string>;
+    Told told;
+    ToldRunner runner(*m_runner, told);
+    RiceEngine engine(*m_state, *m_store, *m_catalog, runner);
+    const auto shown = [&] { told.emplace_back("shown"); };
+    ASSERT_TRUE(engine.apply(m_rice, package(), false, {}, shown).has_value());
+    EXPECT_EQ(told, (Told{"together", "apply appearance", "apply wallpaper", "shown", "settled"}));
+    told.clear();
+    ASSERT_TRUE(engine.restoreOriginal().has_value());
+    EXPECT_EQ(std::ranges::count(told, "together"), 0);
+    EXPECT_EQ(std::ranges::count(told, "settled"), 0);
+}
+
+TEST_F(RiceEngineTest, ALookThatFailsIsNotShownAndHasSettledBeforeItIsUndone)
+{
+    m_appearance.desired = wants({{"dark", true}});
+    m_wallpaper.desired = wants({{"monitor:A", "new-a.jpg"}});
+    m_wallpaper.failApplyAt = 1;
+    build();
+    using Told = std::vector<std::string>;
+    Told told;
+    ToldRunner runner(*m_runner, told);
+    RiceEngine engine(*m_state, *m_store, *m_catalog, runner);
+    ASSERT_FALSE(engine.apply(m_rice, package(), false, {}, [&] { told.emplace_back("shown"); }).has_value());
+    EXPECT_EQ(told, (Told{"together", "apply appearance", "apply wallpaper", "settled", "apply wallpaper",
+                          "apply appearance"}));
+}
+
 TEST_F(RiceEngineTest, CrashMidOperationIsUndoneOnTheNextStart)
 {
     m_appearance.desired = wants({{"dark", true}});
@@ -234,7 +298,7 @@ TEST_F(RiceEngineTest, DiscardForgetsAnInterruptedOperationWithoutUndoingIt)
     ASSERT_TRUE(discarded.has_value()) << discarded.error().toString();
     EXPECT_TRUE(*discarded);
     EXPECT_EQ(m_appearance.applyCount + m_wallpaper.applyCount, applies); // nothing was undone
-    EXPECT_EQ(m_world.calls.size(), calls);                              // no module code ran at all
+    EXPECT_EQ(m_world.calls.size(), calls);                               // no module code ran at all
     EXPECT_EQ(m_appearance.fields()["dark"], true);
     EXPECT_FALSE(m_state->openJournal().value().has_value());
     EXPECT_FALSE(m_engine->needsRestore().value());
@@ -253,8 +317,7 @@ TEST_F(RiceEngineTest, AnInterruptedRestoreIsFinishedNotUndone)
     build();
     ASSERT_TRUE(m_engine->apply(m_rice, package()).has_value());
     m_wallpaper.crashApplyAt = m_wallpaper.applyCount + 1; // appearance is back, then the crash
-    EXPECT_THROW(
-        { [[maybe_unused]] const auto ignored = m_engine->restoreOriginal(); }, std::runtime_error);
+    EXPECT_THROW({ [[maybe_unused]] const auto ignored = m_engine->restoreOriginal(); }, std::runtime_error);
     EXPECT_EQ(m_appearance.fields()["dark"], false);
     EXPECT_EQ(m_state->openJournal().value()->operation, "restore");
 
@@ -328,7 +391,7 @@ TEST_F(RiceEngineTest, GoingBackPastARestoreBringsTheRiceBack)
     ASSERT_TRUE(back.has_value()) << back.error().toString();
     EXPECT_EQ(m_appearance.fields()["dark"], true);
     EXPECT_EQ(m_state->applied("appearance").value(), (Json{{"dark", true}})); // ours again
-    EXPECT_EQ(back->core, (Json{{"bars", "the rice's"}}));                    // as it was then
+    EXPECT_EQ(back->core, (Json{{"bars", "the rice's"}}));                     // as it was then
 
     // A field the user changed since that restore stays theirs.
     const auto second = m_engine->restoreOriginal();
@@ -462,10 +525,10 @@ TEST_F(RiceEngineTest, ARestoreGoesOnPastAModuleThatFails)
     ASSERT_EQ(report->failed.size(), 1u);
     EXPECT_EQ(report->failed[0].module, "wallpaper");
     EXPECT_NE(report->failed[0].reason.find("injected"), std::string::npos);
-    EXPECT_EQ(m_appearance.fields()["dark"], false);              // back
-    EXPECT_EQ(m_wallpaper.fields()["monitor:A"], "new-a.jpg");     // stays as it was
-    EXPECT_TRUE(m_state->applied("appearance").value().empty());  // no longer ours
-    EXPECT_FALSE(m_state->applied("wallpaper").value().empty());  // still ours: tried again next time
+    EXPECT_EQ(m_appearance.fields()["dark"], false);             // back
+    EXPECT_EQ(m_wallpaper.fields()["monitor:A"], "new-a.jpg");   // stays as it was
+    EXPECT_TRUE(m_state->applied("appearance").value().empty()); // no longer ours
+    EXPECT_FALSE(m_state->applied("wallpaper").value().empty()); // still ours: tried again next time
     EXPECT_EQ(m_state->history().value().size(), 2u);
     EXPECT_FALSE(m_state->openJournal().value().has_value());
 
@@ -571,7 +634,11 @@ TEST_F(RiceEngineTest, ARestoreOfOneModuleKeepsTheRestAsItIs)
     EXPECT_EQ(m_appearance.fields()["dark"], true);
     EXPECT_TRUE(m_engine->needsRestore().value()); // the appearance did not come back
 
-    const Json now = {{"barPlan", "b"}, {"barSource", "s"}, {"videoPlan", "v"}, {"rotation", {{"A", 1}}}, {"schedule", "x"}};
+    const Json now = {{"barPlan", "b"},
+                      {"barSource", "s"},
+                      {"videoPlan", "v"},
+                      {"rotation", {{"A", 1}}},
+                      {"schedule", "x"}};
     const std::vector<std::string> wallpaper{"wallpaper"};
     const Json after = coreAfterRestore(now, Json::object(), wallpaper);
     EXPECT_EQ(after["barPlan"], "b");
@@ -593,7 +660,8 @@ TEST_F(RiceEngineTest, LossySnapshotsAreReported)
 
 TEST_F(RiceEngineTest, PackageAssetsGoToTheStoreAndOrphansAreCollected)
 {
-    std::ofstream(package() / "assets" / "a.jpg", std::ios::binary) << "\xFF\xD8\xFF" << "AAA"; // a JPEG's start
+    std::ofstream(package() / "assets" / "a.jpg", std::ios::binary)
+        << "\xFF\xD8\xFF" << "AAA"; // a JPEG's start
     std::ofstream(package() / "assets" / "b.jpg", std::ios::binary) << "\xFF\xD8\xFF" << "BBB";
     std::string assetName = "assets/b.jpg";
     m_wallpaper.desired = [&](const rmw::domain::Rice&, IAssetSink& assets) -> rmw::Result<Json> {

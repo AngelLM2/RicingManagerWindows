@@ -28,6 +28,7 @@ public:
     [[nodiscard]] Result<engine::CaptureResult> capture(std::string_view moduleId,
                                                         std::span<const std::string> fields) override;
     [[nodiscard]] Result<void> apply(std::string_view moduleId, const engine::Json& desired) override;
+    void together(bool on) override;
 
     // Ends the helper now (idle core, shutdown).
     void stop() noexcept;

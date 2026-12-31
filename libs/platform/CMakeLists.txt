@@ -17,6 +17,7 @@ rmw_add_library(platform
         src/Process.cpp
         src/Supervisor.cpp
         src/ProcessHardening.cpp
+        src/Settling.cpp
         src/Win32Display.cpp
         src/Win32Icons.cpp
         src/Win32LockScreen.cpp

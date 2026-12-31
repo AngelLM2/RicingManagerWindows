@@ -43,6 +43,7 @@
 #include <format>
 #include <future>
 #include <iterator>
+#include <utility>
 
 namespace rmw::core
 {
@@ -2772,16 +2773,67 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     const bool bars = onScreen || !only.empty() || !leftOut.empty() ||
                       (rice.windows && !rice.windows->empty()) ||
                       (rice.icons && !rice.icons->machine.empty());
-    auto report = origin == Origin::User
-                      ? m_engine->apply(rice, loaded->folder, bars,
-                                        only.empty() ? std::string() : std::format("Switched on: {}", only))
-                      : m_engine->applyAutomatic(rice, loaded->folder,
-                                                 std::format("Automatic: {}", rice.meta.name), bars);
+    // What is ours of it goes on with the last of what is Windows', in the same change, while Windows
+    // finishes.
+    std::vector<std::string> notes;
+    bool isShown = false;
+    const auto show = [&] {
+        if (std::exchange(isShown, true))
+        {
+            return;
+        }
+        // What the rice asks of plugins.
+        m_plugins->setRicePlugins(RicePlugins::of(whole));
+        if (only.empty() && (onScreen || barPlan()))
+        {
+            // The custom taskbar, the widgets, the pet and the island: rmw-bar shows this plan (palette
+            // resolved, skins applied, plugin widgets found), and follows the rice's file as its author edits
+            // it. The parts that are off are in it too: switched on, they are there at once.
+            if (auto plan = m_plugins->barPlan(whole))
+            {
+                bar::addAppIcons(*plan, whole, loaded->folder);
+                const bar::Plan next = bar::after(shownPlan(), std::move(*plan), loaded->folder);
+                writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt
+                                                                     : std::optional(bar::toJson(next)),
+                             !whole.bars.empty());
+                setBarSource(sourceOf(next));
+            }
+            else
+            {
+                notes.push_back(std::format("bar: {}", plan.error().message()));
+            }
+        }
+        if (pictures)
+        {
+            // Video wallpapers: rmw-wallpaper plays them over the fallback images the engine set.
+            if (auto plan = videoPlanFor(rice, loaded->folder))
+            {
+                setVideoPlan(*plan);
+            }
+            else
+            {
+                setVideoPlan(std::nullopt); // the last rice's would play over this one's picture
+                notes.push_back(std::format("video: {}", plan.error().message()));
+            }
+        }
+        if (veil)
+        {
+            veil->lift(kLookSettles);
+        }
+    };
+    auto report =
+        origin == Origin::User
+            ? m_engine->apply(rice, loaded->folder, bars,
+                              only.empty() ? std::string() : std::format("Switched on: {}", only), show)
+            : m_engine->applyAutomatic(rice, loaded->folder, std::format("Automatic: {}", rice.meta.name),
+                                       bars, show);
     if (!report)
     {
         dropPending();
         return std::unexpected(std::move(report.error()));
     }
+    show(); // nothing of Windows' own changed
+    std::ranges::move(notes, std::back_inserter(report->warnings));
     if (rotationPlan)
     {
         if (pictures)
@@ -2795,8 +2847,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     {
         report->warnings.push_back(std::move(note));
     }
-    // What the rice asks of plugins; and which rice to go back to (rice.undo).
-    m_plugins->setRicePlugins(RicePlugins::of(whole));
+    // Which rice to go back to (rice.undo).
     const std::string folderText = utf8Path(loaded->folder);
     if (auto current = m_state->meta(kRiceCurrentMeta); current && *current && **current != folderText)
     {
@@ -2835,39 +2886,6 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
                 "icons: Windows asks for administrator to change the folder and drive icons of the whole PC");
         }
     }
-    if (only.empty() && (onScreen || barPlan()))
-    {
-        // The custom taskbar, the widgets, the pet and the island: rmw-bar shows this plan (palette resolved,
-        // skins applied, plugin widgets found), and follows the rice's file as its author edits it. The parts
-        // that are off are in it too: switched on, they are there at once.
-        if (auto plan = m_plugins->barPlan(whole))
-        {
-            bar::addAppIcons(*plan, whole, loaded->folder);
-            const bar::Plan next = bar::after(shownPlan(), std::move(*plan), loaded->folder);
-            writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt
-                                                                 : std::optional(bar::toJson(next)),
-                         !whole.bars.empty());
-            setBarSource(sourceOf(next));
-        }
-        else
-        {
-            report->warnings.push_back(std::format("bar: {}", plan.error().message()));
-        }
-    }
-    if (pictures)
-    {
-        // Video wallpapers: rmw-wallpaper plays them over the fallback images the engine set
-        // (copied into the store after the operation, whose clean-up would not know them yet).
-        if (auto plan = videoPlanFor(rice, loaded->folder))
-        {
-            setVideoPlan(*plan);
-        }
-        else
-        {
-            setVideoPlan(std::nullopt); // the last rice's would play over this one's picture
-            report->warnings.push_back(std::format("video: {}", plan.error().message()));
-        }
-    }
     if (rice.appearance && rice.appearance->mode) // an accent alone does not end the schedule
     {
         // A scheduled rice keeps the core around to switch light/dark on time.
@@ -2903,10 +2921,6 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
                                                "already be customized, and {} may change the same settings",
                                                names, others.size() == 1 ? "was" : "were",
                                                others.size() == 1 ? "it" : "they"));
-    }
-    if (veil)
-    {
-        veil->lift(kLookSettles);
     }
     Json result = reportJson(*report);
     result["name"] = whole.meta.name;

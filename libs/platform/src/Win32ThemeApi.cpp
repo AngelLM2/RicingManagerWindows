@@ -3,17 +3,18 @@
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
 #include "rmw/platform/FileSystem.hpp"
+#include "rmw/platform/Settling.hpp"
 #include "rmw/platform/Win32Ports.hpp"
 #include "rmw/platform/WinError.hpp"
 
 #include <windows.h>
 
 #include <shlobj.h>
-#include <shlwapi.h>
 #include <wil/com.h>
 #include <wil/resource.h>
 
 #include <oleauto.h>
+#include <shlwapi.h>
 
 #include <algorithm>
 #include <array>
@@ -21,9 +22,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <format>
+#include <fstream>
+#include <functional>
+#include <memory>
 #include <optional>
 #include <span>
-#include <fstream>
 #include <thread>
 #include <vector>
 
@@ -192,13 +195,16 @@ struct AccentCopy
         const auto now = readDword(kDwm, L"AccentColor");
         const DWORD rgb = look.colorizationArgb & 0x00FFFFFFU;
         const DWORD wanted = 0xFF000000U | ((rgb & 0xFFU) << 16U) | (rgb & 0xFF00U) | (rgb >> 16U);
-        if (!accent || !color || now != accent || now == wanted || (*color & 0x00FFFFFFU) == rgb || !registryShows(look))
+        if (!accent || !color || now != accent || now == wanted || (*color & 0x00FFFFFFU) == rgb ||
+            !registryShows(look))
         {
             return;
         }
-        RegSetKeyValueW(HKEY_CURRENT_USER, std::wstring(kDwm).c_str(), L"AccentColor", REG_DWORD, &wanted, sizeof(wanted));
+        RegSetKeyValueW(HKEY_CURRENT_USER, std::wstring(kDwm).c_str(), L"AccentColor", REG_DWORD, &wanted,
+                        sizeof(wanted));
         log::info("theme: Windows kept the old accent for its windows ({:08X}); now {:08X}", *now, wanted);
-        SendNotifyMessageW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>(L"ImmersiveColorSet"));
+        SendNotifyMessageW(HWND_BROADCAST, WM_SETTINGCHANGE, 0,
+                           reinterpret_cast<LPARAM>(L"ImmersiveColorSet"));
     }
 };
 
@@ -220,7 +226,8 @@ std::string lookDifference(const ports::ThemeLook& look)
 bool legacyForTests() noexcept
 {
     std::array<wchar_t, 4> value{};
-    return GetEnvironmentVariableW(L"RMW_TEST_THEME_LEGACY", value.data(), static_cast<DWORD>(value.size())) == 1 &&
+    return GetEnvironmentVariableW(L"RMW_TEST_THEME_LEGACY", value.data(),
+                                   static_cast<DWORD>(value.size())) == 1 &&
            value[0] == L'1';
 }
 
@@ -320,6 +327,9 @@ public:
         return kept;
     }
 
+    // Set one monitor at a time: Windows names its own copy for the whole desktop, a moment later.
+    void unname() { m_everywhere.clear(); }
+
     void putBack() const
     {
         if (m_pictures.empty())
@@ -348,7 +358,8 @@ public:
                 }
             }
         }
-        if (const auto now = api.position(); m_position && now && *now != *m_position && api.setPosition(*m_position))
+        if (const auto now = api.position();
+            m_position && now && *now != *m_position && api.setPosition(*m_position))
         {
             changed = true;
         }
@@ -391,7 +402,8 @@ private:
 // of Control Panel\Cursors (the pointers, their scheme, their size) and the pointer style of Accessibility
 // (size, type, color); the wallpaper and the screen saver; the sound scheme and every event's sound; the
 // desktop icons shown and their pictures; the accent on the taskbar; Settings' recent colors (every apply
-// adds its accent to them) and the theme to come back to after high contrast; the desktop's color behind the picture (the wallpaper's).
+// adds its accent to them) and the theme to come back to after high contrast; the desktop's color behind the
+// picture (the wallpaper's).
 class Kept
 {
 public:
@@ -411,14 +423,70 @@ public:
         return kept;
     }
 
-    // Put back now, and again while Explorer finishes the apply (it writes some of these late).
-    void putBackSettled() const
+    // Put back now, and again while Explorer finishes the apply (it writes some of these late). A second
+    // theme of the same change has the values there were before the first.
+    static std::shared_ptr<Kept> now()
     {
-        putBack();
-        for (const auto wait : {std::chrono::milliseconds(400), std::chrono::milliseconds(1200)})
+        static std::weak_ptr<Kept> last;
+        auto kept = last.lock();
+        if (!kept)
         {
-            std::this_thread::sleep_for(wait);
-            putBack();
+            kept = std::make_shared<Kept>(take());
+            last = kept;
+        }
+        return kept;
+    }
+    static void putBackSettled(const std::shared_ptr<Kept>& kept, std::function<void()> done)
+    {
+        kept->putBack();
+        Settling::instance().add({.name = "theme",
+                                  .look = [kept] { kept->putBack(); },
+                                  .changed = [kept](std::string_view module,
+                                                    Settling::Fields fields) { kept->renew(module, fields); },
+                                  .done = std::move(done)});
+    }
+
+    // A module of ours wrote these fields after the theme: that is how they stay.
+    void renew(std::string_view module, Settling::Fields fields)
+    {
+        const auto wrote = [&](std::string_view field) {
+            return std::ranges::find(fields, field) != fields.end();
+        };
+        const auto its = [&](const Key& key) {
+            if (module == "cursors")
+            {
+                return key.refresh == Refresh::Cursors;
+            }
+            if (module == "appearance")
+            {
+                return key.names.size() == 1 && key.names[0] == L"ColorPrevalence" &&
+                       wrote("accentOnTaskbar");
+            }
+            return module == "tweaks" || (module == "icons" && key.refresh == Refresh::DesktopIcons) ||
+                   (module == "sounds" && key.path.starts_with(L"AppEvents"));
+        };
+        // (The color around the pictures alone leaves them.)
+        const bool pictures =
+            module == "wallpaper" && std::ranges::any_of(fields, [](const std::string& field) {
+                return field != "background" && field != "backgroundType";
+            });
+        for (Key& key : m_keys)
+        {
+            if (its(key))
+            {
+                const bool left = key.left;
+                key = read(key.path, key.names, key.refresh);
+                key.left = left;
+            }
+            // Windows names a new picture in its own time, and the color is looked after where it is set.
+            const bool name = key.names.size() == 3 && key.names[0] == L"WallPaper";
+            key.left = key.left || (name && pictures) ||
+                       (key.refresh == Refresh::DesktopColor && module == "wallpaper" && wrote("background"));
+        }
+        if (pictures)
+        {
+            m_wallpapers = Wallpapers::take();
+            m_wallpapers.unname();
         }
     }
 
@@ -432,10 +500,15 @@ public:
         std::optional<DWORD> size;
         for (const Key& before : m_keys)
         {
+            if (before.left)
+            {
+                continue;
+            }
             const Key now = read(before.path, before.names, before.refresh);
             if (before.values.empty() && now.values.empty())
             {
-                continue; // nothing there before or now: a key that is not there is never made (the system suite)
+                continue; // nothing there before or now: a key that is not there is never made (the system
+                          // suite)
             }
             HKEY handle = nullptr;
             if (RegCreateKeyExW(HKEY_CURRENT_USER, before.path.c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr,
@@ -482,7 +555,8 @@ public:
             {
                 constexpr UINT kSetCursorBaseSize = 0x2029; // SPI_SETCURSORBASESIZE
                 SystemParametersInfoW(kSetCursorBaseSize, 0,
-                                      reinterpret_cast<PVOID>(static_cast<UINT_PTR>(*size)), // NOLINT(performance-no-int-to-ptr)
+                                      reinterpret_cast<PVOID>(
+                                          static_cast<UINT_PTR>(*size)), // NOLINT(performance-no-int-to-ptr)
                                       0);
             }
             log::info("theme: the pointers a theme apply changed are back");
@@ -494,7 +568,8 @@ public:
                 return readString(LR"(Control Panel\Desktop)", name).value_or(L"");
             };
             const bool active = text(L"ScreenSaveActive") == L"1";
-            const UINT seconds = static_cast<UINT>(std::wcstoul(text(L"ScreenSaveTimeOut").c_str(), nullptr, 10));
+            const UINT seconds =
+                static_cast<UINT>(std::wcstoul(text(L"ScreenSaveTimeOut").c_str(), nullptr, 10));
             SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, active ? TRUE : FALSE, nullptr, SPIF_SENDCHANGE);
             if (seconds > 0)
             {
@@ -547,6 +622,7 @@ private:
         std::vector<std::wstring_view> names; // none: every value of the key
         Refresh refresh = Refresh::None;
         std::vector<Value> values;
+        bool left = false; // not looked after anymore
     };
     struct Spec
     {
@@ -557,7 +633,10 @@ private:
     };
     static constexpr std::array<Spec, 17> kKeys = {{
         {LR"(Control Panel\Cursors)", {}, 0, Refresh::Cursors},
-        {LR"(Software\Microsoft\Accessibility)", {L"CursorSize", L"CursorType", L"CursorColor"}, 3, Refresh::Cursors},
+        {LR"(Software\Microsoft\Accessibility)",
+         {L"CursorSize", L"CursorType", L"CursorColor"},
+         3,
+         Refresh::Cursors},
         {LR"(Control Panel\Desktop)", {L"WallPaper", L"WallpaperStyle", L"TileWallpaper"}, 3, Refresh::None},
         {LR"(Control Panel\Colors)", {L"Background"}, 1, Refresh::DesktopColor},
         {LR"(Control Panel\Desktop)",
@@ -565,28 +644,48 @@ private:
          4,
          Refresh::ScreenSaver},
         {LR"(AppEvents\Schemes)", {}, 0, Refresh::None},
-        {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel)", {}, 0,
+        {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel)",
+         {},
+         0,
          Refresh::DesktopIcons},
-        {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\ClassicStartMenu)", {}, 0,
+        {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\ClassicStartMenu)",
+         {},
+         0,
          Refresh::DesktopIcons},
         // The desktop icons' pictures (This PC, the user's files, Network, Recycle Bin, Control Panel).
         {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon)",
-         {}, 0, Refresh::DesktopIcons},
+         {},
+         0,
+         Refresh::DesktopIcons},
         {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{59031a47-3f72-44a7-89c5-5595fe6b30ee}\DefaultIcon)",
-         {}, 0, Refresh::DesktopIcons},
+         {},
+         0,
+         Refresh::DesktopIcons},
         {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\DefaultIcon)",
-         {}, 0, Refresh::DesktopIcons},
+         {},
+         0,
+         Refresh::DesktopIcons},
         {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon)",
-         {}, 0, Refresh::DesktopIcons},
+         {},
+         0,
+         Refresh::DesktopIcons},
         {LR"(Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}\DefaultIcon)",
-         {}, 0, Refresh::DesktopIcons},
-        // The accent on Start and the taskbar: Windows 11 25H2 turns it off by itself with a light theme, and a
-        // dark one does not bring it back.
-        {LR"(Software\Microsoft\Windows\CurrentVersion\Themes\Personalize)", {L"ColorPrevalence"}, 1, Refresh::None},
+         {},
+         0,
+         Refresh::DesktopIcons},
+        // The accent on Start and the taskbar: Windows 11 25H2 turns it off by itself with a light theme, and
+        // a dark one does not bring it back.
+        {LR"(Software\Microsoft\Windows\CurrentVersion\Themes\Personalize)",
+         {L"ColorPrevalence"},
+         1,
+         Refresh::None},
         {LR"(Software\Microsoft\Windows\CurrentVersion\Themes\History\Colors)", {}, 0, Refresh::None},
         {LR"(Software\Microsoft\Windows\CurrentVersion\Themes\History)", {L"AutoColor"}, 1, Refresh::None},
         // The theme Windows goes back to after high contrast: the user's, never a theme of ours.
-        {LR"(Software\Microsoft\Windows\CurrentVersion\Themes)", {L"Pre-High Contrast Scheme"}, 1, Refresh::None},
+        {LR"(Software\Microsoft\Windows\CurrentVersion\Themes)",
+         {L"Pre-High Contrast Scheme"},
+         1,
+         Refresh::None},
     }};
 
     // Every event's sound: AppEvents\Schemes\Apps\<app>\<event>\.Current.
@@ -597,7 +696,8 @@ private:
         const auto subkeys = [](const std::wstring& path) {
             std::vector<std::wstring> names;
             HKEY handle = nullptr;
-            if (RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_ENUMERATE_SUB_KEYS, &handle) != ERROR_SUCCESS)
+            if (RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_ENUMERATE_SUB_KEYS, &handle) !=
+                ERROR_SUCCESS)
             {
                 return names;
             }
@@ -605,7 +705,8 @@ private:
             {
                 std::array<wchar_t, 256> name{};
                 auto size = static_cast<DWORD>(name.size());
-                if (RegEnumKeyExW(handle, i, name.data(), &size, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS)
+                if (RegEnumKeyExW(handle, i, name.data(), &size, nullptr, nullptr, nullptr, nullptr) !=
+                    ERROR_SUCCESS)
                 {
                     break;
                 }
@@ -627,7 +728,7 @@ private:
 
     static Key read(std::wstring path, std::vector<std::wstring_view> names, Refresh refresh)
     {
-        Key key{std::move(path), std::move(names), refresh, {}};
+        Key key{std::move(path), std::move(names), refresh, {}, false};
         HKEY handle = nullptr;
         if (RegOpenKeyExW(HKEY_CURRENT_USER, key.path.c_str(), 0, KEY_QUERY_VALUE, &handle) != ERROR_SUCCESS)
         {
@@ -640,7 +741,8 @@ private:
             std::vector<BYTE> data(4096);
             auto dataSize = static_cast<DWORD>(data.size());
             DWORD type = 0;
-            if (RegEnumValueW(handle, i, name.data(), &nameSize, nullptr, &type, data.data(), &dataSize) != ERROR_SUCCESS)
+            if (RegEnumValueW(handle, i, name.data(), &nameSize, nullptr, &type, data.data(), &dataSize) !=
+                ERROR_SUCCESS)
             {
                 break;
             }
@@ -673,7 +775,8 @@ std::wstring displayNameOf(const std::filesystem::path& file)
     {
         const std::size_t end = theme->text.find(L'\n', start);
         const std::wstring_view line =
-            trim(std::wstring_view(theme->text).substr(start, (end == std::wstring::npos ? theme->text.size() : end) - start));
+            trim(std::wstring_view(theme->text)
+                     .substr(start, (end == std::wstring::npos ? theme->text.size() : end) - start));
         if (line.starts_with(L'['))
         {
             inTheme = equalsIgnoreCase(line, L"[Theme]");
@@ -681,13 +784,15 @@ std::wstring displayNameOf(const std::filesystem::path& file)
         else if (inTheme)
         {
             const auto equals = line.find(L'=');
-            if (equals != std::wstring_view::npos && equalsIgnoreCase(trim(line.substr(0, equals)), L"DisplayName"))
+            if (equals != std::wstring_view::npos &&
+                equalsIgnoreCase(trim(line.substr(0, equals)), L"DisplayName"))
             {
                 std::wstring value(trim(line.substr(equals + 1)));
                 if (value.starts_with(L'@'))
                 {
                     std::array<wchar_t, 512> resolved{};
-                    if (SUCCEEDED(SHLoadIndirectString(value.c_str(), resolved.data(), static_cast<UINT>(resolved.size()), nullptr)))
+                    if (SUCCEEDED(SHLoadIndirectString(value.c_str(), resolved.data(),
+                                                       static_cast<UINT>(resolved.size()), nullptr)))
                     {
                         value = resolved.data();
                     }
@@ -879,12 +984,10 @@ Result<void> Win32ThemeApi::applyLook(const ports::ThemeLook& look)
     constexpr int kTurns = 3;
     constexpr std::array<std::chrono::milliseconds, kTurns - 1> kTurnEnds = {std::chrono::milliseconds(1200),
                                                                              std::chrono::milliseconds(3000)};
-    const Kept kept = Kept::take();
+    const auto kept = Kept::now();
     const AccentCopy accent{};
-    const auto keep = wil::scope_exit([&] {
-        kept.putBackSettled();
-        accent.follow(look);
-    });
+    const auto keep =
+        wil::scope_exit([&] { Kept::putBackSettled(kept, [accent, look] { accent.follow(look); }); });
     const auto start = std::chrono::steady_clock::now();
     const auto deadline = start + m_wait;
     for (int turn = 1; turn <= kTurns; ++turn)
@@ -975,8 +1078,8 @@ Result<void> Win32ThemeApi::nameCurrentTheme(const std::string& file)
         if (const auto highContrast = readString(kThemesKey, L"Pre-High Contrast Scheme");
             highContrast && ours(*highContrast))
         {
-            RegSetKeyValueW(HKEY_CURRENT_USER, std::wstring(kThemesKey).c_str(), L"Pre-High Contrast Scheme", REG_SZ,
-                            wide->c_str(), bytes);
+            RegSetKeyValueW(HKEY_CURRENT_USER, std::wstring(kThemesKey).c_str(), L"Pre-High Contrast Scheme",
+                            REG_SZ, wide->c_str(), bytes);
         }
         if (round == 0)
         {
@@ -999,7 +1102,8 @@ void Win32ThemeApi::forgetManagedThemes()
     for (const auto* name : {L"RicingManager.theme", L"RicingManager-2.theme"})
     {
         const std::filesystem::path file = themes / name;
-        if (equalsIgnoreCase(file.lexically_normal().native(), std::filesystem::path(current).lexically_normal().native()))
+        if (equalsIgnoreCase(file.lexically_normal().native(),
+                             std::filesystem::path(current).lexically_normal().native()))
         {
             return; // one of ours is the current theme after all: both stay
         }
@@ -1057,8 +1161,8 @@ Result<void> Win32ThemeApi::applyThemeFile(const std::string& file)
     {
         return fail(ErrorCode::NotFound, std::format("the theme {} is gone", file));
     }
-    const Kept kept = Kept::take();
-    const auto keep = wil::scope_exit([&] { kept.putBackSettled(); });
+    const auto kept = Kept::now();
+    const auto keep = wil::scope_exit([&] { Kept::putBackSettled(kept, {}); });
     const std::wstring name = displayNameOf(path);
     HRESULT result = E_FAIL;
     std::thread worker([&] {

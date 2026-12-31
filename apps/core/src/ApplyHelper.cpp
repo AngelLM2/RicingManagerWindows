@@ -6,8 +6,11 @@
 #include "rmw/base/Version.hpp"
 #include "rmw/ipc/JsonRpc.hpp"
 #include "rmw/platform/FileSystem.hpp"
+#include "rmw/platform/Settling.hpp"
 
 #include <format>
+#include <string>
+#include <vector>
 
 namespace rmw::core
 {
@@ -77,10 +80,11 @@ Result<void> HelperModuleRunner::start()
     {
         return std::unexpected(std::move(server.error()));
     }
-    auto child = platform::ChildProcess::spawn(
-        m_executable,
-        std::format(L"--apply-helper --pipe {} --data-dir {}", name, platform::quoteArgument(m_dataDirectory.native())),
-        {.memoryLimitBytes = kHelperMemoryLimit, .inheritHandles = {}});
+    auto child =
+        platform::ChildProcess::spawn(m_executable,
+                                      std::format(L"--apply-helper --pipe {} --data-dir {}", name,
+                                                  platform::quoteArgument(m_dataDirectory.native())),
+                                      {.memoryLimitBytes = kHelperMemoryLimit, .inheritHandles = {}});
     if (!child)
     {
         return std::unexpected(std::move(child.error()));
@@ -122,7 +126,8 @@ constexpr auto kSlowModuleTimeout = std::chrono::milliseconds(45'000);
 
 std::chrono::milliseconds timeoutFor(std::string_view moduleId, std::chrono::milliseconds normal)
 {
-    return moduleId == "lockscreen" || moduleId == "appearance" ? std::max(normal, kSlowModuleTimeout) : normal;
+    return moduleId == "lockscreen" || moduleId == "appearance" ? std::max(normal, kSlowModuleTimeout)
+                                                                : normal;
 }
 } // namespace
 
@@ -131,7 +136,8 @@ Result<Json> HelperModuleRunner::call(std::string_view method, const Json& param
     return call(method, params, m_timeout);
 }
 
-Result<Json> HelperModuleRunner::call(std::string_view method, const Json& params, std::chrono::milliseconds timeout)
+Result<Json> HelperModuleRunner::call(std::string_view method, const Json& params,
+                                      std::chrono::milliseconds timeout)
 {
     if (!m_connection || !m_child || !m_child->running())
     {
@@ -197,12 +203,21 @@ Result<engine::CaptureResult> HelperModuleRunner::capture(std::string_view modul
 
 Result<void> HelperModuleRunner::apply(std::string_view moduleId, const Json& desired)
 {
-    auto result = call("module.apply", Json{{"module", moduleId}, {"desired", desired}}, timeoutFor(moduleId, m_timeout));
+    auto result = call("module.apply", Json{{"module", moduleId}, {"desired", desired}},
+                       timeoutFor(moduleId, m_timeout));
     if (!result)
     {
         return std::unexpected(std::move(result.error()));
     }
     return {};
+}
+
+void HelperModuleRunner::together(bool on)
+{
+    if (auto told = call("modules.together", Json{{"on", on}}); !told)
+    {
+        log::warn("apply helper: {}", told.error().toString()); // each part waits for itself, then
+    }
 }
 
 // ---- helper side --------------------------------------------------------------------------------------
@@ -223,12 +238,14 @@ int runApplyHelper(const std::wstring& pipeName)
         return 1;
     }
     ModuleSystems systems;
+    auto& settling = platform::Settling::instance();
 
     while (true)
     {
         auto message = connection->receive(kHelperIdle);
         if (!message)
         {
+            settling.finish();
             // Idle or the core went away: either way this helper is done.
             return message.error().code() == ErrorCode::Timeout ||
                            message.error().code() == ErrorCode::NotFound
@@ -258,6 +275,7 @@ int runApplyHelper(const std::wstring& pipeName)
                     fields.push_back(field.get<std::string>());
                 }
             }
+            settling.finish(); // what is read has settled
             result = systems.runner.capture(module, fields).transform([](const engine::CaptureResult& c) {
                 return captureToJson(c);
             });
@@ -265,7 +283,25 @@ int runApplyHelper(const std::wstring& pipeName)
         else if (request->method == "module.apply")
         {
             const Json desired = json::memberOr(request->params, "desired", Json::object());
+            std::vector<std::string> fields;
+            for (const auto& [field, value] : desired.items())
+            {
+                fields.push_back(field);
+            }
+            settling.before();
             result = systems.runner.apply(module, desired).transform([] { return Json::object(); });
+            settling.changed(module, fields);
+        }
+        else if (request->method == "modules.together")
+        {
+            if (json::boolOr(request->params, "on", false))
+            {
+                settling.defer();
+            }
+            else
+            {
+                settling.finish();
+            }
         }
         else
         {
