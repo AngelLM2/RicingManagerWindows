@@ -186,7 +186,7 @@ aplicar(rice):                                             [só no core, uma tra
 - O core guarda `lastApplied` **por campo** (ex.: wallpaper do monitor 2, modo escuro, cursor "texto").
 - Quando um evento indica mudança externa (`WM_SETTINGCHANGE`, troca de wallpaper, etc.), o módulo compara o atual com `lastApplied`. Campo diferente → **desanexado**: o rice deixa de gerenciá-lo.
   - Exemplo: com vídeo no monitor 2, o usuário escolhe uma foto pelas Configurações do Windows (que ficaria escondida atrás do vídeo) → o renderizador do monitor 2 para, a foto aparece, e uma notificação diz "O monitor 2 saiu do rice. [Reaplicar] [Ok]".
-- Explorer reiniciou / monitor reconectado → reaplica **só** campos ainda gerenciados. Um monitor que voltou recebe a imagem do rice; os outros ficam como estão (até a 2.0, uma simples troca de resolução punha a imagem do rice por cima da que a pessoa tinha escolhido).
+- Explorer reiniciou / monitor reconectado → reaplica **só** campos ainda gerenciados. Um monitor que voltou recebe a imagem do rice (ou a dele de antes, se a restauração aconteceu enquanto ele estava fora); os outros ficam como estão (até a 2.0, uma simples troca de resolução punha a imagem do rice por cima da que a pessoa tinha escolhido).
 - **Desfazer/restaurar fazem comparação de 3 vias** (snapshot / `lastApplied` / atual): campos que o usuário mudou depois são **pulados por padrão** e listados ("não restaurado porque você mudou depois: …"), com opção de forçar.
 - Sobrescritores conhecidos, tratados explicitamente: Windows Spotlight, slideshow do Windows, sincronização de tema entre dispositivos, temas de contraste, Auto Dark Mode, outros motores de wallpaper.
 
