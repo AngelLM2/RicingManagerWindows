@@ -10,14 +10,18 @@
 
 ![A tela inteira / The whole screen](docs/images/tela-inteira.jpg)
 
+![A música, com a letra / The music, with its words](docs/images/ilha.webp)
+
 ![As barras / The bars](docs/images/barras.webp)
 
 <p>
-  <img src="docs/images/tokyo-midnight.jpg" width="49%" alt="Tokyo Midnight">
-  <img src="docs/images/lilac-paper.jpg" width="49%" alt="Lilac Paper">
-  <img src="docs/images/sakura-dawn.jpg" width="49%" alt="Sakura Dawn">
-  <img src="docs/images/mocha-kawaii.jpg" width="49%" alt="Mocha Kawaii">
+  <img src="docs/images/neon-rain.jpg" width="49%" alt="Neon Rain">
+  <img src="docs/images/first-snow.jpg" width="49%" alt="First Snow">
+  <img src="docs/images/summer-hill.jpg" width="49%" alt="Summer Hill">
+  <img src="docs/images/last-train.jpg" width="49%" alt="Last Train">
 </p>
+
+![Um look vira outro / One look becomes another](docs/images/troca.webp)
 
 ![Os gatos / The cats](docs/images/gatos.webp)
 

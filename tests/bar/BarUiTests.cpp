@@ -946,6 +946,64 @@ TEST(BarTray, ThePanelOpensOverTheBarNextToTheClick)
               (Rect{1560, 8, 1860, 208}));
 }
 
+// What starts over with each line of a song (or each photo) moves even when the screen is drawn some turns of
+// the loop after it began: seen in a film of a real screen, where every line came all at once.
+TEST(BarMotion, TheNextLineOfASongComesUpAtTheScreensOwnPace)
+{
+    auto instance = compile(std::string(rmw::barapp::uiSource("island")));
+    HeadlessWindow* const window = HeadlessPlatform::last;
+    const auto words = [](std::string_view text) { return Value(slint::SharedString(text)); };
+    const auto sing = [&](int turn, std::string_view line) {
+        instance->set_property("music",
+                               Value(slint::interpreter::Struct{{"title", words("A song")},
+                                                                {"artist", words("Somebody")},
+                                                                {"has-cover", Value(false)},
+                                                                {"cover", Value(slint::Image())},
+                                                                {"small", Value(slint::Image())},
+                                                                {"playing", Value(true)},
+                                                                {"progress", Value(0.3)},
+                                                                {"past", words("1:00")},
+                                                                {"whole", words("4:00")},
+                                                                {"empty", words("")},
+                                                                {"lyrics", words("on")},
+                                                                {"line", words(line)},
+                                                                {"next", words("and what comes after")},
+                                                                {"turn", Value(static_cast<double>(turn))}}));
+    };
+    instance->set_property("tab", words("music"));
+    instance->set_property("open", Value(1.0));
+    instance->set_property("tint", Value(slint::Brush(slint::Color::from_rgb_uint8(0, 0, 0))));
+    instance->set_property("foreground", Value(slint::Brush(slint::Color::from_rgb_uint8(255, 255, 255))));
+    sing(1, "the first line of it");
+    instance->show();
+    constexpr std::uint32_t kWide = 500;
+    window->resize(kWide, 276);
+    Surface surface;
+    // How much light there is where the words are.
+    const auto light = [&] {
+        window->draw(surface, false, [](bool) {});
+        std::uint64_t sum = 0;
+        for (const std::uint32_t pixel :
+             surface.pixels().subspan(std::size_t{200} * kWide, std::size_t{60} * kWide))
+        {
+            sum += pixel & 0xFFU;
+        }
+        return sum;
+    };
+    settle();
+    EXPECT_GT(light(), 0u);
+    sing(2, "the second line of it");
+    for (int turn = 0; turn < 4; ++turn)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(3));
+        slint::platform::update_timers_and_animations();
+    }
+    const std::uint64_t first = light();
+    settle();
+    const std::uint64_t there = light();
+    EXPECT_LT(first, there * 3 / 4) << "it was there at once";
+}
+
 TEST(BarWindows10, ARoundBarGoesWithoutBlurWhereWindowsRoundsNothing)
 {
     rmw::domain::BarConfig bar;

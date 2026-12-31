@@ -416,7 +416,8 @@ component RmwDeskLine inherits Rectangle {
     property <bool> here: true;
     property <float> part: root.here ? 1 : 0;
     animate part { duration: root.here ? 420ms : 0ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
-    changed turn => { root.here = false; again.running = true; }
+    // (Read while it is away: what is not drawn in between would never have been there, and nothing would move.)
+    changed turn => { root.here = false; if (root.part > 0) { root.here = false; } again.running = true; }
     again := Timer { interval: 1ms; running: false; triggered => { self.running = false; root.here = true; } }
     clip: true;
     // Longer than the card is wide, where there is one line for it: smaller, on two, and nothing after it.
@@ -643,7 +644,8 @@ component RmwDeskPhotoFace inherits Rectangle {
     property <bool> here: true;
     property <float> part: root.here ? 1 : 0;
     animate part { duration: root.here ? 520ms : 0ms; easing: ease-in-out; }
-    changed turn => { root.here = false; again.running = true; }
+    // (Read while it is away: what is not drawn in between would never have been there, and nothing would move.)
+    changed turn => { root.here = false; if (root.part > 0) { root.here = false; } again.running = true; }
     again := Timer { interval: 1ms; running: false; triggered => { self.running = false; root.here = true; } }
     if root.part < 1 && root.before.width > 0: Image {
         width: self.source.width * 1phx;

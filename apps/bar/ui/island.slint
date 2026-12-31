@@ -152,7 +152,8 @@ component RmwIslandLine inherits Rectangle {
     property <bool> here: true;
     property <float> part: root.here ? 1 : 0;
     animate part { duration: root.here ? 380ms : 0ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
-    changed turn => { root.here = false; again.running = true; }
+    // (Read while it is away: what is not drawn in between would never have been there, and nothing would move.)
+    changed turn => { root.here = false; if (root.part > 0) { root.here = false; } again.running = true; }
     again := Timer { interval: 1ms; running: false; triggered => { self.running = false; root.here = true; } }
     // Longer than the card is wide: it takes the place of the next one too.
     whole := Text { visible: false; text: root.line; font-size: 19px; font-weight: 700; }

@@ -402,6 +402,10 @@ export component AppWindow inherits Window {
             self.before = self.now;
             self.now = self.turn;
             self.here = false;
+            // (Read while it is away: what is not drawn in between would never have been there, and nothing would move.)
+            if (self.part > 0) {
+                self.here = false;
+            }
             come.running = true;
         }
         init => { self.now = self.turn; }
