@@ -6,6 +6,8 @@
 ; the core first and starts it again after (the data folder is migrated by the core itself).
 ; Uninstalling stops the core (the bar gives Windows' taskbar back as it ends), offers to restore the
 ; original look, removes the start-with-Windows entry and asks whether to keep your data.
+; Silent update (rmw-core's own, ADR-0031): /RELAUNCH=1 starts the core again even when it does not start with
+; Windows. Once the core was stopped, it is started again however Setup ends.
 ; Silent uninstall: /RESTORE=1|0 (default 1) and /KEEPDATA=1|0 (default 1) answer both questions.
 
 #ifndef AppVersion
@@ -120,7 +122,8 @@ const
   RunValue = 'RicingManagerWindows';
 
 var
-  WasStartingWithWindows: Boolean;
+  StartAgain: Boolean;
+  CoreToStart: String;
   LookedAtRices: Boolean;
   EditedRices: TStringList;
 
@@ -252,17 +255,35 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
-  WasStartingWithWindows := RegValueExists(HKCU, RunKey, RunValue);
+  StartAgain := RegValueExists(HKCU, RunKey, RunValue) or (ExpandConstant('{param:RELAUNCH|0}') = '1');
+  CoreToStart := ExpandConstant('{app}\rmw-core.exe');
   RunQuiet(ExpandConstant('{app}\rmw.exe'), 'shutdown --wait', ewWaitUntilTerminated);
+end;
+
+// It started with Windows before the update, or an update of its own stopped it: started again, once (it stays
+// only if needed).
+procedure StartCoreAgain;
+begin
+  if StartAgain then
+  begin
+    if RunQuiet(CoreToStart, '--startup', ewNoWait) <> -1 then
+      StartAgain := False;
+  end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
+  begin
     RecordRices;
-  // It started with Windows before the update: start it again now (it stays only if needed).
-  if (CurStep = ssPostInstall) and WasStartingWithWindows then
-    RunQuiet(ExpandConstant('{app}\rmw-core.exe'), '--startup', ewNoWait);
+    StartCoreAgain;
+  end;
+end;
+
+// Setup failed or was cancelled after it stopped the core: nobody is left without the app until the next sign-in.
+procedure DeinitializeSetup;
+begin
+  StartCoreAgain;
 end;
 
 function Answer(const Question, Param: String): Boolean;

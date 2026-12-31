@@ -38,6 +38,7 @@ enum class SystemEventKind
     FolderChanged, // id = watch id (something in a watched folder was written)
     SessionEnding, // log off / shut down: the process may be killed once the handler returns
     Suspending,    // the PC goes to sleep (Resumed follows when it is back)
+    NoticeClicked, // the last notify() was clicked
 };
 
 struct SystemEvent

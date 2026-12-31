@@ -51,6 +51,7 @@ add_executable(rmw_unit_tests
     unit/TilingTests.cpp
     unit/TrayTests.cpp
     unit/TweaksModuleTests.cpp
+    unit/UpdatesTests.cpp
     unit/UtfTests.cpp
     unit/VideoTests.cpp
     unit/WallpaperEngineTests.cpp
@@ -79,6 +80,7 @@ target_link_libraries(rmw_unit_tests PRIVATE
     rmw::scripting
     rmw::storage
     rmw::tiling
+    rmw::updates
     rmw::video
     GTest::gtest
     GTest::gtest_main

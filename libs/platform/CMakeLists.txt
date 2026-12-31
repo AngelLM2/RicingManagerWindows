@@ -24,6 +24,7 @@ rmw_add_library(platform
         src/Win32Registry.cpp
         src/Win32Shell.cpp
         src/Win32ThemeApi.cpp
+        src/Updates.cpp
         src/Veil.cpp
         src/WinError.cpp
         src/WindowsVersion.cpp
@@ -43,5 +44,6 @@ rmw_add_library(platform
         shell32
         shlwapi
         user32
+        winhttp
         wtsapi32
 )

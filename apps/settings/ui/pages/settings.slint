@@ -78,6 +78,64 @@ export component SettingsPage inherits ScrollView {
             }
         }
 
+        VerticalLayout {
+            spacing: 14px;
+            SettingRow {
+                label: @tr("New versions of Ricing Manager");
+                description: Api.update-state == "newest" ? @tr("You have the newest version.")
+                    : Api.update-state == "looking" ? @tr("Looking…")
+                    : Api.update-state == "downloading" ? @tr("Downloading…")
+                    : Api.update-state == "ready" || Api.update-state == "available" ? @tr("Version {} is ready.", Api.update-version)
+                    : Api.update-state == "installing" ? @tr("Updating. This window closes, and Ricing Manager comes back by itself.")
+                    : Api.update-state == "failed" ? @tr("Could not look now. It tries again later.")
+                    : Api.update-state == "unavailable" ? @tr("This copy was not installed by the setup, so it does not update.")
+                    : "";
+                if Api.update-state == "newest": VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("What is new");
+                        clicked => {
+                            Api.update-news();
+                        }
+                    }
+                }
+
+                if Api.update-state != "unavailable": VerticalLayout {
+                    alignment: center;
+                    if Api.update-state != "ready" && Api.update-state != "available": Button {
+                        text: @tr("Look for updates");
+                        enabled: Api.connected && Api.update-state != "looking" && Api.update-state != "downloading" && Api.update-state != "installing";
+                        clicked => {
+                            Api.update-look();
+                        }
+                    }
+
+                    if Api.update-state == "ready" || Api.update-state == "available": Button {
+                        primary: true;
+                        text: @tr("Update now");
+                        enabled: Api.connected && !Api.busy && !Api.trying;
+                        clicked => {
+                            Api.update-install();
+                        }
+                    }
+                }
+            }
+
+            if Api.update-state != "unavailable": SettingRow {
+                label: @tr("Install them");
+                description: @tr("By itself: while nobody is using the PC. Your look and your settings stay.");
+                Choice {
+                    model: [@tr("By itself"), @tr("Tell me first"), @tr("Never")];
+                    shown: Api.update-mode;
+                    label: @tr("Install them");
+                    selected(i) => {
+                        Api.update-mode = i;
+                        Api.update-mode-edited();
+                    }
+                }
+            }
+        }
+
         Card {
             inset: 26px;
             HorizontalLayout {

@@ -53,6 +53,12 @@ constexpr auto kLookChangeNames = std::to_array<EnumName<LookChange>>({
     {LookChange::Wave, "wave"},
 });
 
+constexpr auto kUpdateModeNames = std::to_array<EnumName<UpdateMode>>({
+    {UpdateMode::Auto, "auto"},
+    {UpdateMode::Ask, "ask"},
+    {UpdateMode::Off, "off"},
+});
+
 constexpr auto kTriggerNames = std::to_array<EnumName<RuleTrigger>>({
     {RuleTrigger::Time, "time"},
     {RuleTrigger::OnBattery, "battery"},
@@ -267,6 +273,12 @@ public:
         {
             TableReader s(*icons, "icons", m_diagnostics);
             settings.machineIcons = s.boolean("machine").value_or(false);
+            s.reportUnknownKeys();
+        }
+        if (const auto* updates = t.table("updates"))
+        {
+            TableReader s(*updates, "updates", m_diagnostics);
+            settings.updates = s.enumeration<UpdateMode>("mode", kUpdateModeNames).value_or(settings.updates);
             s.reportUnknownKeys();
         }
         readList(t, "hotkey", kMaxHotkeys, [&](TableReader& entry) { readHotkey(entry, settings); });
@@ -784,6 +796,11 @@ std::optional<LookChange> lookChangeFromName(std::string_view name) noexcept
     return enumFromName<LookChange>(kLookChangeNames, name);
 }
 
+std::string_view toString(UpdateMode mode) noexcept
+{
+    return enumToName<UpdateMode>(kUpdateModeNames, mode);
+}
+
 std::string_view toString(TilingLayout layout) noexcept
 {
     return enumToName<TilingLayout>(kTilingLayoutNames, layout);
@@ -875,6 +892,10 @@ std::string writeSettings(const Settings& settings)
     if (settings.machineIcons)
     {
         text += "\n[icons]\nmachine = true\n";
+    }
+    if (settings.updates != UpdateMode::Auto)
+    {
+        text += "\n[updates]\nmode = " + tomlQuote(toString(settings.updates)) + "\n";
     }
     for (const auto& hotkey : settings.hotkeys)
     {

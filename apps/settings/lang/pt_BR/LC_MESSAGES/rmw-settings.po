@@ -2084,6 +2084,54 @@ msgstr "Para esta janela e o menu da bandeja."
 msgid "Windows' language"
 msgstr "Idioma do Windows"
 
+msgid "New versions of Ricing Manager"
+msgstr "Versões novas do Ricing Manager"
+
+msgid "You have the newest version."
+msgstr "Você está na versão mais nova."
+
+msgid "Looking…"
+msgstr "Procurando…"
+
+msgid "Downloading…"
+msgstr "Baixando…"
+
+msgid "Version {} is ready."
+msgstr "A versão {} está pronta."
+
+msgid "Updating. This window closes, and Ricing Manager comes back by itself."
+msgstr "Atualizando. Esta janela fecha, e o Ricing Manager volta sozinho."
+
+msgid "Could not look now. It tries again later."
+msgstr "Não deu para procurar agora. Ele tenta de novo mais tarde."
+
+msgid "This copy was not installed by the setup, so it does not update."
+msgstr "Esta cópia não veio do instalador, então ela não se atualiza."
+
+msgid "What is new"
+msgstr "O que há de novo"
+
+msgid "Look for updates"
+msgstr "Procurar atualização"
+
+msgid "Update now"
+msgstr "Atualizar agora"
+
+msgid "Install them"
+msgstr "Instalar"
+
+msgid "By itself: while nobody is using the PC. Your look and your settings stay."
+msgstr "Sozinho: quando ninguém está usando o PC. Seu visual e suas configurações ficam."
+
+msgid "By itself"
+msgstr "Sozinho"
+
+msgid "Tell me first"
+msgstr "Me avisar"
+
+msgid "Never"
+msgstr "Nunca"
+
 msgid "Back to the Windows of before"
 msgstr "Restaurar o Windows original"
 

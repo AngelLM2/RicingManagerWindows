@@ -732,4 +732,13 @@ export global Api {
     in-out property <int> language;             // 0 Windows' own, 1 English, 2 Português (Brasil)
     callback settings-edited();
     callback autostart-edited();
+    // New versions of the app (ADR-0031): "unknown", "looking", "downloading", "newest", "ready", "available" (it
+    // did not go on by itself), "installing", "failed" or "unavailable" (this copy was not installed by the setup).
+    in property <string> update-state: "unknown";
+    in property <string> update-version;        // the one that is ready
+    in-out property <int> update-mode;          // settings.toml [updates] mode: 0 by itself, 1 tell me, 2 never
+    callback update-look();
+    callback update-install();
+    callback update-news();                     // the page of this version
+    callback update-mode-edited();
 }

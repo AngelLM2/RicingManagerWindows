@@ -63,13 +63,13 @@ constexpr auto kOwnChangesGrace = 4s;
 constexpr auto kWindowAnswer = 10s;
 constexpr std::chrono::milliseconds kLookSettles{
     700}; // the bars and the video of a look just applied show up
-constexpr std::array<std::string_view, 28> kMethods = {
+constexpr std::array<std::string_view, 30> kMethods = {
     "status.get",       "rice.validate",   "rice.apply",     "restore.original", "snapshot.list",
     "snapshot.restore", "monitors.list",   "action.run",     "action.list",      "module.inspect",
     "rice.export",      "settings.reload", "autostart.get",  "autostart.set",    "plugin.list",
     "plugin.approve",   "plugin.enable",   "plugin.disable", "plugin.dev",       "plugin.install",
     "plugin.remove",    "plugin.status",   "plugin.report",  "apps.list",        "rice.import",
-    "recover",          "part.set",        "rice.applied",
+    "recover",          "part.set",        "rice.applied",   "update.look",      "update.install",
 };
 constexpr std::string_view kScheduleMeta = "appearance_schedule";
 constexpr std::string_view kRotationMeta = "wallpaper_rotation";
@@ -2568,6 +2568,26 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
             return fail(ErrorCode::Busy, "Ricing Manager is stopping");
         }
         return onWindow([resident] { return resident->reloadSettings(); });
+    }
+    if (method == "update.look" || method == "update.install")
+    {
+        Resident* resident = m_resident.load();
+        if (resident == nullptr)
+        {
+            return fail(ErrorCode::Busy, "Ricing Manager is stopping");
+        }
+        const bool install = method == "update.install";
+        auto answer = onWindow([resident, install] { return resident->update(install); });
+        if (!answer)
+        {
+            return answer;
+        }
+        if (const std::string problem = json::stringOr(*answer, "problem", ""); !problem.empty())
+        {
+            return fail(json::boolOr(*answer, "busy", false) ? ErrorCode::Busy : ErrorCode::Unsupported,
+                        problem);
+        }
+        return answer;
     }
     if (method == "autostart.get" || method == "autostart.set")
     {

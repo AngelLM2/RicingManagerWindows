@@ -83,6 +83,9 @@ Commands:
   settings reload                       Re-read config\settings.toml (hotkeys, rules, tray)
   autostart on|off|status               Start with Windows (a per-user Run entry; off until
                                         you turn it on)
+  update                                Look for a new version now, and bring it
+  update install                        Install the one that is ready: Ricing Manager closes and
+                                        comes back by itself
   shutdown [--wait]                     Stop the background core (--wait: until it and its
                                         helpers have ended)
   plugin list                           Installed plugins, what they ask for, whether they run
@@ -1063,6 +1066,54 @@ int partCommand(CoreClient& client, const Options& options)
     return Ok;
 }
 
+// `rmw update`: looks now and waits for the answer. `rmw update install`: the one that is ready goes on.
+int updateCommand(CoreClient& client, const Options& options)
+{
+    const auto& words = options.positional;
+    const bool install = words.size() == 1 && words[0] == "install";
+    if (!words.empty() && !install)
+    {
+        err("rmw: usage: rmw update [install]");
+        return Usage;
+    }
+    auto update = client.call(install ? "update.install" : "update.look", Json::object(), 30s);
+    if (!update)
+    {
+        return failure(update.error());
+    }
+    if (install)
+    {
+        out(std::format("Installing version {}. Ricing Manager closes and comes back by itself.",
+                        json::stringOr(*update, "version", "?")));
+        return Ok;
+    }
+    std::string state = json::stringOr(*update, "state", "");
+    while (state == "looking" || state == "downloading")
+    {
+        std::this_thread::sleep_for(500ms);
+        auto status = client.call("status.get", Json::object(), 30s);
+        if (!status)
+        {
+            return failure(status.error());
+        }
+        *update =
+            json::memberOr(json::memberOr(*status, "resident", Json::object()), "update", Json::object());
+        state = json::stringOr(*update, "state", "");
+    }
+    if (state == "ready" || state == "available")
+    {
+        out(std::format("Version {} is ready: rmw update install", json::stringOr(*update, "version", "?")));
+        return Ok;
+    }
+    if (state == "newest")
+    {
+        out(std::format("This is the newest version ({}).", kVersion));
+        return Ok;
+    }
+    err("rmw: could not look for a new version now (logs\\update-worker.log says why)");
+    return Failed;
+}
+
 int run(std::span<const std::string> args)
 {
     if (args.empty() || args[0] == "--help" || args[0] == "-h" || args[0] == "help")
@@ -1086,9 +1137,9 @@ int run(std::span<const std::string> args)
     {
         return pluginCommand(*options);
     }
-    constexpr std::array<std::string_view, 17> kCommands = {
+    constexpr std::array<std::string_view, 18> kCommands = {
         "apps",     "apply",   "validate", "status",   "history",   "restore",  "export", "import",  "part",
-        "monitors", "inspect", "action",   "settings", "autostart", "shutdown", "pack",   "recover",
+        "monitors", "inspect", "action",   "settings", "autostart", "shutdown", "pack",   "recover", "update",
     };
     if (std::ranges::find(kCommands, command) == kCommands.end())
     {
@@ -1555,6 +1606,10 @@ int run(std::span<const std::string> args)
         out(json::boolOr(*reloaded, "present", false) ? "Settings reloaded."
                                                       : "There is no settings.toml: nothing configured.");
         return Ok;
+    }
+    if (command == "update")
+    {
+        return updateCommand(client, *options);
     }
     if (command == "shutdown")
     {

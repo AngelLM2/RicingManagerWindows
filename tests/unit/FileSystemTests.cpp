@@ -1,11 +1,14 @@
 #include "TempDir.hpp"
 
 #include "rmw/platform/FileSystem.hpp"
+#include "rmw/platform/Updates.hpp"
 
 #include <gtest/gtest.h>
 
 #include <fstream>
+#include <optional>
 #include <string>
+#include <string_view>
 
 namespace
 {
@@ -91,6 +94,34 @@ TEST(FileSystem, IsWithinComparesWholeComponents)
     EXPECT_FALSE(isWithin(L"C:\\Data\\RicesEvil\\a.png", L"C:\\Data\\Rices"));
     EXPECT_FALSE(isWithin(L"C:\\Data", L"C:\\Data\\Rices"));
     EXPECT_TRUE(isWithin(L"C:\\a.png", L"C:\\"));
+}
+
+// A downloaded setup runs only when it is the very file that was checked (ADR-0031).
+TEST(FileSystem, AFileThatIsNotTheOneCheckedIsNotStarted)
+{
+    const rmw::test::TempDir dir;
+    const auto setup = dir.path() / "setup.exe";
+    writeText(setup, "abc");
+    EXPECT_EQ(sha256OfFile(setup, 1024).value(),
+              "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    EXPECT_FALSE(sha256OfFile(setup, 2).has_value()); // over the limit
+    EXPECT_FALSE(sha256OfFile(dir.path(), 1024).has_value());
+
+    const auto other = startVerified(setup, std::string(64, '0'), 1024, L"");
+    ASSERT_FALSE(other.has_value());
+    EXPECT_EQ(other.error().code(), rmw::ErrorCode::InvalidData);
+}
+
+TEST(FileSystem, NothingIsAskedOfAnAddressTheGateRefuses)
+{
+    const rmw::test::TempDir dir;
+    const auto refuse = [](std::string_view) -> std::optional<HttpTarget> { return std::nullopt; };
+    const auto read = httpRead("https://example.com/", refuse, 1024);
+    ASSERT_FALSE(read.has_value());
+    EXPECT_EQ(read.error().code(), rmw::ErrorCode::AccessDenied);
+    const auto target = dir.path() / "setup.exe.part";
+    EXPECT_FALSE(httpDownload("https://example.com/", refuse, target, 1024).has_value());
+    EXPECT_FALSE(std::filesystem::exists(target));
 }
 
 } // namespace

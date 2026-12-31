@@ -25,6 +25,7 @@
 #include "rmw/plugins/PluginFiles.hpp"
 #include "rmw/settings/WallpaperEngine.hpp"
 #include "rmw/tiling/Layout.hpp"
+#include "rmw/updates/Updates.hpp"
 #include "rmw/video/Effects.hpp"
 
 #include <windows.h>
@@ -709,7 +710,7 @@ void SettingsApp::run()
     m_refresh.start(slint::TimerMode::Repeated, kRefreshEvery, [this] {
         const Page page = m_ui->global<Api>().get_page();
         const bool screen = page == Page::Bar || page == Page::Desk || page == Page::Friends;
-        if ((page == Page::Home || screen) && !m_statusPending)
+        if ((page == Page::Home || page == Page::Settings || screen) && !m_statusPending)
         {
             refreshStatus();
         }
@@ -1142,6 +1143,8 @@ void SettingsApp::refreshStatus()
             lines.push_back({shared("tools"), shared("running"), shared(tools)});
         }
         api.set_status_lines(modelOf(std::move(lines)));
+        showUpdates(
+            json::memberOr(json::memberOr(m_status, "resident", Json::object()), "update", Json::object()));
         showParts();
 
         if (m_edit)
@@ -1792,6 +1795,7 @@ void SettingsApp::refreshSettings()
     api.set_start_win_key(m_settings->startWinKey);
     api.set_look_change(static_cast<int>(m_settings->lookChange));
     api.set_machine_icons(m_settings->machineIcons);
+    api.set_update_mode(static_cast<int>(m_settings->updates));
     const domain::TilingSettings& tiling = m_settings->tiling;
     api.set_tiling_enabled(tiling.enabled);
     api.set_tiling_mode(tiling.mode == domain::TilingMode::Mac ? 1 : 0);
@@ -6199,6 +6203,7 @@ void SettingsApp::bind()
         });
     });
     bindTiling();
+    bindUpdates();
     api.on_settings_edited([this] {
         const auto& api = m_ui->global<Api>();
         applyLanguage();
@@ -6441,6 +6446,48 @@ void SettingsApp::bindTiling()
             domain::Settings next = *m_settings;
             next.tiling.rules.erase(next.tiling.rules.begin() + index);
             saveTiling(std::move(next));
+        }
+    });
+}
+
+// ---- new versions of the app -----------------------------------------------------------------------
+
+void SettingsApp::showUpdates(const Json& update)
+{
+    const auto& api = m_ui->global<Api>();
+    api.set_update_version(shared(json::stringOr(update, "version", "")));
+    api.set_update_state(shared(json::stringOr(update, "state", "unknown")));
+}
+
+void SettingsApp::bindUpdates()
+{
+    const auto& api = m_ui->global<Api>();
+    const auto ask = [this](const char* method) {
+        call(method, Json::object(), [this](Reply reply) {
+            if (!reply)
+            {
+                failed(reply.error());
+                refreshStatus();
+                return;
+            }
+            showUpdates(*reply); // the rest comes with the status, every few seconds on this page
+        });
+    };
+    api.on_update_look([ask] { ask("update.look"); });
+    api.on_update_install([this, ask] {
+        flushEdits(); // the core closes this window
+        ask("update.install");
+    });
+    api.on_update_news([] {
+        const std::wstring page = utf8To16Lossy(updates::releasePage(kVersion));
+        ShellExecuteW(nullptr, L"open", page.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    });
+    api.on_update_mode_edited([this] {
+        if (m_settings)
+        {
+            m_settings->updates =
+                static_cast<domain::UpdateMode>(std::clamp(m_ui->global<Api>().get_update_mode(), 0, 2));
+            saveSettings();
         }
     });
 }

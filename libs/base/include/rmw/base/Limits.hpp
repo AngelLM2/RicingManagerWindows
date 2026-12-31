@@ -56,6 +56,13 @@ inline constexpr std::uint32_t kPluginMinUpdateIntervalMs = 250;
 inline constexpr std::size_t kPluginStorageMaxBytes = 1u << 20;
 inline constexpr std::size_t kPluginNetResponseMaxBytes = 1u << 20;
 
+// Updates (the project's releases on GitHub)
+inline constexpr std::size_t kUpdateChecksumsMaxBytes = 64u << 10;      // SHA256SUMS.txt
+inline constexpr std::uint64_t kUpdateInstallerMaxBytes = 512ull << 20; // one setup.exe
+inline constexpr std::size_t kUpdateUrlMaxChars = 8'192;                // a redirect's address is signed: long
+inline constexpr int kUpdateMaxRedirects = 5;
+inline constexpr std::uint64_t kUpdateStateMaxBytes = 16ull << 10; // <data>\updates\state.json, report.json
+
 // Logging
 inline constexpr std::uint64_t kLogFileMaxBytes = 2ull << 20;
 inline constexpr std::uint32_t kLogMaxFiles = 5;

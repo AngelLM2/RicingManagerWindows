@@ -196,6 +196,8 @@ public:
     // Some plugin runs: the core stays resident for it.
     [[nodiscard]] bool pluginsWanted() const noexcept { return m_pluginsWanted; }
     [[nodiscard]] SafeModeReason safeMode() const noexcept { return m_safeMode; }
+    // Started as the person signed in (`--startup`), or by the setup that has just replaced the app.
+    [[nodiscard]] bool startedWithSession() const noexcept { return m_options.startup; }
     // An operation is running or ended moments ago: change events are probably our own.
     [[nodiscard]] bool ownChangesSettling() const noexcept;
     [[nodiscard]] bool idleExpired() noexcept;

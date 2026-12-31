@@ -14,8 +14,13 @@ back as it was.
   programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to
   `%LOCALAPPDATA%\RicingManagerWindows`. The official rices are added to your library (you can
   untick that).
-- **Update:** run the new setup. It stops Ricing Manager, replaces the programs and starts it again
-  if it started with Windows. Your rices and settings stay.
+- **Update:** new versions arrive by themselves. About once a day Ricing Manager looks at its page on
+  GitHub; a new version is downloaded, checked and installed when nobody has used the PC for a while (or
+  as you sign in), and the bar and the wallpaper come back as they were. **Settings → New versions**
+  has the choice (*By itself*, *Tell me first*, *Never*) and a button to look now. Running a new setup
+  yourself works too: it stops Ricing Manager, replaces the programs and starts it again if it started
+  with Windows. Your rices and settings stay. (Up to 3.1.0 there were no automatic updates: from there,
+  run the new setup once.)
 - **Uninstall** (Settings → Apps, or the Start menu): it asks whether to **restore the Windows look
   you had before** (wallpaper, colors, cursors, taskbar) and whether to **keep your data**. Windows'
   own taskbar always comes back, as it was (not left auto-hidden). If you keep the rice on screen and
@@ -262,7 +267,9 @@ turn off **Keep the icon in the tray** in Settings.
 
 ## Privacy
 
-Ricing Manager sends nothing anywhere. The only network requests are the weather widget's, while one is on your
+Ricing Manager sends nothing about you anywhere. The only network requests are: the look for a new version, about
+once a day (GitHub is asked for a file and is told only "RicingManager", with nothing about you or your PC; like any site, it sees your IP address;
+**Settings → New versions → Never** ends it); the weather widget's, while one is on your
 desktop (open-meteo.com gets the place you wrote, rounded to about a kilometer, and nothing else); the words of what
 plays, only after you turn them on (lrclib.net, an open site without accounts, gets the song's name and the artist's,
 and nothing else); and those of plugins you allowed to reach a site, made for them by Ricing Manager, within limits.
@@ -275,6 +282,7 @@ rmw restore --original     the original Windows  rmw history            what you
 rmw import <file.rice>     add a shared rice     rmw pack <folder>      make a .rice to share
 rmw plugin install <x>     a .rmwp or a folder   rmw apps               installed apps (for launch.app)
 rmw part                   what is on            rmw part bar off       a part out of every look
+rmw update                 look for a new one    rmw update install     install it now
 ```
 
 `rmw --help` lists everything.
