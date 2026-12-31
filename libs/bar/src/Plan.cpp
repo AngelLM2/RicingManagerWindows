@@ -1,5 +1,6 @@
 #include "rmw/bar/Plan.hpp"
 
+#include "rmw/bar/Lock.hpp"
 #include "rmw/base/Limits.hpp"
 #include "rmw/base/Utf.hpp"
 #include "rmw/domain/Identifiers.hpp"
@@ -39,6 +40,26 @@ std::optional<E> enumFromName(std::string_view name, std::initializer_list<E> va
         }
     }
     return std::nullopt;
+}
+
+Json widgetsJson(std::span<const domain::DeskWidget> list)
+{
+    Json widgets = Json::array();
+    for (const auto& widget : list)
+    {
+        widgets.push_back({{"kind", widget.kind},
+                           {"monitor", widget.monitor.toString()},
+                           {"anchor", domain::toString(widget.anchor)},
+                           {"x", widget.x},
+                           {"y", widget.y},
+                           {"size", domain::toString(widget.size)},
+                           {"style", domain::toString(widget.style)},
+                           {"tint", colorJson(widget.tint)},
+                           {"foreground", colorJson(widget.foreground)},
+                           {"accent", colorJson(widget.accent)},
+                           {"settings", json::fromValue(widget.settings)}});
+    }
+    return widgets;
 }
 
 // Reads a plan written by the core; still checked like input (a bad plan must not crash the bar).
@@ -248,6 +269,45 @@ public:
         return out;
     }
 
+    Result<LockPlan> lock(const Json& json)
+    {
+        LockPlan out;
+        const Json widgets = json::memberOr(json, "widgets", Json::array());
+        const auto kinds = domain::lockWidgetKinds();
+        if (!widgets.is_array() || widgets.empty() || widgets.size() > kinds.size())
+        {
+            return bad("lock", "expected a short list of widgets");
+        }
+        for (const auto& entry : widgets)
+        {
+            auto read = widget(entry, "lock");
+            if (!read)
+            {
+                return std::unexpected(std::move(read.error()));
+            }
+            if (std::ranges::find(kinds, std::string_view(read->kind)) == kinds.end())
+            {
+                return bad("lock", "a widget that is not for the lock screen");
+            }
+            out.widgets.push_back(std::move(*read));
+        }
+        out.side = json::stringOr(json, "side", "right") == "left" ? domain::LockSide::Left
+                                                                   : domain::LockSide::Right;
+        auto picture = utf8To16(json::stringOr(json, "picture", ""));
+        if (!picture)
+        {
+            return bad("lock", "invalid picture");
+        }
+        out.picture = std::filesystem::path(std::move(*picture));
+        if (!out.picture.empty() && !out.picture.is_absolute())
+        {
+            return bad("lock", "the picture must be an absolute path");
+        }
+        out.source = json::stringOr(json, "source", "");
+        out.turn = json::intOr(json, "turn", 0);
+        return out;
+    }
+
 private:
     static Result<void> colors(
         const Json& json, const std::string& path,
@@ -411,6 +471,71 @@ Result<Plan> planFromRice(const domain::Rice& rice, std::optional<domain::Color>
     return plan;
 }
 
+std::optional<LockPlan> lockFromRice(const domain::Rice& rice, std::optional<domain::Color> accent)
+{
+    if (!rice.lockscreen || rice.lockscreen->widgets.empty())
+    {
+        return std::nullopt;
+    }
+    if (rice.appearance && rice.appearance->accent)
+    {
+        accent = rice.appearance->accent;
+    }
+    if (const auto* own = rice.findPalette("accent"))
+    {
+        accent = own->color;
+    }
+    const auto resolved =
+        [&](const std::optional<domain::ColorRef>& color) -> std::optional<domain::ColorRef> {
+        if (!color || !color->isPalette())
+        {
+            return color;
+        }
+        const auto& name = std::get<std::string>(color->value);
+        if (const auto* entry = rice.findPalette(name))
+        {
+            return domain::ColorRef{entry->color};
+        }
+        if (name == "accent" && accent)
+        {
+            return domain::ColorRef{*accent};
+        }
+        return std::nullopt;
+    };
+    LockPlan lock;
+    lock.side = rice.lockscreen->side;
+    for (const std::string& kind : rice.lockscreen->widgets)
+    {
+        domain::DeskWidget widget;
+        widget.kind = kind;
+        widget.size = lockSize(kind);
+        const auto same = std::ranges::find(rice.widgets, kind, &domain::DeskWidget::kind);
+        const auto like = same != rice.widgets.end() ? same : rice.widgets.begin();
+        if (like != rice.widgets.end())
+        {
+            widget.style = like->style;
+            widget.tint = resolved(like->tint);
+            widget.foreground = resolved(like->foreground);
+            widget.accent = resolved(like->accent);
+        }
+        if (same != rice.widgets.end())
+        {
+            widget.settings = same->settings;
+        }
+        if (!widget.accent && accent)
+        {
+            widget.accent = domain::ColorRef{*accent};
+        }
+        // A photo has its card there: loose prints are for the desktop.
+        if (kind == "photos" && widget.style == domain::DeskStyle::Clear)
+        {
+            widget.style = domain::DeskStyle::Glass;
+        }
+        lock.widgets.push_back(std::move(widget));
+    }
+    return lock;
+}
+
 void addAppIcons(Plan& plan, const domain::Rice& rice, const std::filesystem::path& riceFolder)
 {
     plan.appIcons.clear();
@@ -475,20 +600,14 @@ std::string toJson(const Plan& plan)
     {
         appIcons.push_back({{"program", icon.program}, {"file", utf16To8Lossy(icon.file.native())}});
     }
-    Json widgets = Json::array();
-    for (const auto& widget : plan.widgets)
+    Json lock;
+    if (plan.lock)
     {
-        widgets.push_back({{"kind", widget.kind},
-                           {"monitor", widget.monitor.toString()},
-                           {"anchor", domain::toString(widget.anchor)},
-                           {"x", widget.x},
-                           {"y", widget.y},
-                           {"size", domain::toString(widget.size)},
-                           {"style", domain::toString(widget.style)},
-                           {"tint", colorJson(widget.tint)},
-                           {"foreground", colorJson(widget.foreground)},
-                           {"accent", colorJson(widget.accent)},
-                           {"settings", json::fromValue(widget.settings)}});
+        lock = {{"widgets", widgetsJson(plan.lock->widgets)},
+                {"side", std::string(domain::toString(plan.lock->side))},
+                {"picture", utf16To8Lossy(plan.lock->picture.native())},
+                {"source", plan.lock->source},
+                {"turn", plan.lock->turn}};
     }
     Json pet;
     if (plan.pet)
@@ -517,9 +636,10 @@ std::string toJson(const Plan& plan)
                              {"rice", plan.riceName},
                              {"riceFolder", utf16To8Lossy(plan.riceFolder.native())},
                              {"barsOff", plan.barsOff},
-                             {"widgets", std::move(widgets)},
+                             {"widgets", widgetsJson(plan.widgets)},
                              {"pet", std::move(pet)},
                              {"island", std::move(island)},
+                             {"lock", std::move(lock)},
                              {"palette", std::move(palette)},
                              {"off", plan.off},
                              {"sources",
@@ -629,6 +749,15 @@ Result<Plan> planFromJson(std::string_view text)
         }
         plan.island = std::move(*read);
     }
+    if (const Json lock = json::memberOr(root, "lock", Json()); lock.is_object())
+    {
+        auto read = reader.lock(lock);
+        if (!read)
+        {
+            return std::unexpected(std::move(read.error()));
+        }
+        plan.lock = std::move(*read);
+    }
     const Json palette = json::memberOr(root, "palette", Json::array());
     if (!palette.is_array() || palette.size() > limits::kPaletteMaxColors + 1)
     {
@@ -733,6 +862,7 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
          [&] { next.island = before.island; });
     next.barsOff = before.barsOff;
     next.off = before.off;
+    next.lock = before.lock;
     return next;
 }
 
@@ -752,7 +882,7 @@ bool isEmpty(const Plan& plan) noexcept
 {
     return (plan.bars.empty() || plan.barsOff || plan.isOff("bar")) &&
            (plan.widgets.empty() || plan.isOff("widgets")) && (!plan.pet || plan.isOff("pet")) &&
-           (!plan.island || plan.isOff("island"));
+           (!plan.island || plan.isOff("island")) && !plan.lock;
 }
 
 bool hidesNativeTaskbar(const Plan& plan) noexcept

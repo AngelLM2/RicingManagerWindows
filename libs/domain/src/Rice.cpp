@@ -438,6 +438,11 @@ std::string_view toString(IslandShape value) noexcept
     return enumToName<IslandShape>(kIslandShapeNames, value);
 }
 
+std::string_view toString(LockSide value) noexcept
+{
+    return enumToName<LockSide>(kLockSideNames, value);
+}
+
 std::string_view toString(DeskStyle value) noexcept
 {
     return enumToName<DeskStyle>(kDeskStyleNames, value);
@@ -524,6 +529,13 @@ std::span<const std::string_view> deskParts() noexcept
 {
     static constexpr auto kParts = std::to_array<std::string_view>({"widgets", "pet", "island"});
     return kParts;
+}
+
+std::span<const std::string_view> lockWidgetKinds() noexcept
+{
+    static constexpr auto kKinds =
+        std::to_array<std::string_view>({"calendar", "weather", "moon", "countdown", "photos"});
+    return kKinds;
 }
 
 std::span<const std::string_view> islandTabs() noexcept

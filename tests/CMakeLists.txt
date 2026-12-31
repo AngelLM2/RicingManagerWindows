@@ -22,6 +22,7 @@ add_executable(rmw_unit_tests
     unit/IconPixelsTests.cpp
     unit/IconsTests.cpp
     unit/LockScreenTests.cpp
+    unit/LockWidgetsTests.cpp
     unit/MachineIconsTests.cpp
     unit/MessageWindowTests.cpp
     unit/IpcTests.cpp

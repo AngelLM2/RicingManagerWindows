@@ -806,14 +806,41 @@ private:
         }
         config.spotlight = t.boolean("spotlight");
         config.tips = t.boolean("tips");
+        const auto known = lockWidgetKinds();
+        if (const auto* widgets = t.array("widgets", known.size()))
+        {
+            std::size_t index = 0;
+            for (const auto& node : *widgets)
+            {
+                const std::string path = indexPath(t.pathOf("widgets"), index++);
+                const auto* name = node.as_string();
+                if (name == nullptr || std::ranges::find(known, std::string_view(name->get())) == known.end())
+                {
+                    errorAt(
+                        m_diagnostics, node, path,
+                        "expected calendar, weather, moon, countdown or photos (Windows draws the clock)");
+                }
+                else if (std::ranges::find(config.widgets, name->get()) == config.widgets.end())
+                {
+                    config.widgets.push_back(name->get());
+                }
+            }
+        }
+        config.side = t.enumeration<LockSide>("side", kLockSideNames).value_or(config.side);
         if (!config.image.empty() && config.spotlight == true)
         {
             t.error("spotlight",
                     "Windows Spotlight shows its own pictures: give image or spotlight = true, not both");
         }
-        if (config.image.empty() && !config.spotlight && !config.tips)
+        if (!config.widgets.empty() && config.spotlight == true)
         {
-            t.warning("image", "nothing to change: give image, spotlight or tips");
+            t.error("spotlight",
+                    "Windows Spotlight changes the picture by itself: the widgets are part of the "
+                    "picture, so give widgets or spotlight = true, not both");
+        }
+        if (config.image.empty() && !config.spotlight && !config.tips && config.widgets.empty())
+        {
+            t.warning("image", "nothing to change: give image, spotlight, tips or widgets");
         }
         t.reportUnknownKeys();
         m_rice.lockscreen = std::move(config);
