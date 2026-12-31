@@ -147,6 +147,7 @@ std::string longDate()
     return utf16To8Lossy(text.data());
 }
 
+bool g_portuguese = false; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 std::function<bool()> g_startOpener; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 
 class StartProvider final : public Provider
@@ -248,6 +249,16 @@ private:
 };
 
 } // namespace
+
+void setPortuguese(bool on) noexcept
+{
+    g_portuguese = on;
+}
+
+bool portuguese() noexcept
+{
+    return g_portuguese;
+}
 
 void setStartOpener(std::function<bool()> opener)
 {

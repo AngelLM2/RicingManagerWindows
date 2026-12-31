@@ -40,6 +40,10 @@ public:
 // else Windows' opens. Set by BarApp; empty: Windows'.
 void setStartOpener(std::function<bool()> opener);
 
+// The words of the bar's own panels: Portuguese or English, the app's choice (the plan's). Set by BarApp.
+void setPortuguese(bool on) noexcept;
+[[nodiscard]] bool portuguese() noexcept;
+
 // nullptr for a widget that needs nothing.
 [[nodiscard]] std::unique_ptr<Provider> makeProvider(const bar::Slot& slot, const Instance& instance);
 

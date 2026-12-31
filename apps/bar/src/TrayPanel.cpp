@@ -2,6 +2,7 @@
 
 #include "EmbeddedUi.hpp"
 #include "WidgetKinds.hpp"
+#include "Widgets.hpp"
 
 #include "rmw/base/Log.hpp"
 
@@ -76,9 +77,8 @@ std::unique_ptr<TrayPanel> TrayPanel::create(Events events)
     panel->m_events = std::move(events);
     TrayPanel* self = panel.get();
     auto& instance = *panel->m_instance;
-    const bool portuguese = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE;
     instance->set_property("heading",
-                           Value(slint::SharedString(portuguese ? "Em segundo plano" : "In the background")));
+                           Value(slint::SharedString(portuguese() ? "Em segundo plano" : "In the background")));
     instance->set_callback("act", [self](std::span<const Value> arguments) {
         const auto index = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
         const auto kind = arguments.size() == 2 ? arguments[1].to_number() : std::nullopt;

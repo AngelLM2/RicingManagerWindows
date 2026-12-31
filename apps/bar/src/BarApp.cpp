@@ -697,6 +697,7 @@ bool BarApp::rebuild()
         return false;
     }
     const bool iconsChanged = useAppIcons(plan->appIcons);
+    setPortuguese(plan->start.language == "pt-BR");
     platform::Win32DisplayTopology topology;
     auto monitors = topology.monitors();
     if (!monitors)
