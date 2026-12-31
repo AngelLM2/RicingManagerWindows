@@ -14,21 +14,23 @@
 // writes the app's icon (rmw.ico and icon.png), as apps\resources keeps it.
 
 #include "Pictures.hpp"
+#include "Scenes.hpp"
 
 #include <windows.h>
 
-#include <d2d1_1.h>
-#include <d2d1effects.h>
-#include <codecapi.h>
 #include <d3d11.h>
-#include <dwrite.h>
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
-#include <wincodec.h>
 #include <wil/com.h>
 #include <wil/resource.h>
 #include <wil/result.h>
+#include <wincodec.h>
+
+#include <codecapi.h>
+#include <d2d1_1.h>
+#include <d2d1effects.h>
+#include <dwrite.h>
 
 #include <algorithm>
 #include <array>
@@ -77,13 +79,14 @@ struct Gpu
 
     Gpu()
     {
-        const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0};
+        const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0,
+                                            D3D_FEATURE_LEVEL_10_0};
         HRESULT hr = E_FAIL;
         for (const auto driver : {D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP})
         {
             hr = D3D11CreateDevice(nullptr, driver, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, levels,
-                                   static_cast<UINT>(std::size(levels)), D3D11_SDK_VERSION, d3d.put(), nullptr,
-                                   nullptr);
+                                   static_cast<UINT>(std::size(levels)), D3D11_SDK_VERSION, d3d.put(),
+                                   nullptr, nullptr);
             if (SUCCEEDED(hr))
             {
                 break;
@@ -95,10 +98,12 @@ struct Gpu
         THROW_IF_FAILED(device->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, dc.put()));
         THROW_IF_FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
                                             reinterpret_cast<IUnknown**>(write.put())));
-        THROW_IF_FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(wic.put())));
+        THROW_IF_FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                                         IID_PPV_ARGS(wic.put())));
         THROW_IF_FAILED(dc->CreateEffect(CLSID_D2D1GaussianBlur, blur.put()));
         THROW_IF_FAILED(blur->SetValue(D2D1_GAUSSIANBLUR_PROP_BORDER_MODE, D2D1_BORDER_MODE_HARD));
-        THROW_IF_FAILED(blur->SetValue(D2D1_GAUSSIANBLUR_PROP_OPTIMIZATION, D2D1_GAUSSIANBLUR_OPTIMIZATION_QUALITY));
+        THROW_IF_FAILED(
+            blur->SetValue(D2D1_GAUSSIANBLUR_PROP_OPTIMIZATION, D2D1_GAUSSIANBLUR_OPTIMIZATION_QUALITY));
     }
 };
 
@@ -116,8 +121,8 @@ public:
         const D2D1_BITMAP_PROPERTIES1 target{format, 96, 96, D2D1_BITMAP_OPTIONS_TARGET, nullptr};
         THROW_IF_FAILED(gpu.dc->CreateBitmap(size, nullptr, 0, target, m_target.put()));
         THROW_IF_FAILED(gpu.dc->CreateBitmap(size, nullptr, 0, target, m_layer.put()));
-        const D2D1_BITMAP_PROPERTIES1 readback{format, 96, 96,
-                                               D2D1_BITMAP_OPTIONS_CPU_READ | D2D1_BITMAP_OPTIONS_CANNOT_DRAW, nullptr};
+        const D2D1_BITMAP_PROPERTIES1 readback{
+            format, 96, 96, D2D1_BITMAP_OPTIONS_CPU_READ | D2D1_BITMAP_OPTIONS_CANNOT_DRAW, nullptr};
         THROW_IF_FAILED(gpu.dc->CreateBitmap(size, nullptr, 0, readback, m_readback.put()));
     }
 
@@ -138,7 +143,10 @@ public:
 
     void end() { THROW_IF_FAILED(dc()->EndDraw()); }
 
-    void fill(const art::Shape& shape, const art::Paint& paint) override { draw(shape, brushOf(paint).get()); }
+    void fill(const art::Shape& shape, const art::Paint& paint) override
+    {
+        draw(shape, brushOf(paint).get());
+    }
 
     // On a layer of its own, blurred, under what comes next.
     void shadow(const art::Shape& shape, float blur, Color color) override
@@ -165,7 +173,8 @@ public:
         std::vector<std::uint8_t> out(static_cast<std::size_t>(m_width) * m_height * 4);
         for (UINT y = 0; y < m_height; ++y)
         {
-            std::copy_n(mapped.bits + (static_cast<std::size_t>(y) * mapped.pitch), static_cast<std::size_t>(m_width) * 4,
+            std::copy_n(mapped.bits + (static_cast<std::size_t>(y) * mapped.pitch),
+                        static_cast<std::size_t>(m_width) * 4,
                         out.data() + (static_cast<std::size_t>(y) * m_width * 4));
         }
         THROW_IF_FAILED(m_readback->Unmap());
@@ -231,10 +240,11 @@ com_ptr<ID2D1Brush> Surface::brushOf(const art::Paint& paint) const
         stops.push_back({stop.at, d2d(stop.color)});
     }
     com_ptr<ID2D1GradientStopCollection> collection;
-    THROW_IF_FAILED(dc()->CreateGradientStopCollection(stops.data(), static_cast<UINT32>(stops.size()), collection.put()));
+    THROW_IF_FAILED(dc()->CreateGradientStopCollection(stops.data(), static_cast<UINT32>(stops.size()),
+                                                       collection.put()));
     com_ptr<ID2D1LinearGradientBrush> brush;
-    THROW_IF_FAILED(dc()->CreateLinearGradientBrush({{paint.from.x, paint.from.y}, {paint.to.x, paint.to.y}}, collection.get(),
-                                                    brush.put()));
+    THROW_IF_FAILED(dc()->CreateLinearGradientBrush({{paint.from.x, paint.from.y}, {paint.to.x, paint.to.y}},
+                                                    collection.get(), brush.put()));
     return brush;
 }
 
@@ -247,7 +257,8 @@ void Surface::draw(const art::Shape& shape, ID2D1Brush* brush) const
     else if (const auto* const rect = std::get_if<art::RoundRect>(&shape))
     {
         const float radius = std::min({rect->radius, rect->width / 2, rect->height / 2});
-        dc()->FillRoundedRectangle({{rect->x, rect->y, rect->x + rect->width, rect->y + rect->height}, radius, radius}, brush);
+        dc()->FillRoundedRectangle(
+            {{rect->x, rect->y, rect->x + rect->width, rect->y + rect->height}, radius, radius}, brush);
     }
     else
     {
@@ -294,8 +305,56 @@ void savePng(Surface& surface, const fs::path& file)
     std::wprintf(L"  %ls (%ux%u)\n", file.filename().c_str(), width, height);
 }
 
+// A painted scenery, as a JPEG of high quality: brush strokes and paper grain would make a PNG ten times as
+// large, and look the same.
+void saveJpeg(Gpu& gpu, const rmw::paint::Sheet& sheet, const fs::path& file)
+{
+    const auto width = static_cast<UINT>(sheet.width());
+    const auto height = static_cast<UINT>(sheet.height());
+    com_ptr<IWICStream> stream;
+    THROW_IF_FAILED(gpu.wic->CreateStream(stream.put()));
+    THROW_IF_FAILED(stream->InitializeFromFilename(file.c_str(), GENERIC_WRITE));
+    com_ptr<IWICBitmapEncoder> encoder;
+    THROW_IF_FAILED(gpu.wic->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, encoder.put()));
+    THROW_IF_FAILED(encoder->Initialize(stream.get(), WICBitmapEncoderNoCache));
+    com_ptr<IWICBitmapFrameEncode> frame;
+    com_ptr<IPropertyBag2> options;
+    THROW_IF_FAILED(encoder->CreateNewFrame(frame.put(), options.put()));
+    std::array<wchar_t, 13> name = {L"ImageQuality"};
+    PROPBAG2 option{};
+    option.pstrName = name.data();
+    VARIANT quality;
+    VariantInit(&quality);
+    quality.vt = VT_R4;
+    quality.fltVal = 0.91F;
+    THROW_IF_FAILED(options->Write(1, &option, &quality));
+    THROW_IF_FAILED(frame->Initialize(options.get()));
+    THROW_IF_FAILED(frame->SetSize(width, height));
+    WICPixelFormatGUID format = GUID_WICPixelFormat24bppBGR;
+    THROW_IF_FAILED(frame->SetPixelFormat(&format));
+    std::vector<std::uint8_t> bgr;
+    bgr.reserve(static_cast<std::size_t>(width) * height * 3);
+    const auto channel = [](float value) {
+        return static_cast<std::uint8_t>((std::clamp(value, 0.0F, 1.0F) * 255.0F) + 0.5F);
+    };
+    for (int y = 0; y < sheet.height(); ++y)
+    {
+        for (const rmw::paint::Rgb& color : sheet.row(y))
+        {
+            bgr.push_back(channel(color.b));
+            bgr.push_back(channel(color.g));
+            bgr.push_back(channel(color.r));
+        }
+    }
+    THROW_IF_FAILED(frame->WritePixels(height, width * 3, static_cast<UINT>(bgr.size()), bgr.data()));
+    THROW_IF_FAILED(frame->Commit());
+    THROW_IF_FAILED(encoder->Commit());
+    std::wprintf(L"  %ls (%ux%u)\n", file.filename().c_str(), width, height);
+}
+
 // A seamless loop: frame f draws phase f / frames, so the last frame leads back to the first.
-void saveLoop(Surface& surface, const fs::path& file, UINT fps, UINT seconds, const std::function<void(float)>& draw)
+void saveLoop(Surface& surface, const fs::path& file, UINT fps, UINT seconds,
+              const std::function<void(float)>& draw)
 {
     const auto width = static_cast<UINT>(surface.width());
     const auto height = static_cast<UINT>(surface.height());
@@ -472,8 +531,8 @@ struct Recipe
 {
     std::string_view id;
     void (*draw)(art::Canvas&, float); // null: no picture
-    std::wstring picture; // under assets\ ("" = none)
-    std::wstring video;   // "" = none
+    std::wstring picture;              // under assets\ ("" = none)
+    std::wstring video;                // "" = none
     UINT videoSeconds;
 };
 
@@ -509,8 +568,22 @@ int run(int argc, wchar_t** argv)
     }
     const fs::path assets = fs::path(argv[2]) / L"assets";
     const bool quick = argc > 3 && std::wstring_view(argv[3]) == L"--quick";
+    const auto painted = std::ranges::find_if(rmw::paint::scenes(), [&](const rmw::paint::Scene& scene) {
+        return std::wstring(scene.id.begin(), scene.id.end()) == id;
+    });
+    if (painted != rmw::paint::scenes().end())
+    {
+        fs::create_directories(assets);
+        Gpu gpu;
+        std::wprintf(L"%ls:\n", id.c_str());
+        rmw::paint::Sheet sheet(quick ? 1280 : 3840, quick ? 720 : 2160);
+        painted->paint(sheet);
+        saveJpeg(gpu, sheet, assets / (id + L".jpg"));
+        return 0;
+    }
     const auto all = recipes();
-    const auto recipe = std::ranges::find_if(all, [&](const Recipe& r) { return std::wstring(r.id.begin(), r.id.end()) == id; });
+    const auto recipe = std::ranges::find_if(
+        all, [&](const Recipe& r) { return std::wstring(r.id.begin(), r.id.end()) == id; });
     if (recipe == all.end())
     {
         std::fwprintf(stderr, L"rmw-rice-art: unknown rice '%ls'\n", id.c_str());

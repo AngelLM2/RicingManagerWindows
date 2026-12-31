@@ -1,0 +1,134 @@
+schema = 1
+
+[meta]
+id          = "io.github.angellm2.rices.first-snow"
+name        = "First Snow"
+author      = "Ricing Manager"
+version     = "3.1.0"
+license     = "GPL-3.0-or-later"
+description = "A cabin under the northern lights on the night of the first snow, with a light on and somebody at the window."
+
+[palette]
+base    = "#0E2A52"
+surface = "#1B4274"
+text    = "#EFF8FC"
+aurora  = "#6FF0C8"
+ice     = "#9CCBE6"
+ember   = "#FFB45A"
+berry   = "#E0605A"
+
+[appearance]
+mode              = "dark"
+accent            = "#6FF0C8"
+transparency      = true
+accent_on_taskbar = false
+
+[wallpaper]
+background = "#0E2A52"
+
+[wallpaper.policy]
+pause_on_fullscreen = true
+pause_on_battery    = true
+pause_when_covered  = true
+fps_limit           = 30
+
+[[wallpaper.monitor]]
+match     = "all"
+kind      = "image"
+source    = "assets/first-snow.jpg"
+fit       = "fill"
+particles = [{ kind = "snow", count = 150, size = 0.9, speed = 0.7 }]
+
+[cursors]
+style   = "glass"
+fill    = "palette.ice"
+outline = "palette.base"
+accent  = "palette.aurora"
+
+[[bar]]
+monitor             = "all"
+style               = "dock"
+position            = "bottom"
+mode                = "reserve" # maximized windows end at it
+thickness           = 60
+margin              = [0, 0, 10, 0]
+radius              = 24
+background          = { kind = "crystal", tint = "palette.base" }
+foreground          = "palette.text"
+hide_native_taskbar = true
+
+[[widget]]
+kind       = "clock"
+anchor     = "top-left"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "crystal"
+tint       = "palette.base"
+foreground = "palette.text"
+settings   = { face = "analog" }
+
+[[widget]]
+kind       = "weather"
+anchor     = "top-left"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "crystal"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "calendar"
+anchor     = "top-left"
+x          = 28
+y          = 372
+size       = "medium"
+style      = "crystal"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "photos"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "clear"
+
+[[widget]]
+kind       = "note"
+anchor     = "top-right"
+x          = 200
+y          = 200
+size       = "small"
+style      = "crystal"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "water"
+anchor     = "top-right"
+x          = 28
+y          = 200
+size       = "small"
+style      = "crystal"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "countdown"
+anchor     = "top-right"
+x          = 28
+y          = 372
+size       = "medium"
+style      = "crystal"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[pet]
+kind = "cat"
+coat = "white"
+
+[island]
+accent = "palette.aurora"

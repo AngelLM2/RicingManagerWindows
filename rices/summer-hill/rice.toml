@@ -1,0 +1,123 @@
+schema = 1
+
+[meta]
+id          = "io.github.angellm2.rices.summer-hill"
+name        = "Summer Hill"
+author      = "Ricing Manager"
+version     = "3.1.0"
+license     = "GPL-3.0-or-later"
+description = "A green hill over the sea on a day of great clouds: a tree with a swing, flowers, a sail far away and a cat with nothing to do."
+
+[palette]
+base    = "#F3FAFF"
+surface = "#FFFFFF"
+text    = "#1F3B57"
+sky     = "#1F86D8"
+leaf    = "#4E9C3F"
+sun     = "#F2B01E"
+coral   = "#E4684F"
+
+[appearance]
+mode              = "light"
+accent            = "#1F86D8"
+transparency      = true
+accent_on_taskbar = false
+
+[wallpaper]
+background = "#F3FAFF"
+
+[wallpaper.policy]
+pause_on_fullscreen = true
+pause_on_battery    = true
+pause_when_covered  = true
+fps_limit           = 30
+
+[[wallpaper.monitor]]
+match     = "all"
+kind      = "image"
+source    = "assets/summer-hill.jpg"
+fit       = "fill"
+particles = [{ kind = "petals", color = "#FFFFFF", count = 34, size = 0.8, speed = 0.7 }]
+
+[cursors]
+style   = "candy"
+fill    = "palette.leaf"
+outline = "palette.surface"
+accent  = "palette.sun"
+
+[[bar]]
+monitor             = "all"
+style               = "dock"
+position            = "bottom"
+mode                = "reserve" # maximized windows end at it
+thickness           = 58
+margin              = [0, 0, 10, 0]
+radius              = 22
+background          = { kind = "pearl", tint = "palette.surface" }
+foreground          = "palette.text"
+hide_native_taskbar = true
+
+[[widget]]
+kind       = "calendar"
+anchor     = "top-left"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "pearl"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "music"
+anchor     = "top-left"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "pearl"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "habits"
+anchor     = "top-left"
+x          = 28
+y          = 372
+size       = "medium"
+style      = "pearl"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "photos"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "large"
+style      = "clear"
+
+[[widget]]
+kind       = "weather"
+anchor     = "top-right"
+x          = 200
+y          = 372
+size       = "small"
+style      = "pearl"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "water"
+anchor     = "top-right"
+x          = 28
+y          = 372
+size       = "small"
+style      = "pearl"
+tint       = "palette.surface"
+foreground = "palette.text"
+
+[pet]
+kind = "cat"
+coat = "calico"
+
+[island]
+accent = "palette.sky"

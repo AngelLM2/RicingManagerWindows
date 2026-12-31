@@ -1,0 +1,133 @@
+schema = 1
+
+[meta]
+id          = "io.github.angellm2.rices.quiet-wood"
+name        = "Quiet Wood"
+author      = "Ricing Manager"
+version     = "3.1.0"
+license     = "GPL-3.0-or-later"
+description = "A wood in the morning, with the sun coming down through the leaves, a brook, mushrooms that glow and a cat on a mossy stone."
+
+[palette]
+base     = "#10303A"
+surface  = "#1B4A56"
+text     = "#F0FBE8"
+moss     = "#B6E07A"
+mist     = "#A8DCC0"
+mushroom = "#FFC4E2"
+water    = "#6FC7C0"
+
+[appearance]
+mode              = "dark"
+accent            = "#B6E07A"
+transparency      = true
+accent_on_taskbar = false
+
+[wallpaper]
+background = "#10303A"
+
+[wallpaper.policy]
+pause_on_fullscreen = true
+pause_on_battery    = true
+pause_when_covered  = true
+fps_limit           = 30
+
+[[wallpaper.monitor]]
+match     = "all"
+kind      = "image"
+source    = "assets/quiet-wood.jpg"
+fit       = "fill"
+particles = [{ kind = "fireflies", color = "#FFF9C0", count = 46, size = 0.7, speed = 0.4, glow = true }]
+
+[cursors]
+style   = "cat"
+fill    = "palette.moss"
+outline = "palette.base"
+accent  = "palette.mushroom"
+
+[[bar]]
+monitor             = "all"
+style               = "dock"
+position            = "bottom"
+mode                = "reserve" # maximized windows end at it
+thickness           = 60
+margin              = [0, 0, 10, 0]
+radius              = 26
+background          = { kind = "acrylic", tint = "palette.base", opacity = 0.60 }
+foreground          = "palette.text"
+hide_native_taskbar = true
+
+[[widget]]
+kind       = "clock"
+anchor     = "top-left"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "habits"
+anchor     = "top-left"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "music"
+anchor     = "top-left"
+x          = 28
+y          = 372
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "weather"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "photos"
+anchor     = "top-right"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "clear"
+
+[[widget]]
+kind       = "countdown"
+anchor     = "top-right"
+x          = 200
+y          = 372
+size       = "small"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "water"
+anchor     = "top-right"
+x          = 28
+y          = 372
+size       = "small"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[pet]
+kind = "cat"
+coat = "tabby"
+
+[island]
+accent = "palette.moss"

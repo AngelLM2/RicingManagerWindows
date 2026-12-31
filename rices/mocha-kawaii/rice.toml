@@ -4,7 +4,7 @@ schema = 1
 id          = "io.github.angellm2.rices.mocha-kawaii"
 name        = "Mocha Kawaii"
 author      = "Ricing Manager"
-version     = "3.0.0"
+version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "Round pastel hills, one of them awake, a bar standing at the side, a cat's paw to point with and an orange cat, in the Catppuccin Mocha colors."
 
@@ -46,24 +46,35 @@ mode                = "reserve" # maximized windows end at it
 thickness           = 56
 margin              = [8, 0, 8, 8]
 radius              = 16
-background          = { kind = "acrylic", tint = "palette.base", opacity = 0.92 }
+background          = { kind = "acrylic", tint = "palette.base", opacity = 0.7 }
 foreground          = "palette.text"
 hide_native_taskbar = true
 
 [[widget]]
 kind       = "clock"
-anchor     = "top-right"
+anchor     = "top-left"
 x          = 28
 y          = 28
 size       = "medium"
-style      = "clear"
+style      = "glass"
 tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "habits"
+anchor     = "top-left"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
 
 [[widget]]
 kind       = "eyes"
 anchor     = "top-right"
-x          = 28
-y          = 200
+x          = 200
+y          = 28
 size       = "small"
 style      = "glass"
 tint       = "palette.base"
@@ -72,28 +83,24 @@ foreground = "palette.text"
 [[widget]]
 kind       = "water"
 anchor     = "top-right"
-x          = 200
-y          = 200
+x          = 28
+y          = 28
 size       = "small"
 style      = "glass"
 tint       = "palette.base"
 foreground = "palette.text"
 
 [[widget]]
-kind       = "habits"
+kind       = "photos"
 anchor     = "top-right"
 x          = 28
-y          = 372
+y          = 200
 size       = "medium"
-style      = "glass"
-tint       = "palette.base"
-foreground = "palette.text"
+style      = "clear"
 
 [pet]
 kind  = "cat"
 coat  = "orange"
 
 [island]
-tint       = "palette.base"
-foreground = "palette.text"
-accent     = "palette.pink"
+accent = "palette.pink"

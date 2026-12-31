@@ -12,9 +12,17 @@ set_target_properties(rmw_rice_art PROPERTIES OUTPUT_NAME "rmw-rice-art")
 target_link_libraries(rmw_rice_art PRIVATE WIL::WIL d2d1 d3d11 dxgi dxguid dwrite windowscodecs mfplat mfreadwrite mfuuid
                                            ole32)
 rmw_configure_target(rmw_rice_art)
+# The painted sceneries: every pixel of 4K by hand.
+rmw_add_pixels(rmw_rice_art SOURCES art/Paint.cpp art/Scenes.cpp)
 
 # id|folder name (the rice's name, as an import would call its folder)
 set(RMW_RICES
+    "moonlit-lake|Moonlit Lake"
+    "neon-rain|Neon Rain"
+    "first-snow|First Snow"
+    "summer-hill|Summer Hill"
+    "last-train|Last Train"
+    "quiet-wood|Quiet Wood"
     "diva-stage|Diva Stage"
     "tokyo-midnight|Tokyo Midnight"
     "sakura-dawn|Sakura Dawn"

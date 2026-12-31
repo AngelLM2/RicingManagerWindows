@@ -1,0 +1,124 @@
+schema = 1
+
+[meta]
+id          = "io.github.angellm2.rices.moonlit-lake"
+name        = "Moonlit Lake"
+author      = "Ricing Manager"
+version     = "3.1.0"
+license     = "GPL-3.0-or-later"
+description = "A lake by moonlight, a lantern at the end of the pier and a cat watching the stars, with fireflies over the water."
+
+[palette]
+base    = "#12163F"
+surface = "#1E2360"
+text    = "#EEF0FF"
+rose    = "#F4A0B9"
+moon    = "#FFE9CF"
+violet  = "#8C82E8"
+lantern = "#FFB066"
+
+[appearance]
+mode              = "dark"
+accent            = "#F4A0B9"
+transparency      = true
+accent_on_taskbar = false
+
+[wallpaper]
+background = "#12163F"
+
+[wallpaper.policy]
+pause_on_fullscreen = true
+pause_on_battery    = true
+pause_when_covered  = true
+fps_limit           = 30
+
+[[wallpaper.monitor]]
+match     = "all"
+kind      = "image"
+source    = "assets/moonlit-lake.jpg"
+fit       = "fill"
+particles = [{ kind = "fireflies", color = "palette.lantern", count = 24, size = 0.8, speed = 0.5, glow = true }]
+
+[cursors]
+style   = "heart"
+fill    = "palette.rose"
+outline = "palette.base"
+accent  = "palette.lantern"
+
+[[bar]]
+monitor             = "all"
+style               = "dock"
+position            = "bottom"
+mode                = "reserve" # maximized windows end at it
+thickness           = 60
+margin              = [0, 0, 10, 0]
+radius              = 22
+background          = { kind = "acrylic", tint = "palette.base", opacity = 0.56 }
+foreground          = "palette.text"
+hide_native_taskbar = true
+
+[[widget]]
+kind       = "clock"
+anchor     = "top-left"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+settings   = { face = "dots" }
+
+[[widget]]
+kind       = "music"
+anchor     = "top-left"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "habits"
+anchor     = "top-left"
+x          = 28
+y          = 372
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "photos"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "large"
+style      = "clear"
+
+[[widget]]
+kind       = "countdown"
+anchor     = "top-right"
+x          = 200
+y          = 372
+size       = "small"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "water"
+anchor     = "top-right"
+x          = 28
+y          = 372
+size       = "small"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[pet]
+kind = "cat"
+coat = "siamese"
+
+[island]
+accent = "palette.rose"

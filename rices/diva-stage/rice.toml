@@ -4,7 +4,7 @@ schema = 1
 id          = "io.github.angellm2.rices.diva-stage"
 name        = "Diva Stage"
 author      = "Ricing Manager"
-version     = "3.0.0"
+version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "Curtains of light, teal to pink, a dock that grows under the pointer, an island, a magic wand and a little creature to keep you company."
 
@@ -53,54 +53,62 @@ mode                = "reserve" # maximized windows end at it
 thickness           = 62
 margin              = [0, 0, 10, 0]
 radius              = 22
-background          = { kind = "acrylic", tint = "palette.base", opacity = 0.82 }
+background          = { kind = "crystal", tint = "palette.base" }
 foreground          = "palette.text"
 hide_native_taskbar = true
 
 [[widget]]
 kind       = "clock"
-anchor     = "top-right"
+anchor     = "top-left"
 x          = 28
 y          = 28
 size       = "medium"
-style      = "clear"
+style      = "crystal"
 tint       = "palette.base"
+foreground = "palette.text"
+settings   = { face = "dots" }
 
 [[widget]]
 kind       = "music"
-anchor     = "top-right"
+anchor     = "top-left"
 x          = 28
 y          = 200
 size       = "medium"
-style      = "glass"
+style      = "crystal"
 tint       = "palette.base"
 foreground = "palette.text"
 
 [[widget]]
 kind       = "weather"
 anchor     = "top-right"
-x          = 28
-y          = 372
+x          = 200
+y          = 28
 size       = "small"
-style      = "glass"
+style      = "crystal"
 tint       = "palette.base"
 foreground = "palette.text"
 
 [[widget]]
 kind       = "moon"
 anchor     = "top-right"
-x          = 200
-y          = 372
+x          = 28
+y          = 28
 size       = "small"
-style      = "glass"
+style      = "crystal"
 tint       = "palette.base"
 foreground = "palette.text"
+
+[[widget]]
+kind       = "photos"
+anchor     = "top-right"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "clear"
 
 [pet]
 kind  = "eyes"
 color = "palette.pink"
 
 [island]
-tint       = "palette.base"
-foreground = "palette.text"
-accent     = "palette.teal"
+accent = "palette.teal"

@@ -4,7 +4,7 @@ schema = 1
 id          = "io.github.angellm2.rices.matcha-garden"
 name        = "Matcha Garden"
 author      = "Ricing Manager"
-version     = "2.0.0"
+version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "Terraces of tea seen from above, and a cup of it that looks back at you. Light, soft and green, with a white cat."
 
@@ -46,7 +46,7 @@ thickness           = 48
 length              = "70%"
 margin              = [0, 0, 10, 0]
 radius              = 24
-background          = { kind = "acrylic", tint = "palette.surface", opacity = 0.92 }
+background          = { kind = "pearl", tint = "palette.surface" }
 foreground          = "palette.text"
 hide_native_taskbar = true
 left                = ["start", "desktops"]
@@ -55,43 +55,55 @@ right               = ["tray", "volume", "network", "battery", "clock"]
 
 [[widget]]
 kind       = "clock"
-anchor     = "top-right"
+anchor     = "top-left"
 x          = 28
 y          = 28
 size       = "medium"
-style      = "clear"
+style      = "pearl"
 tint       = "palette.surface"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "habits"
+anchor     = "top-left"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "pearl"
+tint       = "palette.surface"
+foreground = "palette.text"
 
 [[widget]]
 kind       = "water"
 anchor     = "top-right"
-x          = 28
-y          = 200
+x          = 200
+y          = 28
 size       = "small"
-style      = "glass"
+style      = "pearl"
 tint       = "palette.surface"
 foreground = "palette.text"
 
 [[widget]]
 kind       = "weather"
 anchor     = "top-right"
-x          = 200
-y          = 200
+x          = 28
+y          = 28
 size       = "small"
-style      = "glass"
+style      = "pearl"
 tint       = "palette.surface"
 foreground = "palette.text"
 
 [[widget]]
-kind       = "habits"
+kind       = "photos"
 anchor     = "top-right"
 x          = 28
-y          = 372
+y          = 200
 size       = "medium"
-style      = "glass"
-tint       = "palette.surface"
-foreground = "palette.text"
+style      = "clear"
 
 [pet]
 kind  = "cat"
 coat  = "white"
+
+[island]
+accent = "palette.matcha"

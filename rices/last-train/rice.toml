@@ -1,0 +1,134 @@
+schema = 1
+
+[meta]
+id          = "io.github.angellm2.rices.last-train"
+name        = "Last Train"
+author      = "Ricing Manager"
+version     = "3.1.0"
+license     = "GPL-3.0-or-later"
+description = "The last train of the day leaves a small station by the sea. A cat stays on the bench, beside a red case."
+
+[palette]
+base    = "#2E2346"
+surface = "#46345F"
+text    = "#FFF1E4"
+sunset  = "#FFB27A"
+rose    = "#F58E92"
+violet  = "#A48BDC"
+signal  = "#E8A63E"
+
+[appearance]
+mode              = "dark"
+accent            = "#FFB27A"
+transparency      = true
+accent_on_taskbar = false
+
+[wallpaper]
+background = "#2E2346"
+
+[wallpaper.policy]
+pause_on_fullscreen = true
+pause_on_battery    = true
+pause_when_covered  = true
+fps_limit           = 30
+
+[[wallpaper.monitor]]
+match     = "all"
+kind      = "image"
+source    = "assets/last-train.jpg"
+fit       = "fill"
+particles = [{ kind = "sparkles", color = "palette.sunset", count = 26, size = 0.7, speed = 0.4 }]
+
+[cursors]
+style   = "soft"
+fill    = "palette.sunset"
+outline = "palette.base"
+accent  = "palette.rose"
+
+[[bar]]
+monitor             = "all"
+style               = "dock"
+position            = "bottom"
+mode                = "reserve" # maximized windows end at it
+thickness           = 60
+margin              = [0, 0, 10, 0]
+radius              = 18
+background          = { kind = "acrylic", tint = "palette.base", opacity = 0.58 }
+foreground          = "palette.text"
+hide_native_taskbar = true
+
+[[widget]]
+kind       = "clock"
+anchor     = "top-left"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+settings   = { face = "dots" }
+
+[[widget]]
+kind       = "countdown"
+anchor     = "top-left"
+x          = 28
+y          = 200
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "music"
+anchor     = "top-left"
+x          = 28
+y          = 372
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "photos"
+anchor     = "top-right"
+x          = 28
+y          = 28
+size       = "medium"
+style      = "clear"
+
+[[widget]]
+kind       = "weather"
+anchor     = "top-right"
+x          = 200
+y          = 200
+size       = "small"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "moon"
+anchor     = "top-right"
+x          = 28
+y          = 200
+size       = "small"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[[widget]]
+kind       = "tasks"
+anchor     = "top-right"
+x          = 28
+y          = 372
+size       = "medium"
+style      = "glass"
+tint       = "palette.base"
+foreground = "palette.text"
+
+[pet]
+kind = "cat"
+coat = "orange"
+
+[island]
+accent = "palette.sunset"
