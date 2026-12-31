@@ -24,10 +24,11 @@ public:
     {
     }
 
-    // A new window: after the others (the newest), with the focus.
+    // A new window: after the others (the newest), with the focus. One that only stepped out (minimized) and
+    // comes back finds the place it had.
     void add(WindowId window, bool floating = false);
-    // False when it was not here.
-    bool remove(WindowId window);
+    // False when it was not here. `comesBack`: its place is remembered.
+    bool remove(WindowId window, bool comesBack = false);
     [[nodiscard]] bool contains(WindowId window) const noexcept;
     [[nodiscard]] bool empty() const noexcept { return m_windows.empty(); }
     // Every window, the floating ones too, oldest first.
@@ -62,9 +63,37 @@ public:
     // `window` becomes the first (MasterStack's master).
     void promote(WindowId window);
 
+    // The person pulled edges of `window`, from `before` to `after`: those beside it give or take the room,
+    // and it stays so while the layout is the same. False when nothing changes (an edge of the screen).
+    bool resize(WindowId window, const Rect& before, const Rect& after, const Rect& area,
+                const LayoutOptions& options);
+    // `window`, let go of over `target`, goes beside it.
+    bool dock(WindowId window, WindowId target, Direction side, const Rect& area,
+              const LayoutOptions& options);
+    // The person changed the arrangement; back to the layout's own.
+    [[nodiscard]] bool changed() const noexcept { return m_changed.has_value(); }
+    void straighten() noexcept { m_changed.reset(); }
+
 private:
     // The minimums of `windows` from the options, in order (empty when none is known).
-    [[nodiscard]] static std::vector<Size> minimumsOf(std::span<const WindowId> windows, const LayoutOptions& options);
+    [[nodiscard]] static std::vector<Size> minimumsOf(std::span<const WindowId> windows,
+                                                      const LayoutOptions& options);
+
+    // The arrangement now: the person's, or the layout's. `count`: the tiled windows.
+    [[nodiscard]] domain::SplitNode splits(std::size_t count, const Rect& area, const LayoutOptions& options,
+                                           std::span<const Size> minimums) const;
+    [[nodiscard]] std::vector<Rect> rectsOf(std::span<const WindowId> windows, const Rect& area,
+                                            const LayoutOptions& options) const;
+    // Which one is open in an accordion: the one in focus.
+    [[nodiscard]] LayoutOptions withFocus(std::span<const WindowId> windows, LayoutOptions options) const;
+    // One more tiled window (the last), or one less, in the person's arrangement.
+    void tiledCame();
+    void tiledWent(std::size_t index);
+
+    // The layout as the person changed it, for as many windows as are tiled; in `m_changedArea`.
+    std::optional<domain::SplitNode> m_changed;
+    Rect m_changedArea;
+    std::vector<std::pair<WindowId, std::size_t>> m_steppedOut; // and where they were
 
     std::vector<WindowId> m_windows; // oldest first
     std::vector<WindowId> m_floating;

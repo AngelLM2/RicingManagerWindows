@@ -27,7 +27,9 @@ void plan(std::string_view text)
     }
     [[maybe_unused]] const auto again = parsePlan(toJson(*parsed));
     const LayoutOptions options = layoutOptions(parsed->settings, 1.5);
-    for (const auto layout : {LayoutKind::Dwindle, LayoutKind::MasterStack, LayoutKind::Columns, LayoutKind::Monocle})
+    for (const auto layout : {LayoutKind::Dwindle, LayoutKind::MasterStack, LayoutKind::Columns,
+                              LayoutKind::Monocle, LayoutKind::Grid, LayoutKind::Rows, LayoutKind::Center,
+                              LayoutKind::Top, LayoutKind::Accordion, LayoutKind::Own})
     {
         const Rect area{-1920, 0, 0, 1040};
         for (const auto& rect : arrange(layout, area, 7, options))
@@ -98,12 +100,20 @@ void model(const std::uint8_t* data, std::size_t size)
                 {
                     workspace.toggleFloating(window);
                 }
-                else
+                else if ((byte & 0x08U) != 0)
                 {
                     workspace.cycleLayout();
                 }
-                workspace.exchange(window, static_cast<Direction>(number % 4), desktop.area(place->monitor),
+                // Pulled, and dropped beside another.
+                const Rect& area = desktop.area(place->monitor);
+                const Rect from{area.left + 100, area.top + 100, area.left + 700, area.top + 600};
+                const std::int32_t by = (number - 3) * 90;
+                workspace.resize(window, from, {from.left - by, from.top, from.right + by, from.bottom + by},
+                                 area, LayoutOptions{});
+                workspace.dock(window, (window % 12U) + 1U, static_cast<Direction>((number + 1) % 4), area,
                                LayoutOptions{});
+                workspace.exchange(window, static_cast<Direction>(number % 4), desktop.area(place->monitor),
+                                   LayoutOptions{});
             }
             break;
         }
@@ -121,7 +131,8 @@ void model(const std::uint8_t* data, std::size_t size)
         const Rect& area = desktop.area(m);
         for (const auto& [id, rect] : desktop.activeWorkspace(m).placements(area, LayoutOptions{}))
         {
-            if (rect.left < area.left || rect.right > area.right || rect.top < area.top || rect.bottom > area.bottom)
+            if (rect.left < area.left || rect.right > area.right || rect.top < area.top ||
+                rect.bottom > area.bottom)
             {
                 std::abort();
             }

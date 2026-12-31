@@ -37,7 +37,8 @@ std::int64_t refreshPeriod() noexcept
 Animator::Animator(void* done, std::uint32_t message)
     : m_done(done)
     , m_message(message)
-    , m_timer(CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS))
+    , m_timer(
+          CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS))
     , m_frame100ns(refreshPeriod())
     , m_thread([this](const std::stop_token& stop) { run(stop); })
 {
@@ -72,7 +73,7 @@ void Animator::start(const std::vector<Move>& moves, std::chrono::milliseconds d
             std::erase_if(m_running, [&](const Running& running) { return idOf(running.move.window) == id; });
             const std::int32_t width = move.from.width();
             const std::int32_t height = move.from.height();
-            m_running.push_back({move, now, duration, width, height});
+            m_running.push_back({move, now, duration, width, height, {}});
         }
     }
     m_wake.notify_all();
@@ -100,8 +101,8 @@ bool Animator::moving(tiling::WindowId window) const
 std::optional<tiling::Rect> Animator::destination(tiling::WindowId window) const
 {
     const std::scoped_lock lock(m_mutex);
-    const auto found =
-        std::ranges::find_if(m_running, [&](const Running& running) { return idOf(running.move.window) == window; });
+    const auto found = std::ranges::find_if(
+        m_running, [&](const Running& running) { return idOf(running.move.window) == window; });
     return found != m_running.end() ? std::optional(found->move.to) : std::nullopt;
 }
 
@@ -110,8 +111,7 @@ void Animator::run(const std::stop_token& stop)
     struct Step
     {
         HWND window = nullptr;
-        tiling::Rect frame;
-        Insets insets;
+        tiling::Rect outer; // the whole window, its invisible borders too
         bool size = false;
     };
     std::vector<Step> steps;
@@ -127,16 +127,22 @@ void Animator::run(const std::stop_token& stop)
         bool ended = false;
         for (auto it = m_running.begin(); it != m_running.end();)
         {
-            const double t =
-                it->duration.count() <= 0
-                    ? 1.0
-                    : std::chrono::duration<double, std::milli>(now - it->start).count() /
-                          static_cast<double>(it->duration.count());
+            const double t = it->duration.count() <= 0
+                                 ? 1.0
+                                 : std::chrono::duration<double, std::milli>(now - it->start).count() /
+                                       static_cast<double>(it->duration.count());
             const tiling::Rect frame = tiling::slideFrame(it->move.from, it->move.to, t);
-            const bool resize = frame.width() != it->width || frame.height() != it->height;
-            it->width = frame.width();
-            it->height = frame.height();
-            steps.push_back({static_cast<HWND>(it->move.window), frame, it->move.insets, resize});
+            const Insets& around = it->move.insets;
+            const tiling::Rect outer{frame.left - around.left, frame.top - around.top,
+                                     frame.right + around.right, frame.bottom + around.bottom};
+            // The last step always goes out; one in between only when the app has got to the one before.
+            if (t >= 1.0 || it->pace.ready(it->move.window, outer))
+            {
+                const bool resize = frame.width() != it->width || frame.height() != it->height;
+                it->width = frame.width();
+                it->height = frame.height();
+                steps.push_back({static_cast<HWND>(it->move.window), outer, resize || t >= 1.0});
+            }
             if (t >= 1.0)
             {
                 it = m_running.erase(it);
@@ -151,13 +157,11 @@ void Animator::run(const std::stop_token& stop)
         lock.unlock();
         for (const Step& step : steps)
         {
-            const tiling::Rect& f = step.frame;
-            const int left = f.left - step.insets.left;
-            const int top = f.top - step.insets.top;
-            SetWindowPos(step.window, nullptr, left, top, f.right + step.insets.right - left,
-                         f.bottom + step.insets.bottom - top,
+            const tiling::Rect& to = step.outer;
+            SetWindowPos(step.window, nullptr, to.left, to.top, to.width(), to.height(),
                          SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS |
                              (step.size ? 0U : static_cast<UINT>(SWP_NOSIZE)));
+            nudge(step.window);
         }
         if (ended && idle && m_done != nullptr)
         {
@@ -170,6 +174,14 @@ void Animator::run(const std::stop_token& stop)
 
 void Animator::waitFrame()
 {
+    // As the screen is composed: a timer of the same length drifts against it, and a step now and then shows
+    // twice or not at all. Where nothing is composed (a remote session), it comes back at once: the timer
+    // then.
+    const auto from = std::chrono::steady_clock::now();
+    if (SUCCEEDED(DwmFlush()) && std::chrono::steady_clock::now() - from > std::chrono::milliseconds(1))
+    {
+        return;
+    }
     if (m_timer != nullptr)
     {
         LARGE_INTEGER due{};

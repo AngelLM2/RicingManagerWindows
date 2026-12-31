@@ -70,6 +70,12 @@ constexpr auto kTilingLayoutNames = std::to_array<EnumName<TilingLayout>>({
     {TilingLayout::Columns, "columns"},
     {TilingLayout::Monocle, "monocle"},
     {TilingLayout::Floating, "floating"},
+    {TilingLayout::Grid, "grid"},
+    {TilingLayout::Rows, "rows"},
+    {TilingLayout::Center, "center"},
+    {TilingLayout::Top, "top"},
+    {TilingLayout::Accordion, "accordion"},
+    {TilingLayout::Own, "own"},
 });
 
 constexpr auto kTilingModeNames = std::to_array<EnumName<TilingMode>>({
@@ -287,6 +293,7 @@ private:
         tiling.gap = static_cast<int>(t.integer("gap", 0, kMaxGap).value_or(8));
         tiling.outerGap = static_cast<int>(t.integer("outer_gap", 0, kMaxGap).value_or(8));
         tiling.masterPercent = static_cast<int>(t.integer("master_size", 10, 90).value_or(55));
+        tiling.own = t.parsed("own", splitsFromText).value_or(defaultOwnSplits());
         tiling.border = t.boolean("border").value_or(true);
         tiling.borderColor = t.parsed("border_color", Color::parse);
         tiling.runAsAdmin = t.boolean("run_as_admin").value_or(false);
@@ -698,6 +705,15 @@ bool TilingKey::overlaps(const TilingKey& other) const noexcept
     return keys.virtualKey == other.keys.virtualKey;
 }
 
+SplitNode defaultOwnSplits()
+{
+    const auto half = [](std::size_t place) {
+        return SplitNode{.weight = 50.0, .parts = {}, .place = place};
+    };
+    SplitNode second{.weight = 50.0, .sideBySide = false, .parts = {half(1), half(2)}};
+    return {.weight = 1.0, .sideBySide = true, .parts = {half(0), std::move(second)}};
+}
+
 std::vector<TilingKey> defaultTilingKeys()
 {
     constexpr std::uint32_t kCtrlAlt = kModControl | kModAlt;
@@ -888,6 +904,10 @@ std::string writeSettings(const Settings& settings)
         "{}\nmaster_size = {}\nborder = {}\n",
         tiling.enabled, tomlQuote(toString(tiling.mode)), tomlQuote(toString(tiling.layout)),
         tiling.workspaces, tiling.gap, tiling.outerGap, tiling.masterPercent, tiling.border);
+    if (tiling.own != defaultOwnSplits())
+    {
+        text += "own = " + tomlQuote(toString(tiling.own)) + "\n";
+    }
     if (tiling.borderColor)
     {
         text += "border_color = " + tomlQuote(tiling.borderColor->toHex()) + "\n";

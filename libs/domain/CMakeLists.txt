@@ -21,6 +21,7 @@ rmw_add_library(domain
         src/RiceWriter.cpp
         src/SemVer.cpp
         src/SoundFiles.cpp
+        src/Splits.cpp
         src/Settings.cpp
         src/TomlReader.cpp
         src/Tweaks.cpp

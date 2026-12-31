@@ -5,6 +5,7 @@
 add_executable(rmw_tiler
     src/AdminChoice.cpp
     src/Animator.cpp
+    src/DropHint.cpp
     src/KeyHook.cpp
     src/Looks.cpp
     src/SharedBlock.cpp
@@ -22,6 +23,7 @@ target_link_libraries(rmw_tiler PRIVATE
     rmw::tiling
     advapi32
     dwmapi
+    gdi32
     ole32
     shcore
     user32

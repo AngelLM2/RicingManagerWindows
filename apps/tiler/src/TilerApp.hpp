@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Animator.hpp"
+#include "DropHint.hpp"
 #include "KeyHook.hpp"
 #include "Looks.hpp"
 #include "SharedBlock.hpp"
@@ -35,10 +36,10 @@ public:
     // Why run() ended.
     enum class Ending : std::uint8_t
     {
-        Done,      // the plan went, the core went, the session ended: every window is back
-        Failed,    // it could not even start
-        BeAdmin,   // the plan asks for advanced mode: an elevated copy takes over
-        BePlain,   // (the elevated copy) the plan no longer asks for it: the plain one takes over
+        Done,    // the plan went, the core went, the session ended: every window is back
+        Failed,  // it could not even start
+        BeAdmin, // the plan asks for advanced mode: an elevated copy takes over
+        BePlain, // (the elevated copy) the plan no longer asks for it: the plain one takes over
     };
 
     struct Options
@@ -76,6 +77,10 @@ private:
     void start(); // every window there is joins
     void stop();  // every window back; nothing is ours
     void adopt(Window window);
+    // A window that has just shown, into the place it will have, before it is known to stay: nobody sees it
+    // where its app put it. The others make room when it joins (adopt).
+    void placeEarly(Window window);
+    // `gone`: it closed. Otherwise it may come back (minimized, hidden by its app), and finds its place.
     void forget(Window window, bool gone);
     void remember(tiling::WindowId id, Window window);
     void apply(tiling::Change change);
@@ -95,10 +100,25 @@ private:
     // Remembered (true), so the next layout gives it room.
     bool learnMinimum(tiling::WindowId id, const tiling::Rect& frame, const tiling::Rect& slot);
     // Where a window goes: its slot, grown to the size the app keeps, inside the monitor's area.
-    [[nodiscard]] tiling::Rect targetOf(tiling::WindowId id, const tiling::Rect& slot, const tiling::Rect& area) const;
+    [[nodiscard]] tiling::Rect targetOf(tiling::WindowId id, const tiling::Rect& slot,
+                                        const tiling::Rect& area) const;
     [[nodiscard]] bool animations() const noexcept;
     // The Ctrl+Win+arrow slides it wants sent (Mac style; negative: to the left), for KeyHook::answer.
     int command(domain::TilingCommand command, int number);
+    // The person has a window in the hand: pulled by an edge, those beside it follow at once; carried, a
+    // sheet shows where it will land.
+    void takeInHand(tiling::WindowId id, Window window);
+    void followHand();
+    struct Landing
+    {
+        std::size_t monitor = 0;
+        std::optional<tiling::WindowId> target; // the window there; none: the monitor is empty
+        std::optional<tiling::Direction> side;  // beside it; none: they trade places
+        tiling::Rect at;                        // the place it gets
+    };
+    [[nodiscard]] std::optional<Landing> landingNow() const;
+    // Nobody we know has the keyboard (the window that had it went away): the last one in focus here gets it.
+    void checkFocus();
     void focusToward(tiling::Direction direction);
     void moveToward(tiling::Direction direction);
     // `side`: where the windows come from (see placeComing); 0 works it out from the numbers.
@@ -126,10 +146,10 @@ private:
     std::optional<tiling::Plan> m_plan;
     std::unique_ptr<tiling::Desktop> m_desktop; // null while off (Toggle) or before the start
     std::vector<tiling::Monitor> m_monitors;
-    std::map<tiling::WindowId, tiling::Original> m_originals; // what goes back
-    std::set<tiling::WindowId> m_hidden;                      // hidden by us
+    std::map<tiling::WindowId, tiling::Original> m_originals;              // what goes back
+    std::set<tiling::WindowId> m_hidden;                                   // hidden by us
     std::map<tiling::WindowId, std::vector<tiling::WindowId>> m_followers; // dialogs hidden with them
-    std::map<tiling::WindowId, tiling::Rect> m_targets;                   // where the shown ones go
+    std::map<tiling::WindowId, tiling::Rect> m_targets;                    // where the shown ones go
     std::map<tiling::WindowId, Insets> m_insets; // the hidden ones' borders, read as they hid
     std::set<tiling::WindowId> m_justShown;      // shown in place this moment: settle() looks at them
     std::optional<tiling::WindowId> m_bordered;
@@ -139,10 +159,24 @@ private:
     bool m_adoptTimer = false;
     std::vector<tiling::Original> m_waiting; // an admin app's windows a past tiler hid: kept in the file
     std::map<tiling::WindowId, tiling::Rect> m_dragFrom; // where a window was when the person took it
-    std::uint64_t m_switchedAt = 0; // our last workspace switch (GetTickCount64)
-    tiling::MinimumSizes m_minimums;        // what each app refused to go under (learnMinimum)
-    std::set<tiling::WindowId> m_refused;   // not in its place in a round of settle(), although its app answers
-    std::unique_ptr<Animator> m_animator;   // windows sliding to their places
+    // The tiled one in the hand now.
+    struct Hand
+    {
+        tiling::WindowId window = 0;
+        tiling::Workspace before; // its workspace as it was
+        tiling::Place place;
+        bool pulled = false;                    // by an edge
+        std::map<tiling::WindowId, Pace> paces; // of the ones that follow
+    };
+    std::optional<Hand> m_hand;
+    DropHint m_hint;
+    std::set<tiling::WindowId> m_fresh;   // joined since the last layout: they go to their place, not slide
+    std::set<tiling::WindowId> m_touched; // moved, and not drawn again yet
+    int m_focusTries = 0;
+    std::uint64_t m_switchedAt = 0;       // our last workspace switch (GetTickCount64)
+    tiling::MinimumSizes m_minimums;      // what each app refused to go under (learnMinimum)
+    std::set<tiling::WindowId> m_refused; // not in its place in a round of settle(), although its app answers
+    std::unique_ptr<Animator> m_animator; // windows sliding to their places
     std::unique_ptr<KeyHook> m_keys;
     Looks m_looks; // the rice's [windows] (M14): with tiling or alone
     std::unique_ptr<VirtualDesktops> m_virtual;

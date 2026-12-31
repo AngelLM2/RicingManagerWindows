@@ -956,6 +956,7 @@ domain::Settings mergeSettings(const domain::Settings& base, const domain::Setti
     take(tiling.gap, was.gap, now.gap);
     take(tiling.outerGap, was.outerGap, now.outerGap);
     take(tiling.masterPercent, was.masterPercent, now.masterPercent);
+    take(tiling.own, was.own, now.own);
     take(tiling.border, was.border, now.border);
     take(tiling.borderColor, was.borderColor, now.borderColor);
     take(tiling.runAsAdmin, was.runAsAdmin, now.runAsAdmin);

@@ -49,6 +49,7 @@ target_link_libraries(rmw_settings PRIVATE
     rmw::plugins
     rmw::providers
     rmw::settings_model
+    rmw::tiling
     rmw::video
     Slint::Slint
     WIL::WIL

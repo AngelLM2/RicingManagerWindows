@@ -10,6 +10,7 @@
 #include <windows.h>
 
 #include <dwmapi.h>
+
 #include <shellscalingapi.h>
 
 #include <algorithm>
@@ -23,9 +24,9 @@ namespace rmw::tilerapp
 namespace
 {
 
-constexpr DWORD kBorderColorAttribute = 34; // DWMWA_BORDER_COLOR (Windows 11)
+constexpr DWORD kBorderColorAttribute = 34;         // DWMWA_BORDER_COLOR (Windows 11)
 constexpr std::uint32_t kDefaultColor = 0xFFFFFFFF; // DWMWA_COLOR_DEFAULT
-constexpr int kMinimumSize = 48;                   // smaller "windows" are helpers nobody looks at
+constexpr int kMinimumSize = 48;                    // smaller "windows" are helpers nobody looks at
 constexpr std::uint64_t kMaxOriginalsBytes = std::uint64_t{4} << 20;
 
 // The shell's own surfaces: never tiled.
@@ -83,8 +84,8 @@ std::optional<DWORD> integrityOf(HANDLE token) noexcept
 {
     std::array<std::byte, 128> buffer{};
     DWORD size = 0;
-    if (GetTokenInformation(token, TokenIntegrityLevel, buffer.data(), static_cast<DWORD>(buffer.size()), &size) ==
-        FALSE)
+    if (GetTokenInformation(token, TokenIntegrityLevel, buffer.data(), static_cast<DWORD>(buffer.size()),
+                            &size) == FALSE)
     {
         return std::nullopt;
     }
@@ -163,7 +164,8 @@ tiling::Rect onSomeMonitor(const tiling::Rect& rect) noexcept
 
 BOOL CALLBACK collectMonitor(HMONITOR monitor, HDC /*dc*/, LPRECT /*rect*/, LPARAM context)
 {
-    auto& out = *reinterpret_cast<std::vector<tiling::Monitor>*>(context); // NOLINT(performance-no-int-to-ptr)
+    auto& out =
+        *reinterpret_cast<std::vector<tiling::Monitor>*>(context); // NOLINT(performance-no-int-to-ptr)
     MONITORINFOEXW info{};
     info.cbSize = sizeof(info);
     if (GetMonitorInfoW(monitor, &info) == FALSE)
@@ -176,7 +178,8 @@ BOOL CALLBACK collectMonitor(HMONITOR monitor, HDC /*dc*/, LPRECT /*rect*/, LPAR
     {
         dpiX = 96;
     }
-    tiling::Monitor entry{utf16To8Lossy(info.szDevice), rectOf(info.rcWork), rectOf(info.rcMonitor), dpiX / 96.0};
+    tiling::Monitor entry{utf16To8Lossy(info.szDevice), rectOf(info.rcWork), rectOf(info.rcMonitor),
+                          dpiX / 96.0};
     if ((info.dwFlags & MONITORINFOF_PRIMARY) != 0)
     {
         out.insert(out.begin(), std::move(entry));
@@ -250,8 +253,8 @@ bool isFullscreen(Window window) noexcept
     {
         return false;
     }
-    return rect.left <= info.rcMonitor.left && rect.top <= info.rcMonitor.top && rect.right >= info.rcMonitor.right &&
-           rect.bottom >= info.rcMonitor.bottom;
+    return rect.left <= info.rcMonitor.left && rect.top <= info.rcMonitor.top &&
+           rect.right >= info.rcMonitor.right && rect.bottom >= info.rcMonitor.bottom;
 }
 
 namespace
@@ -281,7 +284,8 @@ tiling::WindowFacts factsOf(Window window)
     // Another process's window: Windows answers from the caption it keeps, without asking the app.
     std::array<wchar_t, 512> title{};
     const int length = GetWindowTextW(w, title.data(), static_cast<int>(title.size()));
-    facts.title = utf16To8Lossy(std::wstring_view(title.data(), static_cast<std::size_t>(std::max(length, 0))));
+    facts.title =
+        utf16To8Lossy(std::wstring_view(title.data(), static_cast<std::size_t>(std::max(length, 0))));
     std::wstring image = imageOf(processOf(window));
     if (_wcsicmp(std::filesystem::path(image).filename().c_str(), L"ApplicationFrameHost.exe") == 0)
     {
@@ -341,7 +345,8 @@ bool isOurs(Window window) noexcept
             return false;
         }
         std::wstring name = image.filename().native();
-        std::ranges::transform(name, name.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+        std::ranges::transform(name, name.begin(),
+                               [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
         return name.starts_with(L"rmw-") && name != L"rmw-settings.exe";
     }
     catch (...)
@@ -377,6 +382,66 @@ void place(Window window, const tiling::Rect& frame) noexcept
     const int bottom = frame.bottom + (outer.bottom - visible.bottom);
     SetWindowPos(w, nullptr, left, top, right - left, bottom - top,
                  SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+    nudge(window);
+}
+
+void nudge(Window window) noexcept
+{
+    PostMessageW(hwnd(window), WM_NULL, 0, 0);
+}
+
+void restoreInto(Window window, const tiling::Rect& frame) noexcept
+{
+    HWND w = hwnd(window);
+    WINDOWPLACEMENT placement{};
+    placement.length = sizeof(placement);
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
+    if (GetWindowPlacement(w, &placement) == FALSE ||
+        GetMonitorInfoW(MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST), &monitor) == FALSE)
+    {
+        ShowWindowAsync(w, SW_SHOWNOACTIVATE);
+        return;
+    }
+    // A placement counts from the work area, not from the screen. Its invisible borders are not known while
+    // it is maximized: a few pixels off, which settle() puts right.
+    const LONG x = monitor.rcWork.left - monitor.rcMonitor.left;
+    const LONG y = monitor.rcWork.top - monitor.rcMonitor.top;
+    placement.rcNormalPosition = {frame.left - x, frame.top - y, frame.right - x, frame.bottom - y};
+    placement.showCmd = SW_SHOWNOACTIVATE;
+    placement.flags = WPF_ASYNCWINDOWPLACEMENT;
+    if (SetWindowPlacement(w, &placement) == FALSE)
+    {
+        ShowWindowAsync(w, SW_SHOWNOACTIVATE);
+    }
+    nudge(window);
+}
+
+void refresh(Window window) noexcept
+{
+    RedrawWindow(hwnd(window), nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN);
+    nudge(window);
+}
+
+bool Pace::ready(Window window, const tiling::Rect& outer) noexcept
+{
+    constexpr std::uint64_t kLongestMs =
+        120; // one that never takes the size asked is asked again all the same
+    RECT now{};
+    if (GetWindowRect(hwnd(window), &now) == FALSE)
+    {
+        return false;
+    }
+    const tiling::Rect is{now.left, now.top, now.right, now.bottom};
+    const std::uint64_t when = GetTickCount64();
+    if (m_when != 0 && is == m_before && is != m_asked && when - m_when < kLongestMs)
+    {
+        return false;
+    }
+    m_before = is;
+    m_asked = outer;
+    m_when = std::max<std::uint64_t>(when, 1);
+    return true;
 }
 
 Insets insetsOf(Window window) noexcept
@@ -397,6 +462,7 @@ void showInPlace(Window window, const tiling::Rect& frame, const Insets& insets)
     const int top = frame.top - insets.top;
     SetWindowPos(hwnd(window), HWND_TOP, left, top, frame.right + insets.right - left,
                  frame.bottom + insets.bottom - top, SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+    nudge(window);
 }
 
 void hide(Window window) noexcept
@@ -407,6 +473,7 @@ void hide(Window window) noexcept
 void show(Window window) noexcept
 {
     ShowWindowAsync(hwnd(window), SW_SHOWNA);
+    nudge(window);
 }
 
 void setBorder(Window window, std::optional<std::uint32_t> colorref) noexcept
@@ -510,7 +577,8 @@ std::vector<tiling::Original> putBack(std::span<const tiling::Original> windows)
         }
         if (!original.hidden && IsWindowVisible(w) == FALSE)
         {
-            continue; // the app hid it itself (Discord, Spotify closed to the tray): showing it would pop it up
+            continue; // the app hid it itself (Discord, Spotify closed to the tray): showing it would pop it
+                      // up
         }
         if (original.hidden)
         {

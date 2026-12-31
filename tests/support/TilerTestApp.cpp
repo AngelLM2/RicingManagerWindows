@@ -1,18 +1,21 @@
 // A plain app window for the M13 Sandbox tests (tests/system/sandbox/tiler-tests.ps1):
 //   rmw_tiler_test_app <title> [--fixed] [--dialog] [--min <w>x<h>] [--fullscreen-after <ms>]
-//                      [--tray-after <ms>] [--maximized]
+//                      [--tray-after <ms>] [--maximized] [--sleepy]
 //   rmw_tiler_test_app --medium <command line>
 // A resizable window (or a fixed-size one) titled <title>, painted in a color of its own; with
 // --dialog it also opens a window it owns (a dialog that must hide and show with it). With --medium it
 // starts <command line> at medium integrity (as an app is on a PC with the UAC on) and leaves: the
 // Sandbox runs everything as administrator. v1.8: --min refuses to be made smaller than w x h pixels
 // (Discord, Spotify); --fullscreen-after goes full screen without a frame later (a browser's F11, a
-// game); --tray-after hides the window later, as an app closed to the tray does.
+// game); --tray-after hides the window later, as an app closed to the tray does. v3.2: --sleepy only wakes up
+// for input and messages, as some apps' own loops do (what is asked of its window from outside does not wake
+// it).
 
 #include <windows.h>
 
-#include <sddl.h>
 #include <shellapi.h>
+
+#include <sddl.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -70,7 +73,8 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
         RECT client{};
         GetClientRect(window, &client);
         const auto seed = static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(window) >> 4U);
-        HBRUSH brush = CreateSolidBrush(RGB(60 + (seed % 150), 60 + ((seed / 7) % 150), 120 + ((seed / 13) % 120)));
+        HBRUSH brush =
+            CreateSolidBrush(RGB(60 + (seed % 150), 60 + ((seed / 7) % 150), 120 + ((seed / 13) % 120)));
         FillRect(dc, &client, brush);
         DeleteObject(brush);
         EndPaint(window, &paint);
@@ -93,7 +97,8 @@ int startMedium(const wchar_t* commandLine)
 {
     HANDLE own = nullptr;
     if (OpenProcessToken(GetCurrentProcess(),
-                         TOKEN_DUPLICATE | TOKEN_ADJUST_DEFAULT | TOKEN_QUERY | TOKEN_ASSIGN_PRIMARY, &own) == FALSE)
+                         TOKEN_DUPLICATE | TOKEN_ADJUST_DEFAULT | TOKEN_QUERY | TOKEN_ASSIGN_PRIMARY,
+                         &own) == FALSE)
     {
         return 1;
     }
@@ -115,8 +120,9 @@ int startMedium(const wchar_t* commandLine)
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
-    const bool started = lowered != FALSE && CreateProcessAsUserW(medium, nullptr, line.data(), nullptr, nullptr, FALSE,
-                                                                  0, nullptr, nullptr, &startup, &process) != FALSE;
+    const bool started =
+        lowered != FALSE && CreateProcessAsUserW(medium, nullptr, line.data(), nullptr, nullptr, FALSE, 0,
+                                                 nullptr, nullptr, &startup, &process) != FALSE;
     CloseHandle(medium);
     if (!started)
     {
@@ -144,6 +150,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE /*previous*/, PWSTR commandLin
     UINT fullscreenAfter = 0;
     UINT trayAfter = 0;
     bool maximized = false;
+    bool sleepy = false;
     for (int i = 0; args != nullptr && i < count; ++i)
     {
         const bool more = i + 1 < count;
@@ -176,6 +183,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE /*previous*/, PWSTR commandLin
         {
             maximized = true;
         }
+        else if (std::wcscmp(args[i], L"--sleepy") == 0)
+        {
+            sleepy = true;
+        }
         else if (args[i][0] != L'\0')
         {
             title = args[i];
@@ -190,9 +201,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE /*previous*/, PWSTR commandLin
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     windowClass.lpszClassName = kClass;
     RegisterClassExW(&windowClass);
-    const DWORD style = fixed ? (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX) : WS_OVERLAPPEDWINDOW;
-    HWND window = CreateWindowExW(0, kClass, title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT, 480, 360, nullptr,
-                                  nullptr, instance, nullptr);
+    const DWORD style =
+        fixed ? (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX) : WS_OVERLAPPEDWINDOW;
+    HWND window = CreateWindowExW(0, kClass, title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT, 480, 360,
+                                  nullptr, nullptr, instance, nullptr);
     ShowWindow(window, maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
     if (fullscreenAfter > 0)
     {
@@ -206,11 +218,24 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE /*previous*/, PWSTR commandLin
     {
         const std::wstring dialogTitle = title + L" dialog";
         HWND owned = CreateWindowExW(WS_EX_DLGMODALFRAME, kClass, dialogTitle.c_str(),
-                                     WS_POPUP | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT, 260, 140,
-                                     window, nullptr, instance, nullptr);
+                                     WS_POPUP | WS_CAPTION | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT, 260,
+                                     140, window, nullptr, instance, nullptr);
         ShowWindow(owned, SW_SHOWNORMAL);
     }
     MSG message{};
+    while (sleepy)
+    {
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, INFINITE, QS_ALLINPUT);
+        while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE) != FALSE)
+        {
+            if (message.message == WM_QUIT)
+            {
+                return 0;
+            }
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+    }
     while (GetMessageW(&message, nullptr, 0, 0) > 0)
     {
         TranslateMessage(&message);

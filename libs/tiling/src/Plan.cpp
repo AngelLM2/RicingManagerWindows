@@ -36,7 +36,8 @@ char lower(char c) noexcept
 
 bool equalsIgnoreCase(std::string_view a, std::string_view b) noexcept
 {
-    return a.size() == b.size() && std::ranges::equal(a, b, [](char x, char y) { return lower(x) == lower(y); });
+    return a.size() == b.size() &&
+           std::ranges::equal(a, b, [](char x, char y) { return lower(x) == lower(y); });
 }
 
 bool containsIgnoreCase(std::string_view text, std::string_view part) noexcept
@@ -73,7 +74,8 @@ int digitOf(std::uint32_t vk) noexcept
 }
 
 // An integer member in [low, high], or nullopt (absent, another type, out of range).
-std::optional<std::int64_t> intIn(const Json& object, std::string_view key, std::int64_t low, std::int64_t high)
+std::optional<std::int64_t> intIn(const Json& object, std::string_view key, std::int64_t low,
+                                  std::int64_t high)
 {
     const auto it = object.find(key);
     if (it == object.end() || !it->is_number_integer())
@@ -205,7 +207,8 @@ Result<WindowLook> lookFrom(const Json& object)
             return true;
         }
         const auto text = textIn(object, key, 16);
-        auto parsed = text ? domain::Color::parse(*text) : Result<domain::Color>(fail(ErrorCode::InvalidData, ""));
+        auto parsed =
+            text ? domain::Color::parse(*text) : Result<domain::Color>(fail(ErrorCode::InvalidData, ""));
         if (!parsed)
         {
             return false;
@@ -259,8 +262,8 @@ Result<WindowLook> lookFrom(const Json& object)
 
 } // namespace
 
-WindowLook lookFromRice(const domain::WindowsLookConfig& config, std::span<const domain::PaletteEntry> palette,
-                        domain::Color accent)
+WindowLook lookFromRice(const domain::WindowsLookConfig& config,
+                        std::span<const domain::PaletteEntry> palette, domain::Color accent)
 {
     const auto resolve = [&](const std::optional<domain::ColorRef>& color) -> std::optional<domain::Color> {
         if (!color)
@@ -329,15 +332,16 @@ std::string toJson(const Plan& plan)
     Json root = {{"version", kPlanVersion},
                  {"tiling", s.enabled},
                  {"mode", std::string(domain::toString(s.mode))},
-                             {"layout", std::string(domain::toString(s.layout))},
-                             {"workspaces", s.workspaces},
-                             {"gap", s.gap},
-                             {"outerGap", s.outerGap},
-                             {"masterSize", s.masterPercent},
-                             {"border", s.border},
-                             {"borderColor", plan.border.toHex()},
-                             {"runAsAdmin", s.runAsAdmin},
-                             {"animations", s.animations},
+                 {"layout", std::string(domain::toString(s.layout))},
+                 {"workspaces", s.workspaces},
+                 {"gap", s.gap},
+                 {"outerGap", s.outerGap},
+                 {"masterSize", s.masterPercent},
+                 {"own", domain::toString(s.own)},
+                 {"border", s.border},
+                 {"borderColor", plan.border.toHex()},
+                 {"runAsAdmin", s.runAsAdmin},
+                 {"animations", s.animations},
                  {"keys", std::move(keys)},
                  {"rules", std::move(rules)}};
     if (plan.look)
@@ -392,6 +396,15 @@ Result<Plan> parsePlan(std::string_view text)
     s.gap = static_cast<int>(*gap);
     s.outerGap = static_cast<int>(*outerGap);
     s.masterPercent = static_cast<int>(*master);
+    if (const auto own = textIn(root, "own", 512)) // a plan of before v3.2 has none
+    {
+        auto splits = domain::splitsFromText(*own);
+        if (!splits)
+        {
+            return bad<Plan>("the person's own places");
+        }
+        s.own = std::move(*splits);
+    }
     s.border = *border;
     s.runAsAdmin = *admin;
     s.animations = boolIn(root, "animations").value_or(true); // a plan of before v1.8 has none
@@ -441,9 +454,12 @@ LayoutOptions layoutOptions(const domain::TilingSettings& settings, double scale
     {
         scale = 1.0;
     }
-    return LayoutOptions{static_cast<std::int32_t>(std::lround(settings.outerGap * scale)),
-                         static_cast<std::int32_t>(std::lround(settings.gap * scale)),
-                         settings.masterPercent / 100.0};
+    LayoutOptions out;
+    out.outerGap = static_cast<std::int32_t>(std::lround(settings.outerGap * scale));
+    out.innerGap = static_cast<std::int32_t>(std::lround(settings.gap * scale));
+    out.masterRatio = settings.masterPercent / 100.0;
+    out.own = &settings.own;
+    return out;
 }
 
 std::optional<KeyMatch> matchKey(std::span<const domain::TilingKey> keys, std::uint32_t modifiers,
@@ -464,7 +480,8 @@ std::optional<KeyMatch> matchKey(std::span<const domain::TilingKey> keys, std::u
     return std::nullopt;
 }
 
-const domain::TilingRule* matchRule(std::span<const domain::TilingRule> rules, const WindowFacts& facts) noexcept
+const domain::TilingRule* matchRule(std::span<const domain::TilingRule> rules,
+                                    const WindowFacts& facts) noexcept
 {
     for (const auto& rule : rules)
     {

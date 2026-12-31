@@ -298,6 +298,23 @@ export struct TilingKeyRow {
     problem: string,
 }
 
+// Where a window goes, 0..1 of the screen.
+export struct TileBox {
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+}
+
+// A line between two of the places the person draws: pulling it moves the edge of `place`.
+export struct TileCut {
+    x: float,
+    y: float,
+    length: float,
+    side-by-side: bool,
+    place: int,
+}
+
 // A tiling rule for an app. Class and title come from settings.toml and are kept as they are.
 export struct TilingRuleRow {
     app: string,
@@ -668,7 +685,18 @@ export global Api {
     // ---- tiling (M13) ----------------------------------------------------------------------
     in-out property <bool> tiling-enabled;
     in-out property <int> tiling-mode;          // 0 like Linux (our workspaces), 1 like a Mac (Windows' desktops)
-    in-out property <int> tiling-layout;        // 0 dwindle, 1 master-stack, 2 columns, 3 monocle, 4 floating
+    in-out property <int> tiling-layout;        // 0 dwindle, 1 master-stack, 2 columns, 3 monocle, 4 floating,
+                                                // 5 grid, 6 rows, 7 center, 8 top, 9 accordion, 10 own
+    // As rmw-tiler does it: the window `i` of `count`, `focused` in front. `drawn` is tiling-drawn: asked again
+    // when the person's own places change.
+    pure callback tiling-box(int /* layout */, int /* i */, int /* count */, int /* focused */, float /* main % */, int /* drawn */) -> TileBox;
+    in property <int> tiling-drawn;
+    in property <[TileBox]> tiling-places;      // the ones the person drew
+    in property <[TileCut]> tiling-cuts;
+    callback tiling-place-cut(int /* place */, bool /* side by side */);
+    callback tiling-place-remove(int);
+    callback tiling-cut-pulled(TileCut, float /* of the screen, since it was taken */);
+    callback tiling-cut-let-go();
     in-out property <int> tiling-workspaces;    // 1..9
     in-out property <int> tiling-gap;
     in-out property <int> tiling-outer-gap;

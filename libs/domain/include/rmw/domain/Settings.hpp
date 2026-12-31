@@ -4,6 +4,7 @@
 #include "rmw/domain/Diagnostics.hpp"
 #include "rmw/domain/MonitorSelector.hpp"
 #include "rmw/domain/Rice.hpp"
+#include "rmw/domain/Splits.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -78,7 +79,14 @@ enum class TilingLayout : std::uint8_t
     Columns,     // side by side, the same width
     Monocle,     // each takes the whole area (the focused one in front)
     Floating,    // nothing is placed: the windows stay where the user puts them
+    Grid,        // every window the same size
+    Rows,        // one above the other, the same height
+    Center,      // the first in the middle, the rest at both its sides
+    Top,         // the first on top, the rest side by side under it
+    Accordion,   // side by side, the one in focus wide open
+    Own,         // the places the person drew (TilingSettings::own)
 };
+inline constexpr int kTilingLayoutCount = 11;
 
 // Workspaces like Linux (ours, 1-9 on each monitor: switching hides and shows windows) or like a
 // Mac (Windows' own virtual desktops, with their sliding animation).
@@ -149,6 +157,9 @@ struct TilingRule
 
 inline constexpr int kMaxWorkspaces = 9;
 
+// "50 | 50(50 - 50)": what Own is until the person draws it.
+[[nodiscard]] SplitNode defaultOwnSplits();
+
 // The shortcuts out of the box (docs/14 §M13: with Ctrl, as the owner asked; Toggle has none).
 [[nodiscard]] std::vector<TilingKey> defaultTilingKeys();
 
@@ -157,14 +168,15 @@ struct TilingSettings
     bool enabled = false;
     TilingMode mode = TilingMode::Linux;
     TilingLayout layout = TilingLayout::Dwindle;
-    int workspaces = kMaxWorkspaces;  // Linux: on each monitor
-    int gap = 8;                      // between two windows (pixels at 100%)
-    int outerGap = 8;                 // between the windows and the edges of the screen
-    int masterPercent = 55;           // MasterStack: the master's share of the width, 10..90
-    bool border = true;               // a colored border on the focused window (Windows 11)
-    std::optional<Color> borderColor; // none: the rice's accent
-    bool runAsAdmin = false;          // advanced mode: admin apps' windows too (asks the UAC)
-    bool animations = true;           // windows slide to their places (off when Windows' are off too)
+    int workspaces = kMaxWorkspaces;    // Linux: on each monitor
+    int gap = 8;                        // between two windows (pixels at 100%)
+    int outerGap = 8;                   // between the windows and the edges of the screen
+    int masterPercent = 55;             // MasterStack, Center, Top, Accordion: the main one's share, 10..90
+    SplitNode own = defaultOwnSplits(); // Own: its places
+    bool border = true;                 // a colored border on the focused window (Windows 11)
+    std::optional<Color> borderColor;   // none: the rice's accent
+    bool runAsAdmin = false;            // advanced mode: admin apps' windows too (asks the UAC)
+    bool animations = true;             // windows slide to their places (off when Windows' are off too)
     std::vector<TilingKey> keys = defaultTilingKeys();
     std::vector<TilingRule> rules;
 

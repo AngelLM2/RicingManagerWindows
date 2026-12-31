@@ -77,7 +77,9 @@ TEST(TilingLayout, MasterStackAndColumnsAndMonocle)
 TEST(TilingLayout, ManyWindowsNeverOverlapNorLeaveTheArea)
 {
     const LayoutOptions gaps{8, 8, 0.55};
-    for (const auto layout : {LayoutKind::Dwindle, LayoutKind::MasterStack, LayoutKind::Columns})
+    for (const auto layout :
+         {LayoutKind::Dwindle, LayoutKind::MasterStack, LayoutKind::Columns, LayoutKind::Grid,
+          LayoutKind::Rows, LayoutKind::Center, LayoutKind::Top, LayoutKind::Accordion, LayoutKind::Own})
     {
         for (std::size_t count = 1; count <= 40; ++count)
         {
@@ -93,7 +95,8 @@ TEST(TilingLayout, ManyWindowsNeverOverlapNorLeaveTheArea)
                 EXPECT_LE(rects[i].bottom, kArea.bottom);
                 for (std::size_t j = i + 1; j < count; ++j)
                 {
-                    EXPECT_FALSE(overlap(rects[i], rects[j])) << where << " " << count << ": " << i << " " << j;
+                    EXPECT_FALSE(overlap(rects[i], rects[j]))
+                        << where << " " << count << ": " << i << " " << j;
                 }
             }
         }
@@ -154,14 +157,26 @@ TEST(TilingLayout, AWindowSlidesIntoPlace)
     EXPECT_EQ(slideFrame(from, to, 0.0), from);
     EXPECT_EQ(slideFrame(from, to, 1.0), to);
     EXPECT_EQ(slideFrame(from, to, 7.5), to);
-    // Fast first, then slowing: past the middle at half the time (ease-out).
+    // Fast first, then slowing: well past the middle at half the time (ease-out).
     const Rect half = slideFrame(from, to, 0.5);
     EXPECT_LT(half.left, (from.left + to.left) / 2);
     EXPECT_GT(half.left, to.left);
     EXPECT_EQ(half.width(), 960);
-    // Growing: the old size on the way, the new one at the end; shrinking: the new one at once.
-    EXPECT_EQ(slideFrame(Rect{0, 0, 400, 300}, Rect{100, 0, 1100, 800}, 0.3).width(), 400);
-    EXPECT_EQ(slideFrame(Rect{0, 0, 1000, 800}, Rect{500, 0, 900, 300}, 0.01).height(), 300);
+    // Its size too, a little at every step: it never goes small first and grows with a jump at the end.
+    int before = 400;
+    for (double t = 0.1; t < 0.8; t += 0.1)
+    {
+        const int width = slideFrame(Rect{0, 0, 400, 300}, Rect{100, 0, 1100, 800}, t).width();
+        EXPECT_GT(width, before);
+        before = width;
+    }
+    // Two side by side keep the space between them all the way.
+    for (double t = 0.0; t <= 1.0; t += 0.05)
+    {
+        const Rect left = slideFrame(Rect{0, 0, 1000, 800}, Rect{0, 0, 500, 800}, t);
+        const Rect right = slideFrame(Rect{1010, 0, 1920, 800}, Rect{510, 0, 1920, 800}, t);
+        EXPECT_NEAR(right.left - left.right, 10, 1);
+    }
 }
 
 TEST(TilingLayout, NeighborsByDirection)
@@ -179,9 +194,15 @@ TEST(TilingLayout, NeighborsByDirection)
 
 TEST(TilingLayout, TheNextLayoutSkipsFloating)
 {
-    EXPECT_EQ(nextLayout(LayoutKind::Dwindle), LayoutKind::MasterStack);
-    EXPECT_EQ(nextLayout(LayoutKind::Columns), LayoutKind::Monocle);
-    EXPECT_EQ(nextLayout(LayoutKind::Monocle), LayoutKind::Dwindle);
+    // All of them once, and around again.
+    std::vector<LayoutKind> seen;
+    for (LayoutKind now = LayoutKind::Dwindle; std::ranges::find(seen, now) == seen.end();
+         now = nextLayout(now))
+    {
+        seen.push_back(now);
+    }
+    EXPECT_EQ(seen.size(), static_cast<std::size_t>(rmw::domain::kTilingLayoutCount - 1));
+    EXPECT_EQ(nextLayout(seen.back()), LayoutKind::Dwindle);
     EXPECT_EQ(nextLayout(LayoutKind::Floating), LayoutKind::Dwindle);
 }
 
@@ -229,7 +250,176 @@ TEST(TilingWorkspace, MonocleGoesBackToWhatItWas)
     workspace.toggleMonocle();
     EXPECT_EQ(workspace.layout(), LayoutKind::MasterStack);
     workspace.cycleLayout();
-    EXPECT_EQ(workspace.layout(), LayoutKind::Columns);
+    EXPECT_EQ(workspace.layout(), nextLayout(LayoutKind::MasterStack));
+}
+
+TEST(TilingLayout, TheGridGivesEveryWindowTheSameSize)
+{
+    const LayoutOptions gaps{8, 8, 0.55};
+    for (const Rect area : {kArea, Rect{0, 0, 1080, 1880}, Rect{0, 0, 3440, 1400}})
+    {
+        for (std::size_t count = 1; count <= 16; ++count)
+        {
+            const auto rects = arrange(LayoutKind::Grid, area, count, gaps);
+            ASSERT_EQ(rects.size(), count);
+            for (const Rect& rect : rects)
+            {
+                EXPECT_NEAR(rect.width(), rects[0].width(), 2) << count;
+                EXPECT_NEAR(rect.height(), rects[0].height(), 2) << count;
+            }
+        }
+    }
+    // Four: two by two. Five: the last row in the middle.
+    const auto four = arrange(LayoutKind::Grid, kArea, 4, kNoGaps);
+    EXPECT_EQ(four[3], (Rect{960, 520, 1920, 1040}));
+    const auto five = arrange(LayoutKind::Grid, kArea, 5, kNoGaps);
+    EXPECT_NEAR(five[3].left, 1920 - five[4].right, 1);
+}
+
+TEST(TilingLayout, TheOtherShapes)
+{
+    const auto rows = arrange(LayoutKind::Rows, kArea, 2, kNoGaps);
+    EXPECT_EQ(rows[1], (Rect{0, 520, 1920, 1040}));
+    // The first in the middle, the next ones at its left and its right.
+    const auto center = arrange(LayoutKind::Center, kArea, 4, kNoGaps);
+    EXPECT_EQ(center[0], (Rect{480, 0, 1440, 1040}));
+    EXPECT_EQ(center[1].left, 0);
+    EXPECT_EQ(center[2].right, 1920);
+    EXPECT_EQ(center[3].bottom, 1040);
+    const auto top = arrange(LayoutKind::Top, kArea, 3, kNoGaps);
+    EXPECT_EQ(top[0], (Rect{0, 0, 1920, 520}));
+    EXPECT_EQ(top[2], (Rect{960, 520, 1920, 1040}));
+    // The one in focus wide open.
+    LayoutOptions options{0, 0, 0.6};
+    options.focused = 1;
+    const auto open = arrange(LayoutKind::Accordion, kArea, 3, options);
+    EXPECT_EQ(open[1].width(), 1152);
+    EXPECT_EQ(open[0].width(), open[2].width());
+}
+
+TEST(TilingLayout, ThePlacesThePersonDrew)
+{
+    const auto drawn = rmw::domain::splitsFromText("20 | 60 | 20(50 - 50)");
+    ASSERT_TRUE(drawn.has_value()) << drawn.error().toString();
+    LayoutOptions options{0, 0, 0.5};
+    options.own = &*drawn;
+    const auto four = arrange(LayoutKind::Own, kArea, 4, options);
+    EXPECT_EQ(four[1], (Rect{384, 0, 1536, 1040}));
+    EXPECT_EQ(four[3], (Rect{1536, 520, 1920, 1040}));
+    // Fewer windows: the first places, which share all of the screen. More: the largest is cut.
+    const auto two = arrange(LayoutKind::Own, kArea, 2, options);
+    EXPECT_EQ(two[0], (Rect{0, 0, 480, 1040}));
+    EXPECT_EQ(two[1], (Rect{480, 0, 1920, 1040}));
+    const auto five = arrange(LayoutKind::Own, kArea, 5, options);
+    EXPECT_EQ(five[4].width(), 576);
+
+    // Drawing them: the lines between, and a place cut in two.
+    const auto cuts = cutsOf(*drawn, kArea);
+    ASSERT_EQ(cuts.size(), 3u);
+    EXPECT_EQ(cuts[1].line, (Rect{1536, 0, 1536, 1040}));
+    EXPECT_EQ(cuts[1].place, 1u);
+    EXPECT_FALSE(cuts[2].sideBySide);
+    auto changed = *drawn;
+    EXPECT_TRUE(pull(changed, kArea, kNoGaps, {}, cuts[1].place, Direction::Right, -192));
+    EXPECT_TRUE(cutPlace(changed, 0, false));
+    EXPECT_EQ(rmw::domain::toString(changed), "20(50 - 50) | 50 | 30(50 - 50)");
+
+    EXPECT_EQ(rmw::domain::toString(*drawn), "20 | 60 | 20(50 - 50)");
+    EXPECT_EQ(rmw::domain::toString(*rmw::domain::splitsFromText(" 3|1 ")), "75 | 25");
+    EXPECT_EQ(rmw::domain::toString(*rmw::domain::splitsFromText("100")), "100");
+    for (const char* bad :
+         {"", "50 |", "50 | 50 - 50", "0 | 100", "50(50 | 50", "a | b", "50 50", "nan | 1", "50 | 50)",
+          "1(1(1(1(1(1(1(1(1(1(1|1))))))))))", "1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1"})
+    {
+        EXPECT_FALSE(rmw::domain::splitsFromText(bad).has_value()) << bad;
+    }
+}
+
+TEST(TilingWorkspace, PulledEdgesStayWhereThePersonPutThem)
+{
+    Workspace workspace(LayoutKind::Dwindle);
+    for (const WindowId id : {1, 2, 3})
+    {
+        workspace.add(id);
+    }
+    // The left half, top right, bottom right. The first one's right edge goes 200 further.
+    const Rect half{0, 0, 960, 1040};
+    ASSERT_TRUE(workspace.resize(1, half, {0, 0, 1160, 1040}, kArea, kNoGaps));
+    auto at = workspace.placements(kArea, kNoGaps);
+    EXPECT_EQ(at[0].second, (Rect{0, 0, 1160, 1040}));
+    EXPECT_EQ(at[1].second, (Rect{1160, 0, 1920, 520}));
+    // A corner: both edges at once.
+    ASSERT_TRUE(workspace.resize(3, {1160, 520, 1920, 1040}, {1060, 420, 1920, 1040}, kArea, kNoGaps));
+    at = workspace.placements(kArea, kNoGaps);
+    EXPECT_EQ(at[0].second.right, 1060);
+    EXPECT_EQ(at[1].second, (Rect{1060, 0, 1920, 420}));
+    // The screen's edge does not move; nor does one past what the other can give.
+    EXPECT_FALSE(workspace.resize(1, {0, 0, 1060, 1040}, {50, 0, 1060, 1040}, kArea, kNoGaps));
+    ASSERT_TRUE(workspace.resize(1, {0, 0, 1060, 1040}, {0, 0, 5000, 1040}, kArea, kNoGaps));
+    EXPECT_EQ(workspace.placements(kArea, kNoGaps)[1].second.width(), 120);
+    ASSERT_TRUE(workspace.resize(1, {0, 0, 1800, 1040}, {0, 0, 1200, 1040}, kArea, kNoGaps));
+
+    // One more window and one less: the rest stays as the person left it.
+    workspace.add(4);
+    EXPECT_TRUE(workspace.changed());
+    at = workspace.placements(kArea, kNoGaps);
+    EXPECT_EQ(at[0].second.width(), 1200);
+    EXPECT_EQ(at[3].second.right, 1920);
+    workspace.remove(3);
+    at = workspace.placements(kArea, kNoGaps);
+    ASSERT_EQ(at.size(), 3u);
+    EXPECT_EQ(at[0].second.width(), 1200);
+    EXPECT_EQ(at[2].first, 4u);
+    EXPECT_EQ(at[2].second.bottom, 1040);
+    // Another layout starts clean.
+    workspace.setLayout(LayoutKind::Columns);
+    EXPECT_FALSE(workspace.changed());
+    ASSERT_TRUE(workspace.resize(1, {0, 0, 640, 1040}, {0, 0, 940, 1040}, kArea, kNoGaps));
+    workspace.add(5);
+    at = workspace.placements(kArea, kNoGaps);
+    EXPECT_EQ(at[3].second.width(), 480); // a fair share, the others in the proportion they had
+    EXPECT_EQ(at[0].second.width(), 705);
+}
+
+TEST(TilingWorkspace, AWindowGoesBesideTheOneItIsDroppedOn)
+{
+    Workspace workspace(LayoutKind::Columns);
+    for (const WindowId id : {1, 2, 3})
+    {
+        workspace.add(id);
+    }
+    // The first, under the third.
+    ASSERT_TRUE(workspace.dock(1, 3, Direction::Down, kArea, kNoGaps));
+    const auto at = workspace.placements(kArea, kNoGaps);
+    EXPECT_EQ(at[1].second, (Rect{0, 0, 960, 1040}));
+    EXPECT_EQ(at[2].second, (Rect{960, 0, 1920, 520}));
+    EXPECT_EQ(at[0].second, (Rect{960, 520, 1920, 1040}));
+    EXPECT_FALSE(workspace.dock(1, 1, Direction::Down, kArea, kNoGaps));
+    EXPECT_FALSE(workspace.dock(1, 9, Direction::Down, kArea, kNoGaps));
+
+    std::optional<Direction> side;
+    const Rect slot{100, 100, 1100, 900};
+    EXPECT_EQ(landing(slot, 600, 500, side), slot);
+    EXPECT_FALSE(side.has_value());
+    EXPECT_EQ(landing(slot, 150, 500, side), (Rect{100, 100, 600, 900}));
+    EXPECT_EQ(side, Direction::Left);
+    EXPECT_EQ(landing(slot, 600, 880, side), (Rect{100, 500, 1100, 900}));
+    EXPECT_EQ(side, Direction::Down);
+}
+
+TEST(TilingWorkspace, AMinimizedWindowComesBackToItsPlace)
+{
+    Workspace workspace(LayoutKind::Columns);
+    for (const WindowId id : {1, 2, 3})
+    {
+        workspace.add(id);
+    }
+    EXPECT_TRUE(workspace.remove(1, true));
+    workspace.add(1);
+    EXPECT_EQ(workspace.tiled(), (std::vector<WindowId>{1, 2, 3}));
+    EXPECT_TRUE(workspace.remove(2)); // closed: a new one comes last
+    workspace.add(2);
+    EXPECT_EQ(workspace.tiled(), (std::vector<WindowId>{1, 3, 2}));
 }
 
 std::vector<Monitor> twoMonitors()
@@ -363,9 +553,9 @@ TEST(TilingDesktop, AMonitorThatReturnsGetsItsWindowsBack)
 TEST(TilingLayout, AnEdgeDraggedIsAResizeAMonitorOfAnotherScaleIsNot)
 {
     const Rect before{100, 100, 900, 700};
-    EXPECT_FALSE(resized(before, {300, 180, 1100, 780}, 8));  // moved
-    EXPECT_TRUE(resized(before, {100, 100, 1000, 700}, 8));   // its right edge
-    EXPECT_TRUE(resized(before, {40, 60, 900, 700}, 8));      // its top left corner
+    EXPECT_FALSE(resized(before, {300, 180, 1100, 780}, 8));   // moved
+    EXPECT_TRUE(resized(before, {100, 100, 1000, 700}, 8));    // its right edge
+    EXPECT_TRUE(resized(before, {40, 60, 900, 700}, 8));       // its top left corner
     EXPECT_FALSE(resized(before, {2000, 150, 3200, 1050}, 8)); // on a monitor at 150%
 }
 
@@ -377,7 +567,8 @@ Plan samplePlan()
     plan.settings.layout = LayoutKind::MasterStack;
     plan.settings.gap = 4;
     plan.settings.rules.push_back({"Spotify.exe", "", "", rmw::domain::TilingRuleAction::Workspace, 3});
-    plan.settings.rules.push_back({"", "Chrome_WidgetWin_1", "picture", rmw::domain::TilingRuleAction::Float, 1});
+    plan.settings.rules.push_back(
+        {"", "Chrome_WidgetWin_1", "picture", rmw::domain::TilingRuleAction::Float, 1});
     plan.border = rmw::domain::Color{0xFF, 0x79, 0xC6, 0xFF};
     return plan;
 }
@@ -434,7 +625,8 @@ exclude = ["Code.exe"]
     EXPECT_TRUE(again->windows->noBorder);
     EXPECT_EQ(again->windows->exclude, rice->windows->exclude);
 
-    const WindowLook look = lookFromRice(*rice->windows, rice->palette, rmw::domain::Color{0, 0x78, 0xD4, 0xFF});
+    const WindowLook look =
+        lookFromRice(*rice->windows, rice->palette, rmw::domain::Color{0, 0x78, 0xD4, 0xFF});
     EXPECT_EQ(look.corners, rmw::domain::WindowCorners::Small);
     EXPECT_EQ(look.caption, (rmw::domain::Color{0x1a, 0x1b, 0x26, 0xFF})); // the palette's
     EXPECT_EQ(look.backdrop, rmw::domain::WindowBackdrop::Mica);
@@ -461,7 +653,8 @@ exclude = ["Code.exe"]
          })
     {
         rmw::domain::Diagnostics d;
-        EXPECT_FALSE(rmw::domain::parseRice(std::string("schema = 1\n[meta]\nname = \"x\"\n") + bad, d).has_value())
+        EXPECT_FALSE(
+            rmw::domain::parseRice(std::string("schema = 1\n[meta]\nname = \"x\"\n") + bad, d).has_value())
             << bad;
     }
     EXPECT_FALSE(parseLook(R"({"corners": "oval"})").has_value());
@@ -482,13 +675,16 @@ TEST(TilingPlan, ShortcutsAndRulesMatch)
     EXPECT_FALSE(matchKey(keys, 0, 0x25).has_value());
 
     const Plan plan = samplePlan();
-    const auto* spotify = matchRule(plan.settings.rules, {"spotify.EXE", "Chrome_WidgetWin_0", "Spotify Free"});
+    const auto* spotify =
+        matchRule(plan.settings.rules, {"spotify.EXE", "Chrome_WidgetWin_0", "Spotify Free"});
     ASSERT_NE(spotify, nullptr);
     EXPECT_EQ(spotify->workspace, 3);
-    EXPECT_NE(matchRule(plan.settings.rules, {"chrome.exe", "Chrome_WidgetWin_1", "Picture in Picture"}), nullptr);
+    EXPECT_NE(matchRule(plan.settings.rules, {"chrome.exe", "Chrome_WidgetWin_1", "Picture in Picture"}),
+              nullptr);
     EXPECT_EQ(matchRule(plan.settings.rules, {"chrome.exe", "Chrome_WidgetWin_1", "New tab"}), nullptr);
     // Window classes regardless of case, as Windows tells them apart.
-    EXPECT_NE(matchRule(plan.settings.rules, {"chrome.exe", "chrome_widgetwin_1", "Picture in Picture"}), nullptr);
+    EXPECT_NE(matchRule(plan.settings.rules, {"chrome.exe", "chrome_widgetwin_1", "Picture in Picture"}),
+              nullptr);
 }
 
 TEST(TilingPlan, TheWindowsToPutBack)
@@ -501,12 +697,13 @@ TEST(TilingPlan, TheWindowsToPutBack)
     ASSERT_TRUE(again.has_value()) << again.error().toString();
     EXPECT_EQ(*again, windows);
     EXPECT_TRUE(parseOriginals(R"({"version": 1, "windows": []})")->empty());
-    for (const char* bad : {
-             R"({"version": 1, "windows": [{"window": 1, "process": 2, "rect": [0, 0, 1], "maximized": false, "hidden": false, "placed": true}]})",
-             R"({"version": 1, "windows": [{"window": 0, "process": 2, "rect": [0, 0, 1, 1], "maximized": false, "hidden": false, "placed": true}]})",
-             R"({"version": 1, "windows": [{"window": 1, "process": 2, "rect": [0, 0, 1, 99999999], "maximized": false, "hidden": false, "placed": true}]})",
-             R"({"windows": []})",
-         })
+    for (
+        const char* bad : {
+            R"({"version": 1, "windows": [{"window": 1, "process": 2, "rect": [0, 0, 1], "maximized": false, "hidden": false, "placed": true}]})",
+            R"({"version": 1, "windows": [{"window": 0, "process": 2, "rect": [0, 0, 1, 1], "maximized": false, "hidden": false, "placed": true}]})",
+            R"({"version": 1, "windows": [{"window": 1, "process": 2, "rect": [0, 0, 1, 99999999], "maximized": false, "hidden": false, "placed": true}]})",
+            R"({"windows": []})",
+        })
     {
         EXPECT_FALSE(parseOriginals(bad).has_value()) << bad;
     }

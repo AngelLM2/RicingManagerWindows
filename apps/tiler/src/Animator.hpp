@@ -15,10 +15,11 @@
 namespace rmw::tilerapp
 {
 
-// Windows sliding to their places (v1.8): a workspace that comes in, a window that opens, two that trade
-// places. Only the position moves, frame by frame, on a thread of its own in step with the screen; the size
-// changes at most twice, at the start and at the end (an app repaints on every resize, and Chromium-based
-// ones flash while they do). Every move is asynchronous (SWP_ASYNCWINDOWPOS): a hung app never holds the
+// Windows on their way to their places (v1.8): a workspace that comes in, a window that opens and makes the
+// others give it room, two that trade places. The four edges move together, frame by frame, on a thread of
+// its own in step with the screen, so windows side by side stay side by side all the way (v3.2: before, the
+// size only changed at the start and at the end, with a jump). An app that repaints slowly gets fewer steps,
+// never a queue of them (Pace). Every move is asynchronous (SWP_ASYNCWINDOWPOS): a hung app never holds the
 // others up. The tiler's thread hands moves in and is told when they are all over.
 class Animator
 {
@@ -53,8 +54,9 @@ private:
         Move move;
         std::chrono::steady_clock::time_point start;
         std::chrono::milliseconds duration{};
-        std::int32_t width = 0; // the size it has now (a frame sends one only when it changes)
+        std::int32_t width = 0; // the size it was last given (a frame sends one only when it changes)
         std::int32_t height = 0;
+        Pace pace;
     };
 
     void run(const std::stop_token& stop);

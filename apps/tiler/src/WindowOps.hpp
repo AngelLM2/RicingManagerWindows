@@ -46,8 +46,29 @@ using Window = void*; // HWND
 
 // The frame a person sees (DWM's extended frame bounds, without the invisible resize borders).
 [[nodiscard]] tiling::Rect frameOf(Window window) noexcept;
+// What is asked of a window asynchronously waits in its thread, and a thread that only waits for input or
+// messages can sleep on it until the mouse passes over the window. An empty message wakes it up.
+void nudge(Window window) noexcept;
 // Moves and sizes `window` so its visible frame lands on `frame`.
 void place(Window window, const tiling::Rect& frame) noexcept;
+// A maximized one, straight into `frame`: never first to the size it had before it was maximized.
+void restoreInto(Window window, const tiling::Rect& frame) noexcept;
+// It draws itself again, all of it, and looks at what waits for it: some apps kept what they showed at their
+// old size, or did not notice their new place at all, until the mouse went over them.
+void refresh(Window window) noexcept;
+// What we ask of a window is done when its app gets to it. While it has not got to the last thing asked,
+// asking for more only makes a queue (and a slow app then crawls after the others).
+class Pace
+{
+public:
+    // Whether to ask now. `outer`: the whole window, its invisible borders too.
+    [[nodiscard]] bool ready(Window window, const tiling::Rect& outer) noexcept;
+
+private:
+    tiling::Rect m_before; // where it was when it was asked
+    tiling::Rect m_asked;
+    std::uint64_t m_when = 0; // GetTickCount64; 0: nothing asked yet
+};
 // The invisible resize borders around the visible frame (outer minus visible, per side), read while the
 // window shows: a hidden window has no visible frame to measure.
 struct Insets

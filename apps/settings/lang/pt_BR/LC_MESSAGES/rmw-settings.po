@@ -2180,6 +2180,15 @@ msgstr "Desligado: esses ficam com os sons que o Windows tem."
 msgid "Windows' own sounds are not copied into the rice: a rice you share takes only your files."
 msgstr "Os sons do próprio Windows não são copiados para o look: um look que você compartilha leva só os seus arquivos."
 
+msgid "Take this place out"
+msgstr "Tirar este espaço"
+
+msgid "Cut it side by side"
+msgstr "Dividir lado a lado"
+
+msgid "Cut it one above the other"
+msgstr "Dividir um em cima do outro"
+
 msgid "Browser"
 msgstr "Navegador"
 
@@ -2191,6 +2200,9 @@ msgstr "Mensagens"
 
 msgid "Focus {}"
 msgstr "Focar {}"
+
+msgid "Pull a line to change the sizes. Each new window takes the next place."
+msgstr "Puxe uma linha para mudar os tamanhos. Cada janela nova ocupa o próximo espaço."
 
 msgid "Open a window"
 msgstr "Abrir uma janela"
@@ -2207,17 +2219,41 @@ msgstr "Cada janela nova ganha um lugar ao lado das outras. Desligar devolve cad
 msgid "Halves"
 msgstr "Metades"
 
+msgid "All the same"
+msgstr "Iguais"
+
 msgid "Main"
 msgstr "Principal"
+
+msgid "Centered"
+msgstr "No meio"
+
+msgid "On top"
+msgstr "Em cima"
 
 msgid "Columns"
 msgstr "Colunas"
 
+msgid "Rows"
+msgstr "Linhas"
+
+msgid "Accordion"
+msgstr "Sanfona"
+
 msgid "One"
 msgstr "Uma"
 
+msgid "My own"
+msgstr "Do meu jeito"
+
 msgid "Free"
 msgstr "Livre"
+
+msgid "The windows stay where you put them."
+msgstr "As janelas ficam onde você colocar."
+
+msgid "On the screen, pull the edge between two windows to change their sizes, or drop a window beside another. Both stay that way."
+msgstr "Na tela, puxe a borda entre duas janelas para mudar o tamanho delas, ou solte uma janela ao lado de outra. Fica do jeito que você deixar."
 
 msgid "Size of the main window"
 msgstr "Tamanho da janela principal"

@@ -29,6 +29,8 @@ constexpr UINT_PTR kPlanTimer = 4;
 constexpr UINT_PTR kMonitorTimer = 5;
 constexpr UINT_PTR kFocusTimer = 6;
 constexpr UINT_PTR kAdoptTimer = 7;
+constexpr UINT_PTR kHandTimer = 8;
+constexpr UINT_PTR kCheckFocusTimer = 9;
 constexpr UINT kAnimationDone = WM_APP + 31; // the Animator: every move is over
 // A window that shows is tiled when it is still there a moment later: one shown for an instant (a splash,
 // a system popup) moved every window twice (v1.7, seen in the Sandbox as a jolt in workspace switches: it
@@ -40,9 +42,14 @@ constexpr UINT kSettleDelayMs = 200;
 constexpr UINT kAfterAnimationMs = 60;
 constexpr std::int32_t kSlideMin = 8; // closer than this to its place: a window just goes there
 constexpr auto kSwitchDuration = std::chrono::milliseconds(220);
-constexpr auto kMoveDuration = std::chrono::milliseconds(180);
+constexpr auto kMoveDuration = std::chrono::milliseconds(260); // most of the way in the first third
+constexpr UINT kHandTickMs = USER_TIMER_MINIMUM;               // while a window is in the hand
+constexpr std::int32_t kPulled = 2;                            // pixels an edge moves to count as pulled
+constexpr UINT kCheckFocusMs = 160; // Windows gives the focus to another window first, when there is one
+constexpr UINT kFocusAgainMs = 60;
+constexpr int kFocusTries = 3;
 constexpr int kSettleRounds = 3;
-constexpr UINT kAnswerMs = 50; // an app that takes longer than this to answer is busy
+constexpr UINT kAnswerMs = 50;     // an app that takes longer than this to answer is busy
 constexpr UINT kFocusDelayMs = 30; // after the shows: a window still hidden takes no focus
 constexpr DWORD kBeatMs = 250;
 constexpr std::uint64_t kAreaCheckMs = 2000;
@@ -73,8 +80,8 @@ std::optional<tiling::Direction> directionOf(TilingCommand command) noexcept
 
 bool nearly(const tiling::Rect& a, const tiling::Rect& b) noexcept
 {
-    return std::abs(a.left - b.left) <= 1 && std::abs(a.top - b.top) <= 1 && std::abs(a.right - b.right) <= 1 &&
-           std::abs(a.bottom - b.bottom) <= 1;
+    return std::abs(a.left - b.left) <= 1 && std::abs(a.top - b.top) <= 1 &&
+           std::abs(a.right - b.right) <= 1 && std::abs(a.bottom - b.bottom) <= 1;
 }
 
 std::uint32_t colorref(const domain::Color& color) noexcept
@@ -131,7 +138,8 @@ struct TilerApp::Access
     }
 };
 
-TilerApp::TilerApp(std::filesystem::path planFile, platform::Heartbeat& heartbeat, void* core, Options options)
+TilerApp::TilerApp(std::filesystem::path planFile, platform::Heartbeat& heartbeat, void* core,
+                   Options options)
     : m_planFile(std::move(planFile))
     , m_windowsFile(m_planFile.parent_path() / L"windows.json")
     , m_heartbeat(&heartbeat)
@@ -210,8 +218,9 @@ void* TilerApp::makeControlWindow()
     windowClass.lpszClassName = tiling::kControlClass;
     RegisterClassExW(&windowClass);
     // Top-level (not message-only): it hears the session end and the monitors change.
-    return CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, tiling::kControlClass, L"Ricing Manager tiler",
-                           WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    return CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, tiling::kControlClass,
+                           L"Ricing Manager tiler", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                           GetModuleHandleW(nullptr), nullptr);
 }
 
 TilerApp::Ending TilerApp::run()
@@ -250,8 +259,8 @@ TilerApp::Ending TilerApp::run()
         {
             handles[count++] = m_virtual->changed();
         }
-        const DWORD woke = MsgWaitForMultipleObjectsEx(count, handles.data(), kBeatMs, QS_ALLINPUT,
-                                                       MWMO_INPUTAVAILABLE);
+        const DWORD woke =
+            MsgWaitForMultipleObjectsEx(count, handles.data(), kBeatMs, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         m_heartbeat->beat();
         // A bar that ends without a word gives its strip back silently: the work areas are
         // compared now and then (a few microseconds).
@@ -379,8 +388,22 @@ std::intptr_t TilerApp::handle(std::uint32_t message, std::uintptr_t wParam, std
                 onShownDesktop(windowOf(*m_pendingFocus)))
             {
                 focus(windowOf(*m_pendingFocus));
+                // A window still on its way in (its app is slow to show it) takes no focus, and what the
+                // person types then goes nowhere: once more in a moment.
+                if (foreground() != windowOf(*m_pendingFocus) && --m_focusTries > 0)
+                {
+                    SetTimer(self, kFocusTimer, kFocusAgainMs, nullptr);
+                    break;
+                }
             }
             m_pendingFocus.reset();
+            break;
+        case kHandTimer:
+            followHand();
+            break;
+        case kCheckFocusTimer:
+            KillTimer(self, kCheckFocusTimer);
+            checkFocus();
             break;
         default:
             break;
@@ -572,7 +595,8 @@ std::vector<domain::TilingKey> TilerApp::hookKeys() const
     if (m_paused)
     {
         // Off for now: every key is the apps' again, but the one that turns it back on.
-        std::erase_if(keys, [](const domain::TilingKey& key) { return key.command != TilingCommand::Toggle; });
+        std::erase_if(keys,
+                      [](const domain::TilingKey& key) { return key.command != TilingCommand::Toggle; });
         return keys;
     }
     if (mac())
@@ -606,7 +630,8 @@ void TilerApp::start()
     if (mac() && m_virtual)
     {
         m_virtualState = m_virtual->read();
-        workspaces = static_cast<int>(std::min<std::size_t>(m_virtualState.desktops.size(), domain::kMaxWorkspaces));
+        workspaces =
+            static_cast<int>(std::min<std::size_t>(m_virtualState.desktops.size(), domain::kMaxWorkspaces));
     }
     m_desktop = std::make_unique<tiling::Desktop>(workspaces, m_plan->settings.layout);
     m_monitors = monitorsNow();
@@ -625,6 +650,9 @@ void TilerApp::start()
     {
         adopt(*it);
     }
+    // They were on the screen already: they slide to their places. (The maximized ones have no way there.)
+    std::erase_if(m_fresh,
+                  [](tiling::WindowId id) { return IsZoomed(static_cast<HWND>(windowOf(id))) == FALSE; });
     updateBorder(foreground());
     layout();
     publish();
@@ -671,6 +699,11 @@ void TilerApp::stop()
     m_pendingFocus.reset();
     m_desktop.reset();
     m_dragFrom.clear();
+    m_hand.reset();
+    m_hint.hide();
+    KillTimer(static_cast<HWND>(m_window), kHandTimer);
+    m_fresh.clear();
+    m_touched.clear();
     save(); // only what waits for an elevated tiler is left: the file goes, or keeps just those
     publish();
 }
@@ -730,17 +763,13 @@ void TilerApp::adopt(Window window)
     if (!floating)
     {
         remember(id, window); // before anything moves it
-        if (IsZoomed(static_cast<HWND>(window)) != FALSE)
-        {
-            ShowWindowAsync(static_cast<HWND>(window), SW_SHOWNOACTIVATE); // maximized: back to a tile
-        }
+        m_fresh.insert(id);   // layout() puts it straight in its place, a maximized one too
     }
-    tiling::Change change =
-        m_desktop->add(id, monitorIndex(m_monitors, window), workspace, floating);
+    tiling::Change change = m_desktop->add(id, monitorIndex(m_monitors, window), workspace, floating);
     if (const auto added = m_desktop->find(id))
     {
-        log::info("tiler: window {:#x} ({}, {}) joins workspace {}{}", id, facts.app, facts.windowClass, added->workspace + 1,
-                  floating ? " (floating)" : "");
+        log::info("tiler: window {:#x} ({}, {}) joins workspace {}{}", id, facts.app, facts.windowClass,
+                  added->workspace + 1, floating ? " (floating)" : "");
     }
     change.focus.reset(); // a window that opens has the focus it has
     apply(std::move(change));
@@ -748,9 +777,56 @@ void TilerApp::adopt(Window window)
     publish();
 }
 
+void TilerApp::placeEarly(Window window)
+{
+    const tiling::WindowId id = idOf(window);
+    if (!m_desktop || !m_plan || mac() || m_desktop->monitorCount() == 0 || !isAppWindow(window) ||
+        isOurs(window) || !canMove(window) || !isResizable(window) || isFullscreen(window) ||
+        tiling::matchRule(m_plan->settings.rules, factsOf(window)) != nullptr)
+    {
+        return; // it may float, or belong somewhere else: adopt() sees to it
+    }
+    const std::size_t monitor = monitorIndex(m_monitors, window);
+    if (monitor >= m_desktop->monitorCount())
+    {
+        return;
+    }
+    tiling::Workspace trial = m_desktop->activeWorkspace(monitor);
+    if (trial.layout() == tiling::LayoutKind::Floating)
+    {
+        return;
+    }
+    trial.add(id);
+    const tiling::Rect& area = m_desktop->area(monitor);
+    for (const auto& [other, slot] : trial.placements(area, options(monitor)))
+    {
+        if (other == id)
+        {
+            remember(id, window);
+            if (IsZoomed(static_cast<HWND>(window)) != FALSE)
+            {
+                restoreInto(window, slot);
+            }
+            else
+            {
+                place(window, slot);
+            }
+            return;
+        }
+    }
+}
+
 void TilerApp::forget(Window window, bool gone)
 {
     const tiling::WindowId id = idOf(window);
+    m_fresh.erase(id);
+    m_touched.erase(id);
+    if (m_hand && m_hand->window == id)
+    {
+        m_hand.reset();
+        m_hint.hide();
+        KillTimer(static_cast<HWND>(m_window), kHandTimer);
+    }
     if (gone)
     {
         m_originals.erase(id);
@@ -761,10 +837,11 @@ void TilerApp::forget(Window window, bool gone)
         m_hidden.erase(id); // a dialog hidden with its window (not in the model) closed meanwhile
     }
     m_animator->cancel(id);
-    if (!m_desktop || !m_desktop->remove(id))
+    if (!m_desktop || !m_desktop->remove(id, !gone))
     {
         return;
     }
+    SetTimer(static_cast<HWND>(m_window), kCheckFocusTimer, kCheckFocusMs, nullptr);
     log::info("tiler: window {:#x} leaves{}", id, gone ? " (closed)" : "");
     m_hidden.erase(id);
     m_targets.erase(id);
@@ -817,6 +894,7 @@ void TilerApp::apply(tiling::Change change)
     if (change.focus)
     {
         m_pendingFocus = change.focus;
+        m_focusTries = kFocusTries;
         SetTimer(static_cast<HWND>(m_window), kFocusTimer, change.show.empty() ? 0 : kFocusDelayMs, nullptr);
     }
 }
@@ -883,16 +961,23 @@ void TilerApp::layout()
         {
             Window window = windowOf(id);
             HWND w = static_cast<HWND>(window);
-            if (IsWindow(w) == FALSE || IsZoomed(w) != FALSE || IsIconic(w) != FALSE || isFullscreen(window) ||
-                m_dragFrom.contains(id))
+            const bool fresh = m_fresh.contains(id);
+            if (IsWindow(w) == FALSE || (IsZoomed(w) != FALSE && !fresh) || IsIconic(w) != FALSE ||
+                isFullscreen(window) || m_dragFrom.contains(id))
             {
                 continue; // maximized, full screen or held by the person: theirs until they let it go
             }
             remember(id, window);
             const tiling::Rect rect = targetOf(id, slot, area);
             m_targets[id] = rect;
-            // Shown in place a moment ago and maybe not shown yet: no visible frame to measure, and a move now
-            // would put it off by its borders. settle() looks at it once it shows.
+            m_touched.insert(id);
+            if (IsZoomed(w) != FALSE)
+            {
+                restoreInto(window, rect); // its app opened it maximized: straight into its place
+                continue;
+            }
+            // Shown in place a moment ago and maybe not shown yet: no visible frame to measure, and a move
+            // now would put it off by its borders. settle() looks at it once it shows.
             if (m_justShown.contains(id))
             {
                 continue;
@@ -910,9 +995,12 @@ void TilerApp::layout()
             {
                 continue;
             }
-            // A window that changes place slides there; one that only changes size gets it at once.
-            if (animate && IsWindowVisible(w) != FALSE &&
-                (std::abs(frame.left - rect.left) > kSlideMin || std::abs(frame.top - rect.top) > kSlideMin))
+            // One that has just come appears in its place; the others make room for it, all their edges
+            // together.
+            if (animate && !fresh && IsWindowVisible(w) != FALSE &&
+                (std::abs(frame.left - rect.left) > kSlideMin || std::abs(frame.top - rect.top) > kSlideMin ||
+                 std::abs(frame.right - rect.right) > kSlideMin ||
+                 std::abs(frame.bottom - rect.bottom) > kSlideMin))
             {
                 moves.push_back({window, frame, rect, insetsOf(window)});
             }
@@ -923,6 +1011,7 @@ void TilerApp::layout()
         }
     }
     m_justShown.clear();
+    m_fresh.clear();
     m_animator->start(moves, kMoveDuration);
     m_settleRounds = kSettleRounds;
     SetTimer(static_cast<HWND>(m_window), kSettleTimer, kSettleDelayMs, nullptr);
@@ -959,7 +1048,8 @@ bool TilerApp::learnMinimum(tiling::WindowId id, const tiling::Rect& frame, cons
     }
     if (minimum != before)
     {
-        log::info("tiler: window {:#x} keeps at least {}x{}; the others make room", id, minimum.width, minimum.height);
+        log::info("tiler: window {:#x} keeps at least {}x{}; the others make room", id, minimum.width,
+                  minimum.height);
         scheduleLayout();
     }
     return true; // never placed again into a slot it refuses (it would refuse at every round)
@@ -1002,7 +1092,8 @@ void TilerApp::placeComing(std::span<const tiling::WindowId> coming, int side)
                 continue;
             }
             HWND w = static_cast<HWND>(windowOf(id));
-            if (IsWindow(w) == FALSE || IsZoomed(w) != FALSE || IsIconic(w) != FALSE || isFullscreen(windowOf(id)))
+            if (IsWindow(w) == FALSE || IsZoomed(w) != FALSE || IsIconic(w) != FALSE ||
+                isFullscreen(windowOf(id)))
             {
                 continue;
             }
@@ -1043,13 +1134,18 @@ void TilerApp::settle()
             continue;
         }
         const tiling::Rect frame = frameOf(window);
-        // An app still busy has not looked at its new place yet: the size it has now says nothing of it. Only one
-        // that answers and refused twice keeps a size of its own.
+        // An app still busy has not looked at its new place yet: the size it has now says nothing of it. Only
+        // one that answers and refused twice keeps a size of its own.
         DWORD_PTR answer = 0;
-        const bool answers = nearly(frame, rect) ||
-                             SendMessageTimeoutW(w, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, kAnswerMs, &answer) != 0;
+        const bool answers =
+            nearly(frame, rect) ||
+            SendMessageTimeoutW(w, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, kAnswerMs, &answer) != 0;
         if (nearly(frame, rect) || (answers && !m_refused.insert(id).second && learnMinimum(id, frame, rect)))
         {
+            if (m_touched.erase(id) > 0)
+            {
+                refresh(window); // where it stays: drawn whole, and awake
+            }
             continue;
         }
         place(window, rect);
@@ -1067,7 +1163,8 @@ void TilerApp::settle()
 tiling::LayoutOptions TilerApp::options(std::size_t monitor) const
 {
     const double scale = monitor < m_monitors.size() ? m_monitors[monitor].scale : 1.0;
-    tiling::LayoutOptions out = m_plan ? tiling::layoutOptions(m_plan->settings, scale) : tiling::LayoutOptions{};
+    tiling::LayoutOptions out =
+        m_plan ? tiling::layoutOptions(m_plan->settings, scale) : tiling::LayoutOptions{};
     out.minimums = &m_minimums;
     return out;
 }
@@ -1114,10 +1211,12 @@ void TilerApp::onEvent(std::uint32_t event, Window window)
     case EVENT_OBJECT_SHOW:
     case EVENT_OBJECT_UNCLOAKED:
     case EVENT_SYSTEM_MINIMIZEEND:
-        // Only top-level windows can be tiled: the rest (a control, a tooltip's parts) is not even waited for.
+        // Only top-level windows can be tiled: the rest (a control, a tooltip's parts) is not even waited
+        // for.
         if (!m_desktop->find(id) && GetAncestor(static_cast<HWND>(window), GA_ROOT) == window &&
             !m_appearing.contains(id))
         {
+            placeEarly(window);
             m_appearing.emplace(id, GetTickCount64());
             if (!std::exchange(m_adoptTimer, true))
             {
@@ -1148,6 +1247,7 @@ void TilerApp::onEvent(std::uint32_t event, Window window)
     case EVENT_SYSTEM_MOVESIZESTART:
         m_animator->cancel(id); // the person has it now: nothing moves it meanwhile
         m_dragFrom[id] = frameOf(window);
+        takeInHand(id, window);
         break;
     case EVENT_SYSTEM_MOVESIZEEND:
         onMoved(window);
@@ -1168,14 +1268,21 @@ void TilerApp::onForeground(Window window)
     }
     if (place)
     {
-        m_desktop->workspace(*place).focus(id);
+        tiling::Workspace& workspace = m_desktop->workspace(*place);
+        const bool opens = workspace.layout() == tiling::LayoutKind::Accordion && workspace.focused() != id;
+        workspace.focus(id);
+        if (opens)
+        {
+            scheduleLayout();
+        }
         // An app brought a window of a workspace not shown to the front: that workspace comes. Not right
         // after our own switch: a window we were hiding took the front for an instant (Windows gives it to
         // the next window as the focused one hides) and the switch bounced back.
         if (!mac() && !m_desktop->shown(id) && IsWindowVisible(static_cast<HWND>(window)) != FALSE &&
             GetTickCount64() - m_switchedAt > kSwitchCalmMs)
         {
-            log::info("tiler: window {:#x} of workspace {} came to the front; going there", id, place->workspace + 1);
+            log::info("tiler: window {:#x} of workspace {} came to the front; going there", id,
+                      place->workspace + 1);
             goTo(place->monitor, place->workspace);
         }
     }
@@ -1192,39 +1299,45 @@ void TilerApp::onMoved(Window window)
         before = from->second;
         m_dragFrom.erase(from);
     }
+    const auto landing = landingNow();
+    m_hand.reset();
+    m_hint.hide();
+    KillTimer(static_cast<HWND>(m_window), kHandTimer);
     const auto place = m_desktop->find(id);
     if (!place || m_desktop->workspace(*place).floating(id))
     {
         return;
     }
-    // Its size changed: an edge was dragged, not the window. Back to its slot (the cursor may well be over
-    // the neighbour, which a move would swap it with).
-    if (const tiling::Rect after = frameOf(window);
-        before && tiling::resized(*before, after, kSlideMin))
+    // Its size changed: an edge was pulled, not the window (the cursor may well be over the neighbour, which
+    // a move would swap it with). Those beside it have followed already; the arrangement stays that way.
+    if (const tiling::Rect after = frameOf(window); before && tiling::resized(*before, after, kPulled))
     {
+        m_desktop->workspace(*place).resize(id, *before, after, m_desktop->area(place->monitor),
+                                            options(place->monitor));
         scheduleLayout();
         return;
     }
-    POINT cursor{};
-    GetCursorPos(&cursor);
-    const std::size_t monitor = monitorIndex(m_monitors, nullptr);
-    if (monitor != place->monitor)
+    if (landing && landing->monitor != place->monitor)
     {
         m_minimums.erase(id); // in pixels of the scale it had
-        tiling::Change change = m_desktop->moveToMonitor(id, monitor);
+        tiling::Change change = m_desktop->moveToMonitor(id, landing->monitor);
         change.focus.reset();
         apply(std::move(change));
     }
-    else
+    // Beside the window it was let go of over, or in its place, trading. Anywhere else: back to its own.
+    if (landing && landing->target)
     {
-        // Dropped onto another window: they trade places. Anywhere else: back to its tile.
-        tiling::Workspace& workspace = m_desktop->workspace(*place);
-        for (const auto& [other, rect] : workspace.placements(m_desktop->area(monitor), options(monitor)))
+        if (const auto now = m_desktop->find(id))
         {
-            if (other != id && rect.contains(cursor.x, cursor.y))
+            tiling::Workspace& workspace = m_desktop->workspace(*now);
+            if (landing->side)
             {
-                workspace.exchange(id, other);
-                break;
+                workspace.dock(id, *landing->target, *landing->side, m_desktop->area(now->monitor),
+                               options(now->monitor));
+            }
+            else
+            {
+                workspace.exchange(id, *landing->target);
             }
         }
     }
@@ -1232,9 +1345,165 @@ void TilerApp::onMoved(Window window)
     publish();
 }
 
+void TilerApp::takeInHand(tiling::WindowId id, Window window)
+{
+    m_hand.reset();
+    m_hint.hide();
+    const auto place = m_desktop->find(id);
+    if (!place || !m_desktop->shown(id) || m_desktop->workspace(*place).floating(id) ||
+        m_desktop->workspace(*place).layout() == tiling::LayoutKind::Floating ||
+        IsZoomed(static_cast<HWND>(window)) != FALSE)
+    {
+        return;
+    }
+    m_hand = Hand{id, m_desktop->workspace(*place), *place, false, {}};
+    SetTimer(static_cast<HWND>(m_window), kHandTimer, kHandTickMs, nullptr);
+}
+
+void TilerApp::followHand()
+{
+    const auto from = m_hand ? m_dragFrom.find(m_hand->window) : m_dragFrom.end();
+    if (!m_hand || from == m_dragFrom.end() || !m_desktop ||
+        m_hand->place.monitor >= m_desktop->monitorCount())
+    {
+        KillTimer(static_cast<HWND>(m_window), kHandTimer);
+        m_hint.hide();
+        return;
+    }
+    const tiling::Rect now = frameOf(windowOf(m_hand->window));
+    if (tiling::resized(from->second, now, kPulled))
+    {
+        m_hand->pulled = true;
+    }
+    if (m_hand->pulled)
+    {
+        // From how it was when it was taken, every time: going back leaves nothing behind.
+        m_hint.hide();
+        const tiling::Rect& area = m_desktop->area(m_hand->place.monitor);
+        const tiling::LayoutOptions how = options(m_hand->place.monitor);
+        tiling::Workspace trial = m_hand->before;
+        trial.resize(m_hand->window, from->second, now, area, how);
+        for (const auto& [id, slot] : trial.placements(area, how))
+        {
+            HWND w = static_cast<HWND>(windowOf(id));
+            if (id == m_hand->window || IsWindow(w) == FALSE || IsZoomed(w) != FALSE ||
+                IsIconic(w) != FALSE || isFullscreen(w))
+            {
+                continue;
+            }
+            const tiling::Rect rect = targetOf(id, slot, area);
+            m_animator->cancel(id);
+            const tiling::Rect frame = frameOf(w);
+            if (nearly(frame, rect))
+            {
+                continue;
+            }
+            const Insets around = insetsOf(w);
+            if (m_hand->paces[id].ready(w, {rect.left - around.left, rect.top - around.top,
+                                            rect.right + around.right, rect.bottom + around.bottom}))
+            {
+                place(w, rect);
+                m_touched.insert(id);
+            }
+        }
+        return;
+    }
+    if (std::abs(now.left - from->second.left) <= kSlideMin &&
+        std::abs(now.top - from->second.top) <= kSlideMin)
+    {
+        return; // not on its way anywhere yet
+    }
+    if (const auto landing = landingNow())
+    {
+        m_hint.show(landing->at, windowOf(m_hand->window), colorref(m_plan->border), animations());
+        m_hint.step();
+    }
+    else
+    {
+        m_hint.hide();
+    }
+}
+
+std::optional<TilerApp::Landing> TilerApp::landingNow() const
+{
+    if (!m_hand || !m_desktop || !m_plan)
+    {
+        return std::nullopt;
+    }
+    const tiling::WindowId id = m_hand->window;
+    POINT cursor{};
+    GetCursorPos(&cursor);
+    Landing out;
+    out.monitor = monitorIndex(m_monitors, nullptr);
+    if (out.monitor >= m_desktop->monitorCount())
+    {
+        return std::nullopt;
+    }
+    const tiling::Rect& area = m_desktop->area(out.monitor);
+    const tiling::LayoutOptions how = options(out.monitor);
+    const bool elsewhere = out.monitor != m_hand->place.monitor;
+    tiling::Workspace trial =
+        std::as_const(*m_desktop)
+            .workspace({out.monitor, elsewhere ? m_desktop->active(out.monitor) : m_hand->place.workspace});
+    for (const auto& [other, rect] : trial.placements(area, how))
+    {
+        if (rect.contains(cursor.x, cursor.y) && trial.layout() != tiling::LayoutKind::Monocle)
+        {
+            if (other == id)
+            {
+                return std::nullopt; // over its own place
+            }
+            out.target = other;
+            out.at = tiling::landing(rect, cursor.x, cursor.y, out.side);
+            break;
+        }
+    }
+    if (!out.target && !elsewhere)
+    {
+        return std::nullopt; // over a gap, or a bar: back to its place
+    }
+    // Where it would really be, with everyone else in the places they would have.
+    if (elsewhere)
+    {
+        trial.add(id);
+    }
+    const bool lands = !out.target || (out.side ? trial.dock(id, *out.target, *out.side, area, how)
+                                                : trial.exchange(id, *out.target));
+    if (!lands && out.side)
+    {
+        out.side.reset(); // this layout keeps its shape: they trade places
+        trial.exchange(id, *out.target);
+    }
+    for (const auto& [other, rect] : trial.placements(area, how))
+    {
+        if (other == id)
+        {
+            out.at = rect;
+        }
+    }
+    return out;
+}
+
+void TilerApp::checkFocus()
+{
+    HWND const front = GetForegroundWindow();
+    if (!m_desktop || m_hand || m_pendingFocus || m_desktop->monitorCount() == 0 ||
+        (front != nullptr && IsWindowVisible(front) != FALSE && IsIconic(front) == FALSE))
+    {
+        return; // someone has it (the desktop and the bars too: the person went there)
+    }
+    if (const auto last = m_desktop->activeWorkspace(currentMonitor()).focused();
+        last && IsWindowVisible(static_cast<HWND>(windowOf(*last))) != FALSE &&
+        onShownDesktop(windowOf(*last)))
+    {
+        focus(windowOf(*last));
+    }
+}
+
 int TilerApp::command(TilingCommand command, int number)
 {
-    log::info("tiler: {}{}", domain::toString(command), number != 0 ? std::format(" {}", number) : std::string());
+    log::info("tiler: {}{}", domain::toString(command),
+              number != 0 ? std::format(" {}", number) : std::string());
     if (m_desktop && m_desktop->monitorCount() == 0)
     {
         return 0; // no screen at all (all off, a remote session starting): nothing to move or show
@@ -1469,7 +1738,8 @@ void TilerApp::syncDesktops()
     }
     const VirtualDesktops::State before = m_virtualState;
     m_virtualState = m_virtual->read();
-    const int count = static_cast<int>(std::min<std::size_t>(m_virtualState.desktops.size(), domain::kMaxWorkspaces));
+    const int count =
+        static_cast<int>(std::min<std::size_t>(m_virtualState.desktops.size(), domain::kMaxWorkspaces));
     if (m_virtualState.desktops.size() != before.desktops.size() || m_virtualState.current != before.current)
     {
         log::info("tiler: {} virtual desktop(s), number {} shown", m_virtualState.desktops.size(),
@@ -1568,7 +1838,8 @@ void TilerApp::publish()
         state.mode = static_cast<std::uint8_t>(m_plan ? m_plan->settings.mode : domain::TilingMode::Linux);
         state.paused = m_desktop ? 0 : 1;
         state.workspaces = m_desktop ? static_cast<std::uint32_t>(m_desktop->workspaceCount()) : 0;
-        const std::size_t count = m_desktop ? std::min(m_desktop->monitorCount(), tiling::kMaxSharedMonitors) : 0;
+        const std::size_t count =
+            m_desktop ? std::min(m_desktop->monitorCount(), tiling::kMaxSharedMonitors) : 0;
         state.monitorCount = static_cast<std::uint32_t>(count);
         for (std::size_t m = 0; m < count; ++m)
         {

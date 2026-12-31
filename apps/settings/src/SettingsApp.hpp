@@ -97,6 +97,10 @@ private:
     void bindTiling(); // the tiling page (M13)
     // A change on the tiling page: saved when it would read back (else the page says why).
     bool saveTiling(domain::Settings next);
+    // The places the person drew, on the page.
+    void showOwnPlaces(const domain::SplitNode& own);
+    domain::SplitNode m_ownShown = domain::defaultOwnSplits();
+    std::optional<domain::SplitNode> m_ownTaken; // as they were when a line was taken
     void refreshStatus();
     void refreshRices(); // reads every rice.toml: on the worker thread
     void showRices(const std::vector<std::filesystem::path>& remembered);

@@ -66,8 +66,9 @@ public:
     // one is not shown). Nothing when it is already ours.
     Change add(WindowId window, std::size_t monitor, std::optional<int> workspace = std::nullopt,
                bool floating = false);
-    // Gone (closed, minimized, hidden by its app). False when it was not ours.
-    bool remove(WindowId window);
+    // Gone (closed, minimized, hidden by its app). False when it was not ours. `comesBack`: minimized, its
+    // place waits for it.
+    bool remove(WindowId window, bool comesBack = false);
     [[nodiscard]] std::optional<Place> find(WindowId window) const noexcept;
     // In a workspace a monitor shows.
     [[nodiscard]] bool shown(WindowId window) const noexcept;

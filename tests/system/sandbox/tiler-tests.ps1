@@ -35,6 +35,8 @@ public static extern bool IsWindowVisible(System.IntPtr window);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern void keybd_event(byte vk, byte scan, uint flags, System.UIntPtr extra);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern bool ShowWindowAsync(System.IntPtr window, int command);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern bool SetCursorPos(int x, int y);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern void mouse_event(uint flags, int dx, int dy, uint data, System.UIntPtr extra);
@@ -220,10 +222,10 @@ $swapped = Wait-Until { "$(Frame $focused)" -ne "$placeBefore" -and (Tiled $wind
 Check 'tiler:move-right' $swapped "$(Title $focused): $placeBefore -> $(Frame $focused)"
 
 $layoutBefore = Describe $windows
-Chord @($Ctrl, $Alt, 0x20) # Space: dwindle -> master-stack
+Chord @($Ctrl, $Alt, 0x20) # Space: halves -> all the same size
 $relaid = Wait-Until { (Describe $windows) -ne $layoutBefore -and (Tiled $windows) } 3
 Check 'tiler:next-layout' $relaid (Describe $windows)
-Shot 'tiler-2-master-stack'
+Shot 'tiler-2-next-layout'
 
 $focused = [Rmw.Win]::GetForegroundWindow()
 Chord @($Ctrl, $Alt, 0x4D) # M: the focused one takes the whole area
@@ -751,9 +753,89 @@ $x = $edge.Right + 3; $y = $edge.Top + [int]($edge.Height / 2) # the resize bord
 Start-Sleep -Milliseconds 200
 [Rmw.Win]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
 foreach ($step in 1..15) { [void][Rmw.Win]::SetCursorPos($x + ($step * 20), $y); Start-Sleep -Milliseconds 20 }
+# v3.2: the one beside it follows while the button is still down.
+Start-Sleep -Milliseconds 400
+$held = Describe @($r1, $r2)
+$follows = (Frame $rightOne).Left -gt $edge.Right + 200 -and -not (Overlap (Frame $leftOne) (Frame $rightOne))
+Shot 'tiler-14-pulling'
 [Rmw.Win]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
 Start-Sleep -Milliseconds 1500
 Check 'v18:resize-does-not-swap' ((Frame $leftOne).X -lt (Frame $rightOne).X -and (Tiled @($r1, $r2))) (Describe @($r1, $r2))
+Check 'v32:neighbour-follows-the-edge' $follows $held
+Check 'v32:the-edge-stays-where-it-was-left' ((Frame $leftOne).Right -gt $edge.Right + 200) "was $($edge.Right), now $((Frame $leftOne).Right)"
+
+# One more window: what the person changed stays, and the new one shows in its place, never where its app put
+# it. Sampled as fast as this goes, from the moment it is there.
+$kept = (Frame $leftOne).Right
+Start-Process $app 'R3' | Out-Null
+$seen = New-Object System.Collections.Generic.List[string]
+$sizes = New-Object System.Collections.Generic.List[string]
+$clock = [System.Diagnostics.Stopwatch]::StartNew()
+while ($clock.ElapsedMilliseconds -lt 3000) {
+    $r3 = Find 'R3'
+    if ($r3 -ne [IntPtr]::Zero -and (Visible $r3)) {
+        $f = "$(Frame $r3)"
+        if ($seen.Count -eq 0 -or $seen[$seen.Count - 1] -ne "$f") { $seen.Add($f); $sizes.Add("$($clock.ElapsedMilliseconds)ms $f") }
+    }
+}
+Check 'v32:new-window-tiled' (Tiled @($r1, $r2, $r3)) (Describe @($r1, $r2, $r3))
+Check 'v32:new-window-goes-straight-to-its-place' ($seen.Count -le 3) ($sizes -join ' | ')
+Check 'v32:the-edge-survives-a-new-window' ([Math]::Abs((Frame $leftOne).Right - $kept) -le 3) "$kept -> $((Frame $leftOne).Right)"
+
+# Minimized and back: the same place.
+$place = "$(Frame $leftOne)"
+[void][Rmw.Win]::ShowWindowAsync($leftOne, 6)
+[void](Wait-Until { Tiled @($rightOne, $r3) } 5)
+[void][Rmw.Win]::ShowWindowAsync($leftOne, 9)
+$returned = Wait-Until { "$(Frame $leftOne)" -eq $place -and (Tiled @($r1, $r2, $r3)) } 5
+Check 'v32:minimized-comes-back-to-its-place' $returned "$place -> $(Describe @($r1, $r2, $r3))"
+
+# Dropped on the lower part of another window: it goes under it. A sheet shows where before.
+function Drag-Title([IntPtr] $Window, [int] $ToX, [int] $ToY, [string] $ShotName) {
+    $f = Frame $Window
+    $fromX = $f.X + [int]($f.Width / 3); $fromY = $f.Y + 12
+    [void][Rmw.Win]::SetCursorPos($fromX, $fromY)
+    Start-Sleep -Milliseconds 200
+    [Rmw.Win]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+    foreach ($step in 1..20) {
+        [void][Rmw.Win]::SetCursorPos($fromX + [int](($ToX - $fromX) * $step / 20), $fromY + [int](($ToY - $fromY) * $step / 20))
+        Start-Sleep -Milliseconds 20
+    }
+    Start-Sleep -Milliseconds 500
+    Shot $ShotName
+    [Rmw.Win]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 1500
+}
+[void](Fresh-Tiling "layout = `"columns`"`n")
+$c1 = Open 'C1'; $c2 = Open 'C2'; $c3 = Open 'C3'
+[void](Wait-Until { Tiled @($c1, $c2, $c3) } 5)
+$target = Frame $c3
+Drag-Title $c1 ($target.X + [int]($target.Width / 2)) ($target.Bottom - 60) 'tiler-15-landing'
+$a = Frame $c1; $b = Frame $c3
+Check 'v32:dropped-under-another' ($a.Top -gt $b.Bottom -and [Math]::Abs($a.X - $b.X) -le 2 -and (Tiled @($c1, $c2, $c3))) (Describe @($c1, $c2, $c3))
+Shot 'tiler-16-dropped'
+
+# Every arrangement, with five windows: each tiles the screen (the one whose rows are not full leaves room), and
+# the one that keeps windows the same size does.
+[void](Fresh-Tiling)
+$five = [IntPtr[]]@((Open 'E1'), (Open 'E2'), (Open 'E3'), (Open 'E4'), (Open 'E5'))
+foreach ($name in 'grid', 'center', 'top', 'rows', 'accordion', 'own') {
+    $own = if ($name -eq 'own') { "own = `"25 | 50 | 25(50 - 50)`"`n" } else { '' }
+    Write-Settings "[tiling]`nenabled = true`nlayout = `"$name`"`n$own"
+    [void](Invoke-Rmw @('settings', 'reload'))
+    Start-Sleep -Milliseconds 1200
+    $frames = @($five | ForEach-Object { Frame $_ })
+    $apart = $true
+    for ($i = 0; $i -lt 5; $i++) { for ($j = $i + 1; $j -lt 5; $j++) { if (Overlap $frames[$i] $frames[$j]) { $apart = $false } } }
+    $good = if ($name -eq 'grid') { $apart -and @($frames | Where-Object { [Math]::Abs($_.Width - $frames[0].Width) -gt 2 -or [Math]::Abs($_.Height - $frames[0].Height) -gt 2 }).Count -eq 0 } else { Wait-Until { Tiled $five } 4 }
+    Check "v32:layout-$name" $good (Describe $five)
+    Shot "tiler-17-$name"
+}
+
+# An app that only wakes up for input still goes to its place, and back, with nobody touching the mouse.
+[void](Fresh-Tiling)
+$s1 = Open 'S1' @('--sleepy'); $s2 = Open 'S2' @('--sleepy'); $s3 = Open 'S3'
+Check 'v32:sleepy-apps-follow' (Wait-Until { Tiled @($s1, $s2, $s3) } 4) (Describe @($s1, $s2, $s3))
 
 # ---- 15. advanced mode with tiling off while a window look runs the tiler: no UAC loop (17:38 on the
 # owner's PC: six prompts in a row). A core at medium integrity, as on a PC with the UAC on.

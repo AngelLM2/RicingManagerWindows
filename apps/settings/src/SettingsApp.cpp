@@ -24,6 +24,7 @@
 #include "rmw/plugins/HostPlan.hpp"
 #include "rmw/plugins/PluginFiles.hpp"
 #include "rmw/settings/WallpaperEngine.hpp"
+#include "rmw/tiling/Layout.hpp"
 #include "rmw/video/Effects.hpp"
 
 #include <windows.h>
@@ -367,6 +368,18 @@ int triState(const std::optional<bool>& value)
 std::optional<bool> fromTriState(int value)
 {
     return value == 1 ? std::optional(true) : value == 2 ? std::optional(false) : std::nullopt;
+}
+
+// The screen the tiling page shows its samples on: fractions of it are what it draws.
+constexpr tiling::Rect kTilingSample{0, 0, 1600, 900};
+
+TileBox tileBox(const tiling::Rect& rect)
+{
+    const auto part = [](std::int32_t length, std::int32_t of) {
+        return static_cast<float>(length) / static_cast<float>(of);
+    };
+    return {part(rect.left, kTilingSample.width()), part(rect.top, kTilingSample.height()),
+            part(rect.width(), kTilingSample.width()), part(rect.height(), kTilingSample.height())};
 }
 
 std::string timeText(domain::TimeOfDay time)
@@ -1791,6 +1804,7 @@ void SettingsApp::refreshSettings()
     api.set_tiling_admin(tiling.runAsAdmin);
     api.set_tiling_animations(tiling.animations);
     api.set_tiling_border_color(shared(tiling.borderColor ? tiling.borderColor->toHex() : std::string()));
+    showOwnPlaces(tiling.own);
     std::vector<TilingKeyRow> tilingKeys;
     tilingKeys.reserve(domain::kTilingCommandCount);
     for (std::size_t i = 0; i < domain::kTilingCommandCount; ++i)
@@ -6218,8 +6232,106 @@ bool SettingsApp::saveTiling(domain::Settings next)
     return true;
 }
 
+void SettingsApp::showOwnPlaces(const domain::SplitNode& own)
+{
+    auto& api = m_ui->global<Api>();
+    std::vector<TileBox> places;
+    for (const tiling::Rect& rect :
+         tiling::arrange(own, kTilingSample, domain::placesOf(own), tiling::LayoutOptions{0, 0, 0.5}))
+    {
+        places.push_back(tileBox(rect));
+    }
+    std::vector<TileCut> cuts;
+    for (const tiling::Cut& cut : tiling::cutsOf(own, kTilingSample))
+    {
+        const TileBox at = tileBox(cut.line);
+        cuts.push_back(
+            {at.x, at.y, cut.sideBySide ? at.h : at.w, cut.sideBySide, static_cast<int>(cut.place)});
+    }
+    // While a line is pulled its row must stay (the mouse holds it): the same number of them, new values.
+    const auto refill = [](auto now, auto rows, const auto& set) {
+        using Row = typename decltype(rows)::value_type;
+        const auto model = std::dynamic_pointer_cast<slint::VectorModel<Row>>(now);
+        if (!model || model->row_count() != rows.size())
+        {
+            set(modelOf(std::move(rows)));
+            return;
+        }
+        for (std::size_t i = 0; i < rows.size(); ++i)
+        {
+            model->set_row_data(i, rows[i]);
+        }
+    };
+    refill(api.get_tiling_places(), std::move(places), [&](auto model) { api.set_tiling_places(model); });
+    refill(api.get_tiling_cuts(), std::move(cuts), [&](auto model) { api.set_tiling_cuts(model); });
+    m_ownShown = own;
+    api.set_tiling_drawn(api.get_tiling_drawn() + 1);
+}
+
 void SettingsApp::bindTiling()
 {
+    {
+        const auto& api = m_ui->global<Api>();
+        api.on_tiling_box([this](int layout, int index, int count, int focused, float main, int /*drawn*/) {
+            tiling::LayoutOptions options{0, 0, main / 100.0};
+            options.own = &m_ownShown;
+            options.focused = static_cast<std::size_t>(std::max(focused, 0));
+            const auto rects = tiling::arrange(
+                static_cast<domain::TilingLayout>(std::clamp(layout, 0, domain::kTilingLayoutCount - 1)),
+                kTilingSample, static_cast<std::size_t>(std::clamp(count, 1, 16)), options);
+            return index >= 0 && std::cmp_less(index, rects.size())
+                       ? tileBox(rects[static_cast<std::size_t>(index)])
+                       : TileBox{0.0F, 0.0F, 1.0F, 1.0F};
+        });
+        // The places the person draws. They are numbered as they are read: written and read again each time.
+        const auto keep = [this](domain::SplitNode own) {
+            auto tidy = domain::splitsFromText(domain::toString(own));
+            if (!m_settings || !tidy)
+            {
+                return;
+            }
+            showOwnPlaces(*tidy);
+            domain::Settings next = *m_settings;
+            next.tiling.own = std::move(*tidy);
+            saveTiling(std::move(next));
+        };
+        api.on_tiling_place_cut([this, keep](int place, bool sideBySide) {
+            domain::SplitNode own = m_ownShown;
+            if (place >= 0 && domain::placesOf(own) < domain::kMaxSplitPlaces &&
+                tiling::cutPlace(own, static_cast<std::size_t>(place), sideBySide))
+            {
+                keep(std::move(own));
+            }
+        });
+        api.on_tiling_place_remove([this, keep](int place) {
+            domain::SplitNode own = m_ownShown;
+            if (place >= 0 && std::cmp_less(place, domain::placesOf(own)) && domain::placesOf(own) > 1)
+            {
+                tiling::dropPlace(own, static_cast<std::size_t>(place));
+                keep(std::move(own));
+            }
+        });
+        api.on_tiling_cut_pulled([this](const TileCut& cut, float by) {
+            if (!m_ownTaken)
+            {
+                m_ownTaken = m_ownShown;
+            }
+            domain::SplitNode own = *m_ownTaken; // from how it was when it was taken
+            const auto room = cut.side_by_side ? kTilingSample.width() : kTilingSample.height();
+            tiling::pull(own, kTilingSample, tiling::LayoutOptions{0, 0, 0.5}, {},
+                         static_cast<std::size_t>(cut.place),
+                         cut.side_by_side ? tiling::Direction::Right : tiling::Direction::Down,
+                         static_cast<std::int32_t>(std::lround(by * static_cast<float>(room))));
+            showOwnPlaces(own);
+        });
+        api.on_tiling_cut_let_go([this, keep] {
+            if (m_ownTaken)
+            {
+                m_ownTaken.reset();
+                keep(m_ownShown);
+            }
+        });
+    }
     const auto& api = m_ui->global<Api>();
     api.on_tiling_edited([this] {
         if (!m_settings)
@@ -6231,7 +6343,8 @@ void SettingsApp::bindTiling()
         domain::TilingSettings& tiling = next.tiling;
         tiling.enabled = api.get_tiling_enabled();
         tiling.mode = api.get_tiling_mode() == 1 ? domain::TilingMode::Mac : domain::TilingMode::Linux;
-        tiling.layout = static_cast<domain::TilingLayout>(std::clamp(api.get_tiling_layout(), 0, 4));
+        tiling.layout = static_cast<domain::TilingLayout>(
+            std::clamp(api.get_tiling_layout(), 0, domain::kTilingLayoutCount - 1));
         tiling.workspaces = std::clamp(api.get_tiling_workspaces(), 1, domain::kMaxWorkspaces);
         tiling.gap = std::clamp(api.get_tiling_gap(), 0, 64);
         tiling.outerGap = std::clamp(api.get_tiling_outer_gap(), 0, 64);

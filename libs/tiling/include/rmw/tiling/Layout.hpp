@@ -33,8 +33,8 @@ struct Rect
 
 using LayoutKind = domain::TilingLayout;
 
-// The next one, for "change the layout": Dwindle, MasterStack, Columns, Monocle, Dwindle again.
-// Floating is chosen in the settings, never by the shortcut (the windows would stop being placed).
+// The next one, for "change the layout", all of them in turn. Floating is chosen in the settings, never by
+// the shortcut (the windows would stop being placed).
 [[nodiscard]] LayoutKind nextLayout(LayoutKind layout) noexcept;
 
 // The smallest a window lets itself be made (pixels, its visible frame): Discord, Spotify and many
@@ -51,10 +51,12 @@ using MinimumSizes = std::unordered_map<std::uint64_t, Size>;
 
 struct LayoutOptions
 {
-    std::int32_t outerGap = 8;  // between the windows and the area's edges (pixels)
-    std::int32_t innerGap = 8;  // between two windows
-    double masterRatio = 0.55;  // MasterStack: the master's share of the width
+    std::int32_t outerGap = 8;              // between the windows and the area's edges (pixels)
+    std::int32_t innerGap = 8;              // between two windows
+    double masterRatio = 0.55;              // MasterStack, Center, Top, Accordion: the main one's share
     const MinimumSizes* minimums = nullptr; // Workspace::placements gives them to arrange()
+    const domain::SplitNode* own = nullptr; // Own: the places the person drew; none: the ones it comes with
+    std::size_t focused = 0;                // Accordion: the one that is wide open (Workspace fills it in)
 };
 
 // Where each of `count` windows goes in `area`, in their order (the first is the oldest, the master
@@ -65,18 +67,12 @@ struct LayoutOptions
 [[nodiscard]] std::vector<Rect> arrange(LayoutKind layout, const Rect& area, std::size_t count,
                                         const LayoutOptions& options, std::span<const Size> minimums = {});
 
-// Where a window that keeps `minimum` goes when its slot is `slot`: the slot, grown to the minimum and
-// moved back inside `area` if it then passes the edge (never off the screen, never under a bar).
-[[nodiscard]] Rect fitted(const Rect& slot, const Size& minimum, const Rect& area) noexcept;
-
-// Whether the person changed a window's size, dragging one of its edges or corners: the opposite ones stayed.
-// (A window dragged to a monitor of another scale changes size too, but none of its edges stays.)
-[[nodiscard]] bool resized(const Rect& before, const Rect& after, std::int32_t slack) noexcept;
-
-// A window sliding from `from` to `to` (v1.8), at `t` (0..1): the position eased out (fast, then slowing
-// into place), the smaller of the two sizes on the way (one that shrinks does it first, one that grows
-// at the end: it never passes the room the two places take), `to` itself at 1.
-[[nodiscard]] Rect slideFrame(const Rect& from, const Rect& to, double t) noexcept;
+// The same, as a tree of cuts: what the person changes by pulling an edge or dropping a window beside
+// another. (Monocle and Floating have none: windows side by side.)
+[[nodiscard]] domain::SplitNode splitsOf(LayoutKind layout, const Rect& area, std::size_t count,
+                                         const LayoutOptions& options, std::span<const Size> minimums = {});
+[[nodiscard]] std::vector<Rect> arrange(const domain::SplitNode& splits, const Rect& area, std::size_t count,
+                                        const LayoutOptions& options, std::span<const Size> minimums = {});
 
 enum class Direction : std::uint8_t
 {
@@ -85,6 +81,44 @@ enum class Direction : std::uint8_t
     Up,
     Down,
 };
+
+// The `edge` of the window at `place` goes `by` pixels outward (inward: less than 0), and what is on the
+// other side of it gives them. False when nothing changes: that edge is the screen's, or there is no more to
+// give.
+bool pull(domain::SplitNode& splits, const Rect& area, const LayoutOptions& options,
+          std::span<const Size> minimums, std::size_t place, Direction edge, std::int32_t by);
+// The window at `moved` leaves its place and goes beside the one at `target`, which gives it half its room.
+bool dock(domain::SplitNode& splits, std::size_t moved, std::size_t target, Direction side);
+// A window went: the ones beside it take its room, and the later ones count one less.
+void dropPlace(domain::SplitNode& splits, std::size_t place);
+// One more window, last, without undoing what the person changed. False when `layout` has to start again.
+bool addPlace(domain::SplitNode& splits, LayoutKind layout, const Rect& area);
+// A place cut in two, side by side or one above the other: the new one comes after it.
+bool cutPlace(domain::SplitNode& splits, std::size_t place, bool sideBySide);
+// The lines between the parts, for a person who draws the places: pulling the `Right` (side by side) or
+// `Down` edge of `place` moves the line.
+struct Cut
+{
+    Rect line; // no thickness across
+    bool sideBySide = true;
+    std::size_t place = 0;
+};
+[[nodiscard]] std::vector<Cut> cutsOf(const domain::SplitNode& splits, const Rect& area);
+// Where a window let go of at x, y over `slot` lands: beside it (`side`), or in its place, trading (no side).
+[[nodiscard]] Rect landing(const Rect& slot, std::int32_t x, std::int32_t y,
+                           std::optional<Direction>& side) noexcept;
+
+// Where a window that keeps `minimum` goes when its slot is `slot`: the slot, grown to the minimum and
+// moved back inside `area` if it then passes the edge (never off the screen, never under a bar).
+[[nodiscard]] Rect fitted(const Rect& slot, const Size& minimum, const Rect& area) noexcept;
+
+// Whether the person changed a window's size, dragging one of its edges or corners: the opposite ones stayed.
+// (A window dragged to a monitor of another scale changes size too, but none of its edges stays.)
+[[nodiscard]] bool resized(const Rect& before, const Rect& after, std::int32_t slack) noexcept;
+
+// A window on its way from `from` to `to`, at `t` (0..1): its four edges move together, fast, then settling
+// into place, so windows side by side keep the space between them all the way. `to` itself at 1.
+[[nodiscard]] Rect slideFrame(const Rect& from, const Rect& to, double t) noexcept;
 
 // The window next to `from` in that direction: of those whose middle lies that way, the nearest
 // (along the direction first, then across it). None at the edge.

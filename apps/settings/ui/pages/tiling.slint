@@ -1,47 +1,125 @@
-import { Api, TilingKeyRow, TilingRuleRow } from "../api.slint";
+import { Api, TileBox, TilingKeyRow, TilingRuleRow } from "../api.slint";
 import {
-    Button, Card, Choice, ComboBox, Heading, Hint, Icon, IconButton, Icons, KeysBox, LabeledSlider, LineEdit,
+    Button, Card, Choice, ComboBox, Grid, Heading, Hint, Icon, IconButton, Icons, KeysBox, LabeledSlider, LineEdit,
     Metrics, NumberBox, PageHeader, Picture, Pressable, Problem, ScrollView, Section, SettingRow, Switch, Theme,
     ValueComboBox, ValueLineEdit,
 } from "../common.slint";
 import { Words } from "../words.slint";
 
-struct Box {
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-}
-
-// Where each of `count` windows goes, 0..1 of the screen: the same arrangements as rmw-tiler's.
+// Where each of `count` windows goes, 0..1 of the screen: rmw-tiler's own arrangements (see tiling-box), and
+// for "Free" some places of a person's own.
 global Arrange {
-    public pure function box(layout: int, i: int, count: int, main: float) -> Box {
-        return layout == 0 ? self.halves(i, count) : layout == 1 ? self.stack(i, count, main)
-            : layout == 2 ? { x: i / count, y: 0, w: 1 / count, h: 1 }
-            : layout == 3 ? { x: 0, y: 0, w: 1, h: 1 }
-            : self.free(i);
+    public pure function box(layout: int, i: int, count: int, focused: int, main: float) -> TileBox {
+        return layout == 4 ? self.free(i) : Api.tiling-box(layout, i, count, focused, main, Api.tiling-drawn);
     }
 
-    // Each window takes half of what is left, turning.
-    pure function halves(i: int, count: int) -> Box {
-        return count == 1 ? { x: 0, y: 0, w: 1, h: 1 }
-            : i == 0 ? { x: 0, y: 0, w: 0.5, h: 1 }
-            : i == 1 ? { x: 0.5, y: 0, w: 0.5, h: count == 2 ? 1 : 0.5 }
-            : i == 2 ? { x: 0.5, y: 0.5, w: count == 3 ? 0.5 : 0.25, h: 0.5 }
-            : i == 3 ? { x: 0.75, y: 0.5, w: 0.25, h: count == 4 ? 0.5 : 0.25 }
-            : { x: 0.75, y: 0.75, w: 0.25, h: 0.25 };
-    }
-
-    pure function stack(i: int, count: int, main: float) -> Box {
-        return count == 1 ? { x: 0, y: 0, w: 1, h: 1 }
-            : i == 0 ? { x: 0, y: 0, w: main, h: 1 }
-            : { x: main, y: (i - 1) / (count - 1), w: 1 - main, h: 1 / (count - 1) };
-    }
-
-    pure function free(i: int) -> Box {
+    pure function free(i: int) -> TileBox {
         return i == 0 ? { x: 0.05, y: 0.08, w: 0.46, h: 0.55 } : i == 1 ? { x: 0.36, y: 0.3, w: 0.44, h: 0.58 }
             : i == 2 ? { x: 0.56, y: 0.05, w: 0.38, h: 0.46 } : i == 3 ? { x: 0.1, y: 0.5, w: 0.36, h: 0.44 }
             : { x: 0.62, y: 0.52, w: 0.33, h: 0.42 };
+    }
+}
+
+// The person draws the places: a line is pulled, a place is cut in two or given back to those beside it.
+component Drawing inherits Rectangle {
+    in property <length> gap: 8px;
+    property <length> room-w: self.width - 8px;
+    property <length> room-h: self.height - 8px;
+
+    for box[i] in Api.tiling-places: Rectangle {
+        x: 8px + box.x * root.room-w;
+        y: 8px + box.y * root.room-h;
+        width: box.w * root.room-w - root.gap;
+        height: box.h * root.room-h - root.gap;
+        border-radius: 14px;
+        background: Theme.bg.transparentize(hover.has-hover ? 8% : 26%);
+        border-width: 1.5px;
+        border-color: hover.has-hover ? Theme.accent : Theme.ink.transparentize(72%);
+        animate background, border-color { duration: Theme.quick; }
+
+        hover := TouchArea { }
+
+        // Too small to be cut again: it can only go.
+        if self.width <= 118px && self.width > 38px && self.height > 40px: IconButton {
+            icon: Icons.trash;
+            label: @tr("Take this place out");
+            tone: Theme.ink;
+            enabled: Api.tiling-places.length > 1;
+            clicked => {
+                Api.tiling-place-remove(i);
+            }
+        }
+
+        if self.width > 118px && self.height > 44px: HorizontalLayout {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 112px;
+            height: 36px;
+            spacing: 2px;
+            IconButton {
+                icon: Icons.cols;
+                label: @tr("Cut it side by side");
+                tone: Theme.ink;
+                clicked => {
+                    Api.tiling-place-cut(i, true);
+                }
+            }
+
+            IconButton {
+                icon: Icons.rows;
+                label: @tr("Cut it one above the other");
+                tone: Theme.ink;
+                clicked => {
+                    Api.tiling-place-cut(i, false);
+                }
+            }
+
+            IconButton {
+                icon: Icons.trash;
+                label: @tr("Take this place out");
+                tone: Theme.ink;
+                enabled: Api.tiling-places.length > 1;
+                clicked => {
+                    Api.tiling-place-remove(i);
+                }
+            }
+        }
+    }
+
+    for cut in Api.tiling-cuts: line := Rectangle {
+        property <bool> taken: pull.pressed || pull.has-hover;
+        x: cut.side-by-side ? 4px + cut.x * root.room-w - 8px : 8px + cut.x * root.room-w;
+        y: cut.side-by-side ? 8px + cut.y * root.room-h : 4px + cut.y * root.room-h - 8px;
+        width: cut.side-by-side ? 16px : cut.length * root.room-w - root.gap;
+        height: cut.side-by-side ? cut.length * root.room-h - root.gap : 16px;
+
+        // A handle one sees, larger under the mouse.
+        Rectangle {
+            width: cut.side-by-side ? (line.taken ? 6px : 4px) : min(parent.width, line.taken ? 64px : 40px);
+            height: cut.side-by-side ? min(parent.height, line.taken ? 64px : 40px) : (line.taken ? 6px : 4px);
+            border-radius: 3px;
+            background: line.taken ? Theme.accent : Theme.ink;
+            animate width, height, background { duration: Theme.quick; }
+        }
+
+        pull := TouchArea {
+            mouse-cursor: cut.side-by-side ? MouseCursor.ew-resize : MouseCursor.ns-resize;
+            accessible-role: AccessibleRole.none;
+            property <length> from;
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    // On the drawing, not on the line, which goes along.
+                    self.from = cut.side-by-side ? line.x + self.mouse-x : line.y + self.mouse-y;
+                } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                    Api.tiling-cut-let-go();
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    Api.tiling-cut-pulled(cut, (cut.side-by-side ? (line.x + self.mouse-x - self.from) / root.room-w : (line.y + self.mouse-y - self.from) / root.room-h));
+                }
+            }
+        }
     }
 }
 
@@ -52,7 +130,8 @@ component Playground inherits VerticalLayout {
     property <int> layout: Api.tiling-enabled ? Api.tiling-layout : 4;
     property <float> gap: Api.tiling-gap;
     property <float> edge: Api.tiling-outer-gap;
-    property <float> main: Api.tiling-master / 100;
+    property <float> main: Api.tiling-master;
+    property <bool> drawing: root.layout == 10;
     // What a drag shows before it is let go (and saved).
     in property <float> live-gap: -1;
     in property <float> live-edge: -1;
@@ -70,8 +149,8 @@ component Playground inherits VerticalLayout {
         for app[i] in [{ name: "Terminal", icon: Icons.term }, { name: @tr("Browser"), icon: Icons.web },
             { name: @tr("Editor"), icon: Icons.code }, { name: @tr("Music"), icon: Icons.music },
             { name: @tr("Messages"), icon: Icons.chat }]: Rectangle {
-            property <bool> on: i < root.count;
-            property <Box> place: Arrange.box(root.layout, min(i, root.count - 1), root.count, root.live-main >= 0 ? root.live-main / 100 : root.main);
+            property <bool> on: i < root.count && !root.drawing;
+            property <TileBox> place: Arrange.box(root.layout, min(i, root.count - 1), root.count, root.focused, root.live-main >= 0 ? root.live-main : root.main);
             property <length> g: (root.live-gap >= 0 ? root.live-gap : root.gap) * 1px;
             property <length> e: root.layout == 4 ? 0px : (root.live-edge >= 0 ? root.live-edge : root.edge) * 1px;
             property <length> room-w: screen.width - 2 * self.e + (root.layout == 4 ? 0px : self.g);
@@ -125,9 +204,18 @@ component Playground inherits VerticalLayout {
                 }
             }
         }
+
+        if root.drawing: Drawing {
+            width: 100%;
+            height: 100%;
+        }
     }
 
-    HorizontalLayout {
+    if root.drawing: Hint {
+        text: @tr("Pull a line to change the sizes. Each new window takes the next place.");
+    }
+
+    if !root.drawing: HorizontalLayout {
         spacing: 10px;
         Button {
             text: @tr("Open a window");
@@ -162,9 +250,10 @@ component LayoutChoice inherits Pressable {
     in property <int> layout;
     in property <string> name;
     property <bool> on: Api.tiling-layout == root.layout;
+    // Enough of them to tell one from the other.
+    property <int> windows: root.layout == 3 ? 1 : root.layout == 5 ? 6 : root.layout == 10 ? min(6, Api.tiling-places.length)
+        : root.layout == 7 || root.layout == 8 || root.layout == 6 ? 3 : 4;
     label: root.name;
-    horizontal-stretch: 1;
-    min-width: 58px;
     height: 80px;
     ring-radius: 12px;
     accessible-item-selected: root.on;
@@ -180,14 +269,14 @@ component LayoutChoice inherits Pressable {
         border-width: root.on ? 2px : 0px;
         border-color: Theme.accent;
         background: root.has-hover ? Theme.line : Theme.panel;
-        for i in root.layout == 3 ? 1 : 4: Rectangle {
-            property <Box> place: Arrange.box(root.layout, i, root.layout == 3 ? 1 : 4, 0.55);
+        for i in root.windows: Rectangle {
+            property <TileBox> place: Arrange.box(root.layout, i, root.windows, 1, 58);
             x: 8px + self.place.x * (parent.width - 14px);
             y: 8px + self.place.y * (parent.height - 14px);
             width: self.place.w * (parent.width - 14px) - 2px;
             height: self.place.h * (parent.height - 14px) - 2px;
             border-radius: 3px;
-            background: i == 0 ? Theme.accent : Theme.dim;
+            background: i == (root.layout == 9 ? 1 : 0) ? Theme.accent : Theme.dim;
             border-width: root.layout == 4 ? 1px : 0px;
             border-color: Theme.panel;
         }
@@ -228,35 +317,32 @@ component Controls inherits VerticalLayout {
         }
     }
 
-    HorizontalLayout {
-        spacing: 8px;
-        LayoutChoice {
-            layout: 0;
-            name: @tr("Halves");
-        }
-
-        LayoutChoice {
-            layout: 1;
-            name: @tr("Main");
-        }
-
-        LayoutChoice {
-            layout: 2;
-            name: @tr("Columns");
-        }
-
-        LayoutChoice {
-            layout: 3;
-            name: @tr("One");
-        }
-
-        LayoutChoice {
-            layout: 4;
-            name: @tr("Free");
+    layouts := Grid {
+        property <[{layout: int, name: string}]> all: [
+            { layout: 0, name: @tr("Halves") }, { layout: 5, name: @tr("All the same") }, { layout: 1, name: @tr("Main") },
+            { layout: 7, name: @tr("Centered") }, { layout: 8, name: @tr("On top") }, { layout: 2, name: @tr("Columns") },
+            { layout: 6, name: @tr("Rows") }, { layout: 9, name: @tr("Accordion") }, { layout: 3, name: @tr("One") },
+            { layout: 10, name: @tr("My own") }, { layout: 4, name: @tr("Free") },
+        ];
+        item-min: 88px;
+        item-height: 80px;
+        gap: 9px;
+        count: self.all.length;
+        for choice[i] in self.all: LayoutChoice {
+            x: layouts.at-x(i);
+            y: layouts.at-y(i);
+            width: layouts.item-width;
+            layout: choice.layout;
+            name: choice.name;
         }
     }
 
-    if Api.tiling-layout == 1: LabeledSlider {
+    Hint {
+        text: Api.tiling-layout == 4 ? @tr("The windows stay where you put them.")
+            : @tr("On the screen, pull the edge between two windows to change their sizes, or drop a window beside another. Both stay that way.");
+    }
+
+    if Api.tiling-layout == 1 || Api.tiling-layout == 7 || Api.tiling-layout == 8 || Api.tiling-layout == 9: LabeledSlider {
         label: @tr("Size of the main window");
         minimum: 10;
         maximum: 90;

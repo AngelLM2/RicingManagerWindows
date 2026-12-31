@@ -35,7 +35,8 @@ Change Desktop::setMonitors(std::vector<Monitor> monitors)
     }
     const auto before = shownWindows();
     std::vector<Screen> screens;
-    std::vector<std::pair<std::size_t, std::string>> returned; // of `screens`: they had gone away; and who took their windows
+    std::vector<std::pair<std::size_t, std::string>>
+        returned; // of `screens`: they had gone away; and who took their windows
     screens.reserve(monitors.size());
     // By name first; a monitor whose name changed (a DisplayPort one waking up, a driver update) is the
     // one that was in the same place.
@@ -56,8 +57,8 @@ Change Desktop::setMonitors(std::vector<Monitor> monitors)
         {
             continue;
         }
-        const auto old =
-            std::ranges::find(m_screens, monitors[i].bounds, [](const Screen& s) { return s.monitor.bounds; });
+        const auto old = std::ranges::find(m_screens, monitors[i].bounds,
+                                           [](const Screen& s) { return s.monitor.bounds; });
         if (old != m_screens.end())
         {
             found[i] = std::move(*old);
@@ -81,10 +82,12 @@ Change Desktop::setMonitors(std::vector<Monitor> monitors)
         }
         else
         {
-            auto lost = std::ranges::find(m_lost, monitors[i].key, [](const Lost& l) { return l.screen.monitor.key; });
+            auto lost = std::ranges::find(m_lost, monitors[i].key,
+                                          [](const Lost& l) { return l.screen.monitor.key; });
             if (lost == m_lost.end())
             {
-                lost = std::ranges::find(m_lost, monitors[i].bounds, [](const Lost& l) { return l.screen.monitor.bounds; });
+                lost = std::ranges::find(m_lost, monitors[i].bounds,
+                                         [](const Lost& l) { return l.screen.monitor.bounds; });
             }
             if (lost != m_lost.end())
             {
@@ -119,7 +122,7 @@ Change Desktop::setMonitors(std::vector<Monitor> monitors)
         {
             const Workspace& workspace = gone.workspaces[w];
             const std::size_t to = std::cmp_equal(w, gone.active) ? static_cast<std::size_t>(refuge.active)
-                                                                     : std::min(w, refuge.workspaces.size() - 1);
+                                                                  : std::min(w, refuge.workspaces.size() - 1);
             for (const WindowId window : workspace.windows())
             {
                 refuge.workspaces[to].add(window, workspace.floating(window));
@@ -241,13 +244,13 @@ Change Desktop::add(WindowId window, std::size_t monitor, std::optional<int> wor
     return change;
 }
 
-bool Desktop::remove(WindowId window)
+bool Desktop::remove(WindowId window, bool comesBack)
 {
     for (Screen& screen : m_screens)
     {
         for (Workspace& workspace : screen.workspaces)
         {
-            if (workspace.remove(window))
+            if (workspace.remove(window, comesBack))
             {
                 return true;
             }
@@ -326,8 +329,8 @@ std::vector<std::pair<WindowId, Rect>> Desktop::placements(const LayoutOptions& 
     std::vector<std::pair<WindowId, Rect>> out;
     for (const Screen& screen : m_screens)
     {
-        const auto placed =
-            screen.workspaces[static_cast<std::size_t>(screen.active)].placements(screen.monitor.work, options);
+        const auto placed = screen.workspaces[static_cast<std::size_t>(screen.active)].placements(
+            screen.monitor.work, options);
         out.insert(out.end(), placed.begin(), placed.end());
     }
     return out;
