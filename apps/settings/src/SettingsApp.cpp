@@ -5506,10 +5506,10 @@ void SettingsApp::bind()
                 const bool ends = !domain::withStyle(bar).right.empty();
                 settings::addItem(bar, ends ? settings::Zone::Right : settings::Zone::Center, plugin);
                 auto& items = ends ? bar.right : bar.center;
-                if (const auto clock = std::ranges::find(items, "clock", &domain::BarItem::id);
-                    clock != items.end())
+                if (const auto hour = std::ranges::find(items, "clock", &domain::BarItem::id);
+                    hour != items.end())
                 {
-                    std::rotate(clock, std::prev(items.end()),
+                    std::rotate(hour, std::prev(items.end()),
                                 items.end()); // from the end to before the clock
                 }
             }
