@@ -76,6 +76,8 @@ public static extern bool SpiGetBool(uint action, uint param, ref int value, uin
 $animationsWere = 0
 [void][Rmw.Win]::SpiGetBool(0x1042, 0, [ref]$animationsWere, 0) # SPI_GETCLIENTAREAANIMATION
 [void][Rmw.Win]::SpiSetPointer(0x1043, 0, [IntPtr]1, 2)          # SPI_SETCLIENTAREAANIMATION, SPIF_SENDCHANGE
+# A window shows its content while it is dragged, as on any PC (a server draws only an outline).
+[void][Rmw.Win]::SpiSetPointer(0x0025, 1, [IntPtr]::Zero, 2)     # SPI_SETDRAGFULLWINDOWS
 
 function Invoke-Rmw([string[]] $Arguments) {
     $output = & $rmw @Arguments --data-dir $data 2>&1 | Out-String

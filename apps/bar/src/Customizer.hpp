@@ -131,7 +131,8 @@ private:
     [[nodiscard]] bool overBar(std::int32_t x, std::int32_t y, double around) const;
     [[nodiscard]] std::optional<std::pair<std::size_t, std::size_t>> pieceAt(double at) const;
     [[nodiscard]] bar::ZoneLengths lengths() const;
-    [[nodiscard]] double inset() const;
+    [[nodiscard]] double inset() const;     // from its ends to its first and last pieces, now
+    [[nodiscard]] double ownInset() const;  // and when nobody edits it
     [[nodiscard]] double lengthNow() const; // of the bar, logical pixels
     [[nodiscard]] double stripLong()
         const; // of the pieces on it: the bar gets there a moment later, if it can

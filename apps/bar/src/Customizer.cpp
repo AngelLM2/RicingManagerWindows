@@ -34,6 +34,7 @@ constexpr double kGap = 12.0; // from the bar, logical pixels
 constexpr double kRadius = 22.0;
 constexpr double kEdgeReach = 7.0;  // of the bar's inner edge
 constexpr double kEndReach = 9.0;   // of its two ends
+constexpr double kHandRoom = 16.0;  // more at each end of one that is as long as its pieces: to carry it by
 constexpr double kFarthest = 40.0;  // from the screen's edge, carried a little away from it
 constexpr double kDockGap = 6.0;    // between two apps of a dock (RmwDock)
 constexpr double kPullOut = 34.0;   // away from the bar, a widget is out of it
@@ -146,12 +147,8 @@ Value wordsValue(bool pt)
         {"place", say("Lugar", "Place")},
         {"desk", say("\u00C1rea de trabalho", "Desktop")},
         {"friends", say("Pet e ilha", "Pet and island")},
-        {"pieces-hint",
-         say("Arraste pe\u00E7as e \u00EDcones para onde quiser; fora da barra, eles saem. Puxe as pontas e "
-             "a "
-             "borda para mudar o tamanho dela.",
-             "Drag pieces and icons wherever you like; out of the bar, they leave it. Pull its ends "
-             "and its edge to change its size.")},
+        {"pieces-hint", say("Arraste pe\u00E7as e \u00EDcones; puxe as pontas para esticar a barra.",
+                            "Drag pieces and icons; pull the bar's ends to stretch it.")},
         {"desk-hint", say("Um clique p\u00F5e o widget na tela. Depois \u00E9 s\u00F3 arrastar.",
                           "A click puts it on the screen. Then drag it wherever you like.")},
         {"thickness", say("Tamanho", "Size")},
@@ -617,6 +614,11 @@ void Customizer::letGo()
 
 double Customizer::inset() const
 {
+    return ownInset() + (m_target && m_target->config.length.fit ? kHandRoom : 0.0);
+}
+
+double Customizer::ownInset() const
+{
     return m_target ? numberOf(m_target->instance, "bar-inset") : 8.0;
 }
 
@@ -804,11 +806,12 @@ void Customizer::onBar(const BarWindow::Pointer& pointer)
                         : pointer.kind == BarWindow::Pointer::Kind::Leave ? Hold::Nothing
                                                                           : handleAt(pointer.x, pointer.y);
     lightHandle(handle);
+    const bool over = pieceAt(along(pointer.x, pointer.y)).has_value(); // between them, the bar itself
     const bool end = handle == Hold::Start || handle == Hold::End;
-    SetCursor(LoadCursorW(nullptr, handle == Hold::Edge      ? (flat ? IDC_SIZENS : IDC_SIZEWE)
-                                   : end                     ? (flat ? IDC_SIZEWE : IDC_SIZENS)
-                                   : m_hold != Hold::Nothing ? IDC_SIZEALL
-                                                             : IDC_HAND));
+    SetCursor(LoadCursorW(nullptr, handle == Hold::Edge ? (flat ? IDC_SIZENS : IDC_SIZEWE)
+                                   : end                ? (flat ? IDC_SIZEWE : IDC_SIZENS)
+                                   : m_hold != Hold::Nothing || (!m_pressed && !over) ? IDC_SIZEALL
+                                                                                      : IDC_HAND));
 }
 
 Customizer::Hold Customizer::handleAt(std::int32_t x, std::int32_t y) const
@@ -950,11 +953,7 @@ void Customizer::drag(std::int32_t x, std::int32_t y)
             m_target->window->restyle(config);
         }
     }
-    else if (m_hold == Hold::Start || m_hold == Hold::End)
-    {
-        stretch(x, y);
-    }
-    else if (m_hold == Hold::Bar)
+    else if (m_hold == Hold::Start || m_hold == Hold::End || m_hold == Hold::Bar)
     {
         // A little way: along its edge, or off it. Farther: to another edge.
         const auto away = static_cast<std::int32_t>(std::lround(kCarry * scale));
@@ -964,6 +963,14 @@ void Customizer::drag(std::int32_t x, std::int32_t y)
         if (stays)
         {
             stretch(x, y);
+        }
+        else if (m_hold != Hold::Bar)
+        {
+            // Taken by an end, but not along the edge: it is the bar that goes, as it was.
+            m_hold = Hold::Bar;
+            m_target->config = m_before;
+            m_target->window->restyle(m_before);
+            lay(false);
         }
         const std::optional<domain::BarPosition> edge =
             stays ? std::nullopt : std::optional(nearestEdge(x, y));
@@ -1008,7 +1015,7 @@ void Customizer::stretch(std::int32_t x, std::int32_t y)
                            : m_hold == Hold::End ? bar::Grip::End
                                                  : bar::Grip::Whole;
     const bar::Stretch now =
-        bar::stretched(grip, was, low, high, edge, by, bar::stripLength(lengths(), inset()) * scale,
+        bar::stretched(grip, was, low, high, edge, by, bar::stripLength(lengths(), ownInset()) * scale,
                        kShortest * scale, scale);
     domain::BarConfig config = m_target->config;
     if (grip == bar::Grip::Whole)
@@ -1551,7 +1558,7 @@ bar::Rect Customizer::stripAt(domain::BarPosition edge) const
     config.position = edge;
     return bar::windowRect(
         config, {info.rcMonitor.left, info.rcMonitor.top, info.rcMonitor.right, info.rcMonitor.bottom},
-        m_target->window->scale(), bar::stripLength(lengths(), inset()));
+        m_target->window->scale(), bar::stripLength(lengths(), ownInset()));
 }
 
 // ---- the panel says how things are
