@@ -77,8 +77,10 @@ public:
     // "close".
     [[nodiscard]] bool closedByThisClick() const noexcept;
 
-    // A press on a bar leaves it open: it is about that bar.
-    void setStaysOverBars(bool stays) noexcept { m_staysOverBars = stays; }
+    // What is pressed on the screen that is ours (a bar, a widget, another menu) leaves it open: it is about them.
+    void setStaysOverOurs(bool stays) noexcept { m_staysOverOurs = stays; }
+    // The bar it opened from was made again: that one stays out now.
+    void attachTo(void* bar);
 
     // Called when it hides, by itself or not: the menu resets its search.
     void setOnHidden(std::function<void()> hidden) { m_onHidden = std::move(hidden); }
@@ -113,7 +115,7 @@ private:
     std::uint32_t m_factor = 1;
     void* m_bar = nullptr;    // HWND: held while open
     void* m_before = nullptr; // HWND: who had the focus
-    bool m_staysOverBars = false;
+    bool m_staysOverOurs = false;
     bool m_shown = false;     // open, or opening
     bool m_onScreen = false;  // ... or still fading out
     bool m_drawPending = false;

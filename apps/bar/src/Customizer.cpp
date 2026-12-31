@@ -191,11 +191,11 @@ bool Customizer::ensure()
     }
     m_instance = std::move(made.instance);
     m_window = made.window;
-    m_window->setStaysOverBars(true); // the bar is what it works on: a press on it does not close it
+    m_window->setStaysOverOurs(true); // the bar is what it works on: a press on it does not close it
     m_window->setOnHidden([this] {
         // Not inside whatever closed it: the bar is made again when it is let go of.
         slint::invoke_from_event_loop([this, alive = std::weak_ptr<int>(m_alive)] {
-            if (!alive.expired())
+            if (!alive.expired() && !m_window->shown()) // opened again meanwhile
             {
                 close();
             }
@@ -367,6 +367,7 @@ void Customizer::placePanel(bool opening)
     }
     else
     {
+        m_window->attachTo(bar);
         m_window->moveTo(place.rect);
     }
 }
@@ -690,6 +691,10 @@ void Customizer::onBar(const BarWindow::Pointer& pointer)
             m_target->instance->set_property("edit-hot", Value(-1.0));
         }
         break;
+    }
+    if (!m_target)
+    {
+        return; // what was let go of left no bar
     }
     // The pointer says what a press there would do.
     const bool flat = bar::isHorizontal(m_target->config.position);

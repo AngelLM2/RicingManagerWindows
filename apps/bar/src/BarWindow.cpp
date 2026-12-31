@@ -1072,7 +1072,38 @@ void BarWindow::restyle(const domain::BarConfig& config)
     const auto kind = m_config.background.kind;
     m_translucent = kind != domain::BarBackground::Kind::Solid || m_config.radius > 0 ||
                     m_config.background.opacity.value_or(1.0) < 1.0;
-    place();
+    // In somebody's hand: nothing is asked of the shell (every window would move at each step). The strip it holds
+    // is worked out again when the bar is made anew, as it was let go of.
+    if (m_config.mode == domain::BarMode::Reserve && m_space && !m_space->granted().empty() && !m_autohide)
+    {
+        const bar::Rect held = m_space->granted();
+        bar::Rect strip = bar::reservation(m_config, m_screen, m_scale);
+        const auto shift = [&](std::int32_t dx, std::int32_t dy) {
+            strip = {strip.left + dx, strip.top + dy, strip.right + dx, strip.bottom + dy};
+        };
+        switch (m_config.position)
+        {
+        case domain::BarPosition::Top:
+            shift(0, held.top - m_screen.top);
+            break;
+        case domain::BarPosition::Bottom:
+            shift(0, held.bottom - m_screen.bottom);
+            break;
+        case domain::BarPosition::Left:
+            shift(held.left - m_screen.left, 0);
+            break;
+        case domain::BarPosition::Right:
+            shift(held.right - m_screen.right, 0);
+            break;
+        }
+        m_area = strip;
+    }
+    m_placedContent = m_config.length.fit && m_contentLength ? m_contentLength() : 0.0;
+    m_shownContent = m_placedContent;
+    m_growing = false;
+    m_glassRect = {}; // its corners may be others
+    reshape();
+    request_redraw();
 }
 
 std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::intptr_t lParam)

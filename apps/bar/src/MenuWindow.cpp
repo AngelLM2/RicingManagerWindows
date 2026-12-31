@@ -156,14 +156,21 @@ struct MenuWindow::Access
         }
     }
 
+    static bool isOurs(HWND window)
+    {
+        DWORD process = 0;
+        return window != nullptr && GetWindowThreadProcessId(window, &process) != 0 && process == GetCurrentProcessId();
+    }
+
     // A button went down at that point (screen): the menus that are not there close.
     static void closeOutside(std::int32_t x, std::int32_t y, bool onBar)
     {
         ++g_press;
         const auto open = g_open; // each one leaves the list as it closes
+        const bool ours = isOurs(WindowFromPoint({x, y}));
         for (MenuWindow* menu : open)
         {
-            if (!contains(menu->m_place.rect, x, y) && !(onBar && menu->m_staysOverBars))
+            if (!contains(menu->m_place.rect, x, y) && !(ours && menu->m_staysOverOurs))
             {
                 menu->m_closedBy = g_press;
                 menu->hide(onBar); // a bar never takes the focus; another window does, by itself
@@ -451,6 +458,16 @@ void MenuWindow::showAt(const MenuPlace& place, void* bar)
     wantFrame();
 }
 
+void MenuWindow::attachTo(void* bar)
+{
+    if (m_shown && bar != m_bar)
+    {
+        BarWindow::hold(m_bar, false); // nothing when it is gone
+        m_bar = bar;
+        BarWindow::hold(m_bar, true);
+    }
+}
+
 void MenuWindow::moveTo(const bar::Rect& rect)
 {
     if (!m_shown || rect.empty() || rect == m_place.rect)
@@ -650,7 +667,9 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
         return m_shown && contains(m_place.rect, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)) ? HTCLIENT
                                                                                                  : HTTRANSPARENT;
     case WM_ACTIVATE:
-        if (LOWORD(wParam) == WA_INACTIVE && m_kind == Kind::Menu)
+        if (LOWORD(wParam) == WA_INACTIVE && m_kind == Kind::Menu &&
+            // Another menu of ours took it for a moment, and gives it back.
+            !(m_staysOverOurs && Access::isOurs(reinterpret_cast<HWND>(lParam)))) // NOLINT(performance-no-int-to-ptr)
         {
             hide(false); // Alt+Tab, another window: like Windows' own Start
         }
