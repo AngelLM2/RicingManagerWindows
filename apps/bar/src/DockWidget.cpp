@@ -176,6 +176,21 @@ public:
     }
 
 private:
+    struct Pinned
+    {
+        std::string id;     // as `rmw apps` gives it (what is opened)
+        std::wstring match; // platform::comparableAppId
+        std::shared_ptr<const AppFace> face;
+    };
+    struct Group
+    {
+        std::string pinnedId;  // empty: not pinned
+        std::wstring identity; // to compare
+        std::wstring raw;      // as its windows say it
+        std::vector<void*> windows;
+        std::string name;
+    };
+
     // On that bar.
     [[nodiscard]] bool isOn(const Instance& instance) const
     {
@@ -240,21 +255,6 @@ private:
             });
         });
     }
-
-    struct Pinned
-    {
-        std::string id;     // as `rmw apps` gives it (what is opened)
-        std::wstring match; // platform::comparableAppId
-        std::shared_ptr<const AppFace> face;
-    };
-    struct Group
-    {
-        std::string pinnedId;  // empty: not pinned
-        std::wstring identity; // to compare
-        std::wstring raw;      // as its windows say it
-        std::vector<void*> windows;
-        std::string name;
-    };
 
     void pin(const std::string& id)
     {
