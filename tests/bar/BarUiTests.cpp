@@ -371,7 +371,7 @@ TEST(BarSurface, APinnedAppIsCarriedToAnotherPlaceOfTheDock)
     drag(middle(1), 690.0F);
     EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{1, 2}})) << "no farther than the pinned ones";
     drag(middle(3), middle(0));
-    EXPECT_TRUE(carried.empty()) << "one that is not pinned has no place of its own";
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{3, 0}})) << "one that is not pinned gets a place too";
     drag(middle(1), middle(1) + 2.0F);
     EXPECT_TRUE(carried.empty());
     EXPECT_EQ(opened, std::vector<int>{1}) << "a hand that trembles still clicks";

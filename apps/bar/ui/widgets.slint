@@ -424,6 +424,8 @@ export component RmwDock inherits Rectangle {
     callback middle(int);
     callback carried(int, int);   // the app, and its new place
     property <int> held: -1;      // the place of the one that is carried
+    // A pinned one goes among the pinned ones; one that is not, there too, where it is pinned.
+    property <int> farthest: min(root.length - 1, root.held < root.pins ? root.pins - 1 : root.pins);
     property <length> hand;       // where the pointer is, along the dock
     property <length> along;      // how far it was taken
     property <int> goal: root.held < 0 ? -1 : root.place-at(root.hand);
@@ -431,7 +433,7 @@ export component RmwDock inherits Rectangle {
     property <int> length: root.apps.length;
     changed length => { root.held = -1; } // an app came or went meanwhile: nobody stays aside
     pure function place-at(x: length) -> int {
-        return clamp(floor((root.current >= 0 && x > root.current * root.step + root.size / 2 ? max(root.current * root.step + root.size / 2, x - root.words) : x) / root.step), 0, root.length - 1);
+        return clamp(floor((root.current >= 0 && x > root.current * root.step + root.size / 2 ? max(root.current * root.step + root.size / 2, x - root.words) : x) / root.step), 0, root.farthest);
     }
     pure function aside(i: int) -> length {
         return root.held < 0 || i == root.held ? 0px : i > root.held && i <= root.goal ? -root.gap : i < root.held && i >= root.goal ? root.gap : 0px;
@@ -515,9 +517,10 @@ export component RmwDockColumn inherits Rectangle {
     callback middle(int);
     callback carried(int, int);
     property <int> held: -1;
+    property <int> farthest: min(root.length - 1, root.held < root.pins ? root.pins - 1 : root.pins);
     property <length> hand;
     property <length> along;
-    property <int> goal: root.held < 0 ? -1 : clamp(floor(root.hand / root.step), 0, root.length - 1);
+    property <int> goal: root.held < 0 ? -1 : clamp(floor(root.hand / root.step), 0, root.farthest);
     property <int> length: root.apps.length;
     changed length => { root.held = -1; }
     pure function aside(i: int) -> length {
