@@ -102,7 +102,7 @@ private:
     void number();
 
     Host m_host;
-    std::optional<slint::interpreter::ComponentDefinition> m_definition;
+    std::shared_ptr<const slint::interpreter::ComponentDefinition> m_definition;
     std::vector<DeskScreen> m_screens;
     std::vector<std::unique_ptr<Card>> m_cards;                       // in the plan's order
     std::vector<std::pair<std::size_t, domain::DeskWidget>> m_absent; // of monitors that are not there now

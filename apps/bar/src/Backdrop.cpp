@@ -441,7 +441,8 @@ slint::Image Backdrop::behind(const bar::Rect& part, int width, int height) cons
     return view != nullptr ? view->glass.behind(shareOf(part, view->screen), width, height) : slint::Image();
 }
 
-slint::Image Backdrop::ground(const bar::Rect& part, int width, int height, const Finish& finish) const
+slint::Image groundOver(const GlassPicture* glass, const GlassRect& share, int width, int height,
+                        const Finish& finish)
 {
     if (width <= 0 || height <= 0)
     {
@@ -449,11 +450,10 @@ slint::Image Backdrop::ground(const bar::Rect& part, int width, int height, cons
     }
     std::vector<float> rgb;
     domain::Color whole = finish.tint;
-    if (const View* view = viewOf(part); view != nullptr && showsThrough(finish.material))
+    if (glass != nullptr && showsThrough(finish.material))
     {
-        const GlassRect share = shareOf(part, view->screen);
-        rgb = view->glass.through(share, width, height);
-        whole = view->glass.mean(share);
+        rgb = glass->through(share, width, height);
+        whole = glass->mean(share);
     }
     if (rgb.empty())
     {
@@ -467,6 +467,13 @@ slint::Image Backdrop::ground(const bar::Rect& part, int width, int height, cons
     }
     lay(rgb, width, height, finish, whole);
     return smoothPicture(rgb, width, height);
+}
+
+slint::Image Backdrop::ground(const bar::Rect& part, int width, int height, const Finish& finish) const
+{
+    const View* view = viewOf(part);
+    return groundOver(view != nullptr ? &view->glass : nullptr,
+                      view != nullptr ? shareOf(part, view->screen) : GlassRect{}, width, height, finish);
 }
 
 std::vector<std::uint32_t> Backdrop::groundPixels(const bar::Rect& part, const Finish& finish) const

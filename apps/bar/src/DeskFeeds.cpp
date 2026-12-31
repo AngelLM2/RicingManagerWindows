@@ -659,6 +659,12 @@ public:
             pickFolder();
         }
     }
+    [[nodiscard]] Still still() const override
+    {
+        return m_shown.size().width > 0 ? Still::Ready
+               : m_looked && !m_loading ? Still::Nothing
+                                        : Still::Waiting;
+    }
     void dressed(const domain::Color& /*ink*/, const domain::Color& accent) override
     {
         if (std::exchange(m_accent, accent) != accent && prints() && m_laid.empty())
@@ -676,6 +682,7 @@ private:
                 if (!alive.expired())
                 {
                     m_files = std::move(found);
+                    m_looked = true;
                     m_last.clear();
                     m_unreadable = 0;
                     m_laid.clear(); // of another folder
@@ -853,6 +860,7 @@ private:
     static constexpr int kUnreadableInARow = 12;
     int m_unreadable = 0;
     bool m_loading = false;
+    bool m_looked = false; // for the files, once
     std::size_t m_subscription = 0;
     slint::Timer m_timer;
 };
@@ -900,6 +908,18 @@ public:
     WeatherFeed& operator=(const WeatherFeed&) = delete;
     WeatherFeed(WeatherFeed&&) = delete;
     WeatherFeed& operator=(WeatherFeed&&) = delete;
+
+    [[nodiscard]] Still still() const override
+    {
+        return m_now.known ? Still::Ready : m_name.empty() || m_failed > 0 ? Still::Nothing : Still::Waiting;
+    }
+    // A degree more or less says nothing.
+    [[nodiscard]] std::string gist() const override
+    {
+        return m_now.known ? std::format("{}|{}|{}", m_name, weatherIcon(m_now.code, m_now.day),
+                                         std::lround(m_now.degrees / 3.0))
+                           : std::string();
+    }
 
     void act(std::string_view /*what*/) override { m_context.ask(0); }
     [[nodiscard]] std::vector<PopupRow> rows() const override

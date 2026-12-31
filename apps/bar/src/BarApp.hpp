@@ -5,6 +5,7 @@
 #include "Customizer.hpp"
 #include "Desk.hpp"
 #include "Island.hpp"
+#include "LockWidgets.hpp"
 #include "PetWindow.hpp"
 #include "PluginBridge.hpp"
 #include "PluginWidgets.hpp"
@@ -112,6 +113,7 @@ private:
     void barMenu(const Shown& shown);                               // a right click on no widget
     void showDesk(const std::vector<Screen>& monitors, bool again); // the widgets of the desktop
     void makeDesk();
+    void showLock(const std::vector<Screen>& monitors); // the widgets of the lock screen's picture
     // Changes a bar of the plan in the rice's file: `how` gets it as the file writes it, and the rice's
     // colors.
     void editBar(std::size_t index,
@@ -164,6 +166,7 @@ private:
     bar::Plan m_plan; // the one that shows
     std::vector<std::unique_ptr<Shown>> m_bars;
     std::unique_ptr<Desk> m_desk;
+    std::unique_ptr<LockWidgets> m_lock;
     std::unique_ptr<PetWindow> m_pet;
     domain::PetConfig m_petShown;
     std::unique_ptr<Island> m_island;

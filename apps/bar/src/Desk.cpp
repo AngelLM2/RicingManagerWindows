@@ -1,7 +1,7 @@
 #include "Desk.hpp"
 
 #include "Backdrop.hpp"
-#include "EmbeddedUi.hpp"
+#include "DeskCard.hpp"
 #include "Prompt.hpp"
 
 #include "rmw/base/Log.hpp"
@@ -22,9 +22,6 @@ namespace
 
 using slint::interpreter::Value;
 
-constexpr double kRadius = 26.0;
-constexpr double kGlassTint = 0.5; // of the tint over the glass
-
 // UI thread only.
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
 bool g_wantsWindow = false;
@@ -34,17 +31,6 @@ DeskWindow* g_created = nullptr;
 slint::Color colorOf(const domain::Color& color)
 {
     return slint::Color::from_rgb_uint8(color.r, color.g, color.b);
-}
-
-std::optional<domain::Color> colorIn(const std::optional<domain::ColorRef>& ref)
-{
-    const auto* color = ref ? std::get_if<domain::Color>(&ref->value) : nullptr;
-    return color != nullptr ? std::optional(*color) : std::nullopt;
-}
-
-int sizeNumber(domain::DeskSize size) noexcept
-{
-    return size == domain::DeskSize::Small ? 0 : size == domain::DeskSize::Medium ? 1 : 2;
 }
 
 // The size a new one of that kind comes in.
@@ -268,15 +254,7 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
 {
     if (!m_definition)
     {
-        slint::interpreter::ComponentCompiler compiler;
-        m_definition = compiler.build_from_source(uiSource("desk"), "desk.slint");
-        for (const auto& diagnostic : compiler.diagnostics())
-        {
-            if (diagnostic.level == slint::interpreter::DiagnosticLevel::Error)
-            {
-                log::error("desk: line {}: {}", diagnostic.line, std::string_view(diagnostic.message));
-            }
-        }
+        m_definition = deskDefinition();
         if (!m_definition)
         {
             return nullptr;
@@ -311,10 +289,7 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
         .lost = {},
     });
     auto& instance = *card->instance;
-    instance->set_property("kind", Value(slint::SharedString(widget.kind)));
-    instance->set_property("size", Value(static_cast<double>(sizeNumber(widget.size))));
-    instance->set_property("clear", Value(widget.style == domain::DeskStyle::Clear));
-    instance->set_property("radius", Value(kRadius));
+    setKind(instance, widget);
     instance->set_callback("act", [self](std::span<const Value> arguments) {
         const auto what = arguments.empty() ? std::nullopt : arguments[0].to_string();
         if (what && self->feed)
@@ -350,7 +325,7 @@ void Desk::place(Card& card, const bar::Rect& rect)
     const DeskScreen& screen = m_screens[card.screen];
     const slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> weak(*card.instance);
     card.window->placeAt(
-        rect, screen.scale, kRadius, card.widget.style == domain::DeskStyle::Clear, [weak](bool white) {
+        rect, screen.scale, kCardRadius, card.widget.style == domain::DeskStyle::Clear, [weak](bool white) {
             if (auto strong = weak.lock())
             {
                 (*strong)->set_property("matte",
@@ -380,47 +355,20 @@ void Desk::dress(Card& card)
 {
     const domain::Color behind =
         Backdrop::instance().colorBehind(card.window->rect()).value_or(domain::Color{0x2A, 0x2C, 0x38, 255});
-    const bool light = luminanceOf(behind) > 0.42;
-    const domain::Color tint = colorIn(card.widget.tint)
-                                   .value_or(light ? blend(behind, {255, 255, 255, 255}, 0.72)
-                                                   : blend(behind, {8, 8, 16, 255}, 0.66));
-    card.finish.reset();
-    if (const auto material = materialOf(card.widget.style))
-    {
-        const Finish finish{*material, tint, *material == Material::Crystal ? kCrystalShare : kGlassTint,
-                            kRadius * card.window->drawnScale(), card.window->drawnScale()};
-        card.finish = readable(finish, behind, colorIn(card.widget.foreground).value_or(inkOver(behind)));
-    }
-    const domain::Color ground = card.finish ? groundOf(*card.finish, behind) : behind;
-    domain::Color ink = colorIn(card.widget.foreground).value_or(inkOver(ground));
-    if (contrastOf(ink, ground) < 3.0)
-    {
-        ink = inkOver(ground); // the rice's own would not be read here
-    }
-    domain::Color accent =
-        colorIn(card.widget.accent).value_or(m_accent.value_or(domain::Color{0x60, 0xCD, 0xFF, 255}));
-    const domain::Color away =
-        luminanceOf(ground) > 0.4 ? domain::Color{0, 0, 0, 255} : domain::Color{255, 255, 255, 255};
-    for (int step = 0; step < 6 && contrastOf(accent, ground) < 2.0; ++step)
-    {
-        accent = blend(accent, away, 0.16);
-    }
-    const domain::Color on = inkOver(accent);
-    auto& instance = *card.instance;
-    instance->set_property("tint", Value(slint::Brush(colorOf(ground))));
-    instance->set_property("ink", Value(slint::Brush(colorOf(ink))));
-    instance->set_property("accent", Value(slint::Brush(colorOf(accent))));
-    instance->set_property("on", Value(slint::Brush(colorOf(on))));
+    const CardColors colors = cardColors(card.widget, behind, m_accent, card.window->drawnScale());
+    card.finish = colors.finish;
+    setColors(*card.instance, colors);
     // Its menu and its form: the same colors, on a ground that nothing shows through.
     card.look.tint =
-        colorOf(card.finish && showsThrough(card.finish->material) ? blend(ground, tint, 0.6) : ground);
-    card.look.foreground = colorOf(ink);
-    card.look.accent = colorOf(accent);
+        colorOf(card.finish && showsThrough(card.finish->material) ? blend(colors.ground, colors.tint, 0.6)
+                                                                   : colors.ground);
+    card.look.foreground = colorOf(colors.ink);
+    card.look.accent = colorOf(colors.accent);
     card.look.radius = 14.0;
     glaze(card);
     if (card.feed)
     {
-        card.feed->dressed(ink, accent);
+        card.feed->dressed(colors.ink, colors.accent);
     }
 }
 

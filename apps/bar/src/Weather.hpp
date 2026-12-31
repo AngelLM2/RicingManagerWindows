@@ -11,7 +11,8 @@ namespace rmw::barapp
 {
 
 // The weather widget's: open-meteo.com, which asks for no account and no key. Nothing goes there but the name
-// typed into the search and the place chosen; and nothing at all while no weather widget is on the desktop.
+// typed into the search and the place chosen; and nothing at all while no weather widget is on the desktop or
+// in the lock screen's picture.
 struct WeatherHour
 {
     int hour = 0; // 0..23, of the place

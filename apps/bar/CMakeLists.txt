@@ -14,11 +14,13 @@ add_library(rmw_bar_ui STATIC
     src/AppBarSpace.cpp
     src/AppFaces.cpp
     src/AppLook.cpp
+    src/AskCore.cpp
     src/Backdrop.cpp
     src/BarApp.cpp
     src/BarWindow.cpp
     src/Customizer.cpp
     src/Desk.cpp
+    src/DeskCard.cpp
     src/DeskFeeds.cpp
     src/DeskWindow.cpp
     src/DockWidget.cpp
@@ -26,6 +28,7 @@ add_library(rmw_bar_ui STATIC
     src/Http.cpp
     src/Island.cpp
     src/IslandWindow.cpp
+    src/LockWidgets.cpp
     src/Lyrics.cpp
     src/LyricsClient.cpp
     src/MediaWidget.cpp

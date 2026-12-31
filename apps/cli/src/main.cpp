@@ -1086,9 +1086,11 @@ int run(std::span<const std::string> args)
     {
         return pluginCommand(*options);
     }
-    constexpr std::array<std::string_view, 17> kCommands = {
-        "apps",     "apply",   "validate", "status",   "history",   "restore",  "export", "import",  "part",
-        "monitors", "inspect", "action",   "settings", "autostart", "shutdown", "pack",   "recover",
+    // ("lockscreen-drawn" is rmw-bar's, not in the usage: it drew the lock screen's widgets.)
+    constexpr std::array<std::string_view, 18> kCommands = {
+        "apps",     "apply",     "validate", "status",   "history", "restore",
+        "export",   "import",    "part",     "monitors", "inspect", "action",
+        "settings", "autostart", "shutdown", "pack",     "recover", "lockscreen-drawn",
     };
     if (std::ranges::find(kCommands, command) == kCommands.end())
     {
@@ -1532,6 +1534,11 @@ int run(std::span<const std::string> args)
     if (command == "part")
     {
         return partCommand(client, *options);
+    }
+    if (command == "lockscreen-drawn")
+    {
+        auto set = operation(client, "lockscreen.drawn", Json::object(), options->wait);
+        return set ? Ok : failure(set.error());
     }
     if (command == "settings")
     {
