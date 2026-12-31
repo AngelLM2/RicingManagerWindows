@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.28)
 
 project(
     RicingManagerWindows
-    VERSION 2.0.0
+    VERSION 2.1.0
     DESCRIPTION "Open-source, lightweight and reversible Windows customizer"
     HOMEPAGE_URL "https://github.com/AngelLM2/RicingManagerWindows"
     LANGUAGES CXX

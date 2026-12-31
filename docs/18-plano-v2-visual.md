@@ -99,6 +99,14 @@ mais lenta e com mais memória, e avisos do Windows por cima da tela.
 AddressSanitizer: 494 de 495, nenhum erro de memória; o que falha é tempo (a trava de 50 ms do plugin chega antes da de
 16 MB).
 
+## Windows 10
+
+Medido em 2026-12-31 no Windows Server 2022 x64 (compilação 20348, o Explorer e a barra do Windows 10), decisões no
+[ADR-0029](adr/0029-windows-10.md): sistema 131 de 131, janelas lado a lado 92 de 92, quebra 77 de 77, barra 63 de 64,
+bandeja 50 de 51, a janela do app 54 de 55, instalador 51 de 53, plugins 42 de 43, pacotes 33 de 35, restauração 40 de 41.
+O que falhou é da máquina (sem placa de vídeo, sem o serviço de mídia do Windows, avisos por cima) ou do próprio teste.
+Falta um PC com Windows 10.
+
 ## Falta conferir num PC de verdade
 
 - [ ] Wallpaper em vídeo e partículas: as máquinas de teste não têm placa de vídeo.

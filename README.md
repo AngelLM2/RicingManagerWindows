@@ -3,10 +3,10 @@
 > 🇧🇷 [Português](#português) · 🇺🇸 [English](#english)
 
 [![Release](https://img.shields.io/github/v/release/AngelLM2/RicingManagerWindows?label=vers%C3%A3o&color=2ea44f)](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)
-[![Windows 11](https://img.shields.io/badge/Windows%2011-x64-2ea44f)](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)
+[![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2ea44f)](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)
 [![GPLv3](https://img.shields.io/badge/licen%C3%A7a-GPLv3-2ea44f)](LICENSE)
 
-**[⬇ Baixar / Download](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)** · `RicingManager-2.0.0-setup.exe`
+**[⬇ Baixar / Download](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)** · `RicingManager-<versão>-setup.exe`
 
 ![As barras / The bars](docs/images/barras.jpg)
 
@@ -45,7 +45,7 @@ Planejamento completo: [docs/README.md](docs/README.md).
 
 ### Instalar
 
-Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Ele já traz nove **rices oficiais**, com arte original desenhada por código (nada baixado):
+Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Funciona no Windows 11 e no Windows 10 (versão 2004 ou mais nova, 64 bits); no 10, os cantos, as bordas e o Mica das janelas dos outros apps ficam de fora, porque só o 11 os desenha. Ele já traz nove **rices oficiais**, com arte original desenhada por código (nada baixado):
 
 - **Tokyo Midnight:** anéis de azul em volta de uma lua rosa, que respiram (vídeo).
 - **Diva Stage:** cortinas de luz, do verde-água ao rosa, e uma dock (vídeo).
@@ -275,7 +275,7 @@ Browse the [English documentation](docs/en/README.md); the original planning his
 
 ### Install
 
-Get `RicingManager-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It brings nine **official rices**, with original art drawn from code (nothing downloaded):
+Get `RicingManager-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It runs on Windows 11 and on Windows 10 (version 2004 or newer, 64-bit); on 10, the corners, borders and Mica of other apps' windows stay out, because only 11 draws them. It brings nine **official rices**, with original art drawn from code (nothing downloaded):
 
 - **Tokyo Midnight:** rings of blue around a pink moon, breathing (video).
 - **Diva Stage:** curtains of light, teal to pink, and a dock (video).
