@@ -256,11 +256,13 @@ void BarWindow::set_visible(bool visible)
     {
         if (m_rect.empty())
         {
-            // The first time: a floating bar slides in from its edge (a reserving one is an app bar:
-            // it stays in its strip, where the shell put it).
-            if (!m_introduced && animationsWanted() && m_config.mode == domain::BarMode::Float)
+            // The first time it slides in from its edge. One that holds a strip of the screen too: the strip
+            // is there at once, and only the window moves. It fades in as well: past the edge there may be
+            // another monitor.
+            if (!m_introduced && animationsWanted())
             {
                 m_reveal = 0.0;
+                m_fades = true;
             }
             m_introduced = true;
             place();

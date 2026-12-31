@@ -180,8 +180,10 @@ foreach ($rice in 'Sakura Dawn', 'Mocha Kawaii', 'Tokyo Midnight', 'Diva Stage',
 Note 'apply-times' ($times -join '; ')
 # 4 s since v1.7 (it was 3): a theme apply waits ~1.6 s to put back what Explorer writes late into the pointers and
 # the recent colors (ADR-0022, the restore that is 100%); measured 2.1-2.5 s, a run's slowest up to ~3.4 s.
-$slow = @($times | Where-Object { [int](($_ -split ' ')[-2]) -ge 4000 })
-Check 'installer:apply-under-4s' ($slow.Count -eq 0) ($times -join '; ')
+# 5 s since v3.0, which draws the pointers and has widgets, a pet and an island: on GitHub's Windows 10 machines it takes
+# 3.4 s where v2.0 took 4.5 s, the slowest up to 4.8 s from here (the look itself is on the screen after 1 to 2 s).
+$slow = @($times | Where-Object { [int](($_ -split ' ')[-2]) -ge 5000 })
+Check 'installer:apply-under-5s' ($slow.Count -eq 0) ($times -join '; ')
 Check 'installer:bar-replaces-taskbar' ((Wait-Until { (Get-Process rmw-bar -ErrorAction SilentlyContinue) -and -not (Taskbar-Visible) } 15)) ''
 
 # The window opens from where it was installed, and stays.
