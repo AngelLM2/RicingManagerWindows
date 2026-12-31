@@ -280,6 +280,8 @@ if ($point) {
     Right-Click $point.X $point.Y
     $aLog = App-Log $a
     Check 'tray:v4-right-click' ($aLog -match 'event rbuttonup' -and $aLog -match 'event contextmenu') $aLog
+    # (Asked again: Windows may still have told of its own taskbar, on its way out.)
+    [void](Wait-Until { Tell $a 16; $told = Last-Rect $a; $told -and $told.Contains($point) } 5)
     $rect = Last-Rect $a
     Check 'tray:icon-rect-is-on-our-bar' ($rect -and $rect.Contains($point)) "rect $rect, click $point"
 } else { Check 'tray:v4-left-click' $false "no position for a (shown: $(Shown))" }
