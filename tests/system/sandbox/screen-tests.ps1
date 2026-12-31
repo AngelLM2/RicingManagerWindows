@@ -392,6 +392,29 @@ $still = @(Ours 'Widget' | Where-Object { [Math]::Abs(($_.Left + $_.Width / 2) -
 Check 'screen:widget-stays-there' ($still.Count -eq 1) "$((Ours 'Widget') -join ' ')"
 Shot 'screen-3-widget-dragged'
 
+# Moved again before the last place was written, read by the core and told back: it stays in the hand's last place,
+# and never goes back to one before (v3.2.0 did, for more than a second).
+$at = @(($centerX - 420), ($centerY + 260))
+$wentBack = New-Object System.Collections.Generic.List[string]
+foreach ($hop in 1..7) {
+    $to = @(($centerX - 420 - 110 * ($hop % 2)), ($centerY + 260 - 60 * ($hop % 3)))
+    # A quick hand: the next change comes about a second after the one before.
+    [void][Rmw.Win]::SetCursorPos($at[0], $at[1]); Start-Sleep -Milliseconds 60
+    [Rmw.Win]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40
+    foreach ($step in 1..6) { [void][Rmw.Win]::SetCursorPos([int]($at[0] + ($to[0] - $at[0]) * $step / 6), [int]($at[1] + ($to[1] - $at[1]) * $step / 6)); Start-Sleep -Milliseconds 16 }
+    [Rmw.Win]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+    $at = $to
+    Start-Sleep -Milliseconds 120
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $for = if ($hop -eq 7) { 5000 } else { 500 + 90 * $hop }
+    while ($clock.ElapsedMilliseconds -lt $for) {
+        $here = @(Ours 'Widget' | Where-Object { [Math]::Abs(($_.Left + $_.Width / 2) - $at[0]) -lt 30 -and [Math]::Abs(($_.Top + $_.Height / 2) - $at[1]) -lt 30 })
+        if ($here.Count -ne 1) { $wentBack.Add("move $hop after $($clock.ElapsedMilliseconds) ms: $((Ours 'Widget') -join ' ')") }
+        Start-Sleep -Milliseconds 25
+    }
+}
+Check 'screen:quick-moves-never-go-back' ($wentBack.Count -eq 0) "$($wentBack.Count) looks; $($wentBack | Select-Object -First 2)"
+
 # Its menu, and taking one off: the last row.
 $moon = @(Ours 'Widget' | Sort-Object Left | Select-Object -Last 1)[0]
 Right-Click ($moon.Left + [int]($moon.Width / 2)) ($moon.Top + [int]($moon.Height / 2))
