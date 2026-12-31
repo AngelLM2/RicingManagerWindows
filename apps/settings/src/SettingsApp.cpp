@@ -136,6 +136,29 @@ slint::Image imageOf(const std::vector<std::uint8_t>& rgba, int width, int heigh
     return slint::Image(pixels);
 }
 
+// Ready sets of colors for the pointers: inside, the line around, the details.
+struct PointerSet
+{
+    std::string_view fill;
+    std::string_view outline;
+    std::string_view accent;
+};
+constexpr std::array<PointerSet, 12> kPointerSets = {{
+    {"#FFFFFF", "#14141C", "#2D7DFF"},
+    {"#16161D", "#FFFFFF", "#9AA3BD"},
+    {"#FF6FB1", "#FFFFFF", "#8B5CFF"},
+    {"#FF3B47", "#FFFFFF", "#FFC94D"},
+    {"#FF9838", "#3A1A08", "#FFD0A6"},
+    {"#FFD93D", "#4A2F6B", "#A66BFF"},
+    {"#3DDC84", "#0B2A1A", "#D4FF5E"},
+    {"#35E0E6", "#0A1C2E", "#FF4FA3"},
+    {"#3F8CFF", "#FFFFFF", "#35E0E6"},
+    {"#9B6BFF", "#1B1036", "#FF6FD8"},
+    {"#BFF3E0", "#3F6B62", "#FF9EB5"},
+    {"#E9EEF7", "#1E2238", "#F2B632"},
+}};
+constexpr int kPointerFiles = 100; // Api.cursor-style: files of the rice's own
+
 // What a rice changes only when it is applied: the bars, the widgets, the pet and the island follow its file.
 std::string appliedPart(domain::Rice rice)
 {
@@ -1852,7 +1875,8 @@ void SettingsApp::startEditing(const fs::path& folder, std::optional<Page> page)
     m_edit = Edit{folder, std::move(*loaded), writtenAt(folder)};
     const auto& api = m_ui->global<Api>();
     // As it is on the disk is how it was applied, for all this window knows.
-    m_applied = appliedPart(m_edit->loaded.rice);
+    m_appliedRice = m_edit->loaded.rice;
+    m_applied = appliedPart(m_appliedRice);
     api.set_selected_rule(
         m_edit->loaded.rice.wallpaper && !m_edit->loaded.rice.wallpaper->monitors.empty() ? 0 : -1);
     api.set_selected_bar(m_edit->loaded.rice.bars.empty() ? -1 : 0);
@@ -1901,6 +1925,111 @@ void SettingsApp::readOutside()
     log::info("settings: {} was changed outside", utf8(m_edit->folder.filename()));
     m_edit->loaded = std::move(*reread);
     showEdited();
+}
+
+void SettingsApp::showPointers(const domain::Rice& rice)
+{
+    const auto& api = m_ui->global<Api>();
+    const auto sameAs = [&](const std::optional<domain::ColorRef>& ref, std::string_view hex) {
+        return ref && !ref->isPalette() && domain::Color::parse(hex) == std::get<domain::Color>(ref->value);
+    };
+    int chosen = -1;
+    if (rice.cursors && !rice.cursors->fill && !rice.cursors->outline && !rice.cursors->accent)
+    {
+        chosen = 0;
+    }
+    for (std::size_t i = 0; rice.cursors && i < kPointerSets.size(); ++i)
+    {
+        if (sameAs(rice.cursors->fill, kPointerSets[i].fill) && sameAs(rice.cursors->outline, kPointerSets[i].outline) &&
+            sameAs(rice.cursors->accent, kPointerSets[i].accent))
+        {
+            chosen = static_cast<int>(i) + 1;
+        }
+    }
+    api.set_cursor_set(chosen);
+
+    // Drawn again only when what they are drawn from changed: this runs with every edit of any page.
+    domain::Rice plain = rice;
+    if (plain.cursors)
+    {
+        plain.cursors->fill.reset();
+        plain.cursors->outline.reset();
+        plain.cursors->accent.reset();
+    }
+    const float scale = m_ui->window().scale_factor();
+    PointersShown now{domain::cursorColorsOf(rice), domain::cursorColorsOf(plain),
+                      rice.cursors && rice.cursors->style ? *rice.cursors->style : domain::CursorStyle::Soft, scale};
+    if (m_pointersShown == now)
+    {
+        return;
+    }
+    if (!m_pointersShown || m_pointersShown->colors != now.colors || m_pointersShown->scale != scale)
+    {
+        const int side = static_cast<int>(std::lround(48.0F * scale));
+        std::vector<CursorLook> looks;
+        for (const auto style : domain::cursorStyles())
+        {
+            const auto drawn = [&](domain::CursorRole role) {
+                return imageOf(domain::drawCursorPicture(style, now.colors, role, side), side, side);
+            };
+            CursorLook look{};
+            look.kind = static_cast<int>(style);
+            look.normal = drawn(domain::CursorRole::Normal);
+            look.link = drawn(domain::CursorRole::Link);
+            look.busy = drawn(domain::CursorRole::Busy);
+            look.text = drawn(domain::CursorRole::Text);
+            looks.push_back(std::move(look));
+        }
+        api.set_cursor_looks(modelOf(std::move(looks)));
+    }
+    const int side = static_cast<int>(std::lround(40.0F * scale));
+    const auto pointer = [&](const domain::CursorColors& colors) {
+        return imageOf(domain::drawCursorPicture(now.style, colors, domain::CursorRole::Normal, side), side, side);
+    };
+    std::vector<slint::Image> sets = {pointer(now.own)};
+    for (const PointerSet& set : kPointerSets)
+    {
+        sets.push_back(pointer({domain::Color::parse(set.fill).value_or(domain::Color{}),
+                                domain::Color::parse(set.outline).value_or(domain::Color{}),
+                                domain::Color::parse(set.accent).value_or(domain::Color{})}));
+    }
+    api.set_cursor_sets(modelOf(std::move(sets)));
+    m_pointersShown = now;
+}
+
+void SettingsApp::pointersEdited()
+{
+    saveEdited();
+    // On the screen at once, when it is the rice that is on: a pointer is chosen by using it.
+    if (!m_edit || !m_edit->loaded.rice.cursors || !m_ui->global<Api>().get_edit_active() || m_tryHistory != 0 ||
+        m_tryBusy)
+    {
+        return;
+    }
+    // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
+    m_pointersLive.start(slint::TimerMode::SingleShot, std::chrono::milliseconds(220), [this] {
+        if (!m_edit || !m_edit->loaded.rice.cursors)
+        {
+            return;
+        }
+        const fs::path folder = m_edit->folder;
+        call(
+            "rice.apply", Json{{"path", utf8(folder)}, {"only", "cursors"}, {"quiet", true}},
+            [this, folder, cursors = m_edit->loaded.rice.cursors](Reply reply) {
+                if (!reply)
+                {
+                    failed(reply.error());
+                    return;
+                }
+                if (stillEditing(folder) && json::memberOr(*reply, "partsOff", Json::array()).empty())
+                {
+                    m_appliedRice.cursors = cursors;
+                    m_applied = appliedPart(m_appliedRice);
+                    showDirty();
+                }
+            },
+            false);
+    });
 }
 
 void SettingsApp::showDirty()
@@ -2045,22 +2174,10 @@ void SettingsApp::showEdited()
     api.set_cursor_size(size);
     auto previews = modelOf(std::vector<CursorPreview>{});
     api.set_cursor_previews(previews);
-    const domain::CursorColors pointerColors = domain::cursorColorsOf(rice);
-    std::vector<CursorLook> looks;
-    for (const auto style : {domain::CursorStyle::Classic, domain::CursorStyle::Soft,
-                             domain::CursorStyle::Heart, domain::CursorStyle::Pixel})
-    {
-        const int side = static_cast<int>(std::lround(48.0F * m_ui->window().scale_factor()));
-        const auto drawn = [&](domain::CursorRole role) {
-            return imageOf(domain::drawCursorPicture(style, pointerColors, role, side), side, side);
-        };
-        looks.push_back({drawn(domain::CursorRole::Normal), drawn(domain::CursorRole::Link),
-                         drawn(domain::CursorRole::Busy), drawn(domain::CursorRole::Text)});
-    }
-    api.set_cursor_looks(modelOf(std::move(looks)));
+    showPointers(rice);
     api.set_cursor_style(!rice.cursors         ? -1
                          : rice.cursors->style ? static_cast<int>(*rice.cursors->style)
-                                               : 4);
+                                               : kPointerFiles);
     api.set_cursor_fill(rice.cursors ? shared(textOf(rice.cursors->fill)) : slint::SharedString());
     api.set_cursor_outline(rice.cursors ? shared(textOf(rice.cursors->outline)) : slint::SharedString());
     api.set_cursor_accent(rice.cursors ? shared(textOf(rice.cursors->accent)) : slint::SharedString());
@@ -2732,9 +2849,10 @@ void SettingsApp::saveEdited(bool show)
 void SettingsApp::applyFolder(const fs::path& folder)
 {
     const std::string wanted = stillEditing(folder) ? appliedPart(m_edit->loaded.rice) : std::string();
+    const domain::Rice sent = stillEditing(folder) ? m_edit->loaded.rice : domain::Rice{};
     call(
         "rice.apply", Json{{"path", utf8(folder)}},
-        [this, folder, wanted](Reply reply) {
+        [this, folder, wanted, sent](Reply reply) {
             if (!reply)
             {
                 failed(reply.error());
@@ -2742,6 +2860,7 @@ void SettingsApp::applyFolder(const fs::path& folder)
             }
             if (stillEditing(folder) && !wanted.empty())
             {
+                m_appliedRice = sent;
                 m_applied = wanted;
                 showDirty();
             }
@@ -4253,9 +4372,33 @@ void SettingsApp::bind()
         domain::CursorConfig cursors = rice->cursors.value_or(domain::CursorConfig{});
         cursors.source.clear();
         cursors.map.clear();
-        cursors.style = static_cast<domain::CursorStyle>(std::clamp(style, 0, 3));
+        const auto styles = domain::cursorStyles();
+        const auto wanted = static_cast<domain::CursorStyle>(style);
+        cursors.style = std::ranges::find(styles, wanted) != styles.end() ? wanted : domain::CursorStyle::Soft;
         rice->cursors = std::move(cursors);
-        saveEdited();
+        pointersEdited();
+    });
+    api.on_cursors_set([this](int index) {
+        domain::Rice* rice = edited();
+        if (rice == nullptr || !rice->cursors || index < 0 || index > static_cast<int>(kPointerSets.size()))
+        {
+            return;
+        }
+        const auto color = [](std::string_view hex) -> std::optional<domain::ColorRef> {
+            const auto parsed = domain::Color::parse(hex);
+            return parsed ? std::optional(domain::ColorRef{*parsed}) : std::nullopt;
+        };
+        rice->cursors->fill.reset();
+        rice->cursors->outline.reset();
+        rice->cursors->accent.reset();
+        if (index > 0) // 0: the rice's own colors
+        {
+            const PointerSet& set = kPointerSets[static_cast<std::size_t>(index) - 1];
+            rice->cursors->fill = color(set.fill);
+            rice->cursors->outline = color(set.outline);
+            rice->cursors->accent = color(set.accent);
+        }
+        pointersEdited();
     });
     api.on_cursors_color([this](int which, const slint::SharedString& value) {
         domain::Rice* rice = edited();
@@ -4267,7 +4410,7 @@ void SettingsApp::bind()
         (which == 0   ? rice->cursors->fill
          : which == 1 ? rice->cursors->outline
                       : rice->cursors->accent) = *color;
-        saveEdited();
+        pointersEdited();
     });
     api.on_bar_color([this](int which, const slint::SharedString& value) {
         BarModel model = m_ui->global<Api>().get_bar();
@@ -4428,7 +4571,7 @@ void SettingsApp::bind()
             std::clamp(m_ui->global<Api>().get_cursor_size(), 0, static_cast<int>(kCursorSizes.size()) - 1);
         rice->cursors->size =
             index == 0 ? std::nullopt : std::optional(kCursorSizes[static_cast<std::size_t>(index)]);
-        saveEdited(false);
+        pointersEdited();
     });
 
     // ---- sounds (M14) ----------------------------------------------------------------------------------

@@ -1515,7 +1515,7 @@ msgid "Corners"
 msgstr "Cantos"
 
 msgid "Round"
-msgstr "Arredondados"
+msgstr "Bolinha"
 
 msgid "Square"
 msgstr "Retos"
@@ -2362,3 +2362,30 @@ msgstr "O que está ligado"
 
 msgid "Turn off what you do not want: Windows has it back, with this rice and with the next ones."
 msgstr "Desligue o que você não quer: o Windows volta a cuidar disso, com este rice e com os próximos."
+
+msgid "Neon"
+msgstr "Neon"
+
+msgid "Two colors"
+msgstr "Duas cores"
+
+msgid "Glass"
+msgstr "Vidro"
+
+msgid "Sword"
+msgstr "Espada"
+
+msgid "Kitten"
+msgstr "Gatinho"
+
+msgid "Magic wand"
+msgstr "Varinha"
+
+msgid "Rocket"
+msgstr "Foguete"
+
+msgid "A click, and the pointer has them."
+msgstr "Um clique e o ponteiro já muda."
+
+msgid "Colors {}"
+msgstr "Cores {}"

@@ -192,6 +192,7 @@ export struct PetChoice {
 
 // Pointers Ricing Manager draws, in the edited rice's colors: a few of them, to choose from.
 export struct CursorLook {
+    kind: int,          // as in Api.cursor-style
     normal: image,
     link: image,
     busy: image,
@@ -476,9 +477,12 @@ export global Api {
     callback policy-edited();
 
     // ---- cursors ---------------------------------------------------------------------------
-    // How the rice's pointers are: -1 left alone, 0..3 drawn (classic, soft, heart, pixel), 4 files of its own.
+    // How the rice's pointers are: -1 left alone, 100 files of its own, any other one of those we draw.
     in property <int> cursor-style: -1;
-    in property <[CursorLook]> cursor-looks;    // the four drawn ones
+    in property <[CursorLook]> cursor-looks;    // the drawn ones
+    in property <[image]> cursor-sets;          // the pointer in each of the ready sets of colors; 0: the rice's
+    in property <int> cursor-set: -1;           // the one it has
+    callback cursors-set(int);
     in property <string> cursor-fill;           // "#RRGGBB", "palette.<name>" or "" (from the accent)
     in property <string> cursor-outline;
     in property <string> cursor-accent;

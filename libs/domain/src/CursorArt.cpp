@@ -1034,6 +1034,25 @@ bool moves(CursorRole role) noexcept
 
 } // namespace
 
+std::span<const CursorStyle> cursorStyles() noexcept
+{
+    static constexpr auto kStyles = std::to_array<CursorStyle>({
+        CursorStyle::Soft,
+        CursorStyle::Neon,
+        CursorStyle::Candy,
+        CursorStyle::Glass,
+        CursorStyle::Cat,
+        CursorStyle::Sword,
+        CursorStyle::Magic,
+        CursorStyle::Rocket,
+        CursorStyle::Heart,
+        CursorStyle::Pixel,
+        CursorStyle::Dot,
+        CursorStyle::Classic,
+    });
+    return kStyles;
+}
+
 CursorColors cursorColorsOf(const Rice& rice)
 {
     const auto resolved = [&](const std::optional<ColorRef>& ref) -> std::optional<Color> {

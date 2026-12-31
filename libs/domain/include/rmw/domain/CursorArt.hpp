@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -20,6 +21,9 @@ struct CursorColors
 
     friend bool operator==(const CursorColors&, const CursorColors&) = default;
 };
+
+// Every style, in the order they are offered.
+[[nodiscard]] std::span<const CursorStyle> cursorStyles() noexcept;
 
 // The colors a rice's drawn pointers have: its own, by their names in the palette, and for the ones it leaves
 // out the accent, a line that is seen around it, and another shade of it.

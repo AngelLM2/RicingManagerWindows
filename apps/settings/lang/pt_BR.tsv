@@ -501,7 +501,7 @@ A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight.
 Other apps' windows	Janelas dos outros apps
 Windows 11 draws these for every app; Ricing Manager sets them while it runs.	O Windows 11 desenha isso em todo app; o Ricing Manager ajusta enquanto está aberto.
 Corners	Cantos
-Round	Arredondados
+Round	Bolinha
 Square	Retos
 Window corners	Cantos das janelas
 Backdrop of the title bar	Fundo da barra de título
@@ -784,3 +784,12 @@ Turn on: {}	Ligar: {}
 This rice has none	Este rice não tem
 What is on	O que está ligado
 Turn off what you do not want: Windows has it back, with this rice and with the next ones.	Desligue o que você não quer: o Windows volta a cuidar disso, com este rice e com os próximos.
+Neon	Neon
+Two colors	Duas cores
+Glass	Vidro
+Sword	Espada
+Kitten	Gatinho
+Magic wand	Varinha
+Rocket	Foguete
+A click, and the pointer has them.	Um clique e o ponteiro já muda.
+Colors {}	Cores {}

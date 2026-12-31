@@ -19,7 +19,7 @@ component StyleCard inherits Pressable {
     border-color: Theme.accent;
     accessible-item-selected: root.on;
 
-    if root.kind >= 0 && root.kind < 4: HorizontalLayout {
+    if root.kind >= 0 && root.kind < 100: HorizontalLayout {
         y: 26px;
         height: 48px;
         alignment: center;
@@ -33,7 +33,7 @@ component StyleCard inherits Pressable {
         }
     }
 
-    if root.kind < 0 || root.kind == 4: Icon {
+    if root.kind < 0 || root.kind == 100: Icon {
         y: 36px;
         size: 28px;
         source: root.kind < 0 ? Icons.cursor : Icons.files;
@@ -53,6 +53,27 @@ component StyleCard inherits Pressable {
     }
 }
 
+// A set of colors, as the pointer looks in it.
+component SetTile inherits Pressable {
+    in property <image> picture;
+    in property <bool> on;
+    background: root.has-hover ? Theme.line : Theme.panel;
+    animate background { duration: Theme.quick; }
+    border-radius: 14px;
+    ring-radius: 14px;
+    border-width: root.on ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-item-selected: root.on;
+
+    Image {
+        width: 40px;
+        height: 40px;
+        source: root.picture;
+        image-rendering: pixelated;
+        accessible-role: AccessibleRole.none;
+    }
+}
+
 export component CursorsPage inherits ScrollView {
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
@@ -63,39 +84,43 @@ export component CursorsPage inherits ScrollView {
 
         if Api.editing: styles := Grid {
             item-min: 190px;
-            most: 3;
+            most: 4;
             item-height: 128px;
-            count: 6;
-            property <[string]> names: [@tr("Classic"), @tr("Soft"), @tr("Hearts"), @tr("Pixels")];
+            count: Api.cursor-looks.length + 2;
+            // As in CursorStyle.
+            property <[string]> names: [
+                @tr("Classic"), @tr("Soft"), @tr("Hearts"), @tr("Pixels"), @tr("Neon"), @tr("Two colors"), @tr("Glass"), @tr("Round"),
+                @tr("Sword"), @tr("Kitten"), @tr("Magic wand"), @tr("Rocket"),
+            ];
 
             for look[i] in Api.cursor-looks: StyleCard {
                 x: styles.at-x(i);
                 y: styles.at-y(i);
                 width: styles.item-width;
                 height: styles.item-height;
-                name: styles.names[i];
-                kind: i;
+                name: styles.names[look.kind];
+                kind: look.kind;
                 look: look;
                 clicked => {
-                    Api.cursors-draw(i);
+                    Api.cursors-draw(look.kind);
                 }
             }
 
             StyleCard {
-                x: styles.at-x(4);
-                y: styles.at-y(4);
+                x: styles.at-x(Api.cursor-looks.length);
+                y: styles.at-y(Api.cursor-looks.length);
                 width: styles.item-width;
                 height: styles.item-height;
                 name: @tr("Files of my own…");
-                kind: 4;
+                kind: 100;
                 clicked => {
                     Api.cursors-pick();
                 }
             }
 
             StyleCard {
-                x: styles.at-x(5);
-                y: styles.at-y(5);
+                x: styles.at-x(Api.cursor-looks.length + 1);
+                y: styles.at-y(Api.cursor-looks.length + 1);
                 width: styles.item-width;
                 height: styles.item-height;
                 name: @tr("Leave them as they are");
@@ -106,8 +131,30 @@ export component CursorsPage inherits ScrollView {
             }
         }
 
-        if Api.editing && Api.cursor-style >= 0 && Api.cursor-style < 4: Section {
+        if Api.editing && Api.cursor-style >= 0 && Api.cursor-style < 100: Section {
             title: @tr("Colors");
+            subtitle: Api.edit-active ? @tr("A click, and the pointer has them.") : "";
+
+            sets := Grid {
+                item-min: 58px;
+                most: 13;
+                item-height: 64px;
+                gap: 10px;
+                count: Api.cursor-sets.length;
+
+                for picture[i] in Api.cursor-sets: SetTile {
+                    x: sets.at-x(i);
+                    y: sets.at-y(i);
+                    width: sets.item-width;
+                    height: sets.item-height;
+                    picture: picture;
+                    on: Api.cursor-set == i;
+                    label: i == 0 ? @tr("The rice's colors") : @tr("Colors {}", i);
+                    clicked => {
+                        Api.cursors-set(i);
+                    }
+                }
+            }
 
             ColorRow {
                 label: @tr("Inside");
@@ -138,7 +185,7 @@ export component CursorsPage inherits ScrollView {
             }
         }
 
-        if Api.editing && Api.cursor-style == 4 && Api.cursor-previews.length == 0: Empty {
+        if Api.editing && Api.cursor-style == 100 && Api.cursor-previews.length == 0: Empty {
             mood: Mood.thinking;
             title: Api.cursors-source;
             text: @tr("A scheme is a folder of .cur and .ani files, usually with an install.inf.");

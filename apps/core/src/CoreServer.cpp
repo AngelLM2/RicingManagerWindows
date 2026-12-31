@@ -2224,7 +2224,19 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
     }
     if (method == "rice.apply")
     {
-        return exclusive([&] { return applyRice(request.params, Origin::User); });
+        // One part of the look alone, while it is being chosen ("quiet": not an entry of the history for each
+        // color tried). One that is switched off goes on with its switch, not with this.
+        const std::string only = json::stringOr(request.params, "only", "");
+        if (!only.empty() && domain::findLookPart(only) == nullptr)
+        {
+            return fail(ErrorCode::InvalidArgument, std::format("a look has no part '{}'", only));
+        }
+        if (const auto off = partsOff(); std::ranges::find(off, only) != off.end())
+        {
+            return Json{{"partsOff", Json::array({only})}};
+        }
+        const bool quiet = !only.empty() && json::boolOr(request.params, "quiet", false);
+        return exclusive([&] { return applyRice(request.params, quiet ? Origin::Automatic : Origin::User); });
     }
     if (method == "restore.original")
     {

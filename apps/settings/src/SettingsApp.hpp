@@ -6,6 +6,7 @@
 
 #include "rmw/base/Error.hpp"
 #include "rmw/client/CoreClient.hpp"
+#include "rmw/domain/CursorArt.hpp"
 #include "rmw/ipc/JsonRpc.hpp"
 #include "rmw/settings/Model.hpp"
 #include "rmw/settings/WallpaperEngine.hpp"
@@ -113,6 +114,10 @@ private:
     void failed(const Error& error);
     // A history label the core recorded in English, as the user reads it (Words.history).
     [[nodiscard]] std::string historyLabel(std::string_view label) const;
+    // The pointers we draw, in the rice's colors, and the ready sets of colors.
+    void showPointers(const domain::Rice& rice);
+    // Saved, and on the screen at once when the edited rice is the one that is on.
+    void pointersEdited();
     // The switches of the parts of a look, as the core and the applied rice say.
     void showParts();
     void switchPart(const std::string& id, bool on);
@@ -229,6 +234,18 @@ private:
     slint::Timer m_noticeAway;
     slint::Timer m_outside; // whether the edited rice's file changed
     std::string m_applied;  // the edited rice as it was applied (appliedPart)
+    domain::Rice m_appliedRice;
+    slint::Timer m_pointersLive; // the pointers go on a moment after the last change
+    struct PointersShown
+    {
+        domain::CursorColors colors; // what the previews were drawn from
+        domain::CursorColors own;    // the rice's, without the ones chosen for the pointers
+        domain::CursorStyle style = domain::CursorStyle::Soft;
+        float scale = 1.0F;
+
+        friend bool operator==(const PointersShown&, const PointersShown&) = default;
+    };
+    std::optional<PointersShown> m_pointersShown;
     slint::Timer m_barSave; // the bar's settings are saved a moment after the last change
     slint::Timer m_try;     // a rice being tried: once a second
     std::int64_t m_tryHistory = 0; // the history entry its apply made (0: nothing is being tried)
