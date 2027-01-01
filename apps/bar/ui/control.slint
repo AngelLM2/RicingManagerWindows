@@ -48,7 +48,7 @@ export struct RmwControlWords {
 }
 
 // What the whole panel is drawn with: set once, by the panel.
-global RmwPanelInk {
+global RmwCentralInk {
     in-out property <color> ink: #ffffff;
     in-out property <color> accent: #60cdff;
     in-out property <color> on: #000000;
@@ -56,18 +56,18 @@ global RmwPanelInk {
     out property <color> trouble: root.light ? #b3261e : #ff8f9a;
 }
 
-component RmwPanelText inherits Text {
+component RmwCentralText inherits Text {
     font-size: 13px;
-    color: RmwPanelInk.ink;
+    color: RmwCentralInk.ink;
     overflow: elide;
     vertical-alignment: center;
 }
 
 // Words of more than one line. Their width is given: a layout asks how high they are before it knows how wide, and the
 // card was then too short for what is under them.
-component RmwPanelWords inherits Rectangle {
+component RmwCentralWords inherits Rectangle {
     in property <string> text;
-    in property <color> tone: RmwPanelInk.ink.with-alpha(78%);
+    in property <color> tone: RmwCentralInk.ink.with-alpha(78%);
     in property <length> wide;
     in property <int> weight: 400;
     height: words.preferred-height;
@@ -83,7 +83,7 @@ component RmwPanelWords inherits Rectangle {
     }
 }
 
-component RmwPanelSwitch inherits Rectangle {
+component RmwCentralSwitch inherits Rectangle {
     in property <bool> on;
     in property <bool> enabled: true;
     in property <string> label;
@@ -97,7 +97,7 @@ component RmwPanelSwitch inherits Rectangle {
     accessible-action-default => { root.toggled(); }
     Rectangle {
         border-radius: self.height / 2;
-        background: root.on ? RmwPanelInk.accent : RmwPanelInk.ink.with-alpha(touch.has-hover ? 26% : 18%);
+        background: root.on ? RmwCentralInk.accent : RmwCentralInk.ink.with-alpha(touch.has-hover ? 26% : 18%);
         animate background { duration: 140ms; }
         opacity: root.enabled ? 1.0 : 0.5;
         Rectangle {
@@ -106,13 +106,13 @@ component RmwPanelSwitch inherits Rectangle {
             width: 18px;
             height: 18px;
             border-radius: 9px;
-            background: root.on ? RmwPanelInk.on : RmwPanelInk.ink;
+            background: root.on ? RmwCentralInk.on : RmwCentralInk.ink;
         }
     }
     touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.toggled(); } }
 }
 
-component RmwPanelSlider inherits Rectangle {
+component RmwCentralSlider inherits Rectangle {
     in property <float> value;
     in property <bool> off;
     in property <float> least: 0;
@@ -134,12 +134,12 @@ component RmwPanelSlider inherits Rectangle {
     Rectangle {
         height: 6px;
         border-radius: 3px;
-        background: RmwPanelInk.ink.with-alpha(15%);
+        background: RmwCentralInk.ink.with-alpha(15%);
         Rectangle {
             x: 0px;
             width: knob.x + knob.width / 2;
             border-radius: 3px;
-            background: root.off ? RmwPanelInk.ink.with-alpha(32%) : RmwPanelInk.accent;
+            background: root.off ? RmwCentralInk.ink.with-alpha(32%) : RmwCentralInk.accent;
         }
     }
     knob := Rectangle {
@@ -147,13 +147,13 @@ component RmwPanelSlider inherits Rectangle {
         width: 18px;
         height: 18px;
         border-radius: 9px;
-        background: root.off ? RmwPanelInk.ink.mix(RmwPanelInk.on, 62%) : RmwPanelInk.accent;
+        background: root.off ? RmwCentralInk.ink.mix(RmwCentralInk.on, 62%) : RmwCentralInk.accent;
         Rectangle {
             width: touch.has-hover || touch.pressed ? 8px : 6px;
             animate width { duration: 120ms; }
             height: self.width;
             border-radius: self.width / 2;
-            background: RmwPanelInk.on;
+            background: RmwCentralInk.on;
         }
     }
     touch := TouchArea {
@@ -168,7 +168,7 @@ component RmwPanelSlider inherits Rectangle {
 }
 
 // The round sign in front of a section: lit when the thing is on. With `acts`, a click on it does something.
-component RmwPanelSign inherits Rectangle {
+component RmwCentralSign inherits Rectangle {
     in property <string> sign;
     in property <bool> lit;
     in property <bool> acts;
@@ -179,14 +179,14 @@ component RmwPanelSign inherits Rectangle {
     height: 34px;
     Rectangle {
         border-radius: 17px;
-        background: root.lit ? RmwPanelInk.accent.mix(RmwPanelInk.ink, touch.has-hover ? 88% : 100%)
-            : RmwPanelInk.ink.with-alpha(touch.has-hover ? 20% : 12%);
+        background: root.lit ? RmwCentralInk.accent.mix(RmwCentralInk.ink, touch.has-hover ? 88% : 100%)
+            : RmwCentralInk.ink.with-alpha(touch.has-hover ? 20% : 12%);
         animate background { duration: 140ms; }
         Image {
             width: 19px;
             height: 19px;
             source: root.own.width > 0 ? root.own : RmwIcons.named(root.sign);
-            colorize: root.lit ? RmwPanelInk.on : RmwPanelInk.ink;
+            colorize: root.lit ? RmwCentralInk.on : RmwCentralInk.ink;
         }
     }
     touch := TouchArea { enabled: root.acts; mouse-cursor: root.acts ? pointer : default; clicked => { root.clicked(); } }
@@ -197,7 +197,7 @@ component RmwPanelSign inherits Rectangle {
     }
 }
 
-component RmwPanelButton inherits Rectangle {
+component RmwCentralButton inherits Rectangle {
     in property <string> words;
     in property <bool> main;
     in property <bool> enabled: true;
@@ -206,15 +206,15 @@ component RmwPanelButton inherits Rectangle {
     min-width: inside.preferred-width + 28px;
     border-radius: 10px;
     opacity: root.enabled ? 1.0 : 0.5;
-    background: root.main ? RmwPanelInk.accent.mix(RmwPanelInk.ink, touch.pressed ? 78% : touch.has-hover ? 88% : 100%)
-        : RmwPanelInk.ink.with-alpha(touch.pressed ? 22% : touch.has-hover ? 16% : 10%);
+    background: root.main ? RmwCentralInk.accent.mix(RmwCentralInk.ink, touch.pressed ? 78% : touch.has-hover ? 88% : 100%)
+        : RmwCentralInk.ink.with-alpha(touch.pressed ? 22% : touch.has-hover ? 16% : 10%);
     animate background { duration: 120ms; }
     accessible-role: button;
     accessible-label: root.words;
     accessible-action-default => { root.clicked(); }
-    inside := RmwPanelText {
+    inside := RmwCentralText {
         text: root.words;
-        color: root.main ? RmwPanelInk.on : RmwPanelInk.ink;
+        color: root.main ? RmwCentralInk.on : RmwCentralInk.ink;
         font-weight: 600;
         horizontal-alignment: center;
     }
@@ -222,40 +222,40 @@ component RmwPanelButton inherits Rectangle {
 }
 
 // A line that leads to a page of Windows': quiet, with an arrow.
-component RmwPanelLink inherits Rectangle {
+component RmwCentralLink inherits Rectangle {
     in property <string> words;
     in property <string> sign;
     callback clicked();
     height: 36px;
     border-radius: 10px;
-    background: RmwPanelInk.ink.with-alpha(touch.pressed ? 14% : touch.has-hover ? 9% : 0%);
+    background: RmwCentralInk.ink.with-alpha(touch.pressed ? 14% : touch.has-hover ? 9% : 0%);
     animate background { duration: 120ms; }
     accessible-role: button;
     accessible-label: root.words;
     accessible-action-default => { root.clicked(); }
-    if root.sign != "": RmwIcon { x: 11px; name: root.sign; size: 17px; colorize: RmwPanelInk.ink.with-alpha(62%); }
-    RmwPanelText {
+    if root.sign != "": RmwIcon { x: 11px; name: root.sign; size: 17px; colorize: RmwCentralInk.ink.with-alpha(62%); }
+    RmwCentralText {
         x: root.sign != "" ? 38px : 12px;
         width: parent.width - self.x - 34px;
         height: 100%;
         text: root.words;
-        color: RmwPanelInk.ink.with-alpha(touch.has-hover ? 92% : 70%);
+        color: RmwCentralInk.ink.with-alpha(touch.has-hover ? 92% : 70%);
         font-weight: 500;
     }
-    RmwIcon { x: parent.width - 27px; name: "right"; size: 15px; colorize: RmwPanelInk.ink.with-alpha(touch.has-hover ? 80% : 42%); }
+    RmwIcon { x: parent.width - 27px; name: "right"; size: 15px; colorize: RmwCentralInk.ink.with-alpha(touch.has-hover ? 80% : 42%); }
     touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
-component RmwPanelArrow inherits Rectangle {
+component RmwCentralArrow inherits Rectangle {
     in property <bool> open;
     width: 24px;
     height: 24px;
-    RmwIcon { name: root.open ? "up" : "down"; size: 17px; colorize: RmwPanelInk.ink.with-alpha(56%); }
+    RmwIcon { name: root.open ? "up" : "down"; size: 17px; colorize: RmwCentralInk.ink.with-alpha(56%); }
 }
 
-component RmwPanelCard inherits Rectangle {
+component RmwCentralCard inherits Rectangle {
     border-radius: 14px;
-    background: RmwPanelInk.ink.with-alpha(6%);
+    background: RmwCentralInk.ink.with-alpha(6%);
     clip: true;
 }
 
@@ -264,9 +264,9 @@ component RmwWaves inherits Rectangle {
     in property <int> bars;
     width: 20px;
     height: 20px;
-    Image { width: 20px; height: 20px; source: @image-url("icons/wifi.svg"); colorize: RmwPanelInk.ink.with-alpha(root.bars >= 2 ? 92% : 24%); }
-    if root.bars == 1: Image { width: 20px; height: 20px; source: @image-url("icons/wifi-near.svg"); colorize: RmwPanelInk.ink.with-alpha(92%); }
-    if root.bars <= 0: Image { width: 20px; height: 20px; source: @image-url("icons/wifi-far.svg"); colorize: RmwPanelInk.ink.with-alpha(92%); }
+    Image { width: 20px; height: 20px; source: @image-url("icons/wifi.svg"); colorize: RmwCentralInk.ink.with-alpha(root.bars >= 2 ? 92% : 24%); }
+    if root.bars == 1: Image { width: 20px; height: 20px; source: @image-url("icons/wifi-near.svg"); colorize: RmwCentralInk.ink.with-alpha(92%); }
+    if root.bars <= 0: Image { width: 20px; height: 20px; source: @image-url("icons/wifi-far.svg"); colorize: RmwCentralInk.ink.with-alpha(92%); }
 }
 
 // Something is on its way: a dot goes round.
@@ -281,7 +281,7 @@ component RmwTurning inherits Rectangle {
         width: 3.5px;
         height: 3.5px;
         border-radius: 1.75px;
-        background: RmwPanelInk.accent.with-alpha(1.0 - i * 0.19);
+        background: RmwCentralInk.accent.with-alpha(1.0 - i * 0.19);
     }
 }
 
@@ -292,27 +292,27 @@ component RmwSecretField inherits Rectangle {
     callback accepted();
     height: 38px;
     border-radius: 10px;
-    background: RmwPanelInk.ink.with-alpha(8%);
+    background: RmwCentralInk.ink.with-alpha(8%);
     border-width: 1.5px;
-    border-color: input.has-focus ? RmwPanelInk.accent : RmwPanelInk.ink.with-alpha(14%);
+    border-color: input.has-focus ? RmwCentralInk.accent : RmwCentralInk.ink.with-alpha(14%);
     clip: true;
     init => { input.focus(); }
-    RmwPanelText {
+    RmwCentralText {
         visible: input.text == "";
         x: 12px;
         width: parent.width - 52px;
         height: 100%;
         text: root.words.password;
-        color: RmwPanelInk.ink.with-alpha(48%);
+        color: RmwCentralInk.ink.with-alpha(48%);
     }
     input := TextInput {
         x: 12px;
         width: parent.width - 52px;
         height: 100%;
         input-type: root.seen ? InputType.text : InputType.password;
-        color: RmwPanelInk.ink;
-        selection-background-color: RmwPanelInk.accent;
-        selection-foreground-color: RmwPanelInk.on;
+        color: RmwCentralInk.ink;
+        selection-background-color: RmwCentralInk.accent;
+        selection-foreground-color: RmwCentralInk.on;
         text-cursor-width: 1.5px;
         font-size: 14px;
         single-line: true;
@@ -326,8 +326,8 @@ component RmwSecretField inherits Rectangle {
         width: 30px;
         height: 30px;
         border-radius: 8px;
-        background: RmwPanelInk.ink.with-alpha(look.has-hover ? 12% : 0%);
-        RmwIcon { name: "eye"; size: 18px; colorize: root.seen ? RmwPanelInk.accent : RmwPanelInk.ink.with-alpha(60%); }
+        background: RmwCentralInk.ink.with-alpha(look.has-hover ? 12% : 0%);
+        RmwIcon { name: "eye"; size: 18px; colorize: root.seen ? RmwCentralInk.accent : RmwCentralInk.ink.with-alpha(60%); }
         look := TouchArea { mouse-cursor: pointer; clicked => { root.seen = !root.seen; } }
         accessible-role: button;
         accessible-label: root.seen ? root.words.hide : root.words.show;
@@ -350,7 +350,7 @@ component RmwNetworkRow inherits Rectangle {
     changed height => { if (root.open) { root.grown(); } }
     property <length> line: 44px;
     border-radius: 11px;
-    background: RmwPanelInk.ink.with-alpha(root.open ? 8% : touch.has-hover ? 7% : 0%);
+    background: RmwCentralInk.ink.with-alpha(root.open ? 8% : touch.has-hover ? 7% : 0%);
     animate background { duration: 120ms; }
     clip: true;
     height: column.preferred-height;
@@ -364,12 +364,12 @@ component RmwNetworkRow inherits Rectangle {
                 x: 42px;
                 width: parent.width - self.x - 42px;
                 alignment: center;
-                RmwPanelText { text: root.network.name; font-weight: root.network.joined ? 700 : 500; font-size: 13.5px; }
-                if root.network.note != "": RmwPanelText { text: root.network.note; font-size: 11.5px; color: RmwPanelInk.ink.with-alpha(62%); }
+                RmwCentralText { text: root.network.name; font-weight: root.network.joined ? 700 : 500; font-size: 13.5px; }
+                if root.network.note != "": RmwCentralText { text: root.network.note; font-size: 11.5px; color: RmwCentralInk.ink.with-alpha(62%); }
             }
             if root.network.busy: RmwTurning { x: parent.width - 30px; }
-            if !root.network.busy && root.network.joined: RmwIcon { x: parent.width - 30px; name: "check"; size: 18px; colorize: RmwPanelInk.accent; }
-            if !root.network.busy && !root.network.joined && root.network.locked: RmwIcon { x: parent.width - 29px; name: "lock"; size: 16px; colorize: RmwPanelInk.ink.with-alpha(50%); }
+            if !root.network.busy && root.network.joined: RmwIcon { x: parent.width - 30px; name: "check"; size: 18px; colorize: RmwCentralInk.accent; }
+            if !root.network.busy && !root.network.joined && root.network.locked: RmwIcon { x: parent.width - 29px; name: "lock"; size: 16px; colorize: RmwCentralInk.ink.with-alpha(50%); }
             touch := TouchArea { mouse-cursor: pointer; clicked => { root.pressed(); } }
             accessible-role: button;
             accessible-label: root.network.name;
@@ -386,20 +386,20 @@ component RmwNetworkRow inherits Rectangle {
                 secret <=> root.secret;
                 accepted => { root.join(); }
             }
-            if root.trouble != "": RmwPanelWords { text: root.trouble; wide: root.width - 22px; weight: 500; tone: RmwPanelInk.trouble; }
+            if root.trouble != "": RmwCentralWords { text: root.trouble; wide: root.width - 22px; weight: 500; tone: RmwCentralInk.trouble; }
             HorizontalLayout {
                 spacing: 8px;
-                if root.network.saved && !root.network.asks: RmwPanelButton { horizontal-stretch: 1; words: root.words.forget; clicked => { root.forget(); } }
-                if root.network.asks: RmwPanelButton { horizontal-stretch: 1; words: root.words.cancel; clicked => { root.cancel(); } }
-                if root.network.joined: RmwPanelButton { horizontal-stretch: 1; words: root.words.disconnect; clicked => { root.leave(); } }
-                if !root.network.joined: RmwPanelButton { horizontal-stretch: 1; main: true; enabled: !root.network.busy; words: root.words.connect; clicked => { root.join(); } }
+                if root.network.saved && !root.network.asks: RmwCentralButton { horizontal-stretch: 1; words: root.words.forget; clicked => { root.forget(); } }
+                if root.network.asks: RmwCentralButton { horizontal-stretch: 1; words: root.words.cancel; clicked => { root.cancel(); } }
+                if root.network.joined: RmwCentralButton { horizontal-stretch: 1; words: root.words.disconnect; clicked => { root.leave(); } }
+                if !root.network.joined: RmwCentralButton { horizontal-stretch: 1; main: true; enabled: !root.network.busy; words: root.words.connect; clicked => { root.join(); } }
             }
         }
     }
 }
 
 // A half of a row: Bluetooth, airplane mode. A click anywhere on it turns it.
-component RmwPanelTile inherits RmwPanelCard {
+component RmwCentralTile inherits RmwCentralCard {
     in property <image> picture;
     in property <string> words;
     in property <string> note;
@@ -408,7 +408,7 @@ component RmwPanelTile inherits RmwPanelCard {
     callback toggled();
     callback opened();
     height: 54px;
-    background: RmwPanelInk.ink.with-alpha(touch.has-hover ? 10% : 6%);
+    background: RmwCentralInk.ink.with-alpha(touch.has-hover ? 10% : 6%);
     animate background { duration: 120ms; }
     accessible-role: switch;
     accessible-label: root.words;
@@ -416,21 +416,21 @@ component RmwPanelTile inherits RmwPanelCard {
     accessible-checked: root.on;
     accessible-action-default => { root.toggled(); }
     touch := TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
-    RmwPanelSign { x: 10px; lit: root.on; own: root.picture; }
+    RmwCentralSign { x: 10px; lit: root.on; own: root.picture; }
     VerticalLayout {
         x: 53px;
         width: parent.width - self.x - (root.more != "" ? 32px : 8px);
         alignment: center;
-        RmwPanelText { text: root.words; font-weight: 600; font-size: 13.5px; }
-        RmwPanelText { text: root.note; font-size: 11.5px; color: RmwPanelInk.ink.with-alpha(62%); }
+        RmwCentralText { text: root.words; font-weight: 600; font-size: 13.5px; }
+        RmwCentralText { text: root.note; font-size: 11.5px; color: RmwCentralInk.ink.with-alpha(62%); }
     }
     if root.more != "": Rectangle {
         x: parent.width - 32px;
         width: 28px;
         height: 38px;
         border-radius: 9px;
-        background: RmwPanelInk.ink.with-alpha(go.has-hover ? 12% : 0%);
-        RmwIcon { name: "right"; size: 16px; colorize: RmwPanelInk.ink.with-alpha(go.has-hover ? 90% : 50%); }
+        background: RmwCentralInk.ink.with-alpha(go.has-hover ? 12% : 0%);
+        RmwIcon { name: "right"; size: 16px; colorize: RmwCentralInk.ink.with-alpha(go.has-hover ? 90% : 50%); }
         go := TouchArea { mouse-cursor: pointer; clicked => { root.opened(); } }
         accessible-role: button;
         accessible-label: root.more;
@@ -439,7 +439,7 @@ component RmwPanelTile inherits RmwPanelCard {
 }
 
 // What a section of the panel is, closed: its sign, its name and how it is, in words.
-component RmwPanelHead inherits Rectangle {
+component RmwCentralHead inherits Rectangle {
     in property <string> words;
     in property <string> note;
     in property <bool> open;
@@ -451,10 +451,10 @@ component RmwPanelHead inherits Rectangle {
         x: 53px;
         width: parent.width - self.x - root.taken;
         alignment: center;
-        RmwPanelText { text: root.words; font-weight: 600; font-size: 13.5px; }
-        if root.note != "": RmwPanelText { text: root.note; font-size: 11.5px; color: RmwPanelInk.ink.with-alpha(62%); }
+        RmwCentralText { text: root.words; font-weight: 600; font-size: 13.5px; }
+        if root.note != "": RmwCentralText { text: root.note; font-size: 11.5px; color: RmwCentralInk.ink.with-alpha(62%); }
     }
-    RmwPanelArrow { x: parent.width - 34px; open: root.open; }
+    RmwCentralArrow { x: parent.width - 34px; open: root.open; }
     @children
     accessible-role: button;
     accessible-label: root.words;
@@ -462,7 +462,7 @@ component RmwPanelHead inherits Rectangle {
     accessible-action-default => { root.pressed(); }
 }
 
-component RmwPanelBattery inherits Rectangle {
+component RmwCentralBattery inherits Rectangle {
     in property <float> level;
     in property <bool> charging;
     width: 30px;
@@ -472,24 +472,24 @@ component RmwPanelBattery inherits Rectangle {
         width: 27px;
         border-radius: 5px;
         border-width: 1.5px;
-        border-color: RmwPanelInk.ink.with-alpha(56%);
+        border-color: RmwCentralInk.ink.with-alpha(56%);
         Rectangle {
             x: 3px;
             y: 3px;
             width: max(3px, (parent.width - 6px) * clamp(root.level, 0, 1));
             height: parent.height - 6px;
             border-radius: 2.5px;
-            background: root.level <= 0.2 && !root.charging ? RmwPanelInk.trouble : RmwPanelInk.accent;
+            background: root.level <= 0.2 && !root.charging ? RmwCentralInk.trouble : RmwCentralInk.accent;
         }
     }
-    Rectangle { x: 28px; width: 2px; height: 6px; border-radius: 1px; background: RmwPanelInk.ink.with-alpha(56%); }
+    Rectangle { x: 28px; width: 2px; height: 6px; border-radius: 1px; background: RmwCentralInk.ink.with-alpha(56%); }
 }
 
-component RmwPanelCaption inherits RmwPanelText {
+component RmwCentralCaption inherits RmwCentralText {
     height: 22px;
     font-size: 11.5px;
     font-weight: 600;
-    color: RmwPanelInk.ink.with-alpha(58%);
+    color: RmwCentralInk.ink.with-alpha(58%);
 }
 
 export component RmwControl inherits Window {
@@ -497,10 +497,10 @@ export component RmwControl inherits Window {
     no-frame: true;
     default-font-family: "Onest";
     in property <color> tint: #202020;
-    in-out property <color> foreground <=> RmwPanelInk.ink;
-    in-out property <color> accent <=> RmwPanelInk.accent;
-    in-out property <color> on <=> RmwPanelInk.on;
-    in-out property <bool> light <=> RmwPanelInk.light; // dark words on a light ground
+    in-out property <color> foreground <=> RmwCentralInk.ink;
+    in-out property <color> accent <=> RmwCentralInk.accent;
+    in-out property <color> on <=> RmwCentralInk.on;
+    in-out property <bool> light <=> RmwCentralInk.light; // dark words on a light ground
     in property <length> radius: 16px;
     in property <length> room: 2000px; // how high it may be
     in property <RmwControlWords> words;
@@ -611,16 +611,16 @@ export component RmwControl inherits Window {
                 padding: 12px;
                 spacing: 8px;
 
-                RmwPanelCard {
+                RmwCentralCard {
                     VerticalLayout {
-                        RmwPanelHead {
+                        RmwCentralHead {
                             words: root.net-title;
                             note: root.net-note;
                             open: root.section == "internet";
                             taken: root.has-wifi ? 88px : 40px;
                             pressed => { root.section = root.section == "internet" ? "" : "internet"; }
-                            RmwPanelSign { x: 10px; sign: root.net-sign; lit: root.net-lit; }
-                            if root.has-wifi: RmwPanelSwitch { x: parent.width - 80px; label: "Wi-Fi"; on: root.wifi-on; toggled => { root.wifi-toggled(); } }
+                            RmwCentralSign { x: 10px; sign: root.net-sign; lit: root.net-lit; }
+                            if root.has-wifi: RmwCentralSwitch { x: parent.width - 80px; label: "Wi-Fi"; on: root.wifi-on; toggled => { root.wifi-toggled(); } }
                         }
                         if root.section == "internet": VerticalLayout {
                             padding-left: 6px;
@@ -631,10 +631,10 @@ export component RmwControl inherits Window {
                                 padding: 8px;
                                 padding-top: 0px;
                                 spacing: 10px;
-                                RmwPanelWords { text: root.net-words; wide: root.want-width - 24px - 12px - 16px; }
+                                RmwCentralWords { text: root.net-words; wide: root.want-width - 24px - 12px - 16px; }
                                 if root.net-button != "": HorizontalLayout {
                                     alignment: start;
-                                    RmwPanelButton { words: root.net-button; main: true; clicked => { root.net-acted(); } }
+                                    RmwCentralButton { words: root.net-button; main: true; clicked => { root.net-acted(); } }
                                 }
                             }
                             if root.networks.length > 0: Rectangle {
@@ -670,14 +670,14 @@ export component RmwControl inherits Window {
                                     background: root.foreground.with-alpha(28%);
                                 }
                             }
-                            RmwPanelLink { words: root.words.network-page; clicked => { root.open-page("network"); } }
+                            RmwCentralLink { words: root.words.network-page; clicked => { root.open-page("network"); } }
                         }
                     }
                 }
 
                 if root.has-bluetooth || root.has-airplane: HorizontalLayout {
                     spacing: 8px;
-                    if root.has-bluetooth: RmwPanelTile {
+                    if root.has-bluetooth: RmwCentralTile {
                         horizontal-stretch: 1;
                         picture: @image-url("icons/bluetooth.svg");
                         words: root.words.bluetooth;
@@ -687,7 +687,7 @@ export component RmwControl inherits Window {
                         toggled => { root.bluetooth-toggled(); }
                         opened => { root.open-page("bluetooth"); }
                     }
-                    if root.has-airplane: RmwPanelTile {
+                    if root.has-airplane: RmwCentralTile {
                         horizontal-stretch: 1;
                         picture: @image-url("icons/plane.svg");
                         words: root.words.airplane;
@@ -697,21 +697,21 @@ export component RmwControl inherits Window {
                     }
                 }
 
-                RmwPanelCard {
+                RmwCentralCard {
                     VerticalLayout {
-                        RmwPanelHead {
+                        RmwCentralHead {
                             words: root.has-sound ? "" : root.words.sound;
                             note: root.has-sound ? "" : root.sound-note;
                             open: root.section == "sound";
                             pressed => { root.section = root.section == "sound" ? "" : "sound"; }
-                            RmwPanelSign { x: 10px; sign: root.muted || !root.has-sound ? "volume-off" : root.level < 0.5 ? "volume-low" : "volume"; lit: root.has-sound && !root.muted; acts: root.has-sound; label: root.words.mute; clicked => { root.mute-toggled(); } }
-                            if root.has-sound: RmwPanelSlider { x: 55px; width: parent.width - 55px - 46px; label: root.words.sound; value: root.level; off: root.muted; moved(v) => { root.level-moved(v); } }
+                            RmwCentralSign { x: 10px; sign: root.muted || !root.has-sound ? "volume-off" : root.level < 0.5 ? "volume-low" : "volume"; lit: root.has-sound && !root.muted; acts: root.has-sound; label: root.words.mute; clicked => { root.mute-toggled(); } }
+                            if root.has-sound: RmwCentralSlider { x: 55px; width: parent.width - 55px - 46px; label: root.words.sound; value: root.level; off: root.muted; moved(v) => { root.level-moved(v); } }
                         }
                         if root.section == "sound": VerticalLayout {
                             padding-left: 6px;
                             padding-right: 6px;
                             padding-bottom: 6px;
-                            if root.outputs.length > 0: RmwPanelCaption { x: 12px; text: "  " + root.words.outputs; }
+                            if root.outputs.length > 0: RmwCentralCaption { x: 12px; text: "  " + root.words.outputs; }
                             for output[i] in root.outputs: Rectangle {
                                 height: 38px;
                                 border-radius: 10px;
@@ -723,7 +723,7 @@ export component RmwControl inherits Window {
                                     source: output.sign == "headphones" ? @image-url("icons/headphones.svg") : RmwIcons.named(output.sign);
                                     colorize: root.foreground.with-alpha(output.current ? 95% : 62%);
                                 }
-                                RmwPanelText { x: 42px; width: parent.width - 42px - 40px; height: 100%; text: output.name; font-weight: output.current ? 700 : 500; }
+                                RmwCentralText { x: 42px; width: parent.width - 42px - 40px; height: 100%; text: output.name; font-weight: output.current ? 700 : 500; }
                                 if output.current: RmwIcon { x: parent.width - 30px; name: "check"; size: 18px; colorize: root.accent; }
                                 take := TouchArea { mouse-cursor: pointer; clicked => { root.output-picked(i); } }
                                 accessible-role: radio-button;
@@ -731,7 +731,7 @@ export component RmwControl inherits Window {
                                 accessible-checked: output.current;
                                 accessible-action-default => { root.output-picked(i); }
                             }
-                            if root.apps.length > 0: RmwPanelCaption { text: "  " + root.words.apps; }
+                            if root.apps.length > 0: RmwCentralCaption { text: "  " + root.words.apps; }
                             for app[i] in root.apps: Rectangle {
                                 height: 38px;
                                 Rectangle {
@@ -747,29 +747,29 @@ export component RmwControl inherits Window {
                                     accessible-label: root.words.mute + " " + app.name;
                                     accessible-action-default => { root.app-muted(i); }
                                 }
-                                RmwPanelText { x: 42px; width: 104px; height: 100%; text: app.name; font-weight: 500; color: root.foreground.with-alpha(app.muted ? 50% : 95%); }
-                                RmwPanelSlider { x: 152px; width: parent.width - 152px - 10px; label: app.name; value: app.level; off: app.muted; moved(v) => { root.app-moved(i, v); } }
+                                RmwCentralText { x: 42px; width: 104px; height: 100%; text: app.name; font-weight: 500; color: root.foreground.with-alpha(app.muted ? 50% : 95%); }
+                                RmwCentralSlider { x: 152px; width: parent.width - 152px - 10px; label: app.name; value: app.level; off: app.muted; moved(v) => { root.app-moved(i, v); } }
                             }
-                            RmwPanelLink { words: root.words.sound-page; clicked => { root.open-page("sound"); } }
+                            RmwCentralLink { words: root.words.sound-page; clicked => { root.open-page("sound"); } }
                         }
                     }
                 }
 
-                if root.has-light: RmwPanelCard {
+                if root.has-light: RmwCentralCard {
                     height: 54px;
-                    RmwPanelSign { x: 10px; sign: "sun"; lit: true; }
-                    RmwPanelSlider { x: 55px; width: parent.width - 55px - 46px; label: root.words.light; value: root.brightness; least: 0.02; moved(v) => { root.light-moved(v); } }
+                    RmwCentralSign { x: 10px; sign: "sun"; lit: true; }
+                    RmwCentralSlider { x: 55px; width: parent.width - 55px - 46px; label: root.words.light; value: root.brightness; least: 0.02; moved(v) => { root.light-moved(v); } }
                 }
 
-                if root.has-battery: RmwPanelCard {
+                if root.has-battery: RmwCentralCard {
                     VerticalLayout {
-                        RmwPanelHead {
+                        RmwCentralHead {
                             words: root.words.battery;
                             note: root.battery-note;
                             open: root.section == "battery";
                             pressed => { root.section = root.section == "battery" ? "" : "battery"; }
-                            RmwPanelSign { x: 10px; sign: root.charging ? "bolt" : ""; lit: root.charging; visible: root.charging; }
-                            if !root.charging: RmwPanelBattery { x: 13px; level: root.charge; }
+                            RmwCentralSign { x: 10px; sign: root.charging ? "bolt" : ""; lit: root.charging; visible: root.charging; }
+                            if !root.charging: RmwCentralBattery { x: 13px; level: root.charge; }
                         }
                         if root.section == "battery": VerticalLayout {
                             padding-left: 6px;
@@ -779,14 +779,14 @@ export component RmwControl inherits Window {
                             HorizontalLayout {
                                 padding-left: 10px;
                                 padding-right: 10px;
-                                RmwPanelWords { text: root.battery-words; wide: root.want-width - 24px - 12px - 20px; }
+                                RmwCentralWords { text: root.battery-words; wide: root.want-width - 24px - 12px - 20px; }
                             }
-                            RmwPanelLink { words: root.words.power-page; clicked => { root.open-page("power"); } }
+                            RmwCentralLink { words: root.words.power-page; clicked => { root.open-page("power"); } }
                         }
                     }
                 }
 
-                RmwPanelLink { words: root.words.notifications; sign: "bell"; clicked => { root.open-page("notifications"); } }
+                RmwCentralLink { words: root.words.notifications; sign: "bell"; clicked => { root.open-page("notifications"); } }
             }
         }
     }
