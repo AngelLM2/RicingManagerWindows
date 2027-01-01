@@ -336,10 +336,11 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
             {
                 common += " on: root.bar-on; size: root.bar-size;";
             }
-            // 5 px from the one before it, and none for what is not there now (a battery on a PC without one):
-            // the layout's own spacing left a hole.
+            // 5 px from the one before it, as in a bar with none but ours (bar.slint); and none for a plugin's
+            // that is not there now (a battery on a PC without one): the layout's own spacing left a hole.
+            const bool plugins = kind->id.find('.') != std::string_view::npos;
             const std::string there =
-                std::format("{}.preferred-{} > 0px", prefix, horizontal ? "width" : "height");
+                plugins ? std::format("{}.preferred-{} > 0px", prefix, horizontal ? "width" : "height") : "true";
             if (!present[zone].empty())
             {
                 zones[zone] += std::format("            Rectangle {{ {}: {} && ({}) ? 5px : 0px; }}\n",

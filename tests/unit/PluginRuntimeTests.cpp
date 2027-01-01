@@ -518,13 +518,13 @@ TEST_F(PluginRuntime, AProviderCanBeLetGoOf)
 {
     load("off", R"lua(
 rmw.on("system.cpu", function() rmw.log("heard"); rmw.off("system.cpu") end)
-rmw.on("system.cpu", function() rmw.log("never") end)
+rmw.on("system.cpu", function() rmw.log("second one") end)
 rmw.log(rmw.language .. " " .. tostring(rmw.allowed("system.cpu")) .. " " .. tostring(rmw.allowed("media")))
 )lua");
     EXPECT_TRUE(host.logged("en true false")) << host.allLogs();
     runtime.providerChanged("system.cpu", domain::Value{domain::Value::Table{}}, now);
     EXPECT_TRUE(host.logged("heard"));
-    EXPECT_FALSE(host.logged("never"));
+    EXPECT_FALSE(host.logged("second one"));
     EXPECT_TRUE(host.watched.empty());
 }
 
