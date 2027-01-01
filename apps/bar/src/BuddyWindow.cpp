@@ -153,6 +153,10 @@ BuddyWindow::BuddyWindow(domain::BuddySettings settings, domain::Color scarf, bo
                 }
             });
         });
+    if (m_settings.volume > 0)
+    {
+        m_voice.prepare(m_kind);
+    }
     log::info("buddy: a {} came", m_settings.kind);
     wake();
 }
@@ -187,6 +191,10 @@ void BuddyWindow::wear(const domain::BuddySettings& settings, domain::Color scar
     m_settings = settings;
     m_scarf = scarf;
     m_kind = buddy::kindOf(settings.kind).value_or(buddy::Kind::Cat);
+    if ((another || louder) && settings.volume > 0)
+    {
+        m_voice.prepare(m_kind);
+    }
     if (another)
     {
         m_mind.become(m_kind);

@@ -18,6 +18,7 @@
 #include <exception>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <thread>
 #include <utility>
@@ -143,6 +144,7 @@ struct BuddyVoice::Shared
 {
     std::mutex mutex;
     std::vector<Asked> asked;
+    std::optional<buddy::Kind> ahead; // prepare()
     wil::unique_event_nothrow wake;
     std::jthread thread;
 
@@ -174,11 +176,22 @@ void BuddyVoice::Shared::run(const std::stop_token& stop)
         const DWORD wait = output.runs() ? 200 : output.isOpen() ? 5'000 : INFINITE;
         WaitForMultipleObjects(static_cast<DWORD>(handles.size()), handles.data(), FALSE, wait);
         std::vector<Asked> fresh;
+        std::optional<buddy::Kind> warm;
         {
             const std::scoped_lock lock(mutex);
             fresh.swap(asked);
+            warm = std::exchange(ahead, std::nullopt);
+        }
+        for (std::size_t i = 0; warm && i < buddy::kSounds; ++i)
+        {
+            const auto sound = static_cast<buddy::Sound>(i);
+            if (auto& wave = waves[{*warm, sound}]; wave.empty())
+            {
+                wave = buddy::soundOf(*warm, sound);
+            }
         }
         const auto now = std::chrono::steady_clock::now();
+        last = warm ? now : last;
         for (const Asked& one : fresh)
         {
             auto& wave = waves[{one.kind, one.heard.sound}];
@@ -204,7 +217,7 @@ void BuddyVoice::Shared::run(const std::stop_token& stop)
             {
                 output.close();
             }
-            if (!output.runs())
+            if (!output.runs() && !warm)
             {
                 continue;
             }
@@ -270,6 +283,19 @@ BuddyVoice::~BuddyVoice()
         m_shared->wake.SetEvent();
         m_shared->thread.join();
     }
+}
+
+void BuddyVoice::prepare(bar::buddy::Kind kind)
+{
+    if (!m_shared->thread.joinable())
+    {
+        return;
+    }
+    {
+        const std::scoped_lock lock(m_shared->mutex);
+        m_shared->ahead = kind;
+    }
+    m_shared->wake.SetEvent();
 }
 
 void BuddyVoice::play(bar::buddy::Kind kind, const bar::buddy::Heard& heard, float loud)

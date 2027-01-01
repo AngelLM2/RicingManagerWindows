@@ -20,6 +20,9 @@ public:
     BuddyVoice(BuddyVoice&&) = delete;
     BuddyVoice& operator=(BuddyVoice&&) = delete;
 
+    // It is about to be heard: its sounds are made, and the device is opened in silence. (Opened with the
+    // first click, Windows left a gap of a few thousandths in the middle of it: a crack.)
+    void prepare(bar::buddy::Kind kind);
     // `loud`: 0..1, the person's choice.
     void play(bar::buddy::Kind kind, const bar::buddy::Heard& heard, float loud);
 
