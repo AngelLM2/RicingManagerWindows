@@ -1260,6 +1260,9 @@ std::intptr_t BarWindow::handle(unsigned message, std::uintptr_t wParam, std::in
             return 0;
         }
         g_contextTaken = false;
+        // Let go of at the end of a quick move, the button comes before the last of it is told: an icon in
+        // the hand stayed one place behind.
+        window().dispatch_pointer_move_event(pointer(lParam));
         window().dispatch_pointer_release_event(
             pointer(lParam), message == WM_LBUTTONUP   ? slint::PointerEventButton::Left
                              : message == WM_RBUTTONUP ? slint::PointerEventButton::Right

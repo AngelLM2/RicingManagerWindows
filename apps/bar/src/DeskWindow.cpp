@@ -504,6 +504,12 @@ std::intptr_t DeskWindow::handle(unsigned message, std::uintptr_t wParam, std::i
     }
     case WM_LBUTTONUP:
     case WM_CAPTURECHANGED: {
+        if (m_pressed && message == WM_LBUTTONUP)
+        {
+            // Where the hand let go: after a quick move the button comes before the last of it is told.
+            const DWORD at = GetMessagePos();
+            drag(GET_X_LPARAM(at), GET_Y_LPARAM(at));
+        }
         if (!std::exchange(m_pressed, false))
         {
             return 0;
