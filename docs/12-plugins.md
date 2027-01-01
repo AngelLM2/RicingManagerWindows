@@ -96,8 +96,8 @@ Declaradas no manifesto, **mostradas na instalação** e verificadas pelo host e
 | Permissão | Exemplo | Sensível? |
 |---|---|---|
 | `providers`: `time`, `system.cpu`, `system.memory`, `network.stats`, `battery`, `audio.volume`, `virtual-desktops`, `monitors` | barra de status | não |
-| `providers`: `media` (título/artista/app), `windows.list` (títulos das janelas abertas; também os ícones `window:<id>`), `tray` (ícones e dicas da bandeja; imagens `tray:<id>`) | lista de janelas, tocando agora, bandeja alternativa | **sim — privacidade** (destacado na instalação) |
-| `actions`: `media.control`, `window.activate/focus/minimize`, `tray.click`, `rice.apply` (só rices da pasta do plugin), `rice.undo`, `wallpaper.next`, `bar.toggle/on/off`, `appearance.toggle/dark/light` | botões da barra, modo foco | não |
+| `providers`: `media` (título/artista/app), `windows.list` (títulos das janelas abertas; também os ícones `window:<id>`), `tray` (ícones e dicas da bandeja; imagens `tray:<id>`), `audio.apps` (o volume de cada app), `clipboard` (o que se copia: sem rede, sem armazenamento, desligado até a pessoa ligar) | lista de janelas, tocando agora, bandeja alternativa | **sim — privacidade** (destacado na instalação) |
+| `actions`: `media.control`, `audio.app`, `clipboard.set` (só num clique), `window.activate/focus/minimize`, `tray.click`, `rice.apply` (só rices da pasta do plugin), `rice.undo`, `wallpaper.next`, `bar.toggle/on/off`, `appearance.toggle/dark/light` | botões da barra, modo foco | não |
 | `actions`: `window.close` | fechar janelas | **sim** |
 | `network`: lista de domínios públicos (sem IPs nem nomes locais) | clima | **sim** — requisição feita pelo host, com limite de tamanho e frequência |
 | `storage` | lembrar preferências | não (cota de 1 MB) |
@@ -109,12 +109,16 @@ Atualização que **aumenta** permissões exige nova aprovação; sem aprovaçã
 | Recurso | Limite inicial |
 |---|---|
 | Memória do VM Luau | 16 MB (alocador próprio) |
-| Tempo por *callback* | 50 ms (interrupt) + watchdog de processo |
+| Tempo por *callback* | 50 ms **de processador** (interrupt) + watchdog de processo |
 | Frequência de atualização | ≥ 250 ms entre atualizações (exceto animações declaradas) |
 | Armazenamento | 1 MB |
-| Rede | só domínios declarados; resposta ≤ 1 MB; ≤ 1 req/10 s por padrão |
+| Rede | só domínios declarados; resposta ≤ 1 MB; até 4 de uma vez, depois 1 a cada 10 s |
 
 Plugin que falha 3× em 5 min é parado (`rmw plugin status` diz por quê; `rmw plugin enable` religa); um plugin que estava rodando quando o host caiu duas vezes em 5 min também. A notificação na tela chega com a bandeja (M5).
+
+**O lugar de um widget** (3.4): o host conhece cada widget por um nome (`<barra>/<vaga>`), e a barra feita no lugar de outra herda os nomes dos widgets que estavam nela (`rmw::bar::PluginKeys`). Arrastar, mudar uma cor ou trocar de look não reinicia nenhum plugin.
+
+**Painéis** (3.4): um clique no widget pode abrir um painel (`[panel]`), desenhado e fechado pela barra. Ver [widgets.md](plugins/widgets.md#o-painel).
 
 ## 7. API de plugins
 
@@ -133,7 +137,7 @@ Plugin que falha 3× em 5 min é parado (`rmw plugin status` diz por quê; `rmw 
 | `rmw plugin pack <pasta>` | gera o `.rmwp` |
 | `rmw plugin install/approve/enable/disable/remove/list/status` | gerenciar os instalados |
 
-Mais: [repositório-modelo](../plugins/template), [documentação em `docs/plugins/`](plugins/README.md), 8 plugins de exemplo ([`plugins/examples`](../plugins/examples)) e o guia de publicação (licença, créditos, permissões mínimas).
+Mais: [repositório-modelo](../plugins/template), [documentação em `docs/plugins/`](plugins/README.md), 15 plugins que vêm com o app ([`plugins/examples`](../plugins/examples)) e o guia de publicação (licença, créditos, permissões mínimas).
 
 ## 9. Distribuição
 

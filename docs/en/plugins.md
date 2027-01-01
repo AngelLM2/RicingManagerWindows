@@ -14,7 +14,7 @@ Plugins can provide bar widgets and skins, tweaks, actions, and rules. The built
 | `action` | Named actions (`<id>:<action>`) for hotkeys, rules, and CLI | Yes |
 | `rule` | A script that observes providers and invokes actions | Yes |
 
-A plugin can combine kinds. Scripts run in a Luau sandbox per plugin in `rmw-plugin-host.exe`, rather than in the bar or core. The documented limits include 16 MB per VM, 50 ms per callback, and a process watchdog. A plugin that fails three times in five minutes is stopped until enabled again. Widget `.slint` files are validated before compilation. See the detailed [security model](../plugins/seguranca.md) (Portuguese).
+A plugin can combine kinds. Scripts run in a Luau sandbox per plugin in `rmw-plugin-host.exe`, rather than in the bar or core. The documented limits include 16 MB per VM, 50 ms of processor time per callback, and a process watchdog. A plugin that fails three times in five minutes is stopped until enabled again. Since API 1.1 a click on a widget may open a panel (`[panel]`), and `clipboard` is readable only by plugins without network or storage that the person turned on. Widget `.slint` files are validated before compilation. See the detailed [security model](../plugins/seguranca.md) (Portuguese).
 
 ## Get started
 

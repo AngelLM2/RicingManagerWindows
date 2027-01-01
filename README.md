@@ -311,7 +311,7 @@ requires = ["io.github.angellm2.now-playing"]
 right = ["io.github.angellm2.now-playing", "clock"]
 ```
 
-Oito exemplos em [`plugins/examples`](plugins/examples) (tocando agora, clima, gráfico de CPU, lista de janelas, bandeja compacta, modo foco, relógio, bateria); guia para quem escreve plugins em [docs/plugins](docs/plugins/README.md).
+Quinze vêm com o app, em [`plugins/examples`](plugins/examples) (tocando agora, clima, gráfico de CPU, lista de janelas, bandeja compacta, modo foco, relógio, bateria, velocidade da internet, textos copiados, volume de cada app e quatro bichinhos); guia para quem escreve plugins em [docs/plugins](docs/plugins/README.md).
 
 ### Compilar
 
@@ -413,7 +413,7 @@ the windows of apps running as administrator too (Windows asks for your permissi
 
 **Video wallpapers** — MP4 or WebM (H.264; HEVC/AV1 with the Microsoft Store extension installed) behind the desktop icons, per monitor, decoded by the GPU: `kind = "video"` with a `fallback_image` in a `[[wallpaper.monitor]]` (example above), and a `[wallpaper.policy]` to pause on fullscreen apps, on battery or when the desktop is covered, with an FPS limit. Paused, it costs no CPU; paused for 2 minutes, its memory is freed and the fallback image shows. If the video process crashes or hangs it comes back by itself in seconds, and the fallback image is always underneath. `rmw status` shows what plays on each monitor and, when something does not, why.
 
-**Plugins** — bar widgets, skins, tweaks, actions and rules made by the community. Luau scripts run isolated in a process of their own, with only the permissions you approved; the bar and the core never run plugin code. `rmw plugin install <folder or .rmwp>` shows what a plugin asks for and asks you; `rmw plugin new widget <folder>` starts one (with the API's types for your editor) and `rmw plugin dev <folder>` runs it from the folder, reloading on save. A rice asks for plugins in `[plugins] requires` and puts widgets in a `[[bar]]` by their id. Eight examples are in [`plugins/examples`](plugins/examples); the plugin author's guide (in Portuguese) is in [docs/plugins](docs/plugins/README.md).
+**Plugins** — bar widgets, skins, tweaks, actions and rules made by the community. Luau scripts run isolated in a process of their own, with only the permissions you approved; the bar and the core never run plugin code. `rmw plugin install <folder or .rmwp>` shows what a plugin asks for and asks you; `rmw plugin new widget <folder>` starts one (with the API's types for your editor) and `rmw plugin dev <folder>` runs it from the folder, reloading on save. A rice asks for plugins in `[plugins] requires` and puts widgets in a `[[bar]]` by their id. Fifteen come with the app, in [`plugins/examples`](plugins/examples); the plugin author's guide (in Portuguese) is in [docs/plugins](docs/plugins/README.md).
 
 ### Build
 

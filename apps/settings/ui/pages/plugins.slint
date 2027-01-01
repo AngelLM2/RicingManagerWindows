@@ -84,7 +84,7 @@ component PluginCard inherits Pressable {
 
                 HorizontalLayout {
                     padding-top: 8px;
-                    spacing: 10px;
+                    spacing: 8px;
                     Button {
                         horizontal-stretch: 0;
                         text: Act.word(root.plugin);
@@ -96,8 +96,10 @@ component PluginCard inherits Pressable {
                         }
                     }
 
+                    if root.bad || root.plugin.state == "new" || root.plugin.state == "ready" || root.plugin.state == "off": Rectangle { }
+
                     if !root.bad && root.plugin.state != "new" && root.plugin.state != "ready" && root.plugin.state != "off": HorizontalLayout {
-                        spacing: 6px;
+                        spacing: 4px;
                         horizontal-stretch: 1;
                         VerticalLayout {
                             alignment: center;
@@ -388,12 +390,35 @@ component Part inherits VerticalLayout {
     @children
 }
 
+component Permissions inherits Part {
+    for permission in Api.plugin.permissions: HorizontalLayout {
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 19px;
+                source: permission.sensitive ? Icons.info : Icons.check;
+                color: permission.sensitive ? Theme.alert : Theme.dim;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: permission.description;
+            color: Theme.ink;
+            font-size: 14px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+    }
+}
+
 // The chosen plugin: what it is, where it is, its settings, what it may do.
 component Details inherits Rectangle {
     in property <PluginRow> plugin: Api.plugin;
     in property <bool> back;
     callback closed();
     property <string> name: Words.plugin-name(root.plugin.id, root.plugin.name);
+    property <bool> asks: root.plugin.state == "approve" || root.plugin.state == "new" || root.plugin.update;
     property <bool> working: root.plugin.installed && root.plugin.state != "approve" && root.plugin.state != "broken";
     background: Theme.panel;
     border-radius: Metrics.panel-radius;
@@ -478,27 +503,8 @@ component Details inherits Rectangle {
                 }
             }
 
-            if root.plugin.permissions.length > 0: Part {
-                title: root.plugin.state == "approve" || root.plugin.state == "new" ? @tr("It asks to") : @tr("It may");
-                for permission in root.plugin.permissions: HorizontalLayout {
-                    spacing: 11px;
-                    VerticalLayout {
-                        alignment: center;
-                        Icon {
-                            size: 19px;
-                            source: permission.sensitive ? Icons.info : Icons.check;
-                            color: permission.sensitive ? Theme.alert : Theme.dim;
-                        }
-                    }
-                    Text {
-                        horizontal-stretch: 1;
-                        text: permission.description;
-                        color: Theme.ink;
-                        font-size: 14px;
-                        wrap: word-wrap;
-                        vertical-alignment: center;
-                    }
-                }
+            if root.plugin.permissions.length > 0 && root.asks: Permissions {
+                title: @tr("It asks to");
             }
 
             if root.plugin.state == "approve" || root.plugin.state == "new": HorizontalLayout {
@@ -582,6 +588,10 @@ component Details inherits Rectangle {
                 for field in Api.plugin-config: FieldEditor {
                     field: field;
                 }
+            }
+
+            if root.plugin.permissions.length > 0 && !root.asks: Permissions {
+                title: @tr("It may");
             }
 
             if root.plugin.installed: HorizontalLayout {
