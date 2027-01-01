@@ -26,7 +26,7 @@ BARS = {
     "mocha": dict(position=2, thickness=56, length=1.0, auto=False, radius=16, gap=8, opacity=0.95, left=["start", "workspaces"], center=["windows"], right=["volume", "battery", "clock"]),
 }
 WIDGETS = {"start": "Start button", "workspaces": "Workspaces (tiling)", "windows": "Open windows", "media": "Now playing", "volume": "Volume",
-           "battery": "Battery", "clock": "Clock", "dock": "Dock", "separator": "Separator", "tray": "Tray", "cpu": "CPU", "memory": "Memory"}
+           "battery": "Battery", "clock": "Clock", "dock": "Dock", "separator": "Separator", "tray": "Tray", "cpu": "CPU", "memory": "Memory", "network": "Network"}
 
 
 def look(name):
