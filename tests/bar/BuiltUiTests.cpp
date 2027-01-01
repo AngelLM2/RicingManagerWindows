@@ -18,6 +18,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <optional>
 #include <span>
@@ -371,6 +372,123 @@ TEST(BuiltUi, ABarOfOursIsTheSameMadeEitherWay)
     }
     EXPECT_FALSE(pairs[0].built->set_property("w0-nobody", Value(1)));
     EXPECT_FALSE(pairs[0].built->set_rows("w0-icon", rowsOf({})));
+}
+
+// Many apps on a screen that is not that wide: they fold into one tile, and the clock and the tray stay where they
+// are read. (They were pushed out at the end.)
+TEST(BuiltUi, TheClockAndTheTrayStayHoweverManyAppsThereAre)
+{
+    rmw::test::ensureHeadless();
+    using Position = rmw::domain::BarPosition;
+    struct Crowd
+    {
+        rmw::domain::BarConfig bar;
+        std::uint32_t length;
+    };
+    std::vector<Crowd> crowds;
+    for (const std::uint32_t length : {720U, 911U, 1093U})
+    {
+        crowds.push_back({barOf(Position::Bottom, {}, {"start", "windows", "tray"}, {"volume", "clock"}), length});
+        crowds.push_back({barOf(Position::Bottom, {}, {"start", "dock", "tray", "volume", "clock"}, {}), length});
+        crowds.push_back({barOf(Position::Top, {"start", "windows"}, {"clock"}, {"tray", "volume"}), length});
+        crowds.push_back({barOf(Position::Bottom, {"start"}, {"dock"}, {"tray", "volume", "clock"}), length});
+    }
+    crowds.push_back({barOf(Position::Left, {"start"}, {"dock"}, {"tray", "volume", "clock"}), 480U});
+    crowds.push_back({barOf(Position::Right, {}, {"start", "windows", "tray"}, {"clock"}), 480U});
+    for (std::size_t n = 0; n < crowds.size(); ++n)
+    {
+        const auto generated = rmw::bar::generateBarSource(crowds[n].bar, rmw::barapp::builtinKinds(),
+                                                           rmw::barapp::builtinSources());
+        const Ui bar = rmw::barapp::makeBarUi(crowds[n].bar, generated.slots);
+        auto* const window = rmw::test::HeadlessPlatform::last;
+        feed(bar, generated);
+        bar->show();
+        const bool flat = rmw::bar::isHorizontal(crowds[n].bar.position);
+        const auto settled = [&](std::uint32_t length) {
+            window->resize(flat ? length : 48U, flat ? 48U : length);
+            for (int i = 0; i < 30; ++i)
+            {
+                slint::platform::update_timers_and_animations();
+                static_cast<void>(window->picture());
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            }
+        };
+        const auto number = [&](const std::string& name) {
+            return bar->get_property(name)->to_number().value_or(-1.0);
+        };
+        settled(3000);
+        std::vector<double> wanted;
+        for (const auto& slot : generated.slots)
+        {
+            wanted.push_back(number(slot.prefix + "-long"));
+        }
+        std::string apps;
+        double gap = 6.0;
+        for (const auto& slot : generated.slots)
+        {
+            if (slot.item->id != "dock" && slot.item->id != "windows")
+            {
+                continue;
+            }
+            apps = slot.prefix;
+            gap = slot.item->id == "dock" ? 6.0 : 4.0;
+            std::vector<Value> rows;
+            for (int i = 0; i < 40; ++i)
+            {
+                Struct app{{"id", Value(i)},
+                           {"name", text("An app with a long name")},
+                           {"line", text("files")},
+                           {"icon", Value(slint::Image())},
+                           {"mask", Value(false)},
+                           {"active", Value(i == 30)},
+                           {"attention", Value(false)}};
+                if (slot.item->id == "dock")
+                {
+                    app.set_field("running", Value(true));
+                    app.set_field("count", Value(1));
+                }
+                rows.emplace_back(app);
+            }
+            ASSERT_TRUE(bar->set_rows(slot.prefix + (slot.item->id == "dock" ? "-apps" : "-windows"),
+                                      rowsOf(std::move(rows))));
+            ASSERT_TRUE(bar->set_property(slot.prefix + "-current", Value(30)));
+        }
+        int more = -1;
+        ASSERT_TRUE(bar->set_callback(apps + "-more", [&more](std::span<const Value> arguments) {
+            more = static_cast<int>(arguments[0].to_number().value_or(-1.0));
+            return Value();
+        }));
+        settled(crowds[n].length);
+        double end = 0.0;
+        for (std::size_t i = 0; i < generated.slots.size(); ++i)
+        {
+            const auto& slot = generated.slots[i];
+            const double at = number(slot.prefix + "-at");
+            const double width = number(slot.prefix + "-long");
+            const std::string who = std::format("bar {} at {}: {}", n, crowds[n].length, slot.item->id);
+            EXPECT_GE(at, end - 0.5) << who << " runs into the one before";
+            EXPECT_LE(at + width, crowds[n].length + 0.5) << who << " is past the end";
+            if (slot.prefix != apps)
+            {
+                EXPECT_NEAR(width, wanted[i], 1.0) << who << " is not whole";
+            }
+            end = at + width;
+        }
+        // The last of the apps' places says how many more there are, and opens them.
+        const double tile = number("bar-size");
+        const double step = tile + gap;
+        const double room = number(apps + "-long");
+        const int places = static_cast<int>((room - tile + 1.0) / step);
+        EXPECT_GE(places, 1) << n;
+        const auto along = static_cast<float>(number(apps + "-at") + (places * step) + (tile / 2));
+        const slint::LogicalPosition place(flat ? slint::Point<float>{along, 24.0F}
+                                                : slint::Point<float>{24.0F, along});
+        window->window().dispatch_pointer_move_event(place);
+        window->window().dispatch_pointer_press_event(place, slint::PointerEventButton::Left);
+        window->window().dispatch_pointer_release_event(place, slint::PointerEventButton::Left);
+        EXPECT_EQ(more, places) << "bar " << n;
+        bar->hide();
+    }
 }
 
 TEST(BuiltUi, OnlyWhatABarUsesIsCompiled)

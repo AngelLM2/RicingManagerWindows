@@ -36,6 +36,37 @@ def bar(name):
     return dict(BARS[name], shown=True, tint="$#" + LOOKS[name]["bg"], ink="$#" + LOOKS[name]["ink"])
 
 
+# What the pages of 3.x show besides: the parts of a look, widgets, pets, packs. Icons of the window stand for the
+# pictures C++ draws.
+def more(pic):
+    def icon(name):
+        return "img:" + os.path.abspath(os.path.join(HERE, "../../apps/settings/ui/icons", name + ".svg"))
+
+    def drawn(ids, key):
+        return [{"id": i, "name": n, "there": n == key, **({"picture": icon("paw")} if i else {})} for i, n in ids]
+
+    plugin = "io.github.angellm2."
+    return {
+        "parts": [dict(id=i, on=i != "sounds", has=i != "lockscreen") for i in (
+            "bar", "widgets", "pet", "island", "character", "wallpaper", "cursors", "appearance", "windows", "icons", "sounds", "lockscreen")],
+        "material": 0, "material-samples": [pic("tokyo") or icon("photo")] * 7, "desk-count": 3,
+        "desk-kinds": [dict(id=k, count=1 if k in ("clock", "weather", "music") else 0) for k in (
+            "clock", "calendar", "music", "photos", "weather", "countdown", "habits", "tasks", "water", "moon", "system", "note", "eyes")],
+        "pets": drawn([("", "None")] + [("cat:" + n.lower(), n) for n in ("Orange", "Black", "White", "Gray", "Siamese", "Calico", "Tuxedo", "Tabby")]
+                      + [("eyes", "Eyes")], "Black"),
+        "buddies": drawn([("", "None"), ("cat", "Kitten"), ("dog", "Puppy"), ("rabbit", "Bunny"), ("hamster", "Hamster")], "Kitten"),
+        "buddy-coats": drawn([("ginger", "Ginger"), ("gray", "Gray"), ("night", "Night"), ("cookie", "Cookie"), ("mocha", "Mocha")], "Ginger"),
+        "island": True, "island-shows": ["music", "volume", "timer"],
+        "cursor-style": 0, "cursor-set": 1, "cursor-sets": [icon("cursor")] * 9,
+        "cursor-looks": [dict(kind=k, normal=icon("cursor"), link=icon("star"), busy=icon("refresh"), text=icon("edit")) for k in range(12)],
+        "icon-pack": 1, "icon-packs": [dict(kind=k, pictures=[icon("files"), icon("monitor"), icon("binfull")]) for k in range(6)],
+        "plugin-samples": [dict(id=plugin + i, name=n, description=d, detail="Reach api.open-meteo.com, Show a widget on the bar") for i, n, d in (
+            ("weather", "Weather", "The temperature and the sky where you are, from Open-Meteo (no account needed)."),
+            ("mini-tray", "Mini tray", "The system tray as a small pill: left click and right click go to the app, like the built-in tray."))],
+        "bar-state": "running", "update-state": "newest", "update-version": "3.4.0", "machine-icons": True,
+    }
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("page")
@@ -68,7 +99,7 @@ def main():
     b = BARS[a.rice]
     chips = lambda ids: [dict(id=i, label=WIDGETS[i], plugin=False) for i in ids]
     api = dict(
-        page=a.page, narrow=a.narrow, version="1.9.0", connected=True, look=look("tokyo"), **{
+        page=a.page, version="1.9.0", connected=True, look=look("tokyo"), **{
             "edit-look": look(a.rice), "edit-name": NAMES[a.rice], "edit-folder": "C:\\Rices\\" + a.rice, "edit-active": True, "editing": not a.empty,
             "active-name": "Tokyo Midnight", "active-folder": "C:\\Rices\\tokyo", "original-captured": True, "original-when": "3 May, 21:10",
             "managed": ["appearance", "wallpaper", "cursors", "bar"], "managed-names": "Appearance · Wallpaper · Cursors · Bar", "can-undo": True,
@@ -89,7 +120,7 @@ def main():
             "sound-rows": [{"event": e, "file": f, "silent": s, "heard": 2 if s else 0 if f else 1} for e, f, s in (("notification", "sounds/ping.wav", False), ("error", "", True), ("warning", "", False), ("device-connect", "sounds/in.wav", False), ("device-disconnect", "sounds/out.wav", False), ("logon", "", False))],
             "lock-image": "wallpapers/city.png", "lock-tips": 1,
             "lock-kinds": [{"id": i, "on": i != "photos"} for i in ("calendar", "weather", "moon", "countdown", "photos")], "lock-widgets": True, "lock-side": 1,
-            "lock-cards": [{"id": i, "edge": e, "top": t, "width": w, "height": 0.2} for i, e, t, w in (("calendar", 0.044, 0.13, 0.42), ("weather", 0.044, 0.35, 0.42), ("moon", 0.264, 0.57, 0.2), ("countdown", 0.044, 0.57, 0.2))],
+            "lock-cards": [{"id": i, "x": x, "y": y, "width": w, "height": 0.2} for i, x, y, w in (("calendar", 0.536, 0.13, 0.42), ("weather", 0.536, 0.35, 0.42), ("moon", 0.536, 0.57, 0.2), ("countdown", 0.756, 0.57, 0.2))],
             "icon-desktop-rows": [dict(key=k, file=f) for k, f in (("this-pc", "icons/pc.ico"), ("recycle-bin", "icons/bin.ico"), ("recycle-bin-full", ""), ("network", ""), ("user-files", "icons/home.ico"), ("control-panel", ""))],
             "icon-folder-rows": [dict(key=k, file=f) for k, f in (("desktop", ""), ("documents", "icons/doc.ico"), ("downloads", "icons/down.ico"), ("pictures", ""), ("music", ""), ("videos", ""))],
             "icon-app-rows": [dict(key="firefox.exe", file="icons/fox.ico")], "icon-type-rows": [], "icon-machine-rows": [dict(key="folder", file=""), dict(key="drive", file="")],
@@ -116,12 +147,13 @@ def main():
             "start-ours": True, "start-pinned": [dict(id="1", name="Firefox"), dict(id="2", name="Terminal")], "dock-pinned": [dict(id="1", name="Firefox")], "bar-has-dock": "dock" in b["center"],
             "notice": {"kind": a.notice, "detail": "Tokyo Midnight" if a.notice not in ("failed", "not-saved") else "the file is in use", "can-undo": a.notice == "applied"},
         })
+    api |= more(pic)
     for n in ("seen", "edit", "lock"):
         with_pic(api, n + "-picture", "has-" + n + "-picture", a.rice)
     for s in a.set:
         k, v = s.split("=", 1)
         api[k] = json.loads(v)
-    print(json.dumps({"Api": api, "window": {"narrow": a.narrow, "own-frame": True}}))
+    print(json.dumps({"Api": api, "window": {"wide": 860 if a.narrow else 1280, "own-frame": True}}))
 
 
 main()

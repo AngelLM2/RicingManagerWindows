@@ -336,7 +336,7 @@ export component SearchBox inherits Rectangle {
 // The menu of a right click: ours, in the look's colors.
 export component MenuLayer inherits Rectangle {
     callback done();
-    property <length> row-height: 36px;
+    property <length> row-height: root.height < 600px ? 32px : 36px;
     property <int> at: -1;      // where the keyboard is
     visible: Files.menu-open;
 
@@ -418,77 +418,91 @@ export component MenuLayer inherits Rectangle {
             x: clamp(Files.menu-x, 8px, max(8px, root.width - self.width - 8px));
             y: clamp(Files.menu-y, 8px, max(8px, root.height - self.height - 8px));
             width: 286px;
-            height: rows.preferred-height;
+            height: min(rows.preferred-height, root.height - 16px);
             border-radius: 16px;
             background: Theme.sheet;
             border-width: 1px;
             border-color: Theme.ink.with-alpha(12%);
 
-            rows := VerticalLayout {
-                padding: 6px;
-                alignment: start;
-                accessible-role: AccessibleRole.list;
+            // In a window lower than the menu, it scrolls.
+            list := Flickable {
+                content-width: self.width;
+                content-height: rows.preferred-height;
+                interactive: false;
 
-                for item[i] in Files.menu: Rectangle {
-                    property <bool> on: item.id != "" && item.enabled && (touch.has-hover || root.at == i);
-                    height: item.id == "" ? 9px : root.row-height;
-                    border-radius: 11px;
-                    background: self.on ? Theme.accent.with-alpha(20%) : transparent;
-                    accessible-role: AccessibleRole.list-item;
-                    accessible-label: Words.act(item.id);
-                    accessible-enabled: item.enabled;
-                    accessible-action-default => {
-                        root.pick(i);
-                    }
+                rows := VerticalLayout {
+                    width: 286px;
+                    padding: 6px;
+                    alignment: start;
+                    accessible-role: AccessibleRole.list;
 
-                    if item.id == "": Rectangle {
-                        x: 10px;
-                        width: parent.width - 20px;
-                        height: 1px;
-                        background: Theme.ink.with-alpha(10%);
-                    }
-
-                    if item.id != "": Rectangle {
-                        opacity: item.enabled ? 1 : 0.38;
-                        Icon {
-                            x: 12px;
-                            size: 17px;
-                            visible: !item.id.starts-with("sort") || item.checked;
-                            source: item.id.starts-with("sort") ? Icons.check : Marks.act(item.id);
-                            color: on || item.checked ? Theme.accent : Theme.dim;
+                    for item[i] in Files.menu: Rectangle {
+                        property <bool> on: item.id != "" && item.enabled && (touch.has-hover || root.at == i);
+                        property <bool> here: root.at == i;
+                        changed here => {
+                            if (self.here) {
+                                list.content-y = min(0px, max(list.content-y, list.height - list.content-height, 6px - self.y), list.height - self.y - self.height - 6px);
+                            }
                         }
-
-                        Text {
-                            x: 42px;
-                            width: parent.width - 54px - short.preferred-width;
-                            height: 100%;
-                            text: Words.act(item.id);
-                            color: Theme.ink;
-                            font-size: 14px;
-                            font-weight: item.checked ? 700 : 500;
-                            vertical-alignment: center;
-                            overflow: elide;
-                            accessible-role: AccessibleRole.none;
-                        }
-
-                        short := Text {
-                            x: parent.width - self.preferred-width - 12px;
-                            height: 100%;
-                            text: Words.keys(item.id);
-                            color: Theme.dim;
-                            font-size: 12px;
-                            vertical-alignment: center;
-                            accessible-role: AccessibleRole.none;
-                        }
-                    }
-
-                    touch := TouchArea {
-                        clicked => {
+                        height: item.id == "" ? 9px : root.row-height;
+                        border-radius: 11px;
+                        background: self.on ? Theme.accent.with-alpha(20%) : transparent;
+                        accessible-role: AccessibleRole.list-item;
+                        accessible-label: Words.act(item.id);
+                        accessible-enabled: item.enabled;
+                        accessible-action-default => {
                             root.pick(i);
                         }
-                        changed has-hover => {
-                            if (self.has-hover) {
-                                root.at = -1;
+
+                        if item.id == "": Rectangle {
+                            x: 10px;
+                            width: parent.width - 20px;
+                            height: 1px;
+                            background: Theme.ink.with-alpha(10%);
+                        }
+
+                        if item.id != "": Rectangle {
+                            opacity: item.enabled ? 1 : 0.38;
+                            Icon {
+                                x: 12px;
+                                size: 17px;
+                                visible: !item.id.starts-with("sort") || item.checked;
+                                source: item.id.starts-with("sort") ? Icons.check : Marks.act(item.id);
+                                color: on || item.checked ? Theme.accent : Theme.dim;
+                            }
+
+                            Text {
+                                x: 42px;
+                                width: parent.width - 54px - short.preferred-width;
+                                height: 100%;
+                                text: Words.act(item.id);
+                                color: Theme.ink;
+                                font-size: 14px;
+                                font-weight: item.checked ? 700 : 500;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                accessible-role: AccessibleRole.none;
+                            }
+
+                            short := Text {
+                                x: parent.width - self.preferred-width - 12px;
+                                height: 100%;
+                                text: Words.keys(item.id);
+                                color: Theme.dim;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                                accessible-role: AccessibleRole.none;
+                            }
+                        }
+
+                        touch := TouchArea {
+                            clicked => {
+                                root.pick(i);
+                            }
+                            changed has-hover => {
+                                if (self.has-hover) {
+                                    root.at = -1;
+                                }
                             }
                         }
                     }

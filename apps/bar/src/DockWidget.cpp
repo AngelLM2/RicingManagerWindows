@@ -76,6 +76,10 @@ public:
         on("-open", &DockProvider::open);
         on("-middle", &DockProvider::openAnother);
         on("-context", &DockProvider::menu);
+        instance->set_callback(m_prefix + "-more", [this](std::span<const Value> arguments) {
+            more(firstHidden(arguments, m_groups.size()));
+            return Value();
+        });
         instance->set_callback(m_prefix + "-hover", [this](std::span<const Value> arguments) {
             const auto number = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
             const bool over = arguments.size() == 2 && arguments[1].to_bool().value_or(false);
@@ -463,6 +467,44 @@ private:
         PopupMenu::instance().show(
             *instance, barWindowOf(instance), std::move(rows),
             [this, group](std::string_view id) { chosen(group, id); }, this);
+    }
+
+    // The apps the bar has no room for (RmwRoom), by name: one of them comes forward, or opens.
+    void more(std::size_t from)
+    {
+        const auto instance = m_instance.lock();
+        if (!instance || from >= m_groups.size())
+        {
+            return;
+        }
+        Tooltip::instance().hide();
+        std::vector<PopupRow> rows;
+        std::vector<bar::Shelf::Key> keys; // the apps may be others by the time one is chosen
+        for (std::size_t i = from; i < m_groups.size(); ++i)
+        {
+            keys.push_back(m_groups[i].key);
+            rows.push_back({.id = std::to_string(i - from),
+                            .label = m_groups[i].name,
+                            .icon = "window",
+                            .checked = std::ranges::find(m_groups[i].windows, m_tracker->foreground()) !=
+                                       m_groups[i].windows.end()});
+        }
+        PopupMenu::instance().show(
+            *instance, barWindowOf(instance), std::move(rows),
+            [this, keys = std::move(keys)](std::string_view id) {
+                std::size_t which = 0;
+                if (std::from_chars(id.data(), id.data() + id.size(), which).ec != std::errc{} ||
+                    which >= keys.size())
+                {
+                    return;
+                }
+                if (const auto group = std::ranges::find(m_groups, keys[which], &Group::key);
+                    group != m_groups.end())
+                {
+                    open(Group(*group)); // what it does may change the list
+                }
+            },
+            this);
     }
 
     void chosen(const Group& group, std::string_view id)

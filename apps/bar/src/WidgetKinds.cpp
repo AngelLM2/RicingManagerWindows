@@ -24,8 +24,8 @@ constexpr std::array<bar::WidgetProperty, 1> kStartProperties = {{{"icon", "stri
 constexpr std::array<std::string_view, 1> kClicked = {"clicked"};
 constexpr std::array<std::string_view, 2> kClockCallbacks = {"clicked", "hover(bool)"};
 constexpr std::array<std::string_view, 3> kStatusCallbacks = {"clicked", "scrolled(int)", "hover(bool)"};
-constexpr std::array<std::string_view, 4> kWindowsCallbacks = {"activate(int)", "hover(int, bool)",
-                                                               "context(int)", "middle(int)"};
+constexpr std::array<std::string_view, 5> kWindowsCallbacks = {
+    "activate(int)", "hover(int, bool)", "context(int)", "middle(int)", "more(int)"};
 constexpr std::array<std::string_view, 1> kSelect = {"select(int)"};
 constexpr std::array<bar::WidgetProperty, 6> kMediaProperties = {{{"title", "string"},
                                                                   {"cover", "image"},
@@ -39,8 +39,8 @@ constexpr std::array<bar::WidgetProperty, 4> kTrayProperties = {
 constexpr std::array<std::string_view, 2> kTrayCallbacks = {"act(int, int)", "toggle"};
 constexpr std::array<bar::WidgetProperty, 4> kDockProperties = {
     {{"apps", "[RmwDockItem]"}, {"current", "int"}, {"labels", "bool"}, {"filled", "bool"}}};
-constexpr std::array<std::string_view, 5> kDockCallbacks = {"open(int)", "hover(int, bool)", "context(int)",
-                                                            "middle(int)", "carried(int, int)"};
+constexpr std::array<std::string_view, 6> kDockCallbacks = {
+    "open(int)", "hover(int, bool)", "context(int)", "middle(int)", "carried(int, int)", "more(int)"};
 constexpr std::array<bar::WidgetProperty, 6> kTextProperties = {{{"text", "string"},
                                                                  {"glyph", "string"},
                                                                  {"glyph-font", "string"},

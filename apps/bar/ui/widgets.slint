@@ -75,6 +75,55 @@ export component RmwStart inherits Rectangle {
 
 // ---- apps: open windows, and the dock ------------------------------------------------------------
 
+// Room along the bar, when there is less than its three zones ask for. `start` and `end` are what those ask, with
+// the gap after them; `least` is the least each goes down to (apps fold, a clock does not).
+export global RmwRoom {
+    // The middle one gives way first: the clock and the tray stand beside it.
+    public pure function middle-long(whole: length, asked: length, least: length, start: length, end: length) -> length {
+        return asked <= whole - start - end + 1px ? min(asked, whole) : clamp(whole - start - end, min(least, whole), min(asked, whole));
+    }
+    // In the middle of the bar, or as near to it as the others let it.
+    public pure function middle-at(whole: length, long: length, asked: length, start: length, end: length, start-least: length, end-least: length) -> length {
+        return long < asked - 1px && start + long + end <= whole + 1px ? start
+            : max(0px, min(max((whole - long) / 2, start-least), whole - long - end-least));
+    }
+    // How many tiles of `count` there is place for, the last place being the one that says how many more. `asked` is
+    // what all of them take now: one that is still growing takes less than it will.
+    public pure function tiles(whole: length, asked: length, count: int, size: length, gap: length) -> int {
+        return count < 2 || whole <= 0px || asked <= whole + 1px ? count
+            : clamp(floor((whole - size + 1px) / (size + gap)), 0, count - 1);
+    }
+}
+
+// The apps there is no place for: how many they are. It opens them.
+component RmwMore inherits Rectangle {
+    in property <int> count;
+    in property <color> foreground;
+    in property <length> size;
+    in property <length> item-radius;
+    callback clicked();
+    width: root.size;
+    height: root.size;
+    border-radius: root.item-radius;
+    background: root.foreground.with-alpha(touch.pressed ? 20% : touch.has-hover ? 14% : 7%);
+    accessible-role: button;
+    accessible-label: words.text;
+    accessible-action-default => { root.clicked(); }
+    words := Text {
+        text: "+\{root.count}";
+        color: root.foreground;
+        font-size: min(13px, root.size * 0.42);
+        font-weight: 700;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) { root.clicked(); }
+        }
+    }
+}
+
 // An app's tile: its icon, and its name when it is the one in front. What marks that one slides behind the tiles
 // (RmwActive): they only answer the mouse.
 component RmwTile inherits Rectangle {
@@ -289,6 +338,11 @@ export component RmwWindows inherits Rectangle {
     callback hover(int, bool);
     callback context(int);
     callback middle(int);
+    callback more(int);            // the ones from this place on, which there is no room for
+    property <int> places: RmwRoom.tiles(root.width, row.min-width, root.windows.length, root.size, 4px);
+    property <bool> folds: root.places < root.windows.length;
+    // The name of the one in front goes first, then the last apps.
+    property <bool> named: root.width + 1px >= row.preferred-width || root.width - row.min-width >= 44px;
     property <length> step: root.size + 4px;
     property <int> at; // where it was, while none of these is in front
     property <int> now: root.current >= 0 ? root.current : root.at;
@@ -296,7 +350,7 @@ export component RmwWindows inherits Rectangle {
     property <length> drawn: root.size * (root.size < 26px ? 0.78 : 0.66);
     property <length> words: root.labels && root.current >= 0
         ? min(measure.preferred-width, 180px) + 19px - (root.size - root.drawn) / 2 : 0px;
-    min-width: row.min-width;
+    min-width: min(row.min-width, root.size * 2 + 4px);
     preferred-width: row.preferred-width;
     max-width: row.preferred-width;
     measure := Text {
@@ -307,8 +361,8 @@ export component RmwWindows inherits Rectangle {
         accessible-role: none;
     }
     RmwActive {
-        x: root.now * root.step;
-        width: min(root.size + root.words, max(root.size, root.width - (root.windows.length - 1) * root.step));
+        x: root.folds ? min(root.now, root.places) * root.step : root.now * root.step;
+        width: root.folds || !root.named ? root.size : min(root.size + root.words, max(root.size, root.width - (root.windows.length - 1) * root.step));
         shown: root.current >= 0;
         filled: root.filled;
         foreground: root.foreground;
@@ -317,8 +371,11 @@ export component RmwWindows inherits Rectangle {
         item-radius: root.item-radius;
     }
     row := HorizontalLayout {
+        x: 0px;
+        width: root.named ? root.width : self.min-width;
         spacing: 4px;
-        for item in root.windows: RmwTile {
+        for item[i] in root.windows: RmwTile {
+            visible: i < root.places;
             name: item.name;
             line: item.line;
             icon: item.icon;
@@ -338,6 +395,14 @@ export component RmwWindows inherits Rectangle {
             hovered(on) => { root.hover(item.id, on); }
         }
     }
+    if root.folds: RmwMore {
+        x: root.places * root.step;
+        count: root.windows.length - root.places;
+        foreground: root.foreground;
+        size: root.size;
+        item-radius: root.item-radius;
+        clicked => { root.more(root.places); }
+    }
 }
 
 export component RmwWindowsColumn inherits Rectangle {
@@ -355,14 +420,17 @@ export component RmwWindowsColumn inherits Rectangle {
     callback hover(int, bool);
     callback context(int);
     callback middle(int);
+    callback more(int);
+    property <int> places: RmwRoom.tiles(root.height, column.min-height, root.windows.length, root.size, 4px);
+    property <bool> folds: root.places < root.windows.length;
     property <int> at;
     changed current => { if (root.current >= 0) { root.at = root.current; } }
-    min-height: column.min-height;
+    min-height: min(column.min-height, root.size * 2 + 4px);
     preferred-height: column.preferred-height;
     max-height: column.preferred-height;
     RmwActive {
         vertical: true;
-        y: (root.current >= 0 ? root.current : root.at) * (root.size + 4px);
+        y: root.folds ? min(root.current >= 0 ? root.current : root.at, root.places) * (root.size + 4px) : (root.current >= 0 ? root.current : root.at) * (root.size + 4px);
         width: root.size;
         shown: root.current >= 0;
         filled: root.filled;
@@ -372,8 +440,11 @@ export component RmwWindowsColumn inherits Rectangle {
         item-radius: root.item-radius;
     }
     column := VerticalLayout {
+        y: 0px;
+        height: max(root.height, self.min-height);
         spacing: 4px;
-        for item in root.windows: RmwTile {
+        for item[i] in root.windows: RmwTile {
+            visible: i < root.places;
             vertical: true;
             name: item.name;
             line: item.line;
@@ -392,6 +463,15 @@ export component RmwWindowsColumn inherits Rectangle {
             context => { root.context(item.id); }
             hovered(on) => { root.hover(item.id, on); }
         }
+    }
+    if root.folds: RmwMore {
+        x: (parent.width - self.width) / 2;
+        y: root.places * (root.size + 4px);
+        count: root.windows.length - root.places;
+        foreground: root.foreground;
+        size: root.size;
+        item-radius: root.item-radius;
+        clicked => { root.more(root.places); }
     }
 }
 
@@ -422,6 +502,11 @@ export component RmwDock inherits Rectangle {
     callback hover(int, bool);
     callback context(int);
     callback middle(int);
+    callback more(int);            // the ones from this place on, which there is no room for
+    property <int> places: RmwRoom.tiles(root.width, row.min-width, root.apps.length, root.size, 6px);
+    property <bool> folds: root.places < root.apps.length;
+    // The name of the one in front goes first, then the last apps.
+    property <bool> named: root.width + 1px >= row.preferred-width || root.width - row.min-width >= 44px;
     callback carried(int, int);   // the app, and its new place
     property <int> held: -1;      // the place of the one that is carried
     property <length> along;      // how far it was taken
@@ -441,7 +526,7 @@ export component RmwDock inherits Rectangle {
     property <length> drawn: root.size * (root.size < 26px ? 0.78 : 0.66);
     property <length> words: root.labels && root.current >= 0
         ? min(measure.preferred-width, 180px) + 19px - (root.size - root.drawn) / 2 : 0px;
-    min-width: row.min-width;
+    min-width: min(row.min-width, root.size * 2 + 6px);
     preferred-width: row.preferred-width;
     max-width: row.preferred-width;
     measure := Text {
@@ -452,9 +537,9 @@ export component RmwDock inherits Rectangle {
         accessible-role: none;
     }
     RmwActive {
-        x: root.now * root.step + (root.held >= 0 && root.held == root.now ? root.along : root.aside(root.now));
+        x: root.folds ? min(root.now, root.places) * root.step : root.now * root.step + (root.held >= 0 && root.held == root.now ? root.along : root.aside(root.now));
         held: root.settling || (root.held >= 0 && root.held == root.now);
-        width: min(root.size + root.words, max(root.size, root.width - (root.apps.length - 1) * root.step));
+        width: root.folds || !root.named ? root.size : min(root.size + root.words, max(root.size, root.width - (root.apps.length - 1) * root.step));
         shown: root.current >= 0;
         filled: root.filled;
         foreground: root.foreground;
@@ -463,8 +548,11 @@ export component RmwDock inherits Rectangle {
         item-radius: root.item-radius;
     }
     row := HorizontalLayout {
+        x: 0px;
+        width: root.named ? root.width : self.min-width;
         spacing: 6px;
         for app[i] in root.apps: RmwTile {
+            visible: i < root.places;
             movable: root.length > 1;
             parting: root.held >= 0;
             aside: root.aside(i);
@@ -494,6 +582,14 @@ export component RmwDock inherits Rectangle {
             hovered(on) => { root.hover(app.id, on); }
         }
     }
+    if root.folds: RmwMore {
+        x: root.places * root.step;
+        count: root.apps.length - root.places;
+        foreground: root.foreground;
+        size: root.size;
+        item-radius: root.item-radius;
+        clicked => { root.more(root.places); }
+    }
 }
 
 export component RmwDockColumn inherits Rectangle {
@@ -511,6 +607,9 @@ export component RmwDockColumn inherits Rectangle {
     callback hover(int, bool);
     callback context(int);
     callback middle(int);
+    callback more(int);
+    property <int> places: RmwRoom.tiles(root.height, column.min-height, root.apps.length, root.size, 6px);
+    property <bool> folds: root.places < root.apps.length;
     callback carried(int, int);
     property <int> held: -1;
     property <length> along;
@@ -526,13 +625,13 @@ export component RmwDockColumn inherits Rectangle {
     property <int> at;
     property <int> now: root.current >= 0 ? root.current : root.at;
     changed current => { if (root.current >= 0) { root.at = root.current; } }
-    min-height: column.min-height;
+    min-height: min(column.min-height, root.size * 2 + 6px);
     preferred-height: column.preferred-height;
     max-height: column.preferred-height;
     RmwActive {
         vertical: true;
         held: root.settling || (root.held >= 0 && root.held == root.now);
-        y: root.now * root.step + (root.held >= 0 && root.held == root.now ? root.along : root.aside(root.now));
+        y: root.folds ? min(root.current >= 0 ? root.current : root.at, root.places) * (root.size + 6px) : root.now * root.step + (root.held >= 0 && root.held == root.now ? root.along : root.aside(root.now));
         width: root.size;
         shown: root.current >= 0;
         filled: root.filled;
@@ -542,8 +641,11 @@ export component RmwDockColumn inherits Rectangle {
         item-radius: root.item-radius;
     }
     column := VerticalLayout {
+        y: 0px;
+        height: max(root.height, self.min-height);
         spacing: 6px;
         for app[i] in root.apps: RmwTile {
+            visible: i < root.places;
             vertical: true;
             movable: root.length > 1;
             parting: root.held >= 0;
@@ -572,6 +674,15 @@ export component RmwDockColumn inherits Rectangle {
             context => { root.context(app.id); }
             hovered(on) => { root.hover(app.id, on); }
         }
+    }
+    if root.folds: RmwMore {
+        x: (parent.width - self.width) / 2;
+        y: root.places * (root.size + 6px);
+        count: root.apps.length - root.places;
+        foreground: root.foreground;
+        size: root.size;
+        item-radius: root.item-radius;
+        clicked => { root.more(root.places); }
     }
 }
 

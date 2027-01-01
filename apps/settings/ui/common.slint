@@ -298,32 +298,69 @@ export component KeysBox inherits ValueLineEdit {
     }
 }
 
-// A few choices: side by side where there is room, a list in a narrow window.
-export component Choice inherits HorizontalLayout {
+// As wide as Segmented would be with these words: asked before there is one.
+component SegmentsRuler inherits Rectangle {
+    in property <[string]> model;
+    out property <length> needs: words.preferred-width;
+    visible: false;
+    width: 0px;
+    height: 0px;
+    words := HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for text in root.model: HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            Text {
+                text: text;
+                font-size: 14px;
+                font-weight: 600;
+                accessible-role: AccessibleRole.none;
+            }
+        }
+    }
+}
+
+// A few choices: side by side where they fit beside their label, a list where they do not. (What there is room for
+// comes from the window, never from this row's own width: that one depends on the answer.)
+export component Choice inherits Rectangle {
     in property <[string]> model;
     in property <int> shown;
     in property <string> label;
+    in property <length> room: Api.room - 220px;
     callback selected(int);
-    alignment: end;
+    property <bool> fits: ruler.needs <= root.room;
+    horizontal-stretch: 0;
+    min-width: choice.min-width;
+    preferred-width: choice.preferred-width;
+    height: root.fits ? 46px : Metrics.control;
 
-    if !Api.narrow: ValueSegmented {
+    ruler := SegmentsRuler {
         model: root.model;
-        shown: root.shown;
-        accessible-label: root.label;
-        selected => {
-            root.selected(self.current-index);
-            self.current-index = root.shown;    // refused, or a dialog was cancelled: as it was
-        }
     }
 
-    if Api.narrow: ValueComboBox {
-        preferred-width: 200px;
-        model: root.model;
-        shown: root.shown;
-        accessible-label: root.label;
-        selected => {
-            root.selected(self.current-index);
-            self.current-index = root.shown;    // refused, or a dialog was cancelled: as it was
+    choice := HorizontalLayout {
+        alignment: end;
+
+        if root.fits: ValueSegmented {
+            model: root.model;
+            shown: root.shown;
+            accessible-label: root.label;
+            selected => {
+                root.selected(self.current-index);
+                self.current-index = root.shown;    // refused, or a dialog was cancelled: as it was
+            }
+        }
+
+        if !root.fits: ValueComboBox {
+            preferred-width: 220px;
+            model: root.model;
+            shown: root.shown;
+            accessible-label: root.label;
+            selected => {
+                root.selected(self.current-index);
+                self.current-index = root.shown;    // refused, or a dialog was cancelled: as it was
+            }
         }
     }
 }
@@ -402,64 +439,81 @@ export component ColorRow inherits SettingRow {
             && (Api.palette-colors[index].name == root.value || Api.palette-colors[index].hex == root.value);
     }
 
-    HorizontalLayout {
-        spacing: 7px;
-        alignment: end;
+    // In rows, where one is not enough for all of them.
+    property <int> first: root.can-be-automatic ? 1 : 0;
+    property <int> colors: min(12, Api.palette-colors.length);
+    property <int> columns: clamp(floor((Api.room - 220px + 7px) / 51px), 1, root.first + root.colors + 1);
 
-        if root.can-be-automatic: Pressable {
-            width: 44px;
-            height: 44px;
-            label: root.automatic;
-            ring-radius: 12px;
-            accessible-item-selected: root.value == "";
-            Rectangle {
-                border-radius: 14px;
-                border-width: root.value == "" ? 3px : 1px;
-                border-color: root.value == "" ? Theme.ink : Theme.line;
-                background: Theme.panel;
-                Icon {
-                    size: 18px;
-                    source: Icons.star;
-                    color: root.value == "" ? Theme.ink : Theme.dim;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: root.columns * 51px - 7px;
+            height: ceil((root.first + root.colors + 1) / root.columns) * 51px - 7px;
+
+            if root.can-be-automatic: Pressable {
+                x: 0px;
+                y: 0px;
+                tip: root.automatic;
+                width: 44px;
+                height: 44px;
+                label: root.automatic;
+                ring-radius: 12px;
+                accessible-item-selected: root.value == "";
+                Rectangle {
+                    border-radius: 14px;
+                    border-width: root.value == "" ? 3px : 1px;
+                    border-color: root.value == "" ? Theme.ink : Theme.line;
+                    background: Theme.panel;
+                    Icon {
+                        size: 18px;
+                        source: Icons.star;
+                        color: root.value == "" ? Theme.ink : Theme.dim;
+                    }
                 }
-            }
-            clicked => {
-                root.chosen("");
-            }
-        }
-
-        for swatch[i] in Api.palette-colors: Rectangle {
-            width: i < 12 ? 44px : 0px;
-            visible: i < 12;
-            Swatch {
-                swatch-color: swatch.color;
-                name: swatch.name != "" ? swatch.name : swatch.hex;
-                selected: root.value != "" && (root.value == swatch.name || root.value == swatch.hex);
                 clicked => {
-                    root.chosen(swatch.name != "" ? swatch.name : swatch.hex);
+                    root.chosen("");
                 }
             }
-        }
 
-        Pressable {
-            width: 44px;
-            height: 44px;
-            label: @tr("Another color…");
-            ring-radius: 12px;
-            accessible-item-selected: root.own;
-            Rectangle {
-                border-radius: 14px;
-                border-width: root.own ? 3px : 1px;
-                border-color: root.own ? Theme.ink : Theme.line;
-                background: Theme.panel;
-                Icon {
-                    size: 18px;
-                    source: root.own ? Icons.check : Icons.plus;
-                    color: Theme.ink;
+            for swatch[i] in Api.palette-colors: Rectangle {
+                x: mod(i + root.first, root.columns) * 51px;
+                y: floor((i + root.first) / root.columns) * 51px;
+                width: i < 12 ? 44px : 0px;
+                height: 44px;
+                visible: i < 12;
+                Swatch {
+                    swatch-color: swatch.color;
+                    name: swatch.name != "" ? swatch.name : swatch.hex;
+                    selected: root.value != "" && (root.value == swatch.name || root.value == swatch.hex);
+                    clicked => {
+                        root.chosen(swatch.name != "" ? swatch.name : swatch.hex);
+                    }
                 }
             }
-            clicked => {
-                Api.pick-color(root.what);
+
+            Pressable {
+                x: mod(root.first + root.colors, root.columns) * 51px;
+                y: floor((root.first + root.colors) / root.columns) * 51px;
+                tip: self.label;
+                width: 44px;
+                height: 44px;
+                label: @tr("Another color…");
+                ring-radius: 12px;
+                accessible-item-selected: root.own;
+                Rectangle {
+                    border-radius: 14px;
+                    border-width: root.own ? 3px : 1px;
+                    border-color: root.own ? Theme.ink : Theme.line;
+                    background: Theme.panel;
+                    Icon {
+                        size: 18px;
+                        source: root.own ? Icons.check : Icons.plus;
+                        color: Theme.ink;
+                    }
+                }
+                clicked => {
+                    Api.pick-color(root.what);
+                }
             }
         }
     }

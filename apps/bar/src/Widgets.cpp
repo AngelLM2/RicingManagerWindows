@@ -22,6 +22,7 @@
 #include <chrono>
 #include <format>
 #include <iterator>
+#include <optional>
 #include <utility>
 
 namespace rmw::barapp
@@ -359,6 +360,13 @@ std::string settingString(const domain::BarItem& item, std::string_view key, std
     const domain::Value* value = item.config.find(key);
     const auto* text = value != nullptr ? std::get_if<std::string>(&value->data) : nullptr;
     return text != nullptr ? *text : std::string(fallback);
+}
+
+std::size_t firstHidden(std::span<const slint::interpreter::Value> arguments, std::size_t count)
+{
+    const auto number = arguments.empty() ? std::nullopt : arguments[0].to_number();
+    return number && *number >= 0 && *number < static_cast<double>(count) ? static_cast<std::size_t>(*number)
+                                                                         : count;
 }
 
 bool settingBool(const domain::BarItem& item, std::string_view key, bool fallback)

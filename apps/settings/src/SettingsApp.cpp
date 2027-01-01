@@ -611,14 +611,8 @@ void SettingsApp::followWindows()
 
 void SettingsApp::setWidth(double logical)
 {
-    const bool narrow = logical < 1000.0;
     // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
-    slint::invoke_from_event_loop([this, narrow] {
-        if (m_ui->get_narrow() != narrow)
-        {
-            m_ui->set_narrow(narrow);
-        }
-    });
+    slint::invoke_from_event_loop([this, logical] { m_ui->set_wide(static_cast<float>(logical)); });
 }
 
 void SettingsApp::repaintAll()

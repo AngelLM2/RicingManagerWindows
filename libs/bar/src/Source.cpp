@@ -265,9 +265,8 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     }
 
     // Three zones on one surface: start, center and end, like Waybar. The center one stays
-    // centered whatever the other two hold; the start and end ones never run into it (or into
-    // each other): they get what is left, and their widgets shrink to fit (window buttons elide
-    // their titles).
+    // centered while there is room; past that it gives way (its apps fold into one tile), and the
+    // other two keep what they show. None runs into another.
     const std::string_view layout = horizontal ? "HorizontalLayout" : "VerticalLayout";
     const std::string_view along = horizontal ? "width" : "height";
     const std::string_view across = horizontal ? "height" : "width";
@@ -286,8 +285,11 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     const std::array<std::string, 3> placement = {
         std::format("{0}: min(self.preferred-{0}, {1}); {2}: 0px; {3}: root.bar-inset;", along, startLimit,
                     axis, startPadding),
-        std::format("{0}: min(self.preferred-{0}, parent.{0}); {1}: (parent.{0} - self.{0}) / 2;", along,
-                    axis),
+        std::format("{0}: RmwRoom.middle-long(parent.{0}, self.preferred-{0}, self.min-{0}, root.start-takes, "
+                    "root.end-takes); {1}: RmwRoom.middle-at(parent.{0}, self.{0}, self.preferred-{0}, "
+                    "root.start-takes, root.end-takes, start-zone.min-{0} + root.start-gap, "
+                    "end-zone.min-{0} + root.end-gap);",
+                    along, axis),
         std::format("{0}: min(self.preferred-{0}, {1}); {2}: parent.{0} - self.{0}; {3}: root.bar-inset;",
                     along, endLimit, axis, endPadding),
     };
@@ -309,6 +311,11 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     root += std::format("    out property <length> layout-start-end: start-zone.{0} + start-zone.{1};\n"
                         "    out property <length> layout-center-start: center-zone.{0};\n",
                         axis, along);
+    // What the two at the ends ask of the one between them (RmwRoom).
+    root += std::format("    property <length> start-gap: {1}px;\n    property <length> end-gap: {2}px;\n"
+                        "    property <length> start-takes: start-zone.preferred-{0} + root.start-gap;\n"
+                        "    property <length> end-takes: end-zone.preferred-{0} + root.end-gap;\n",
+                        along, zones[0].empty() ? 0 : 8, hasEnd ? 8 : 0);
     // As long as the bar must be to show everything (length = "auto"): the center stays centered,
     // so it needs as much room on each side as the longer of the other two (their insets are theirs).
     root += std::format(

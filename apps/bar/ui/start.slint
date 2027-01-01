@@ -370,15 +370,20 @@ export component RmwStartMenu inherits Window {
                     }
                 }
 
-                if !root.searching && !root.listing: Rectangle {
+                // Rows of six: on a low screen they go on under the wheel, not over what is below.
+                if !root.searching && !root.listing: ListView {
                     vertical-stretch: 1;
-                    for app[i] in root.pinned: RmwStartTile {
-                        x: Math.mod(i, 6) * 98px;
-                        y: Math.floor(i / 6) * 92px;
-                        app: app;
-                        foreground: root.foreground;
-                        launch(id) => { root.launch(id); }
-                        more(id) => { root.more(id); }
+                    foreground: root.foreground;
+                    for row in Math.ceil(root.pinned.length / 6): Rectangle {
+                        height: 92px;
+                        for column in min(6, root.pinned.length - row * 6): RmwStartTile {
+                            x: column * 98px;
+                            y: 0px;
+                            app: root.pinned[row * 6 + column];
+                            foreground: root.foreground;
+                            launch(id) => { root.launch(id); }
+                            more(id) => { root.more(id); }
+                        }
                     }
                 }
 
@@ -410,13 +415,13 @@ export component RmwStartMenu inherits Window {
                         clicked => { root.place("home"); }
                     }
                     Text {
+                        horizontal-stretch: 1;
                         text: root.user;
                         color: root.foreground;
                         font-size: 13px;
                         vertical-alignment: center;
                         overflow: elide;
                     }
-                    Rectangle { horizontal-stretch: 1; }
                     RmwStartIconButton {
                         icon: @image-url("icons/files.svg");
                         label: root.words.documents;

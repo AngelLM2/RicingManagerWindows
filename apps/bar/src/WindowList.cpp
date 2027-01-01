@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <optional>
 #include <utility>
@@ -55,6 +56,10 @@ public:
         on("-activate", &WindowListProvider::activate);
         on("-middle", &WindowListProvider::openAnother);
         on("-context", &WindowListProvider::menu);
+        instance->set_callback(m_prefix + "-more", [this](std::span<const Value> arguments) {
+            more(firstHidden(arguments, m_shown.size()));
+            return Value();
+        });
         instance->set_callback(m_prefix + "-hover", [this](std::span<const Value> arguments) {
             const bool over = arguments.size() == 2 && arguments[1].to_bool().value_or(false);
             void* const window = windowAt(arguments);
@@ -140,6 +145,39 @@ private:
                 else if (id == "close")
                 {
                     providers::closeWindow(window);
+                }
+            },
+            this);
+    }
+
+    // The windows the bar has no room for (RmwRoom), by title: one of them comes forward.
+    void more(std::size_t from)
+    {
+        const auto instance = m_instance.lock();
+        if (!instance || from >= m_shown.size())
+        {
+            return;
+        }
+        Tooltip::instance().hide();
+        std::vector<PopupRow> rows;
+        std::vector<void*> windows(m_shown.begin() + static_cast<std::ptrdiff_t>(from), m_shown.end());
+        for (std::size_t i = 0; i < windows.size(); ++i)
+        {
+            const auto* entry = m_tracker->find(windows[i]);
+            const std::string title = titleOf(windows[i]);
+            rows.push_back({.id = std::to_string(i),
+                            .label = title.empty() && entry != nullptr ? entry->face->name : title,
+                            .icon = "window",
+                            .checked = windows[i] == m_tracker->foreground()});
+        }
+        PopupMenu::instance().show(
+            *instance, barWindowOf(instance), std::move(rows),
+            [windows = std::move(windows)](std::string_view id) {
+                std::size_t which = 0;
+                if (std::from_chars(id.data(), id.data() + id.size(), which).ec == std::errc{} &&
+                    which < windows.size())
+                {
+                    providers::focusWindow(windows[which]);
                 }
             },
             this);
