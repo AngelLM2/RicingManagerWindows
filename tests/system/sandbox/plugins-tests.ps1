@@ -470,6 +470,29 @@ Check 'plugins:tweak-restored' ("$hideRestored" -eq "$hideBefore") "before=$hide
 Check 'plugins:restore-bar-gone' (Wait-Until { $null -eq (Bar-Process) -and (Native-Visible) } 15) ''
 Shot 'plugins-6-restored'
 
+# ---- 8. the ones that come with the app update themselves, unless the person changed them --------------
+# A newer one beside the programs: taken when Ricing Manager starts.
+$bundled = Join-Path $Bin 'plugins\examples\clock'
+New-Item -ItemType Directory -Force (Split-Path $bundled) | Out-Null
+if (Test-Path $bundled) { Remove-Item $bundled -Recurse -Force }
+Copy-Item (Join-Path $Examples 'clock') $bundled -Recurse
+$installedClock = Join-Path $data 'plugins\io.github.angellm2.clock'
+function Clock-Version { if ((Get-Content (Join-Path $installedClock 'plugin.toml') -Raw) -match 'version\s*=\s*"([^"]+)"') { $Matches[1] } }
+function Bundle-Version([string] $Version) {
+    $toml = Join-Path $bundled 'plugin.toml'
+    [System.IO.File]::WriteAllText($toml, ((Get-Content $toml -Raw) -replace '(?m)^version(\s*)= "[^"]+"', "version`$1= `"$Version`""), [System.Text.UTF8Encoding]::new($false))
+    Invoke-Rmw @('shutdown', '--wait') | Out-Null
+    Start-Sleep -Seconds 2
+    Invoke-Rmw @('plugin', 'list') | Out-Null # starts the core again
+}
+$r = Invoke-Rmw @('plugin', 'install', (Join-Path $Examples 'clock'), '--yes')
+Bundle-Version '1.8.0'
+Check 'plugins:bundled-updates-itself' (Wait-Until { (Clock-Version) -eq '1.8.0' } 10) "$(Clock-Version)"
+Add-Content (Join-Path $installedClock 'main.luau') "`n-- mine" -Encoding utf8
+Bundle-Version '1.9.0'
+Start-Sleep -Seconds 2
+Check 'plugins:a-changed-one-is-left-alone' ((Clock-Version) -eq '1.8.0' -and (Get-Content (Join-Path $installedClock 'main.luau') -Raw) -match '-- mine') "$(Clock-Version)"
+
 Invoke-Rmw @('shutdown') | Out-Null
 Start-Sleep -Seconds 3
 Check 'plugins:host-ends-with-the-core' (Wait-Until { $null -eq (Host-Process) } 15) ''
