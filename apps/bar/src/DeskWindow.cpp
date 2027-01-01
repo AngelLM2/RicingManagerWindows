@@ -336,6 +336,7 @@ void DeskWindow::draw()
     }
     else
     {
+        m_panel.wake();
         [[maybe_unused]] const auto region = m_renderer.render(m_panel.drawn(), m_panel.stride());
         m_panel.composeAll(out);
     }
@@ -399,6 +400,13 @@ void DeskWindow::frame()
     if (m_seen != m_target || m_drawPending || window().has_active_animations())
     {
         wantFrame();
+    }
+    else
+    {
+        // It is on the screen, and is drawn whole each time: a card that stands still needs no sheet of its
+        // own.
+        m_panel.rest();
+        m_surface.rest();
     }
 }
 

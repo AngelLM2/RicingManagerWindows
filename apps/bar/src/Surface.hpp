@@ -32,6 +32,9 @@ public:
     void resize(std::uint32_t width, std::uint32_t height, std::uint32_t factor = 1);
     // `translucent` = false: one pass, every pixel opaque.
     void paint(const Render& render, bool translucent, const Matte& matte);
+    // Nothing to draw for a while, and its pixels were taken: what it draws on goes back. The next paint()
+    // has it again; whoever draws only what changed cannot use this.
+    void rest() noexcept;
 
     [[nodiscard]] std::uint32_t width() const noexcept { return m_width; }
     [[nodiscard]] std::uint32_t height() const noexcept { return m_height; }

@@ -311,6 +311,10 @@ void BarWindow::frame()
     {
         wantFrame();
     }
+    else
+    {
+        m_surface.rest(); // drawn whole each time: nothing of it is needed until then
+    }
 }
 
 void BarWindow::drawNow()

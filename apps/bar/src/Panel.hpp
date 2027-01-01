@@ -33,6 +33,10 @@ public:
     // direction.
     void resize(std::uint32_t width, std::uint32_t height, std::uint32_t factor, const PanelShape& shape);
 
+    // Nothing to draw for a while, and it was composed: what it is drawn on goes back, and is there again
+    // after wake(). Whoever draws only what changed cannot use this.
+    void rest() noexcept { std::vector<slint::Rgb8Pixel>().swap(m_drawn); }
+    void wake() { m_drawn.resize(std::size_t{m_width} * m_factor * m_height * m_factor); }
     // Where Slint draws: factor * width pixels a row.
     [[nodiscard]] std::span<slint::Rgb8Pixel> drawn() noexcept { return m_drawn; }
     [[nodiscard]] std::size_t stride() const noexcept { return std::size_t{m_width} * m_factor; }

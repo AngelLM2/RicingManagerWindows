@@ -46,12 +46,21 @@ std::size_t Surface::drawnSize() const noexcept
     return std::size_t{m_width} * m_factor * m_height * m_factor;
 }
 
+void Surface::rest() noexcept
+{
+    std::vector<slint::Rgb8Pixel>().swap(m_black);
+    std::vector<slint::Rgb8Pixel>().swap(m_white);
+    std::vector<std::uint32_t>().swap(m_bgra);
+}
+
 void Surface::paint(const Render& render, bool translucent, const Matte& matte)
 {
-    if (m_bgra.empty())
+    if (m_width == 0 || m_height == 0)
     {
         return;
     }
+    m_black.resize(drawnSize());
+    m_bgra.resize(std::size_t{m_width} * m_height);
     const std::size_t stride = std::size_t{m_width} * m_factor;
     if (translucent)
     {
