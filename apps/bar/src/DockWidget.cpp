@@ -14,6 +14,8 @@
 #include "rmw/platform/Apps.hpp"
 #include "rmw/providers/Windows.hpp"
 
+#include <windows.h>
+
 #include <algorithm>
 #include <charconv>
 #include <cstdint>

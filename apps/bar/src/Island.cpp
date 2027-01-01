@@ -1283,7 +1283,8 @@ void Island::studyChanged()
     m_studyPhase = now.phase;
     m_studyRan = now.ends > 0;
     tellClock();
-    if (ended && m_place.monitor != nullptr && std::ranges::find(tabs(), "timer") != tabs().end())
+    const auto shown = tabs();
+    if (ended && m_place.monitor != nullptr && std::ranges::find(shown, "timer") != shown.end())
     {
         m_news = SteadyClock::now() + 9s;
         open("timer");
