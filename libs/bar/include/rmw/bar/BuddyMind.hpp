@@ -59,6 +59,10 @@ public:
 
     void become(Kind kind); // another animal: it shows itself
     void stand(Place place);
+    // As the pointer: whether the tip is its paw now; over a text or an edge Windows' own cursor is.
+    void point(bool tip) { m_tip = tip; }
+    // Where it goes to, in units a second: for what moves it between two steps.
+    [[nodiscard]] bool isPointer() const noexcept { return m_place == Place::Pointer; }
     // Where the pointer is.
     void pointer(float x, float y);
     void press(Button button);
@@ -126,6 +130,7 @@ private:
     Kind m_kind;
     std::uint32_t m_seed;
     Place m_place = Place::Pointer;
+    bool m_tip = true;
     float m_wasX = 0.0F; // the pointer, a step before
     float m_wasY = 0.0F;
     float m_slow = 0.0F; // how long the hand has been slow

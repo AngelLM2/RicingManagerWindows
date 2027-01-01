@@ -2742,6 +2742,7 @@ void SettingsApp::showBuddy()
     api.set_buddy_size(static_cast<int>(buddy.size));
     api.set_buddy_sound(buddy.volume == 0 ? 0 : buddy.volume < 45 ? 1 : buddy.volume < 80 ? 2 : 3);
     api.set_buddy_scarf(buddy.scarf);
+    api.set_buddy_pointer(buddy.pointer);
 }
 
 void SettingsApp::changeBuddy(const std::function<void(domain::BuddySettings&)>& how)
@@ -3221,8 +3222,32 @@ void SettingsApp::engineScan()
         });
 }
 
-// The widgets of the lock screen, and a sketch of where they go: worked out as rmw-bar does it, for a picture
-// twice as wide as it is high.
+// The lock screen's picture as rmw-bar draws it: as large as the main monitor.
+bar::LockCanvas lockCanvas()
+{
+    return {std::max(1, GetSystemMetrics(SM_CXSCREEN)), std::max(1, GetSystemMetrics(SM_CYSCREEN)),
+            GetDpiForSystem() / 96.0, platform::isWindows11()};
+}
+
+// Writes down where each of them is now.
+void keepLockPlaces(domain::LockScreenConfig& config)
+{
+    const bar::LockCanvas canvas = lockCanvas();
+    const bar::LockLayout layout = bar::lockLayout(canvas, config.side, config.widgets, config.places);
+    std::vector<domain::LockPlace> places;
+    for (std::size_t i = 0; i < layout.rects.size() && i < config.widgets.size(); ++i)
+    {
+        const bar::Rect& at = layout.rects[i];
+        if (!at.empty())
+        {
+            places.push_back({config.widgets[i], (at.left + at.right) / 2.0 / canvas.width,
+                              (at.top + at.bottom) / 2.0 / canvas.height});
+        }
+    }
+    config.places = std::move(places);
+}
+
+// The widgets of the lock screen, and a sketch of where they go: worked out as rmw-bar does it.
 void SettingsApp::showLockWidgets(const domain::Rice& rice)
 {
     const auto& api = m_ui->global<Api>();
@@ -3232,28 +3257,27 @@ void SettingsApp::showLockWidgets(const domain::Rice& rice)
     {
         kinds.push_back({shared(kind), std::ranges::find(config.widgets, kind) != config.widgets.end()});
     }
-    std::vector<domain::DeskSize> sizes;
-    for (const std::string& kind : config.widgets)
-    {
-        sizes.push_back(bar::lockSize(kind));
-    }
-    const bar::LockCanvas canvas{2160, 1080, 1.0, platform::isWindows11()};
-    const bar::LockLayout layout = bar::lockPlaces(canvas, config.side, sizes);
-    const auto share = [&](std::int32_t length) {
-        return static_cast<float>(length) / static_cast<float>(canvas.height);
+    const bar::LockCanvas canvas = lockCanvas();
+    const bar::LockLayout layout = bar::lockLayout(canvas, config.side, config.widgets, config.places);
+    const auto share = [](std::int32_t length, std::int32_t whole) {
+        return static_cast<float>(length) / static_cast<float>(whole);
     };
     std::vector<LockCard> cards;
     for (std::size_t i = 0; i < layout.rects.size() && i < config.widgets.size(); ++i)
     {
         const bar::Rect& at = layout.rects[i];
-        const std::int32_t edge = config.side == domain::LockSide::Right ? canvas.width - at.right : at.left;
-        cards.push_back(
-            {shared(config.widgets[i]), share(edge), share(at.top), share(at.width()), share(at.height())});
+        if (!at.empty())
+        {
+            cards.push_back({shared(config.widgets[i]), share(at.left, canvas.width),
+                             share(at.top, canvas.height), share(at.width(), canvas.width),
+                             share(at.height(), canvas.height)});
+        }
     }
     api.set_lock_kinds(modelOf(std::move(kinds)));
     api.set_lock_cards(modelOf(std::move(cards)));
     api.set_lock_widgets(!config.widgets.empty());
-    api.set_lock_side(config.side == domain::LockSide::Left ? 0 : 1);
+    api.set_lock_shape(share(canvas.height, canvas.width));
+    api.set_lock_side(!config.places.empty() ? 2 : config.side == domain::LockSide::Left ? 0 : 1);
 }
 
 void SettingsApp::saveEdited(bool show)
@@ -5048,6 +5072,8 @@ void SettingsApp::bind()
             buddy.volume = kLoud[static_cast<std::size_t>(std::clamp(sound, 0, 3))];
         });
     });
+    api.on_buddy_placed(
+        [this](bool on) { changeBuddy([&](domain::BuddySettings& buddy) { buddy.pointer = on; }); });
     api.on_buddy_scarfed(
         [this](bool on) { changeBuddy([&](domain::BuddySettings& buddy) { buddy.scarf = on; }); });
     api.on_pet_drawn([this](int drawing) {
@@ -5499,6 +5525,11 @@ void SettingsApp::bind()
             }
         }
         rice->lockscreen->widgets = std::move(widgets);
+        if (!on)
+        {
+            std::erase_if(rice->lockscreen->places,
+                          [&](const domain::LockPlace& place) { return place.kind == text(id); });
+        }
         tidyLock();
         saveEdited();
     });
@@ -5508,7 +5539,35 @@ void SettingsApp::bind()
         {
             return;
         }
-        rice->lockscreen->side = side == 0 ? domain::LockSide::Left : domain::LockSide::Right;
+        if (side == 2)
+        {
+            keepLockPlaces(*rice->lockscreen); // as they are: from here each goes alone
+        }
+        else
+        {
+            rice->lockscreen->places.clear();
+            rice->lockscreen->side = side == 0 ? domain::LockSide::Left : domain::LockSide::Right;
+        }
+        saveEdited();
+    });
+    api.on_lock_moved([this](const slint::SharedString& id, float x, float y) {
+        domain::Rice* rice = edited();
+        if (rice == nullptr || !rice->lockscreen)
+        {
+            return;
+        }
+        auto& places = rice->lockscreen->places;
+        // The others stay where they were: the column would close up without this one.
+        keepLockPlaces(*rice->lockscreen);
+        const auto one = std::ranges::find(places, text(id), &domain::LockPlace::kind);
+        if (one != places.end())
+        {
+            one->x = std::clamp(static_cast<double>(x), 0.0, 1.0);
+            one->y = std::clamp(static_cast<double>(y), 0.0, 1.0);
+            // The one just put has the place; what was under it makes room.
+            std::rotate(places.begin(), one, one + 1);
+            keepLockPlaces(*rice->lockscreen); // and where all of them ended up is where they are
+        }
         saveEdited();
     });
 

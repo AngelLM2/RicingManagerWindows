@@ -1699,8 +1699,21 @@ void CoreServer::stopBar()
     }
 }
 
+void CoreServer::giveBackPointer() const
+{
+    // While the animal is the pointer, Windows' arrow is a dot (apps/bar/src/DotPointer.hpp).
+    const auto note = m_options.dataDirectory / L"bar" / L"pointer.ours";
+    std::error_code ec;
+    if (std::filesystem::remove(note, ec))
+    {
+        SystemParametersInfoW(SPI_SETCURSORS, 0, nullptr, 0);
+        log::warn("pointer: a bar that ended badly had put its own; Windows' are back");
+    }
+}
+
 void CoreServer::giveBackBarSpace()
 {
+    giveBackPointer();
     const std::scoped_lock lock(m_barSpaceMutex);
     const auto file = m_options.dataDirectory / L"bar" / L"space.json";
     auto bytes = platform::readFileLimited(file, kBarSpaceMaxBytes);

@@ -322,8 +322,10 @@ void Mind::carried(float seconds)
     const float give = speed > 1.0F ? most * (1.0F - std::exp(-speed / 900.0F)) / speed : 0.0F;
     m_trailX.to(-m_vx * give, 30.0F, 0.35F, seconds);
     m_trailY.to(-m_vy * give, 30.0F, 0.35F, seconds);
-    m_x = m_px - kTipX + m_trailX.at;
-    m_y = m_py + kTipY + m_trailY.at;
+    // What is drawn now is seen a moment later: it is put where the hand will be.
+    constexpr float kAhead = 0.009F;
+    m_x = m_px - kTipX + m_trailX.at + (m_vx * kAhead);
+    m_y = m_py + kTipY + m_trailY.at + (m_vy * kAhead);
 }
 
 void Mind::step(float seconds)
@@ -741,12 +743,12 @@ void Mind::set(float dt)
     p.smile = std::clamp(m_smile.at, 0.0F, 1.0F);
     p.mouth = std::clamp(m_mouth.at, 0.0F, 1.0F);
     // The tip of the pointer: a click is a pat on what is there.
-    const bool free = m_place == Place::Pointer && ((still && !runs && !rolls && !covers) || hangs);
+    const bool free = m_tip && m_place == Place::Pointer && ((still && !runs && !rolls && !covers) || hangs);
     m_points.to(free ? 1.0F : 0.0F, 22.0F, 0.25F, dt);
     p.points = std::clamp(m_points.at, 0.0F, 1.0F);
     const float pat = tap(m_tapRight);
-    p.handX = kTipX - m_trailX.at + (pat * 1.5F);
-    p.handY = kTipY + m_trailY.at - (pat * 7.0F);
+    p.handX = m_px - m_x + (pat * 1.5F);
+    p.handY = m_y - m_py - (pat * 7.0F);
     p.tongue = m_kind == Kind::Dog && (pants || (still && m_still > 3.0F && m_still < 7.5F)) ? 0.8F : 0.0F;
     p.lookX = m_lookX.at;
     p.lookY = m_lookY.at;

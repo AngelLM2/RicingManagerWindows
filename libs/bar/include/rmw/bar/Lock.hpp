@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -42,6 +43,13 @@ struct LockLayout
 // can be, up to what is read from a chair.
 [[nodiscard]] LockLayout lockPlaces(const LockCanvas& canvas, domain::LockSide side,
                                     std::span<const domain::DeskSize> sizes);
+
+// The same with the ones somebody put where they wanted: there, or as near as Windows' clock, its strip and
+// the other cards leave room. The ones with no place of their own are where the column has them. One rect for
+// each, in order; empty: no room was left for it.
+[[nodiscard]] LockLayout lockLayout(const LockCanvas& canvas, domain::LockSide side,
+                                    std::span<const std::string> kinds,
+                                    std::span<const domain::LockPlace> places);
 
 // The size a widget of that kind has there: the ones that say little are small.
 [[nodiscard]] domain::DeskSize lockSize(std::string_view kind) noexcept;

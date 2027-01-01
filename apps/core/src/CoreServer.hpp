@@ -166,6 +166,7 @@ public:
     // What a bar that ended badly kept of the screen (<data>\bar\space.json): its app bars removed and
     // its strips handed back to the work area. Nothing when it gave them back itself. Any thread.
     void giveBackBarSpace();
+    void giveBackPointer() const;
     [[nodiscard]] ipc::Json barStatus() const;
     // Video wallpapers: the plan rmw-wallpaper plays (JSON, also in <data>\wallpaper\video.json).
     [[nodiscard]] std::optional<std::string> videoPlan() const;

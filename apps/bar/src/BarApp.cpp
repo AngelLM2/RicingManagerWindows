@@ -1880,7 +1880,7 @@ void BarApp::showBuddy()
         m_buddy->wear(*m_plan.buddy, scarf);
         return;
     }
-    m_buddy = std::make_unique<BuddyWindow>(*m_plan.buddy, scarf, m_settled);
+    m_buddy = std::make_unique<BuddyWindow>(*m_plan.buddy, scarf, m_settled, m_planFile.parent_path());
 }
 
 void BarApp::showPet()

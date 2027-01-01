@@ -415,6 +415,16 @@ void writeLockScreen(Writer& w, const LockScreenConfig& lockscreen)
         }
         w.key("widgets", "[" + list + "]");
         w.string("side", toString(lockscreen.side));
+        std::string places;
+        for (const auto& place : lockscreen.places)
+        {
+            places += std::format("{}{} = [{:.4f}, {:.4f}]", places.empty() ? "" : ", ", place.kind, place.x,
+                                  place.y);
+        }
+        if (!places.empty())
+        {
+            w.key("places", "{ " + places + " }");
+        }
     }
 }
 

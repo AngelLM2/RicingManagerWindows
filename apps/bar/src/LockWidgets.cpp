@@ -416,15 +416,19 @@ void LockWidgets::begin()
 void LockWidgets::layOut()
 {
     m_cards.clear();
-    std::vector<domain::DeskSize> sizes;
+    std::vector<std::string> kinds;
     for (const auto& widget : m_widgets)
     {
-        sizes.push_back(widget.size);
+        kinds.push_back(widget.kind);
     }
     const bar::LockCanvas& canvas = m_screen.canvas;
-    const bar::LockLayout layout = bar::lockPlaces(canvas, m_plan->side, sizes);
+    const bar::LockLayout layout = bar::lockLayout(canvas, m_plan->side, kinds, m_plan->places);
     for (std::size_t i = 0; i < layout.rects.size() && i < m_widgets.size(); ++i)
     {
+        if (layout.rects[i].empty())
+        {
+            continue; // no room was left for it
+        }
         Card card;
         card.widget = m_widgets[i];
         card.rect = layout.rects[i];

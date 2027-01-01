@@ -298,6 +298,19 @@ public:
         }
         out.side = json::stringOr(json, "side", "right") == "left" ? domain::LockSide::Left
                                                                    : domain::LockSide::Right;
+        const Json places = json::memberOr(json, "places", Json::array());
+        const auto part = [](const Json& entry, std::string_view key) {
+            const Json value = json::memberOr(entry, key, Json());
+            return value.is_number() ? std::clamp(value.get<double>(), 0.0, 1.0) : 0.5;
+        };
+        for (const auto& entry : places.is_array() && places.size() <= kinds.size() ? places : Json::array())
+        {
+            const std::string kind = json::stringOr(entry, "kind", "");
+            if (std::ranges::find(kinds, std::string_view(kind)) != kinds.end())
+            {
+                out.places.push_back({kind, part(entry, "x"), part(entry, "y")});
+            }
+        }
         auto picture = utf8To16(json::stringOr(json, "picture", ""));
         if (!picture)
         {
@@ -509,6 +522,7 @@ std::optional<LockPlan> lockFromRice(const domain::Rice& rice, std::optional<dom
     };
     LockPlan lock;
     lock.side = rice.lockscreen->side;
+    lock.places = rice.lockscreen->places;
     for (const std::string& kind : rice.lockscreen->widgets)
     {
         domain::DeskWidget widget;
@@ -609,7 +623,13 @@ std::string toJson(const Plan& plan)
     Json lock;
     if (plan.lock)
     {
+        Json places = Json::array();
+        for (const auto& place : plan.lock->places)
+        {
+            places.push_back({{"kind", place.kind}, {"x", place.x}, {"y", place.y}});
+        }
         lock = {{"widgets", widgetsJson(plan.lock->widgets)},
+                {"places", std::move(places)},
                 {"side", std::string(domain::toString(plan.lock->side))},
                 {"picture", utf16To8Lossy(plan.lock->picture.native())},
                 {"source", plan.lock->source},
@@ -767,6 +787,7 @@ Result<Plan> planFromJson(std::string_view text)
         read.volume =
             static_cast<int>(std::clamp<std::int64_t>(json::intOr(buddy, "volume", read.volume), 0, 100));
         read.scarf = json::boolOr(buddy, "scarf", true);
+        read.pointer = json::boolOr(buddy, "pointer", true);
         if (std::ranges::find(domain::buddyKinds(), read.kind) != domain::buddyKinds().end())
         {
             plan.buddy = std::move(read);
@@ -852,11 +873,8 @@ Result<Plan> planFromJson(std::string_view text)
 
 Json buddyToJson(const domain::BuddySettings& buddy)
 {
-    return {{"kind", buddy.kind},
-            {"coat", buddy.coat},
-            {"size", domain::toString(buddy.size)},
-            {"volume", buddy.volume},
-            {"scarf", buddy.scarf}};
+    return {{"kind", buddy.kind},     {"coat", buddy.coat},   {"size", domain::toString(buddy.size)},
+            {"volume", buddy.volume}, {"scarf", buddy.scarf}, {"pointer", buddy.pointer}};
 }
 
 Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)

@@ -302,6 +302,12 @@ public:
             to.size = b.enumeration<DeskSize>("size", kDeskSizeNames).value_or(to.size);
             to.volume = static_cast<int>(b.integer("volume", 0, 100).value_or(to.volume));
             to.scarf = b.boolean("scarf").value_or(true);
+            const std::string place = b.string("place").value_or("pointer");
+            to.pointer = place != "beside";
+            if (to.pointer && place != "pointer")
+            {
+                b.error("place", std::format("unknown place '{}' (known: pointer, beside)", place));
+            }
             b.reportUnknownKeys();
         }
         readList(t, "hotkey", kMaxHotkeys, [&](TableReader& entry) { readHotkey(entry, settings); });
@@ -938,8 +944,9 @@ std::string writeSettings(const Settings& settings)
         {
             text += "coat = " + tomlQuote(buddy.coat) + "\n";
         }
-        text += std::format("size = {}\nvolume = {}\nscarf = {}\n", tomlQuote(toString(buddy.size)),
-                            buddy.volume, buddy.scarf);
+        text +=
+            std::format("size = {}\nvolume = {}\nscarf = {}\nplace = {}\n", tomlQuote(toString(buddy.size)),
+                        buddy.volume, buddy.scarf, tomlQuote(buddy.pointer ? "pointer" : "beside"));
     }
     for (const auto& hotkey : settings.hotkeys)
     {

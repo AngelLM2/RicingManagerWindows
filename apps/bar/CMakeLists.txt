@@ -28,6 +28,7 @@ add_library(rmw_bar_ui STATIC
     src/DeskFeeds.cpp
     src/DeskWindow.cpp
     src/DockWidget.cpp
+    src/DotPointer.cpp
     src/GhostWindow.cpp
     src/Http.cpp
     src/Island.cpp

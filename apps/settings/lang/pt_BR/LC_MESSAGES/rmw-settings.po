@@ -1763,8 +1763,17 @@ msgstr "Este rice.toml foi escrito à mão: salvar daqui mantém todas as config
 msgid "A friend for the mouse"
 msgstr "Um amigo para o mouse"
 
-msgid "It runs after the pointer, taps with each click, rolls with the wheel and naps when you rest. Clicks go through it, and it hides in full screen."
-msgstr "Corre atrás do ponteiro, bate a patinha a cada clique, rola com a rodinha e cochila quando você descansa. Os cliques passam por ele, e em tela cheia ele some."
+msgid "It is your pointer: its paw is the tip. It runs with your hand, taps with each click, rolls with the wheel and naps when you rest. In games and full-screen videos the arrow is back."
+msgstr "Ele é o seu ponteiro: a patinha é a ponta. Corre com a sua mão, bate a patinha a cada clique, rola com a rodinha e cochila quando você descansa. Em jogos e vídeos em tela cheia, a seta volta."
+
+msgid "Where it is"
+msgstr "Onde ele fica"
+
+msgid "It is the pointer"
+msgstr "Ele é o ponteiro"
+
+msgid "Beside the arrow"
+msgstr "Ao lado da seta"
 
 msgid "Its size"
 msgstr "Tamanho"
@@ -1787,8 +1796,8 @@ msgstr "Patinhas macias a cada clique, e uma voz só dele."
 msgid "Loud"
 msgstr "Alto"
 
-msgid "A scarf in the look's color"
-msgstr "Um lenço na cor do look"
+msgid "A collar in the look's color"
+msgstr "Uma coleira na cor do look"
 
 msgid "A pet on the bar"
 msgstr "Um pet na barra"
@@ -2060,11 +2069,14 @@ msgstr "Curiosidades, dicas e mais na tela de bloqueio"
 msgid "Widgets in the picture"
 msgstr "Widgets na foto"
 
-msgid "They are part of the photo: nothing runs on the lock screen, and whoever turns the PC on sees what is there."
-msgstr "São parte da foto: nada roda na tela de bloqueio, e quem ligar o PC vê o que estiver ali."
+msgid "Drag each one above to where you want it. They are part of the photo: nothing runs on the lock screen, and whoever turns the PC on sees what is there."
+msgstr "Arraste cada um ali em cima para onde quiser. São parte da foto: nada roda na tela de bloqueio, e quem ligar o PC vê o que estiver ali."
 
-msgid "Side of the widgets"
-msgstr "Lado dos widgets"
+msgid "Where the widgets are"
+msgstr "Onde ficam os widgets"
+
+msgid "Where I put them"
+msgstr "Onde eu colocar"
 
 msgid "{} on the lock screen"
 msgstr "{} na tela de bloqueio"

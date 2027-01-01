@@ -72,6 +72,7 @@ struct LockPlan
     std::vector<domain::DeskWidget>
         widgets; // their looks resolved; where they are on the desktop says nothing
     domain::LockSide side = domain::LockSide::Right;
+    std::vector<domain::LockPlace> places; // the ones put somewhere by hand
     // What they are drawn on; empty: the wallpaper of the main monitor, whatever it is then.
     std::filesystem::path picture;
     std::string source;    // the folder of the rice that has them, as text
