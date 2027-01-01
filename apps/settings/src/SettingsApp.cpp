@@ -1557,7 +1557,14 @@ void SettingsApp::showSamples()
         row.description = shared(sample.manifest.description);
         row.can_enable = sample.manifest.hasKind(domain::PluginKind::Action) ||
                          sample.manifest.hasKind(domain::PluginKind::Rule);
-        row.permissions = modelOf(permissionRows(sample.manifest.permissions));
+        const auto permissions = permissionRows(sample.manifest.permissions);
+        std::string can;
+        for (const Permission& permission : permissions)
+        {
+            can += (can.empty() ? "" : ", ") + text(permission.description);
+        }
+        row.detail = shared(can);
+        row.permissions = modelOf(permissions);
         rows.push_back(std::move(row));
     }
     m_ui->global<Api>().set_plugin_samples(modelOf(std::move(rows)));
