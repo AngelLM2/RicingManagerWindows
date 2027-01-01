@@ -30,6 +30,12 @@
 
 ![Os gatos / The cats](docs/images/gatos.webp)
 
+![Os amigos do mouse / The mouse's friends](docs/images/amigos.webp)
+
+**v3.2.1 — um amigo para o mouse.** Um gatinho, um cachorrinho, um coelhinho ou um hamster que corre atrás do ponteiro, bate a patinha a cada clique, rola com a rodinha, pega o brinquedo quando você arrasta e cochila quando você descansa, com sons próprios. Você escolhe o bicho, a cor, o tamanho e o volume, ou nenhum. Os widgets não voltam mais para trás, os ícones brancos aparecem no tema claro e o instalador abre sem erro.
+
+**v3.2.1 — a friend for the mouse.** A kitten, a puppy, a bunny or a hamster that runs after the pointer, taps with each click, rolls with the wheel, takes its toy as you drag and naps when you rest, with sounds of its own. You choose the animal, its coat, size and volume, or none. Widgets no longer jump back, white icons are seen on a light theme, and the installer opens without an error.
+
 **v3.2.0 — do seu jeito.** As janelas ficam onde você deixar: puxe a borda entre duas, solte uma ao lado da outra, escolha entre onze formatos ou desenhe o seu. A barra estica pelas pontas, anda pela borda da tela, e cada ícone vai para onde você quiser. Pacotes de ícones e de sons feitos por código, widgets na foto da tela de bloqueio, um look Frutiger Aero, e as versões novas chegam sozinhas.
 
 **v3.2.0 — your way.** Windows stay where you leave them: pull the edge between two, drop one beside another, choose among eleven arrangements or draw your own. The bar is pulled by its ends, goes along the edge of the screen, and each icon goes where you want it. Packs of icons and sounds made by code, widgets in the lock screen's picture, a Frutiger Aero look, and new versions come by themselves.
@@ -93,7 +99,7 @@ Para desinstalar (Configurações → Apps): ele pergunta se você quer o visual
 - **Início:** o rice numa prévia da área de trabalho, um interruptor para cada parte dele (barra, widgets, pet, ilha, wallpaper, cursores, cores, janelas dos apps, ícones, sons, tela de bloqueio), os outros a um clique (nada muda até aplicar), "Testar", "Desfazer", "Voltar ao meu Windows" e o histórico.
 - **Rices:** aplicar, editar, duplicar, compartilhar (um arquivo `.rice`), importar um `.rice`, salvar o visual atual como um rice, adicionar uma pasta.
 - **Visual (cores, wallpaper, cursores, sons, ícones, tela de bloqueio) e Plugins:** mudam o rice escolhido (as cores também têm o visual das janelas dos outros apps). Os arquivos que você escolhe são copiados para dentro dele, que continua inteiro e compartilhável.
-- **Na tela (barra, widgets, pet e ilha):** "Editar na tela" abre o painel em cima da própria barra; os widgets entram com um clique e são arrastados na área de trabalho. Os números ficam em "Mais opções".
+- **Na tela (barra, widgets, pet e ilha):** em "Pet e ilha" fica também o amigo do mouse, que é seu e continua com qualquer visual. "Editar na tela" abre o painel em cima da própria barra; os widgets entram com um clique e são arrastados na área de trabalho. Os números ficam em "Mais opções".
 - **Janelas:** lado a lado, áreas de trabalho como no Linux (1 a 9 por monitor) ou como no Mac (as do Windows), borda colorida na janela em foco, regras por app e atalhos com Ctrl que você muda; desligar devolve cada janela para onde estava.
 - **Atalhos e regras:** inclusive "Abrir um app" (`launch.app`), escolhido na lista de apps instalados.
 - **Diagnóstico:** processos, memória, problemas recentes e um pacote de suporte.
@@ -355,7 +361,7 @@ Uninstalling (Settings → Apps) asks whether to bring back the Windows look you
 
 ### The settings window (v1.0)
 
-`rmw-settings.exe` opens Ricing Manager's window, in the applied rice's colors, in English or Portuguese. Home shows the applied rice, what is managed, Undo, Restore the original Windows and the history; Rices applies, edits, duplicates, shares (a `.rice` file), imports a `.rice` and saves your current look as a rice. Colors (with the look of other apps' windows), Wallpaper, Cursors, Sounds, Icons, Lock screen and Plugins change the chosen rice; the files you pick are copied into it, so it stays whole and shareable. On the screen has the bar, the widgets, the pet and the island: "Edit on the screen" opens the panel over the bar itself, and the numbers are under More options. Hotkeys and rules include `Open an app` (`launch.app`, picked from the installed apps); Diagnostics shows processes, memory, recent problems and makes a support bundle. Closing the window ends the process.
+`rmw-settings.exe` opens Ricing Manager's window, in the applied rice's colors, in English or Portuguese. Home shows the applied rice, what is managed, Undo, Restore the original Windows and the history; Rices applies, edits, duplicates, shares (a `.rice` file), imports a `.rice` and saves your current look as a rice. Colors (with the look of other apps' windows), Wallpaper, Cursors, Sounds, Icons, Lock screen and Plugins change the chosen rice; the files you pick are copied into it, so it stays whole and shareable. On the screen has the bar, the widgets, the pet and the island, and the friend of the mouse, which is yours and stays with any look: "Edit on the screen" opens the panel over the bar itself, and the numbers are under More options. Hotkeys and rules include `Open an app` (`launch.app`, picked from the installed apps); Diagnostics shows processes, memory, recent problems and makes a support bundle. Closing the window ends the process.
 
 ### Use (command line, v1.0)
 

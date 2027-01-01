@@ -4,6 +4,7 @@
 #include "Strings.hpp"
 #include "WorkQueue.hpp"
 
+#include "rmw/bar/Plan.hpp"
 #include "rmw/base/Limits.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
@@ -1194,7 +1195,12 @@ void Resident::showTray()
     {
         menu.push_back({.id = kTrayToggle, .label = std::wstring(text.toggleAppearance)});
         menu.push_back({.id = kTrayRestore, .label = std::wstring(text.restoreOriginal)});
-        if (m_core->barPlan())
+        // (The mouse's companion alone is nothing to switch off here.)
+        const auto looks = [](const std::string& text) {
+            const auto plan = bar::planFromJson(text);
+            return !plan || bar::hasLook(*plan);
+        };
+        if (const auto shown = m_core->barPlan(); shown && looks(*shown))
         {
             menu.push_back(
                 {.id = kTrayBar, .label = std::wstring(m_core->barOff() ? text.barOn : text.barOff)});

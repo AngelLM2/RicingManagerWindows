@@ -918,6 +918,11 @@ bool isEmpty(const Plan& plan) noexcept
            (!plan.island || plan.isOff("island")) && !plan.lock && !plan.buddy;
 }
 
+bool hasLook(const Plan& plan) noexcept
+{
+    return !plan.bars.empty() || !plan.widgets.empty() || plan.pet || plan.island || plan.lock;
+}
+
 bool hidesNativeTaskbar(const Plan& plan) noexcept
 {
     return !plan.barsOff && !plan.isOff("bar") &&

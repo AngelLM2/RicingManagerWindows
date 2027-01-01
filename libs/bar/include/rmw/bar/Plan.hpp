@@ -132,6 +132,8 @@ void addAppIcons(Plan& plan, const domain::Rice& rice, const std::filesystem::pa
 [[nodiscard]] Plan after(const Plan& before, Plan next, const std::filesystem::path& folder);
 // Nothing to put on the screen: no process is needed for it.
 [[nodiscard]] bool isEmpty(const Plan& plan) noexcept;
+// Something in it comes from a look, shown or switched off: not the mouse's companion alone.
+[[nodiscard]] bool hasLook(const Plan& plan) noexcept;
 // Some bar wants Windows' own taskbar out of the way.
 [[nodiscard]] bool hidesNativeTaskbar(const Plan& plan) noexcept;
 

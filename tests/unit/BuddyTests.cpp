@@ -229,6 +229,7 @@ TEST(Buddy, GoesInThePlanByItself)
     plan.buddy = rmw::domain::BuddySettings{
         .kind = "dog", .coat = "caramel", .size = rmw::domain::DeskSize::Small, .volume = 30, .scarf = false};
     EXPECT_FALSE(rmw::bar::isEmpty(plan)) << "there without any look";
+    EXPECT_FALSE(rmw::bar::hasLook(plan));
     const auto read = rmw::bar::planFromJson(rmw::bar::toJson(plan));
     ASSERT_TRUE(read.has_value());
     EXPECT_EQ(read->buddy, plan.buddy);

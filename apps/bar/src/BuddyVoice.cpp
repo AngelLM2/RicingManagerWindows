@@ -151,9 +151,13 @@ struct BuddyVoice::Shared
 
 void BuddyVoice::Shared::run(const std::stop_token& stop)
 {
-    const auto com = wil::CoInitializeEx_nothrow(COINIT_MULTITHREADED);
+    if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)))
+    {
+        return;
+    }
+    const auto com = wil::scope_exit([] { CoUninitialize(); });
     wil::unique_event_nothrow ready;
-    if (!com || FAILED(ready.create(wil::EventOptions::None)))
+    if (FAILED(ready.create(wil::EventOptions::None)))
     {
         return;
     }

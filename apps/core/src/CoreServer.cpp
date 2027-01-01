@@ -1021,13 +1021,13 @@ void CoreServer::setBuddy(domain::BuddySettings buddy)
     std::optional<std::string> plan;
     {
         const std::scoped_lock lock(m_scheduleMutex);
+        // Chosen again, it is meant to be seen. (The first time is the core reading its settings as it
+        // starts.)
+        const bool first = !std::exchange(m_buddyRead, true);
         if (m_buddy == buddy)
         {
             return;
         }
-        // Chosen again, it is meant to be seen. (The first time is the core reading its settings as it
-        // starts.)
-        const bool first = !std::exchange(m_buddyRead, true);
         m_buddy = std::move(buddy);
         plan = m_barPlan;
         if (!first)
@@ -1071,8 +1071,7 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
     else if (plan && !buddy)
     {
         // There for the companion alone, it goes with it.
-        if (const auto what = bar::planFromJson(*plan);
-            what && what->bars.empty() && what->widgets.empty() && !what->pet && !what->island && !what->lock)
+        if (const auto what = bar::planFromJson(*plan); what && !bar::hasLook(*what))
         {
             plan.reset();
         }

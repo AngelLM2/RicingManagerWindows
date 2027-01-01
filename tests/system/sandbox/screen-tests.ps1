@@ -613,6 +613,72 @@ $reads = @([regex]::Matches((Bar-Log), 'glass: the wallpaper of')).Count - $read
 Check 'screen:glass-follows-the-wallpaper' ($r.code -eq 0 -and $light) "$($r.output) light=$(Light-Widgets) read again=$reads"
 Shot 'screen-13-white'
 
+# ---- 7b. the companion of the mouse: the person's, whatever the look ------------------------------------------------
+$settingsFile = Join-Path $data 'config\settings.toml'
+function Choose-Buddy([string] $Lines) {
+    New-Item -ItemType Directory -Force (Split-Path $settingsFile) | Out-Null
+    "schema = 1`n$(if ($Lines) { "`n[buddy]`n$Lines`n" })" | Out-File $settingsFile -Encoding ascii
+    Invoke-Rmw @('settings', 'reload') | Out-Null
+}
+# It sits down a little to the right of the pointer and below it: the place its feet are on.
+function Buddy-Beside([int] $X, [int] $Y) {
+    $it = @(Ours 'Buddy')[0]
+    $zoom = if ($it) { $it.Width / 136.0 } else { 1 }
+    $it -and [Math]::Abs($it.Left + 68 * $zoom - ($X + 33 * $zoom)) -le 16 * $zoom -and [Math]::Abs($it.Top + 104 * $zoom - ($Y + 60 * $zoom)) -le 16 * $zoom
+}
+$middle = Screen-Bounds
+$spot = @([int]($middle.Width * 0.45), [int]($middle.Height * 0.4))
+Move-To $spot[0] $spot[1]
+Check 'buddy:none-until-chosen' (@(Ours 'Buddy').Count -eq 0) ''
+$planned = @([regex]::Matches((Bar-Log), 'bar window\(s\) shown')).Count
+Choose-Buddy "kind = `"cat`"`ncoat = `"ginger`""
+Check 'buddy:comes' (Wait-Until { @(Ours 'Buddy').Count -eq 1 } 10) "$((Ours 'Buddy') -join ' ')"
+Check 'buddy:sits-beside-the-pointer' (Wait-Until { Buddy-Beside $spot[0] $spot[1] } 6) "pointer $($spot -join ','), it $((Ours 'Buddy') -join ' ')"
+$it = @(Ours 'Buddy')[0]
+if ($it) {
+    $body = @(($it.Left + [int]($it.Width / 2)), ($it.Top + [int]($it.Height * 0.68)))
+    Check 'buddy:clicks-go-through-it' ((Class-At $body[0] $body[1]) -ne 'RicingManagerWindows.Buddy') "under its body: $(Class-At $body[0] $body[1])"
+    $colors = @(-12, -6, 0, 6, 12 | ForEach-Object { Color-At ($body[0] + $_) $body[1] } | Where-Object { $_ -ne 'FFFFFF' })
+    Check 'buddy:is-drawn' ($colors.Count -ge 2) "over the white wallpaper: $($colors -join ' ')"
+}
+Shot 'screen-14-buddy'
+$spot = @([int]($middle.Width * 0.7), [int]($middle.Height * 0.6))
+foreach ($step in 1..20) { [void][Rmw.Win]::SetCursorPos([int]($middle.Width * (0.45 + 0.0125 * $step)), [int]($middle.Height * (0.4 + 0.01 * $step))); Start-Sleep -Milliseconds 16 }
+Shot 'screen-15-buddy-runs'
+Check 'buddy:runs-after-the-pointer' (Wait-Until { Buddy-Beside $spot[0] $spot[1] } 6) "pointer $($spot -join ','), it $((Ours 'Buddy') -join ' ')"
+Down; Shot 'screen-16-buddy-taps'; Up
+[Rmw.Win]::mouse_event(0x0800, 0, 0, [uint32]120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200
+Shot 'screen-17-buddy-rolls'
+foreach ($kind in 'dog', 'rabbit', 'hamster') {
+    Choose-Buddy "kind = `"$kind`"`nsize = `"large`"`nvolume = 0"
+    $plan = Wait-Until { (Get-Content (Join-Path $data 'bar\bars.json') -Raw -ErrorAction SilentlyContinue) -match "`"kind`":\s*`"$kind`"" } 8
+    Check "buddy:changes-to-a-$kind" ($plan -and (Wait-Until { $b = @(Ours 'Buddy'); $b.Count -eq 1 -and $b[0].Width -gt 180 } 6)) "$((Ours 'Buddy') -join ' ')"
+    Start-Sleep -Milliseconds 1500
+    Shot "screen-18-buddy-$kind"
+}
+Check 'buddy:the-bar-is-not-made-again-much' (@([regex]::Matches((Bar-Log), 'bar window\(s\) shown')).Count - $planned -le 5) ''
+# In a game or a film it is not there; after it, it is.
+$full = Start-Process (Join-Path $Bin 'rmw_tiler_test_app.exe') @('FULL', '--fullscreen-after', '300') -PassThru
+Check 'buddy:hides-in-full-screen' (Wait-Until { @(Ours 'Buddy').Count -eq 0 } 8) "$((Ours 'Buddy') -join ' ')"
+Stop-Process -Id $full.Id -Force -ErrorAction SilentlyContinue
+Check 'buddy:is-back-after-it' (Wait-Until { @(Ours 'Buddy').Count -eq 1 } 8) ''
+# Left alone it falls asleep, and then does next to nothing.
+Start-Sleep -Seconds 27
+$bar = Bar-Process
+if ($bar) {
+    $before = $bar.TotalProcessorTime
+    Start-Sleep -Seconds 8
+    $bar.Refresh()
+    $cpu = ($bar.TotalProcessorTime - $before).TotalMilliseconds / 8000.0 * 100.0
+    Check 'buddy:asleep-it-costs-little' ($cpu -lt 9.0) ('{0:N2}% of a processor, with the cat and the widgets' -f $cpu)
+    Shot 'screen-19-buddy-asleep'
+}
+Choose-Buddy ''
+Check 'buddy:leaves' (Wait-Until { @(Ours 'Buddy').Count -eq 0 } 8) ''
+Check 'buddy:the-look-stays' (@(Bar-Rects).Count -eq 1 -and @(Ours 'Widget').Count -ge 1 -and @(Ours 'Pet').Count -eq 1) ''
+Choose-Buddy "kind = `"rabbit`""
+[void](Wait-Until { @(Ours 'Buddy').Count -eq 1 } 8)
+
 # ---- 8. nothing of ours complained; the whole of it goes ------------------------------------------------------------
 $complaints = @((Bar-Log) -split "`n" | Where-Object { $_ -match '\[(error|critical)\]|ERROR' })
 Check 'screen:no-errors-in-the-log' ($complaints.Count -eq 0) (($complaints | Select-Object -First 4) -join ' | ')
@@ -621,10 +687,18 @@ $saved = Get-Content (Join-Path $Work 'saved-look\rice.toml') -Raw -ErrorAction 
 Check 'screen:saved-look-is-whole' ($saved -match '\[\[widget\]\]' -and $saved -match '\[pet\]' -and $saved -match '\[island\]' -and $saved -match '\[\[bar\]\]' -and $saved -match 'style\s*=\s*"neon"') ''
 $r = Invoke-Rmw @('restore', '--original', '--wait')
 Check 'screen:restore' ($r.code -eq 0) $r.output
-Check 'screen:all-gone' (Wait-Until { $null -eq (Bar-Process) -and @(Ours 'Widget').Count -eq 0 -and @(Ours 'Pet').Count -eq 0 -and @(Ours 'Island').Count -eq 0 } 12) ''
+Check 'screen:all-gone' (Wait-Until { $null -eq (Bar-Process) -and @(Ours 'Widget').Count -eq 0 -and @(Ours 'Pet').Count -eq 0 -and @(Ours 'Island').Count -eq 0 -and @(Ours 'Buddy').Count -eq 0 } 12) ''
 Check 'screen:native-back' (Wait-Until { Native-Visible } 10) ''
 Check 'screen:arrow-back' ((Arrow) -eq $arrowBefore) "arrow=$(Arrow), before $arrowBefore"
 Shot 'screen-13-restored'
+# Chosen with no look at all: it alone comes, and Windows stays as it is.
+Choose-Buddy "kind = `"hamster`""
+Check 'buddy:comes-with-no-look' (Wait-Until { @(Ours 'Buddy').Count -eq 1 } 12) "$((Ours 'Buddy') -join ' ')"
+Start-Sleep -Seconds 2
+Check 'buddy:windows-stays-as-it-is' ((Native-Visible) -and @(Bar-Rects).Count -eq 0 -and @(Ours 'Widget').Count -eq 0) ''
+Shot 'screen-20-buddy-alone'
+Choose-Buddy ''
+Check 'buddy:nothing-runs-after-it' (Wait-Until { $null -eq (Bar-Process) } 12) ''
 
 Invoke-Rmw @('shutdown') | Out-Null
 Start-Sleep -Seconds 2
