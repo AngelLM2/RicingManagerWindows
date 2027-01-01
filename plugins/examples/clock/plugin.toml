@@ -26,5 +26,9 @@ date = "string"
 day  = "string"
 
 [config]
-format      = { type = "string", default = "%H:%M", max_length = 32, label = "Time (os.date format)" }
-date_format = { type = "string", default = "%d/%m/%Y", max_length = 32, label = "Date (empty: no date)" }
+hours   = { type = "choice", choices = ["24", "12"], default = "24", label = "Hours" }
+seconds = { type = "bool", default = false, label = "Show the seconds" }
+date    = { type = "choice", choices = ["numbers", "words", "none"], default = "numbers", label = "Date" }
+# os.date formats, as it was asked up to 1.0: looks that have them still work.
+format      = { type = "string", default = "", max_length = 32, label = "Time (os.date format)", hidden = true }
+date_format = { type = "string", default = "-", max_length = 32, label = "Date (empty: no date)", hidden = true }

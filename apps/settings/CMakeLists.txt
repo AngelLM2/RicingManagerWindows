@@ -2,7 +2,7 @@
 # Slint with its software renderer, a client of rmw-core, gone when its window closes.
 
 # What it does with files and the rice model, without UI: always built (the unit tests use it).
-add_library(rmw_settings_model STATIC model/src/Model.cpp model/src/Theme.cpp model/src/WallpaperEngine.cpp)
+add_library(rmw_settings_model STATIC model/src/Model.cpp model/src/PluginShelf.cpp model/src/Theme.cpp model/src/WallpaperEngine.cpp)
 add_library(rmw::settings_model ALIAS rmw_settings_model)
 target_include_directories(rmw_settings_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/model/include")
 target_link_libraries(rmw_settings_model PUBLIC rmw::base rmw::domain rmw::ports PRIVATE rmw::json rmw::platform)
@@ -20,9 +20,14 @@ add_executable(rmw_settings WIN32
     src/main.cpp
     src/Frame.cpp
     src/Painted.cpp
+    src/PluginsPage.cpp
     src/SettingsApp.cpp
     src/Shell.cpp
     src/Thumbnails.cpp
+    # The cities the weather widgets look up, as rmw-bar does.
+    ${PROJECT_SOURCE_DIR}/apps/bar/src/Http.cpp
+    ${PROJECT_SOURCE_DIR}/apps/bar/src/Weather.cpp
+    ${PROJECT_SOURCE_DIR}/apps/bar/src/WeatherClient.cpp
     ${PROJECT_SOURCE_DIR}/apps/resources/app.rc
 )
 set_target_properties(rmw_settings PROPERTIES
@@ -62,6 +67,7 @@ target_link_libraries(rmw_settings PRIVATE
     shell32
     shlwapi
     user32
+    winhttp
     winmm
     windowscodecs
 )
