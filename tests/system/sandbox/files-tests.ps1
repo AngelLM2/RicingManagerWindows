@@ -217,12 +217,15 @@ Open-Files $pics
 Check 'files:lists-in-order' ((@(Files-Shown) | Where-Object { $_ -like 'photo*' } | Select-Object -First 3) -join '|' -eq 'photo 1.jpg|photo 2.jpg|photo 3.jpg') ((Files-Shown | Select-Object -First 8) -join '|')
 Click-File 'budget.csv'
 Check 'select:one' (Says '1 selected')
-Keys '{F2}'; Shot 'rename'; Keys 'savings'; Keys '{ENTER}'
-Check 'rename:done' (Wait-Until { (Test-Path "$pics\savings.csv") -and -not (Test-Path "$pics\budget.csv") }) 'the extension stays'
-Check 'rename:shows' (Wait-Until { $null -ne (File-Item 'savings.csv') })
-$type = New-Object Text.StringBuilder 100; [void][Rmw.Hand]::GetClassNameW([Rmw.Hand]::GetForegroundWindow(), $type, 100)
+Keys '{F2}'; Shot 'rename'; Keys 'savings'; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+# What is in front while Windows does it: nothing of its own may take the keys meant for the window.
+$fronts = New-Object System.Collections.Generic.List[string]
+function In-Front { $t = New-Object Text.StringBuilder 100; [void][Rmw.Hand]::GetClassNameW([Rmw.Hand]::GetForegroundWindow(), $t, 100); if (-not $fronts.Contains("$t")) { $fronts.Add("$t") } }
+Check 'rename:done' (Wait-Until { In-Front; (Test-Path "$pics\savings.csv") -and -not (Test-Path "$pics\budget.csv") }) 'the extension stays'
+Check 'rename:shows' (Wait-Until { In-Front; $null -ne (File-Item 'savings.csv') })
 Keys '{F2}'; Shot 'rename-at-once'; Keys 'notes'; Keys '{ENTER}'
-Check 'rename:again-at-once' (Wait-Until { Test-Path "$pics\notes.csv" }) "in front as it began: $type; $((Get-ChildItem $pics -Filter *.csv).Name -join ',')"
+Check 'rename:again-at-once' (Wait-Until { In-Front; Test-Path "$pics\notes.csv" }) "$((Get-ChildItem $pics -Filter *.csv).Name -join ',')"
+Check 'rename:nothing-comes-to-the-front' ($fronts.Count -eq 1 -and $fronts[0] -eq 'Window Class') ($fronts -join ', ')
 Start-Sleep -Milliseconds 600
 Keys '{F2}'; Keys '^a'; Keys 'notes.txt'; Keys '{ENTER}'; Shot 'rename-taken'
 Check 'rename:taken-is-said' (Says 'already something with this name')
