@@ -87,6 +87,10 @@ Value valueOf(const json& j)
     if (j.is_string())
     {
         const auto text = j.get<std::string>();
+        if (text == "img:")
+        {
+            return {slint::Image()};
+        }
         if (text.starts_with("img:"))
         {
             return {slint::Image::load_from_path(slint::SharedString(text.substr(4)))};

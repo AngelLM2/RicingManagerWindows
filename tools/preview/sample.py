@@ -8,6 +8,7 @@
 import argparse
 import json
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -34,6 +35,37 @@ def look(name):
 
 def bar(name):
     return dict(BARS[name], shown=True, tint="$#" + LOOKS[name]["bg"], ink="$#" + LOOKS[name]["ink"])
+
+
+# The fields a row leaves out, as the window's code would send them: Slint's interpreter has no value for a missing one.
+def whole(api):
+    with open(os.path.join(HERE, "../../apps/settings/ui/api.slint"), encoding="utf-8") as f:
+        text = f.read()
+    with open(os.path.join(HERE, "../../apps/settings/ui/theme.slint"), encoding="utf-8") as f:
+        text += f.read()
+    fields = {name: re.findall(r"^\s+([a-z][\w-]*):\s*([^,\s]+),", body, re.M)
+              for name, body in re.findall(r"^export struct (\w+) \{(.*?)^\}", text, re.M | re.S)}
+    plain = {"bool": False, "int": 0, "float": 0, "string": "", "color": "$#000000", "image": "img:"}
+
+    def fill(value, kind):
+        if kind.startswith("["):
+            return [fill(v, kind[1:-1]) for v in value]
+        if kind not in fields:
+            return value
+        row = dict(value)
+        for name, of in fields[kind]:
+            if name in row:
+                row[name] = fill(row[name], of)
+            elif of in plain:
+                row[name] = plain[of]
+            elif of.startswith("["):
+                row[name] = []
+            elif of in fields:
+                row[name] = fill({}, of)
+        return row
+
+    kinds = {name: kind for kind, name in re.findall(r"^\s+in(?:-out)? property <([^>]+)> ([\w-]+)", text, re.M)}
+    return {name: fill(value, kinds.get(name, "")) for name, value in api.items()}
 
 
 # What the pages of 3.x show besides: the parts of a look, widgets, pets, packs. Icons of the window stand for the
@@ -154,7 +186,7 @@ def main():
     for s in a.set:
         k, v = s.split("=", 1)
         api[k] = json.loads(v)
-    text = json.dumps({"Api": api, "window": {"wide": 860 if a.narrow else 1280, "own-frame": True}}, indent=1 if a.relative else None)
+    text = json.dumps({"Api": whole(api), "window": {"wide": 860 if a.narrow else 1280, "own-frame": True}}, indent=1 if a.relative else None)
     print(text.replace(os.path.abspath(os.path.join(HERE, "../..")) + os.sep, "") if a.relative else text)
 
 

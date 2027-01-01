@@ -123,7 +123,8 @@
      ],
      "shown": true,
      "tint": "$#1A1B26",
-     "ink": "$#DDE3FB"
+     "ink": "$#DDE3FB",
+     "lines": false
     },
     "colors": [
      "$#7AA2F7",
@@ -131,7 +132,12 @@
      "$#F7768E",
      "$#DDE3FB",
      "$#24283B"
-    ]
+    ],
+    "preview": "img:",
+    "has-preview": false,
+    "whole": false,
+    "cat": "img:",
+    "has-cat": false
    },
    {
     "name": "Diva Stage",
@@ -176,7 +182,8 @@
      ],
      "shown": true,
      "tint": "$#0B1026",
-     "ink": "$#E8FCFF"
+     "ink": "$#E8FCFF",
+     "lines": false
     },
     "colors": [
      "$#2CD5C4",
@@ -184,7 +191,12 @@
      "$#7B5CFF",
      "$#E8FCFF",
      "$#161D3D"
-    ]
+    ],
+    "preview": "img:",
+    "has-preview": false,
+    "whole": false,
+    "cat": "img:",
+    "has-cat": false
    },
    {
     "name": "Sakura Dawn",
@@ -228,7 +240,8 @@
      ],
      "shown": true,
      "tint": "$#FAF4ED",
-     "ink": "$#453F62"
+     "ink": "$#453F62",
+     "lines": false
     },
     "colors": [
      "$#A3506A",
@@ -236,7 +249,12 @@
      "$#D7827E",
      "$#453F62",
      "$#FFFDF9"
-    ]
+    ],
+    "preview": "img:",
+    "has-preview": false,
+    "whole": false,
+    "cat": "img:",
+    "has-cat": false
    },
    {
     "name": "Mocha Kawaii",
@@ -283,7 +301,8 @@
      ],
      "shown": true,
      "tint": "$#1E1E2E",
-     "ink": "$#E4E9FB"
+     "ink": "$#E4E9FB",
+     "lines": false
     },
     "colors": [
      "$#F5C2E7",
@@ -291,7 +310,12 @@
      "$#FAB387",
      "$#E4E9FB",
      "$#2A2B40"
-    ]
+    ],
+    "preview": "img:",
+    "has-preview": false,
+    "whole": false,
+    "cat": "img:",
+    "has-cat": false
    }
   ],
   "seen-index": 0,
@@ -302,35 +326,43 @@
   "palette-colors": [
    {
     "color": "$#7AA2F7",
-    "hex": "#7AA2F7"
+    "hex": "#7AA2F7",
+    "name": ""
    },
    {
     "color": "$#BB9AF7",
-    "hex": "#BB9AF7"
+    "hex": "#BB9AF7",
+    "name": ""
    },
    {
     "color": "$#F7768E",
-    "hex": "#F7768E"
+    "hex": "#F7768E",
+    "name": ""
    },
    {
     "color": "$#DDE3FB",
-    "hex": "#DDE3FB"
+    "hex": "#DDE3FB",
+    "name": ""
    },
    {
     "color": "$#A3ADD3",
-    "hex": "#A3ADD3"
+    "hex": "#A3ADD3",
+    "name": ""
    },
    {
     "color": "$#3A4060",
-    "hex": "#3A4060"
+    "hex": "#3A4060",
+    "name": ""
    },
    {
     "color": "$#24283B",
-    "hex": "#24283B"
+    "hex": "#24283B",
+    "name": ""
    },
    {
     "color": "$#1A1B26",
-    "hex": "#1A1B26"
+    "hex": "#1A1B26",
+    "name": ""
    }
   ],
   "transparency": 1,
@@ -346,7 +378,9 @@
     "y": 0,
     "w": 1,
     "h": 1,
-    "rule": 0
+    "rule": 0,
+    "preview": "img:",
+    "has-preview": false
    }
   ],
   "match-choices": [
@@ -381,7 +415,16 @@
       "speed": 0.5,
       "glow": true
      }
-    ]
+    ],
+    "fallback": "",
+    "interval": 0,
+    "shuffle": false,
+    "preview": "img:",
+    "has-preview": false,
+    "brightness": 0,
+    "hue": 0,
+    "blur": 0,
+    "zoom": 0
    }
   ],
   "selected-rule": 0,
@@ -512,70 +555,85 @@
   "icon-desktop-rows": [
    {
     "key": "this-pc",
-    "file": "icons/pc.ico"
+    "file": "icons/pc.ico",
+    "picture": "img:"
    },
    {
     "key": "recycle-bin",
-    "file": "icons/bin.ico"
+    "file": "icons/bin.ico",
+    "picture": "img:"
    },
    {
     "key": "recycle-bin-full",
-    "file": ""
+    "file": "",
+    "picture": "img:"
    },
    {
     "key": "network",
-    "file": ""
+    "file": "",
+    "picture": "img:"
    },
    {
     "key": "user-files",
-    "file": "icons/home.ico"
+    "file": "icons/home.ico",
+    "picture": "img:"
    },
    {
     "key": "control-panel",
-    "file": ""
+    "file": "",
+    "picture": "img:"
    }
   ],
   "icon-folder-rows": [
    {
     "key": "desktop",
-    "file": ""
+    "file": "",
+    "picture": "img:"
    },
    {
     "key": "documents",
-    "file": "icons/doc.ico"
+    "file": "icons/doc.ico",
+    "picture": "img:"
    },
    {
     "key": "downloads",
-    "file": "icons/down.ico"
+    "file": "icons/down.ico",
+    "picture": "img:"
    },
    {
     "key": "pictures",
-    "file": ""
+    "file": "",
+    "picture": "img:"
    },
    {
     "key": "music",
-    "file": ""
+    "file": "",
+    "picture": "img:"
    },
    {
     "key": "videos",
-    "file": ""
+    "file": "",
+    "picture": "img:"
    }
   ],
   "icon-app-rows": [
    {
     "key": "firefox.exe",
-    "file": "icons/fox.ico"
+    "file": "icons/fox.ico",
+    "picture": "img:"
    }
   ],
   "icon-type-rows": [],
   "icon-machine-rows": [
    {
     "key": "folder",
-    "file": ""
+    "file": "",
+    "picture": "img:"
    },
    {
     "key": "drive",
-    "file": ""
+    "file": "",
+    "picture": "img:"
    }
   ],
   "bar-names": [
@@ -605,7 +663,8 @@
    ],
    "shown": true,
    "tint": "$#1A1B26",
-   "ink": "$#DDE3FB"
+   "ink": "$#DDE3FB",
+   "lines": false
   },
   "bar": {
    "monitor": "all",
@@ -667,7 +726,9 @@
      "label": "Clock",
      "plugin": false
     }
-   ]
+   ],
+   "autohide": false,
+   "skin": ""
   },
   "widget-choices": [
    {
@@ -755,7 +816,9 @@
       "description": "Show a widget on the bar",
       "sensitive": false
      }
-    ]
+    ],
+    "dev": false,
+    "can-enable": false
    },
    {
     "id": "io.github.angellm2.clock",
@@ -778,7 +841,9 @@
       "description": "Show a widget on the bar",
       "sensitive": false
      }
-    ]
+    ],
+    "dev": false,
+    "can-enable": false
    },
    {
     "id": "io.github.angellm2.cpu-graph",
@@ -801,7 +866,9 @@
       "description": "Show a widget on the bar",
       "sensitive": false
      }
-    ]
+    ],
+    "dev": false,
+    "can-enable": false
    },
    {
     "id": "io.github.angellm2.now-playing",
@@ -824,7 +891,9 @@
       "description": "Show a widget on the bar",
       "sensitive": false
      }
-    ]
+    ],
+    "dev": false,
+    "can-enable": false
    },
    {
     "id": "io.github.angellm2.focus-mode",
@@ -847,7 +916,9 @@
       "description": "Show a widget on the bar",
       "sensitive": false
      }
-    ]
+    ],
+    "dev": false,
+    "can-enable": false
    },
    {
     "id": "io.github.angellm2.battery",
@@ -870,7 +941,9 @@
       "description": "Show a widget on the bar",
       "sensitive": false
      }
-    ]
+    ],
+    "dev": false,
+    "can-enable": false
    },
    {
     "id": "io.github.angellm2.mini-tray",
@@ -893,7 +966,9 @@
       "description": "Show a widget on the bar",
       "sensitive": false
      }
-    ]
+    ],
+    "dev": false,
+    "can-enable": false
    },
    {
     "id": "io.github.angellm2.window-list",
@@ -916,7 +991,9 @@
       "description": "Show a widget on the bar",
       "sensitive": false
      }
-    ]
+    ],
+    "dev": false,
+    "can-enable": false
    }
   ],
   "selected-plugin": 0,
@@ -926,7 +1003,9 @@
     "label": "City",
     "kind": 0,
     "value": "Lisbon",
-    "help": "Empty: where Windows says you are."
+    "help": "Empty: where Windows says you are.",
+    "choices": [],
+    "choice": 0
    },
    {
     "key": "unit",
@@ -945,7 +1024,9 @@
     "label": "Show the wind",
     "kind": 3,
     "value": "true",
-    "help": ""
+    "help": "",
+    "choices": [],
+    "choice": 0
    }
   ],
   "actions": [
@@ -971,12 +1052,18 @@
    {
     "keys": "Win+Alt+D",
     "action": "rice.apply",
-    "rice": "Tokyo Midnight"
+    "rice": "Tokyo Midnight",
+    "app": "",
+    "app-name": "",
+    "problem": ""
    },
    {
     "keys": "Ctrl+Alt+B",
     "action": "bar.toggle",
-    "problem": "Another program uses these keys."
+    "problem": "Another program uses these keys.",
+    "rice": "",
+    "app": "",
+    "app-name": ""
    }
   ],
   "rules-list": [
@@ -984,16 +1071,28 @@
     "when": 0,
     "at": "19:00",
     "action": "rice.apply",
-    "rice": "Tokyo Midnight"
+    "rice": "Tokyo Midnight",
+    "monitor": "",
+    "app": "",
+    "app-name": ""
    },
    {
     "when": 1,
-    "action": "bar.toggle"
+    "action": "bar.toggle",
+    "at": "",
+    "monitor": "",
+    "rice": "",
+    "app": "",
+    "app-name": ""
    },
    {
     "when": 3,
     "monitor": "primary",
-    "action": "bar.toggle"
+    "action": "bar.toggle",
+    "at": "",
+    "rice": "",
+    "app": "",
+    "app-name": ""
    }
   ],
   "tiling-enabled": true,
@@ -1030,12 +1129,16 @@
    {
     "app": "Calculator.exe",
     "action": 0,
-    "workspace": 1
+    "workspace": 1,
+    "window-class": "",
+    "title": ""
    },
    {
     "app": "Spotify.exe",
     "action": 2,
-    "workspace": 4
+    "workspace": 4,
+    "window-class": "",
+    "title": ""
    }
   ],
   "processes": [
@@ -1240,7 +1343,8 @@
    {
     "id": "",
     "name": "None",
-    "there": false
+    "there": false,
+    "picture": "img:"
    },
    {
     "id": "cat:orange",
@@ -1301,7 +1405,8 @@
    {
     "id": "",
     "name": "None",
-    "there": false
+    "there": false,
+    "picture": "img:"
    },
    {
     "id": "cat",
@@ -1521,13 +1626,29 @@
     "id": "io.github.angellm2.weather",
     "name": "Weather",
     "description": "The temperature and the sky where you are, from Open-Meteo (no account needed).",
-    "detail": "Reach api.open-meteo.com, Show a widget on the bar"
+    "detail": "Reach api.open-meteo.com, Show a widget on the bar",
+    "version": "",
+    "author": "",
+    "state": "",
+    "permissions": [],
+    "dev": false,
+    "can-enable": false,
+    "has-config": false,
+    "in-rice": false
    },
    {
     "id": "io.github.angellm2.mini-tray",
     "name": "Mini tray",
     "description": "The system tray as a small pill: left click and right click go to the app, like the built-in tray.",
-    "detail": "Reach api.open-meteo.com, Show a widget on the bar"
+    "detail": "Reach api.open-meteo.com, Show a widget on the bar",
+    "version": "",
+    "author": "",
+    "state": "",
+    "permissions": [],
+    "dev": false,
+    "can-enable": false,
+    "has-config": false,
+    "in-rice": false
    }
   ],
   "bar-state": "running",

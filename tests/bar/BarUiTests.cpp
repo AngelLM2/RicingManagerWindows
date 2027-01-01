@@ -760,7 +760,9 @@ TEST(BarSurface, PinnedAppsScrollInsteadOfRunningOverTheFoot)
     {
         window.dispatch_pointer_scroll_event(slint::LogicalPosition(slint::Point<float>{300.0F, 250.0F}), 0.0F,
                                              -60.0F);
+        HeadlessPlatform::last->draw(surface, false, [](bool) {}); // the rows in sight are made as it is drawn
     }
+    settle();
     HeadlessPlatform::last->draw(surface, false, [](bool) {});
     EXPECT_EQ(click(70.0F, 350.0F), "app30") << "the last row is not reached";
     instance->hide();
