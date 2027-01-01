@@ -183,7 +183,7 @@ component EventRow inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
-            width: Api.narrow ? 170px : 210px;
+            width: Api.narrow ? 190px : 210px;
             Text {
                 text: Words.sound-event(root.sound.event);
                 color: Theme.ink;
@@ -257,6 +257,7 @@ component EventRow inherits Rectangle {
 export component SoundsPage inherits ScrollView {
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
+        padding-top: Api.editing ? 0px : self.padding; // under the strip that says what is edited
         spacing: 24px;
         alignment: start;
 

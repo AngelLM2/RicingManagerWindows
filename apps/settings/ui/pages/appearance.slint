@@ -200,6 +200,8 @@ component CodeRow inherits VerticalLayout {
 }
 
 component WindowsSettings inherits VerticalLayout {
+    // Half the page, beside the sample; less what the label takes.
+    property <length> beside: (Api.narrow ? Api.room : min(520px, (Api.room - 32px) / 2)) - 150px;
     spacing: 12px;
     alignment: start;
     Heading {
@@ -217,6 +219,7 @@ component WindowsSettings inherits VerticalLayout {
             model: [@tr("As it is"), @tr("Round"), @tr("Slightly"), @tr("Square")];
             shown: Api.windows-corners;
             label: @tr("Window corners");
+            room: root.beside;
             selected(i) => {
                 Api.windows-corners = i;
                 Api.windows-edited();
@@ -230,6 +233,7 @@ component WindowsSettings inherits VerticalLayout {
             model: [@tr("As it is"), @tr("On"), @tr("Off")];
             shown: Api.windows-dark;
             label: @tr("Dark title bars");
+            room: root.beside;
             selected(i) => {
                 Api.windows-dark = i;
                 Api.windows-edited();
@@ -241,6 +245,7 @@ component WindowsSettings inherits VerticalLayout {
 export component AppearancePage inherits ScrollView {
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
+        padding-top: Api.editing ? 0px : self.padding; // under the strip that says what is edited
         spacing: 24px;
         alignment: start;
 

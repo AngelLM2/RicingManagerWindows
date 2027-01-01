@@ -26,6 +26,7 @@ export component Pressable inherits Rectangle {
     in property <bool> enabled: true;
     in property <string> label;
     in property <length> ring-radius: Metrics.radius;
+    in property <string> tip;   // shows when the pointer rests on it: for one that is a picture alone
     out property <bool> has-hover: touch.has-hover && root.enabled;
     out property <bool> pressed: touch.pressed;
     out property <bool> has-focus: focus-scope.has-focus;
@@ -40,6 +41,16 @@ export component Pressable inherits Rectangle {
         }
     }
     forward-focus: focus-scope;
+    property <bool> rested: touch.has-hover && !touch.pressed && root.tip != "";
+    property <string> told;
+    changed rested => {
+        if (root.rested) {
+            root.told = root.tip;
+            Tip.ask(root.tip, root.absolute-position.x + root.width / 2, root.absolute-position.y, root.absolute-position.y + root.height);
+        } else {
+            Tip.leave(root.told);
+        }
+    }
 
     focus-scope := FocusScope {
         enabled: root.enabled;
@@ -121,6 +132,7 @@ export component IconButton inherits Pressable {
     in property <image> icon;
     in property <length> size: 36px;
     in property <color> tone: Theme.dim;
+    tip: root.label;
     width: root.size;
     height: root.size;
     ring-radius: root.size / 2;
@@ -134,37 +146,46 @@ export component IconButton inherits Pressable {
         source: root.icon;
         color: root.has-hover ? Theme.ink : root.tone;
     }
-
-    // Its name, after a moment.
-    Timer {
-        interval: 550ms;
-        running: root.has-hover && !root.pressed && Tip.text == "";
-        triggered => {
-            Tip.x = root.absolute-position.x + root.width / 2;
-            Tip.top = root.absolute-position.y;
-            Tip.bottom = root.absolute-position.y + root.height;
-            Tip.text = root.label;
-        }
-    }
-
-    changed has-hover => {
-        Tip.text = "";
-    }
-    changed pressed => {
-        Tip.text = "";
-    }
 }
 
 // The name of the icon under the pointer. The window draws it over everything (TipLayer), as a plain
 // element: a popup would take the next click and the keyboard.
 export global Tip {
     in-out property <string> text;
+    in-out property <string> asked;  // shown after a moment
     in-out property <length> x;      // the middle of the icon
     in-out property <length> top;
     in-out property <length> bottom;
+
+    public function ask(name: string, x: length, top: length, bottom: length) {
+        self.text = "";
+        self.x = x;
+        self.top = top;
+        self.bottom = bottom;
+        self.asked = name;
+    }
+    // The pointer went from one to the next: the next one's may be here already.
+    public function leave(name: string) {
+        if (self.asked == name || self.text == name) {
+            self.hide();
+        }
+    }
+    public function hide() {
+        self.asked = "";
+        self.text = "";
+    }
 }
 
 export component TipLayer inherits Rectangle {
+    Timer {
+        interval: 550ms;
+        running: Tip.asked != "";
+        triggered => {
+            Tip.text = Tip.asked;
+            Tip.asked = "";
+        }
+    }
+
     if Tip.text != "": Rectangle {
         width: tip-text.preferred-width + 20px;
         height: 30px;
@@ -771,6 +792,10 @@ export component Segmented inherits Rectangle {
 // at the foot of the window: `room` is left there.
 export component ScrollView inherits Rectangle {
     in property <length> room: Metrics.nav-room;
+    in property <length> most: Metrics.page-most;    // as wide as what it holds gets: lines are still read on a wide screen
+    in property <bool> quiet;                        // its bar shows only under the pointer
+    in property <length> beyond: 0px;                // what is left beside the page at its right, where the wheel scrolls it too
+    property <length> spare: max(0px, root.width - root.beyond - root.most) / 2;
     in-out property <length> content-y <=> area.content-y;
     out property <length> visible-width: area.width;
     out property <length> visible-height: area.height;
@@ -784,6 +809,8 @@ export component ScrollView inherits Rectangle {
         content-width: self.width;
         interactive: false;     // the wheel and the bar scroll; a drag stays the controls'
         VerticalLayout {
+            padding-left: root.spare;
+            padding-right: root.spare + root.beyond;
             alignment: start;
             @children
             Rectangle {
@@ -803,6 +830,7 @@ export component ScrollView inherits Rectangle {
             property <length> hidden: max(1px, area.content-height - area.height);
             x: (parent.width - self.width) / 2;
             y: 4px + self.run * clamp(-area.content-y / self.hidden, 0, 1);
+            opacity: root.quiet && !grab.has-hover && !grab.pressed ? 0 : 1;
             width: grab.has-hover || grab.pressed ? 6px : 4px;
             height: max(36px, (parent.height - 8px - root.room * 0.9) * min(1, area.height / max(1px, area.content-height)));
             border-radius: self.width / 2;

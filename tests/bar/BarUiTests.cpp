@@ -723,6 +723,51 @@ TEST(BarSurface, TheStartMenuCompilesAndDraws)
     }
 }
 
+TEST(BarSurface, PinnedAppsScrollInsteadOfRunningOverTheFoot)
+{
+    // 1366x768 at 125% leaves the menu about 540 pixels: the fourth row lay over the person's name and the power button.
+    auto instance = compile(std::string(rmw::barapp::startMenuSource()));
+    auto apps = std::make_shared<slint::VectorModel<Value>>();
+    for (int i = 0; i < 36; ++i)
+    {
+        apps->push_back(
+            Value(slint::interpreter::Struct{{"id", Value(slint::SharedString(std::format("app{}", i)))},
+                                             {"name", Value(slint::SharedString(std::format("App {}", i)))},
+                                             {"icon", Value(slint::Image())}}));
+    }
+    ASSERT_TRUE(instance->set_property("pinned", Value(std::shared_ptr<slint::Model<Value>>(apps))));
+    std::string opened;
+    ASSERT_TRUE(instance->set_callback("launch", [&](std::span<const Value> arguments) {
+        opened = std::string(*arguments[0].to_string());
+        return Value();
+    }));
+    instance->show(); // what is not shown takes no clicks
+    HeadlessPlatform::last->resize(640, 480);
+    Surface surface;
+    HeadlessPlatform::last->draw(surface, false, [](bool) {});
+    auto& window = HeadlessPlatform::last->window();
+    const auto click = [&](float x, float y) {
+        opened.clear();
+        const slint::LogicalPosition at(slint::Point<float>{x, y});
+        window.dispatch_pointer_move_event(at);
+        window.dispatch_pointer_press_event(at, slint::PointerEventButton::Left);
+        window.dispatch_pointer_release_event(at, slint::PointerEventButton::Left);
+        return opened;
+    };
+    EXPECT_EQ(click(70.0F, 160.0F), "app0");
+    EXPECT_EQ(click(300.0F, 446.0F), "") << "an app lies over the foot";
+    for (int i = 0; i < 20; ++i)
+    {
+        window.dispatch_pointer_scroll_event(slint::LogicalPosition(slint::Point<float>{300.0F, 250.0F}), 0.0F,
+                                             -60.0F);
+        HeadlessPlatform::last->draw(surface, false, [](bool) {}); // the rows in sight are made as it is drawn
+    }
+    settle();
+    HeadlessPlatform::last->draw(surface, false, [](bool) {});
+    EXPECT_EQ(click(70.0F, 350.0F), "app30") << "the last row is not reached";
+    instance->hide();
+}
+
 TEST(BarSurface, TheStartZoneNeverRunsIntoTheCenter)
 {
     // Found on a real desktop: many windows pushed the list under the centered clock.

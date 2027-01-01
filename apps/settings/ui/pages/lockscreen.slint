@@ -21,6 +21,7 @@ export component LockScreenPage inherits ScrollView {
 
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
+        padding-top: Api.editing ? 0px : self.padding; // under the strip that says what is edited
         spacing: 24px;
         alignment: start;
 
@@ -111,7 +112,7 @@ export component LockScreenPage inherits ScrollView {
                         width: parent.width - 8px;
                         text: Words.desk-kind(card.id);
                         color: Theme.ink;
-                        font-size: max(9px, parent.height * 0.17);
+                        font-size: max(8px, min(parent.height * 0.17, parent.width * 1.42 / max(1, self.text.character-count)));
                         font-weight: 600;
                         horizontal-alignment: center;
                         overflow: elide;

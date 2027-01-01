@@ -82,6 +82,9 @@ export component Dye inherits Rectangle {
 
 export global Metrics {
     out property <length> page-padding: 36px;
+    out property <length> page-most: 1200px;    // a page, with its padding
+    out property <length> group-most: 1472px;   // a page and the side bar before it, in the middle of a wide window
+    out property <length> gallery-most: 1680px; // a page that is pictures
     in-out property <length> told;          // what a message takes over the end of a page, while there is one
     out property <length> nav-room: 92px + root.told;   // under every page, for the places of the app
     out property <length> spacing: 12px;

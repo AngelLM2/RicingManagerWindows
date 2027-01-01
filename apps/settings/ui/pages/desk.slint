@@ -103,6 +103,7 @@ component KindCard inherits Rectangle {
 export component DeskPage inherits ScrollView {
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
+        padding-top: Api.editing ? 0px : self.padding; // under the strip that says what is edited
         spacing: 22px;
         alignment: start;
 
@@ -137,7 +138,7 @@ export component DeskPage inherits ScrollView {
         }
 
         if Api.editing: kinds := Grid {
-            item-min: 200px;
+            item-min: 244px;
             most: 5;
             item-height: 116px;
             count: Api.desk-kinds.length;

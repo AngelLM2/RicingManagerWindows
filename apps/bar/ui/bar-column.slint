@@ -57,6 +57,7 @@ component RmwPlaceColumn inherits VerticalLayout {
         labels: root.slot.labels;
         filled: root.slot.filled;
         open(which) => { root.told-which(root.number, "open", which); }
+        more(which) => { root.told-which(root.number, "more", which); }
         hover(which, on) => { root.told-which-on(root.number, "hover", which, on); }
         context(which) => { root.told-which(root.number, "context", which); }
         middle(which) => { root.told-which(root.number, "middle", which); }
@@ -75,6 +76,7 @@ component RmwPlaceColumn inherits VerticalLayout {
         labels: root.slot.labels;
         filled: root.slot.filled;
         activate(which) => { root.told-which(root.number, "activate", which); }
+        more(which) => { root.told-which(root.number, "more", which); }
         hover(which, on) => { root.told-which-on(root.number, "hover", which, on); }
         context(which) => { root.told-which(root.number, "context", which); }
         middle(which) => { root.told-which(root.number, "middle", which); }
@@ -230,13 +232,19 @@ export component RmwBarColumn inherits Window {
                                              end-zone.preferred-height + (root.end.length > 0 ? 8px : 0px), root.bar-inset)
         : start-zone.preferred-height + end-zone.preferred-height + 8px;
 
+    // What the ones at the ends leave to the one between them (RmwRoom), with the gap after them.
+    property <length> end-gap: root.end.length > 0 ? 8px : 0px;
+    property <length> start-least: start-zone.min-height + (root.start.length > 0 ? 8px : 0px);
+    property <length> end-least: end-zone.min-height + root.end-gap;
+    property <length> end-asks: end-zone.preferred-height + root.end-gap;
+
     // Nothing a widget draws spills past the bar's corners.
     Rectangle {
         background: root.bar-bare ? transparent : root.bar-background;
         border-radius: root.bar-radius;
         clip: true;
-        // The center one stays centered whatever the other two hold; the start and end ones never run into it (or
-        // into each other): they get what is left, and their widgets shrink to fit.
+        // The center one stays centered while there is room for it. Past that it gives way: its apps fold into one tile
+        // (RmwRoom), and the other two keep what they show. They never run into it, or into each other.
         start-zone := VerticalLayout {
             visible: !root.editing;
             height: min(self.preferred-height, root.middle.length > 0 ? center-zone.y - 8px : root.end.length > 0 ? end-zone.y - 8px : parent.height);
@@ -262,8 +270,8 @@ export component RmwBarColumn inherits Window {
         }
         center-zone := VerticalLayout {
             visible: !root.editing;
-            height: min(self.preferred-height, parent.height);
-            y: (parent.height - self.height) / 2;
+            height: RmwRoom.middle-long(parent.height, self.preferred-height, self.min-height, root.start-least, root.end-least);
+            y: RmwRoom.middle-at(parent.height, self.height, root.start-least, root.end-asks, root.end-least);
             width: parent.width;
             spacing: 5px;
             for slot[i] in root.middle: RmwPlaceColumn {

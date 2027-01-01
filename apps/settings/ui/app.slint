@@ -36,6 +36,7 @@ component NavTab inherits Pressable {
     in property <bool> selected;
     in property <bool> bare; // the picture alone
     label: root.text;
+    tip: root.bare ? root.text : "";
     ring-radius: 22px;
     border-radius: 22px;
     background: root.has-hover && !root.selected ? Theme.ink.with-alpha(9%) : transparent;
@@ -104,6 +105,7 @@ component SideTab inherits Pressable {
     in property <image> icon;
     in property <bool> selected;
     label: root.text;
+    tip: Api.slim ? root.text : "";
     ring-radius: 12px;
     height: 48px;
     border-radius: 12px;
@@ -113,9 +115,9 @@ component SideTab inherits Pressable {
     accessible-item-selected: root.selected;
 
     HorizontalLayout {
-        padding-left: Api.narrow ? 0px : 14px;
+        padding-left: Api.slim ? 0px : 14px;
         spacing: 12px;
-        alignment: Api.narrow ? center : start;
+        alignment: Api.slim ? center : start;
 
         VerticalLayout {
             alignment: center;
@@ -126,7 +128,7 @@ component SideTab inherits Pressable {
             }
         }
 
-        if !Api.narrow: Text {
+        if !Api.slim: Text {
             text: root.text;
             color: root.selected || root.has-hover ? Theme.ink : Theme.dim;
             font-size: 15px;
@@ -141,19 +143,20 @@ component SideTab inherits Pressable {
 component SideBar inherits Rectangle {
     in property <string> title;
     in property <string> note;
-    width: Api.narrow ? 68px : 272px;
+    width: Api.slim ? 68px : 272px;
 
     ScrollView {
+        quiet: true;
         VerticalLayout {
             alignment: start;
-            padding-left: Api.narrow ? 12px : Metrics.page-padding;
-            padding-right: Api.narrow ? 8px : 8px;
-            padding-top: Api.narrow ? 12px : 28px;
+            padding-left: Api.slim ? 12px : Metrics.page-padding;
+            padding-right: 8px;
+            padding-top: Api.slim ? 12px : 28px;
             padding-bottom: 16px;
             spacing: 4px;
             accessible-role: AccessibleRole.tab-list;
 
-            if !Api.narrow: Text {
+            if !Api.slim: Text {
                 text: root.title;
                 color: Theme.ink;
                 font-family: Theme.title-font;
@@ -162,12 +165,12 @@ component SideBar inherits Rectangle {
                 letter-spacing: -1px;
             }
 
-            if !Api.narrow: Hint {
+            if !Api.slim: Hint {
                 text: root.note;
                 font-size: 14px;
             }
 
-            if !Api.narrow: Rectangle {
+            if !Api.slim: Rectangle {
                 height: 14px;
             }
 
@@ -303,18 +306,22 @@ export component AppWindow inherits Window {
     icon: @image-url("../../resources/icon.png");
     preferred-width: 1280px;
     preferred-height: 812px;
-    // At 200% a 1080p screen has ~490 logical pixels of height for it: 560 did not fit. The pages
-    // and the side bar scroll.
-    min-width: 820px;
-    min-height: 420px;
+    // At 175% a 1366x768 screen has 780 x 411 logical pixels for it. The pages and the side bar scroll.
+    min-width: 720px;
+    min-height: 400px;
     background: Theme.bg;
     default-font-family: Theme.text-font;
     // Flipped by SettingsApp when the window comes back (moved, restored, another monitor): the
     // whole window is drawn again, so no part stays unpainted.
     in-out property <bool> repaint;
-    // A narrow window stacks the pages' columns. Set by SettingsApp from the window's size (a binding on
-    // the window's own width would loop through its layout).
-    in property <bool> narrow;
+    // How wide it is, set by SettingsApp from the window's size (a binding on the window's own width would loop
+    // through its layout). From it: the side bar with words or as icons, pages in one column or two, what fits in a row.
+    in property <length> wide: 1280px;
+    property <bool> slim: root.wide < 1200px;
+    property <bool> narrow: root.wide < 968px; // beside the icons, less than 900 for a page
+    property <length> beyond: max(0px, root.wide - Metrics.group-most) / 2;     // at each side of a very wide window
+    property <length> room: min(root.wide - 2 * root.beyond - (root.in-screen || root.in-visual || root.in-settings ? (root.slim ? 68px : 272px) : 0px),
+        Metrics.page-most) - 2 * (root.narrow ? 20px : Metrics.page-padding);
     // The title bar is ours (SettingsApp took Windows' away): it needs its three buttons. SettingsApp
     // moves the window by what lies between these two, and offers Windows 11's layouts over maximize.
     in property <bool> own-frame;
@@ -350,6 +357,8 @@ export component AppWindow inherits Window {
 
     init => {
         Api.narrow = root.narrow;
+        Api.slim = root.slim;
+        Api.room = root.room;
         root.wear();
     }
     changed wanted => {
@@ -357,6 +366,12 @@ export component AppWindow inherits Window {
     }
     changed narrow => {
         Api.narrow = root.narrow;
+    }
+    changed slim => {
+        Api.slim = root.slim;
+    }
+    changed room => {
+        Api.room = root.room;
     }
     // Under a message a page goes on that much further.
     property <bool> telling: Api.notice.kind != NoticeKind.none;
@@ -471,7 +486,7 @@ export component AppWindow inherits Window {
         }
 
         if root.editing-page: HorizontalLayout {
-            padding-left: Api.narrow ? 20px : Metrics.page-padding;
+            padding-left: root.beyond + (Api.narrow ? 20px : Metrics.page-padding);
             padding-right: self.padding-left;
             padding-top: 4px;
             padding-bottom: 8px;
@@ -482,6 +497,7 @@ export component AppWindow inherits Window {
         // ---- the page ----
         HorizontalLayout {
             vertical-stretch: 1;
+            padding-left: root.in-screen || root.in-visual || root.in-settings ? root.beyond : 0px;
 
             if root.in-screen: SideBar {
                 title: @tr("Screen");
@@ -628,22 +644,22 @@ export component AppWindow inherits Window {
                 horizontal-stretch: 1;
                 if Api.page == Page.home: HomePage { }
                 if Api.page == Page.rices: RicesPage { }
-                if Api.page == Page.appearance: AppearancePage { }
-                if Api.page == Page.wallpapers: WallpapersPage { }
-                if Api.page == Page.cursors: CursorsPage { }
-                if Api.page == Page.sounds: SoundsPage { }
-                if Api.page == Page.icons: IconsPage { }
-                if Api.page == Page.lockscreen: LockScreenPage { }
-                if Api.page == Page.bar: BarPage { }
+                if Api.page == Page.appearance: AppearancePage { beyond: root.beyond; }
+                if Api.page == Page.wallpapers: WallpapersPage { beyond: root.beyond; }
+                if Api.page == Page.cursors: CursorsPage { beyond: root.beyond; }
+                if Api.page == Page.sounds: SoundsPage { beyond: root.beyond; }
+                if Api.page == Page.icons: IconsPage { beyond: root.beyond; }
+                if Api.page == Page.lockscreen: LockScreenPage { beyond: root.beyond; }
+                if Api.page == Page.bar: BarPage { beyond: root.beyond; }
                 if Api.page == Page.plugins: PluginsPage { }
                 if Api.page == Page.tiling: TilingPage { }
-                if Api.page == Page.shortcuts: ShortcutsPage { }
-                if Api.page == Page.diagnostics: DiagnosticsPage { }
-                if Api.page == Page.settings: SettingsPage { }
-                if Api.page == Page.about: AboutPage { }
-                if Api.page == Page.study: StudyPage { }
-                if Api.page == Page.desk: DeskPage { }
-                if Api.page == Page.friends: FriendsPage { }
+                if Api.page == Page.shortcuts: ShortcutsPage { beyond: root.beyond; }
+                if Api.page == Page.diagnostics: DiagnosticsPage { beyond: root.beyond; }
+                if Api.page == Page.settings: SettingsPage { beyond: root.beyond; }
+                if Api.page == Page.about: AboutPage { beyond: root.beyond; }
+                if Api.page == Page.study: StudyPage { beyond: root.beyond; }
+                if Api.page == Page.desk: DeskPage { beyond: root.beyond; }
+                if Api.page == Page.friends: FriendsPage { beyond: root.beyond; }
             }
         }
     }
@@ -660,11 +676,16 @@ export component AppWindow inherits Window {
         y: root.height - self.height;
         height: 84px;
 
-        // The original Windows is kept, and one click brings it back: always in sight.
-        if foot.width > 1180px: HorizontalLayout {
-            x: Metrics.page-padding;
+        property <length> edge: Api.narrow ? 16px : Metrics.page-padding;
+        property <length> beside: nav.x - self.edge - 16px;  // at each side of the places
+
+        // The original Windows is kept, and one click brings it back: always in sight. In words where they fit whole.
+        kept := HorizontalLayout {
+            property <bool> fits: !Api.slim && self.preferred-width <= foot.beside; // (over the icons at the side, no)
+            visible: self.fits;
+            x: foot.edge;
             y: 8px;
-            width: nav.x - self.x - 12px;
+            width: self.preferred-width;
             height: 56px;
             spacing: 10px;
 
@@ -678,6 +699,7 @@ export component AppWindow inherits Window {
             }
 
             Text {
+                visible: kept.fits;
                 text: Api.original-captured ? @tr("Your original Windows is saved")
                     : Api.connected ? @tr("Your Windows is saved before the first change")
                     : @tr("Waiting for Ricing Manager's core.");
@@ -786,8 +808,9 @@ export component AppWindow inherits Window {
         }
 
         if Api.original-captured: back := Pressable {
-            property <bool> words: foot.width > 1040px;
-            x: parent.width - self.width - (Api.narrow ? 16px : Metrics.page-padding);
+            property <bool> words: back-text.preferred-width + 50px <= foot.beside;
+            tip: self.words ? "" : self.label;
+            x: parent.width - self.width - foot.edge;
             y: 16px;
             width: self.words ? back-text.preferred-width + 50px : 40px;
             height: 40px;
@@ -1061,7 +1084,7 @@ export component AppWindow inherits Window {
     }
     property <Page> page: Api.page;
     changed page => {
-        Tip.text = "";
+        Tip.hide();
     }
 
     // A full-window layer that changes when `repaint` flips (invisible: 1/255 of black or none).

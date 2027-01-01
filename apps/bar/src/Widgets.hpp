@@ -64,6 +64,8 @@ void setSetting(domain::BarItem& item, std::string_view key, domain::Value value
 // absent or of another type.
 [[nodiscard]] std::string settingString(const domain::BarItem& item, std::string_view key,
                                         std::string_view fallback);
+// The first of `count` apps the bar has no room for, as its "+N" tile says it; `count` when it says none.
+[[nodiscard]] std::size_t firstHidden(std::span<const slint::interpreter::Value> arguments, std::size_t count);
 [[nodiscard]] bool settingBool(const domain::BarItem& item, std::string_view key, bool fallback);
 
 // Onest, for everything this process draws: the first window Slint gives us takes it for all.

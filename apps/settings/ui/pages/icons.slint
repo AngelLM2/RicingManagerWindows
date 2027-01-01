@@ -156,7 +156,7 @@ component NewIcon inherits HorizontalLayout {
 }
 
 component Tiles inherits Grid {
-    item-min: 132px;
+    item-min: 156px;
     most: 6;
     item-height: 138px;
     gap: 12px;
@@ -166,6 +166,7 @@ component Tiles inherits Grid {
 export component IconsPage inherits ScrollView {
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
+        padding-top: Api.editing ? 0px : self.padding; // under the strip that says what is edited
         spacing: 24px;
         alignment: start;
 

@@ -1763,6 +1763,12 @@ msgstr "Eles aparecem quando este look for aplicado."
 msgid "The weather comes from open-meteo.com, only while that widget is there: it is told the place you write, rounded, and nothing else."
 msgstr "O clima vem do open-meteo.com, só enquanto esse widget estiver na tela: ele recebe o lugar que você escreveu, arredondado, e mais nada."
 
+msgid "Open the logs folder"
+msgstr "Abrir a pasta dos logs"
+
+msgid "Make a support bundle"
+msgstr "Criar um pacote de suporte"
+
 msgid "MB of memory in all"
 msgstr "MB de memória no total"
 
@@ -1780,12 +1786,6 @@ msgstr "Problemas recentes"
 
 msgid "Warnings and errors from the logs, newest first."
 msgstr "Avisos e erros dos logs, os mais novos primeiro."
-
-msgid "Open the logs folder"
-msgstr "Abrir a pasta dos logs"
-
-msgid "Make a support bundle"
-msgstr "Criar um pacote de suporte"
 
 msgid "The bundle is a folder with the logs and the current state, your user folder hidden. Nothing is sent anywhere: you choose whom to give it to."
 msgstr "O pacote é uma pasta com os logs e o estado atual, com a sua pasta de usuário escondida. Nada é enviado: você escolhe para quem entregar."

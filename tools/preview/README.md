@@ -32,3 +32,6 @@ $OUT/barpreview $OUT/bar 2   # bar-windows.ppm, bar-dock.ppm, bar-island.ppm, ba
   cannot be set from data: change its default in a copy of `ui/api.slint`.
 - `sample.py --help` lists the sample's options (rice, narrow window, empty library, notices).
 - `coverage.py` lists what `Api` declares and no page uses, against another version of the UI.
+- `tests/settings/FitTests.cpp` opens every page with the same data at the sizes screens give the window, in both
+  languages, and fails where something is cut or lies over something else. After changing `sample.py`:
+  `python3 tools/preview/sample.py home --relative > tests/settings/sample.json`.

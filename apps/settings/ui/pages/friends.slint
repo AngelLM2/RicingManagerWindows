@@ -110,6 +110,7 @@ export component FriendsPage inherits ScrollView {
     property <int> family: Api.buddy-family;
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
+        padding-top: Api.editing ? 0px : self.padding; // under the strip that says what is edited
         spacing: 26px;
         alignment: start;
 

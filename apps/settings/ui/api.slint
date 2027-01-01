@@ -424,7 +424,9 @@ export global Api {
     in-out property <Page> page: Page.home;
     in property <bool> windows-10;      // what only Windows 11 draws says so
     in property <bool> portuguese;      // for what C++ writes
-    in-out property <bool> narrow;      // little room: columns stack, rows of choices become lists
+    in-out property <bool> narrow;      // little room: columns stack
+    in-out property <bool> slim;        // the side bar is its icons
+    in-out property <length> room: 900px;   // what a page has from side to side, for the rows that fold
     // The colors the window wears: the applied rice's, or the one's being edited on its pages. Home
     // wears the rice on show.
     in property <Look> look;

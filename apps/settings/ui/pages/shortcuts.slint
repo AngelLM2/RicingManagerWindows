@@ -17,7 +17,7 @@ component ActionPicker inherits HorizontalLayout {
     spacing: 10px;
 
     ValueComboBox {
-        preferred-width: Api.narrow ? 200px : 270px;
+        preferred-width: Api.narrow ? 240px : 270px;
         model: Api.action-labels;
         shown: Api.action-index(root.action);
         accessible-label: @tr("Action");
@@ -44,6 +44,23 @@ component ActionPicker inherits HorizontalLayout {
         clicked => {
             root.pick-app();
         }
+    }
+}
+
+component RuleAction inherits ActionPicker {
+    in property <RuleRow> rule;
+    in property <int> index;
+    action: root.rule.action;
+    rice: root.rule.rice;
+    app-name: root.rule.app-name;
+    picked(name) => {
+        Api.rule-list-edited(root.index, { when: root.rule.when, at: root.rule.at, monitor: root.rule.monitor, action: name, rice: root.rule.rice, app: root.rule.app, app-name: root.rule.app-name });
+    }
+    pick-rice => {
+        Api.pick-rice-for(1, root.index);
+    }
+    pick-app => {
+        Api.pick-app-for(1, root.index);
     }
 }
 
@@ -115,8 +132,8 @@ export component ShortcutsPage inherits ScrollView {
                     spacing: 10px;
 
                     KeysBox {
-                        preferred-width: 180px;
-                        max-width: 180px;
+                        preferred-width: Api.narrow ? 150px : 180px;
+                        max-width: self.preferred-width;
                         shown: hotkey.keys;
                         placeholder-text: "Win+Alt+D";
                         accessible-label: @tr("Keys");
@@ -185,7 +202,7 @@ export component ShortcutsPage inherits ScrollView {
                     }
 
                     ValueComboBox {
-                        preferred-width: Api.narrow ? 160px : 190px;
+                        preferred-width: 190px;
                         model: [@tr("At a time"), @tr("On battery"), @tr("Plugged in"), @tr("Monitor connected")];
                         shown: rule.when;
                         accessible-label: @tr("When");
@@ -208,7 +225,7 @@ export component ShortcutsPage inherits ScrollView {
                     }
 
                     if rule.when == 3: ValueComboBox {
-                        preferred-width: Api.narrow ? 150px : 180px;
+                        preferred-width: 200px;
                         model: Api.match-labels;
                         shown: Api.match-index(rule.monitor);
                         accessible-label: @tr("Which monitor");
@@ -217,19 +234,9 @@ export component ShortcutsPage inherits ScrollView {
                         }
                     }
 
-                    ActionPicker {
-                        action: rule.action;
-                        rice: rule.rice;
-                        app-name: rule.app-name;
-                        picked(name) => {
-                            Api.rule-list-edited(index, { when: rule.when, at: rule.at, monitor: rule.monitor, action: name, rice: rule.rice, app: rule.app, app-name: rule.app-name });
-                        }
-                        pick-rice => {
-                            Api.pick-rice-for(1, index);
-                        }
-                        pick-app => {
-                            Api.pick-app-for(1, index);
-                        }
+                    if !Api.narrow: RuleAction {
+                        rule: rule;
+                        index: index;
                     }
 
                     Rectangle {
@@ -243,6 +250,16 @@ export component ShortcutsPage inherits ScrollView {
                         clicked => {
                             Api.rule-list-remove(index);
                         }
+                    }
+                }
+
+                // What it does, under when: a narrow window has no room for both.
+                if Api.narrow: HorizontalLayout {
+                    padding-left: 30px;
+                    alignment: start;
+                    RuleAction {
+                        rule: rule;
+                        index: index;
                     }
                 }
             }
