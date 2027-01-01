@@ -7,6 +7,7 @@
 #include "rmw/bar/Source.hpp"
 #include "rmw/bar/WidgetSource.hpp"
 #include "rmw/domain/PluginManifest.hpp"
+#include "rmw/providers/Windows.hpp"
 
 #include <slint-interpreter.h>
 
@@ -53,6 +54,10 @@ struct PluginRows
 [[nodiscard]] domain::Value::Array valuesOf(std::span<const slint::interpreter::Value> arguments);
 // Whether a value names a picture that is not a file: a window's icon ("window:"), one of the tray ("tray:").
 [[nodiscard]] bool namesImage(const domain::Value& value, std::string_view scheme);
+
+// An icon of the tray as it is seen over what `ink` is read on: one that is all white, or all black, and would
+// not be, takes that color (Windows' own network, sound and USB, on a light bar). Any other as it is.
+[[nodiscard]] providers::IconPixels seenOver(const providers::IconPixels& icon, slint::Color ink);
 
 // The plugin widgets the plan names. Loaded again on every rebuild (a plugin being written shows
 // its last saved state). A plugin whose files do not pass the checks is left out, with the reason
@@ -105,6 +110,7 @@ private:
     std::vector<std::unique_ptr<PluginWidget>> m_widgets;
     std::map<std::string, std::string> m_problems;
     std::map<std::filesystem::path, slint::Image> m_images; // loaded files, by final path
+    slint::Color m_ink; // what is read on the bar the values are for: an icon in one tone is drawn in it
 };
 
 } // namespace rmw::barapp

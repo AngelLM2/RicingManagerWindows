@@ -952,6 +952,7 @@ void BarApp::recolor()
         wearColors(*shown, light);
         shown->window->glassChanged(); // its ground is of those colors, too
     }
+    showPicturesAgain("tray:"); // the ones in one tone are in those colors
     dressPanels();
     showIsland();
     log::info("bar: Windows' colors changed");

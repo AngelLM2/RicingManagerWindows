@@ -70,7 +70,7 @@ std::wstring argumentAfter(const wchar_t* commandLine, std::wstring_view name)
 
 // The page the window that is already open is asked for (--page of a second start): a few bytes both see.
 constexpr const wchar_t* kPageMemory = L"Local\\RicingManagerWindows.Settings.Page";
-constexpr std::size_t kPageBytes = 32;
+constexpr std::size_t kPageBytes = 160; // "plugins:" and the id of one, too
 
 void askForPage(std::wstring_view page)
 {

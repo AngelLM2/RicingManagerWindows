@@ -332,10 +332,40 @@ bool namesImage(const domain::Value& value, std::string_view scheme)
            });
 }
 
+providers::IconPixels seenOver(const providers::IconPixels& icon, slint::Color ink)
+{
+    const providers::IconInk drawn = providers::inkOf(icon);
+    const bool light = (ink.red() * 299) + (ink.green() * 587) + (ink.blue() * 114) > 128 * 1000;
+    if (drawn.tone == providers::IconTone::Colored || (drawn.tone == providers::IconTone::Light) == light)
+    {
+        return icon;
+    }
+    providers::IconPixels seen = drawn.shape;
+    for (std::size_t i = 0; i + 3 < seen.rgba.size(); i += 4)
+    {
+        seen.rgba[i] = ink.red();
+        seen.rgba[i + 1] = ink.green();
+        seen.rgba[i + 2] = ink.blue();
+        // What it has in color (the red mark of a speaker that is off) goes over it.
+        if (i + 3 < drawn.rest.rgba.size() && drawn.rest.rgba[i + 3] > 127)
+        {
+            std::copy_n(drawn.rest.rgba.begin() + static_cast<std::ptrdiff_t>(i), 4,
+                        seen.rgba.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+    }
+    return seen;
+}
+
 void PluginWidgets::apply(const BuiltUi& ui, const PluginWidget& widget, std::string_view prefix,
                           const domain::Value::Table& values,
                           std::map<std::string, PluginRows, std::less<>>& rows, bool again)
 {
+    if (std::ranges::any_of(values, [](const auto& member) { return namesImage(member.value, "tray:"); }))
+    {
+        const auto ink = ui.get_property("bar-foreground");
+        const auto brush = ink ? ink->to_brush() : std::nullopt;
+        m_ink = brush ? brush->color() : slint::Color::from_rgb_uint8(255, 255, 255);
+    }
     for (const auto& member : values)
     {
         const auto warn = [&](std::string_view why) {
@@ -602,7 +632,7 @@ Result<slint::Image> PluginWidgets::image(const PluginWidget& widget, std::strin
         std::from_chars(digits.data(), digits.data() + digits.size(), number);
         if (const auto* view = TrayHost::instance().find(number))
         {
-            return imageFromPixels(view->pixels);
+            return imageFromPixels(seenOver(view->pixels, m_ink));
         }
         return slint::Image(); // gone, or the tray is not watched
     }

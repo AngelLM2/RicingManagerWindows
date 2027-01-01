@@ -930,6 +930,22 @@ TEST(PluginWidgetSource, WhatDoesNotShowLeavesNoGap)
     EXPECT_NEAR(number("w2-at") - number("w0-at"), number("w0-long") + 5.0, 0.6);
 }
 
+// Windows' white icons (the network, a USB key) were not seen in the small tray of a light bar.
+TEST(PluginWidgetSource, AWhiteTrayIconIsSeenOnALightBar)
+{
+    rmw::providers::IconPixels white{16, 16, std::vector<std::uint8_t>(16 * 16 * 4, 0)};
+    for (std::size_t i = 64 * 4; i < 192 * 4; ++i)
+    {
+        white.rgba[i] = 255;
+    }
+    const auto dark = slint::Color::from_rgb_uint8(0x2A, 0x2A, 0x33);
+    const auto seen = rmw::barapp::seenOver(white, dark);
+    ASSERT_EQ(seen.rgba.size(), white.rgba.size());
+    EXPECT_EQ(seen.rgba[100 * 4], 0x2A);
+    EXPECT_EQ(seen.rgba[(100 * 4) + 3], 255);
+    EXPECT_EQ(rmw::barapp::seenOver(white, slint::Color::from_rgb_uint8(255, 255, 255)), white);
+}
+
 // Each update made its lists again, and a click between two of them was lost.
 TEST(PluginWidgetSource, RowsChangeWhereTheyAre)
 {
