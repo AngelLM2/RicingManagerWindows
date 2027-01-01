@@ -21,8 +21,24 @@ enum class Kind : std::uint8_t
     Dog,
     Rabbit,
     Hamster,
+    // The four of the elements, ours from the name to the last hair: animals of Brazil.
+    Brasa,  // fire: a pup of a maned wolf
+    Mare,   // water: a capybara
+    Broto,  // leaves: an armadillo that rolls up
+    Faisca, // lightning: a lion tamarin
 };
-inline constexpr std::size_t kKinds = 4;
+inline constexpr std::size_t kKinds = 8;
+
+// The sections they are shown in.
+enum class Family : std::uint8_t
+{
+    Friends,
+    Elements,
+};
+[[nodiscard]] constexpr Family familyOf(Kind kind) noexcept
+{
+    return kind >= Kind::Brasa ? Family::Elements : Family::Friends;
+}
 
 [[nodiscard]] std::string_view idOf(Kind kind) noexcept; // "cat"...
 [[nodiscard]] std::optional<Kind> kindOf(std::string_view id) noexcept;
@@ -62,12 +78,16 @@ struct Pose
     float ball = 0.0F;         // rolled up
     float spin = 0.0F;         // how far the ball has rolled
     float bow = 0.0F;          // a stretch: chest down, hips up
+    float pitch = 0.0F;        // its chest over its hips, units: a body that gallops rocks
+    float gather = 0.0F;       // 1: its back is round and its feet are together; -1: stretched out
     float flop = 0.0F;         // on its back
     std::array<Leg, 4> legs{}; // front left, front right, hind left, hind right
     float reachLeft = 0.0F;    // a front paw put out, 0..1
     float reachRight = 0.0F;
     float reachUp = 0.5F; // how high the paws go
-    float points = 0.0F;  // its right paw is at a place of the screen: the very tip of the pointer
+    float points = 0.0F;  // a front paw is at a place of the screen: the very tip of the pointer
+    float hand = 1.0F;    // which one: 1, its right; -1, its left
+    float hit = 0.0F;     // that paw is down on the glass; under 0, it is drawn back to strike
     float handX = 0.0F;   // that place, from its feet, up is positive
     float handY = 0.0F;
     float headYaw = 0.0F; // over the body's
@@ -89,6 +109,7 @@ struct Pose
     float tongue = 0.0F;
     float blush = 0.35F;
     float breath = 0.0F; // -1..1
+    float glow = 0.0F;   // the time of what burns, flows and crackles on it, seconds
     Toy toy = Toy::None;
     float toyX = 0.0F; // from its feet, up is positive
     float toyY = 0.0F;
@@ -109,6 +130,11 @@ struct Mark
         Spark,
         Ring, // where a click fell
         Dust,
+        Swipe, // where a paw went through the air
+        Dash,  // what a strike throws around
+        Ember,
+        Leaf,
+        Bolt,
     };
     Shape shape = Shape::Heart;
     float x = 0.0F; // from its feet, up is positive

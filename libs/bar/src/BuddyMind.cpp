@@ -21,16 +21,34 @@ constexpr std::size_t kMostFlying = 14;
 struct Gait
 {
     float fastest = 760.0F; // units a second
-    float stride = 0.115F;  // of its steps, to a unit
+    float walks = 1.7F;     // strides a second, slowly and at its quickest: legs that can be followed
+    float runs = 3.5F;
     float bounce = 3.0F;
     bool hops = false;
 };
 constexpr std::array<Gait, kKinds> kGaits = {{
-    {.fastest = 820.0F, .stride = 0.105F, .bounce = 3.4F, .hops = false},
-    {.fastest = 780.0F, .stride = 0.100F, .bounce = 4.0F, .hops = false},
-    {.fastest = 800.0F, .stride = 0.062F, .bounce = 13.0F, .hops = true},
-    {.fastest = 700.0F, .stride = 0.185F, .bounce = 1.5F, .hops = false},
+    {.fastest = 820.0F, .walks = 1.55F, .runs = 3.3F, .bounce = 6.0F, .hops = false},
+    {.fastest = 780.0F, .walks = 1.7F, .runs = 3.4F, .bounce = 6.5F, .hops = false},
+    {.fastest = 800.0F, .walks = 1.9F, .runs = 2.9F, .bounce = 13.0F, .hops = true},
+    {.fastest = 700.0F, .walks = 2.9F, .runs = 5.2F, .bounce = 2.2F, .hops = false},
+    {.fastest = 860.0F, .walks = 1.45F, .runs = 3.0F, .bounce = 7.5F, .hops = false},
+    {.fastest = 640.0F, .walks = 1.9F, .runs = 3.8F, .bounce = 3.0F, .hops = false},
+    {.fastest = 680.0F, .walks = 2.5F, .runs = 4.8F, .bounce = 2.4F, .hops = false},
+    {.fastest = 860.0F, .walks = 1.9F, .runs = 3.2F, .bounce = 9.0F, .hops = false},
 }};
+
+// A leg at `at` of its stride (0..1): on the ground it goes back with it, evenly, for `down` of the time;
+// then it comes forward through the air.
+Leg stepAt(float at, float down) noexcept
+{
+    const float t = at - std::floor(at);
+    if (t < down)
+    {
+        return {1.0F - (2.0F * t / down), 0.0F};
+    }
+    const float u = (t - down) / (1.0F - down);
+    return {-1.0F + (2.0F * u * u * (3.0F - (2.0F * u))), std::sin(u * 3.14159265F)};
+}
 
 float around(float angle) noexcept
 {
@@ -147,7 +165,9 @@ void Mind::come(float x, float y)
     const bool pointer = m_place == Place::Pointer;
     m_px = m_wasX = x;
     m_py = m_wasY = y;
-    m_x = x + (pointer ? -kTipX : kBeside);
+    m_x = x + (pointer ? -m_toward * std::abs(kTipX) : kBeside);
+    m_side.at = m_toward * std::abs(kTipX);
+    m_side.speed = 0.0F;
     m_y = y + (pointer ? kTipY : kBelow);
     m_trailX = m_trailY = {};
     m_vx = m_vy = 0.0F;
@@ -232,9 +252,13 @@ void Mind::press(Button button)
     }
     if (m_place == Place::Pointer)
     {
-        fly(Mark::Shape::Ring, kTipX, kTipY, 3.0F, 0.0F, 0.0F, 0.34F);
-        m_flying.back().grows = 30.0F;
-        m_squash.speed -= 1.1F;
+        // The paw nearest to the tip for the left button, the other one for the right.
+        const float near = m_sit.at > 0.5F ? -m_toward : m_toward;
+        m_hand = button == Button::Right ? -near : near;
+        m_struck = 0.0F;
+        m_freed = 9.0F;
+        m_lands = true;
+        m_squash.speed += 1.3F; // it gathers itself
     }
     say(button == Button::Left    ? Sound::TapLeft
         : button == Button::Right ? Sound::TapRight
@@ -249,6 +273,7 @@ void Mind::press(Button button)
 void Mind::release(Button button)
 {
     m_down[static_cast<std::size_t>(button)] = false;
+    m_freed = 0.0F;
     if (m_drags && !m_down[0] && !m_down[1])
     {
         m_drags = false;
@@ -258,6 +283,62 @@ void Mind::release(Button button)
     else if (!m_drags)
     {
         say(Sound::Lift, (button == Button::Right ? 1.07F : 1.0F) * (0.97F + (chance() * 0.06F)), 0.9F);
+    }
+}
+
+void Mind::strikes(float seconds)
+{
+    m_struck += seconds;
+    m_freed += seconds;
+    // Drawn back for a blink, then down, and down it stays for as long as the button does.
+    constexpr float kBack = 0.026F;
+    constexpr float kDown = 0.15F;
+    const bool held = (m_down[0] || m_down[1] || m_down[2]) && !m_drags;
+    const bool back = m_struck < kBack;
+    const bool down = !back && (m_struck < kDown || (held && m_struck < 8.0F));
+    m_hit.to(back ? -1.0F : down ? 1.0F : 0.0F, back ? 110.0F : down ? 120.0F : 21.0F, down || back ? 0.12F : 0.42F,
+             seconds);
+    if (m_lands && m_struck > 0.045F)
+    {
+        m_lands = false;
+        lands();
+    }
+}
+
+void Mind::lands()
+{
+    const float x = m_px - m_x;
+    const float y = m_y - m_py;
+    m_squash.speed -= 2.6F;
+    m_earsBack.speed += 9.0F;
+    m_tailSway.speed += m_toward * 7.0F;
+    fly(Mark::Shape::Swipe, x, y + 2.0F, 15.0F, 0.0F, -26.0F, 0.17F);
+    m_flying.back().turning = -m_toward; // which way it went
+    fly(Mark::Shape::Ring, x, y, 4.0F, 0.0F, 0.0F, 0.30F);
+    m_flying.back().grows = 42.0F;
+    constexpr int kDashes = 6;
+    // Each of the four throws its own element.
+    const auto thrown = m_kind == Kind::Brasa    ? Mark::Shape::Ember
+                        : m_kind == Kind::Mare   ? Mark::Shape::Drop
+                        : m_kind == Kind::Broto  ? Mark::Shape::Leaf
+                        : m_kind == Kind::Faisca ? Mark::Shape::Bolt
+                                                 : Mark::Shape::Dash;
+    for (int i = 0; i < kDashes; ++i)
+    {
+        // Around the far side of the tip, where the paw does not hide them.
+        const float turn =
+            (m_toward > 0.0F ? 0.0F : kPi) + ((static_cast<float>(i) - 2.5F) * 0.52F) + ((chance() - 0.5F) * 0.22F);
+        const float ux = std::cos(turn);
+        const float uy = std::sin(turn);
+        if (thrown != Mark::Shape::Dash)
+        {
+            fly(thrown, x + (ux * 8.0F), y + (uy * 8.0F), 4.2F + (chance() * 2.2F), ux * (54.0F + (chance() * 26.0F)),
+                (uy * 58.0F) + 10.0F, 0.42F + (chance() * 0.16F), (chance() - 0.5F) * 1.6F);
+            continue;
+        }
+        fly(Mark::Shape::Dash, x + (ux * 9.0F), y + (uy * 9.0F), 4.4F + (chance() * 1.6F), ux * 62.0F, uy * 62.0F,
+            0.24F);
+        m_flying.back().mark.turn = turn;
     }
 }
 
@@ -306,7 +387,12 @@ void Mind::busy(bool waiting)
 void Mind::walk(float seconds, float speed)
 {
     const Gait& gait = kGaits[static_cast<std::size_t>(m_kind)];
-    m_phase += speed * gait.stride * seconds;
+    const float quick = smooth(40.0F, 460.0F, speed);
+    if (speed > 8.0F)
+    {
+        m_phase += (gait.walks + ((gait.runs - gait.walks) * quick)) * seconds;
+        m_phase -= std::floor(m_phase);
+    }
 }
 
 void Mind::carried(float seconds)
@@ -329,7 +415,17 @@ void Mind::carried(float seconds)
     m_trailY.to(-m_vy * give, 30.0F, 0.35F, seconds);
     // What is drawn now is seen a moment later: it is put where the hand will be.
     constexpr float kAhead = 0.009F;
-    m_x = m_px - kTipX + m_trailX.at + (m_vx * kAhead);
+    // The tip stays ahead of it. The hand has to mean it: a small correction turns nobody around.
+    const float along = m_vx * seconds;
+    m_gone = along * m_toward >= 0.0F ? std::max(0.0F, m_gone - std::abs(along)) : m_gone + std::abs(along);
+    if (m_gone > 34.0F && std::abs(m_vx) > 40.0F && !m_drags)
+    {
+        m_toward = -m_toward;
+        m_gone = 0.0F;
+    }
+    m_side.to(m_toward * (kTipWalks + ((std::abs(kTipX) - kTipWalks) * std::clamp(m_sit.at, 0.0F, 1.0F))), 15.0F,
+              0.08F, seconds);
+    m_x = m_px - m_side.at + m_trailX.at + (m_vx * kAhead) + (m_toward * 4.5F * std::max(m_hit.at, 0.0F));
     m_y = m_py + kTipY + m_trailY.at + (m_vy * kAhead);
 }
 
@@ -358,7 +454,7 @@ void Mind::step(float seconds)
     const float dx = goalX - m_x;
     const float dy = goalY - m_y;
     // (As the pointer it is there already: it runs while the hand goes, and sits once it stays.)
-    const float far = pointer ? (m_slow > 0.10F || m_drags ? 0.0F : 100.0F) : std::hypot(dx, dy);
+    const float far = pointer ? (m_slow > 0.16F || m_drags ? 0.0F : 100.0F) : std::hypot(dx, dy);
     const Gait& gait = kGaits[static_cast<std::size_t>(m_kind)];
     const bool held =
         m_doing == Doing::Dizzy || (m_doing == Doing::Glad && m_since < 0.9F) || m_doing == Doing::Stretch;
@@ -455,11 +551,19 @@ void Mind::step(float seconds)
     walk(dt, speed);
 
     // Which way it stands.
-    float yaw = m_x >= m_px ? -0.42F : 0.42F;
-    if (speed > 46.0F && !(pointer && m_drags))
+    float yaw = (pointer ? m_toward > 0.0F : m_x < m_px) ? 0.42F : -0.42F;
+    if (speed > (pointer ? 20.0F : 46.0F) && !(pointer && m_drags))
     {
-        yaw = std::atan2(m_vx, m_vy * 0.75F);
+        // From the side, where its steps are seen; going down it turns to us, going up away, never its back.
+        if (!pointer && std::abs(m_vx) > 24.0F)
+        {
+            m_toward = m_vx > 0.0F ? 1.0F : -1.0F;
+        }
+        yaw = m_toward * (1.16F - (0.42F * std::clamp(m_vy / std::max(speed, 1.0F), -0.8F, 1.0F)));
     }
+    m_twist.to(m_struck < 0.5F && m_hand * m_toward > 0.0F && m_sit.at > 0.5F ? m_toward * 0.62F : 0.0F, 26.0F, 0.1F,
+               dt);
+    yaw += m_twist.at;
     if (m_rolling < 0.7F && speed <= 46.0F)
     {
         yaw = m_spinSpeed <= 0.0F ? 1.35F : -1.35F;
@@ -492,6 +596,8 @@ void Mind::step(float seconds)
         }
         m_toyFade = std::max(0.0F, m_toyFade - (dt * 0.7F));
     }
+
+    strikes(dt);
 
     m_spin += m_spinSpeed * dt;
     m_spinSpeed *= std::exp(-dt * (m_rolling < 0.25F ? 1.2F : 4.5F));
@@ -570,7 +676,12 @@ void Mind::step(float seconds)
         one.mark.x += one.vx * dt;
         one.mark.y += one.vy * dt;
         one.mark.size += one.grows * dt;
-        one.mark.turn = one.turning * std::sin(one.age * 5.0F);
+        const bool aimed = one.mark.shape == Mark::Shape::Dash;
+        const bool swipes = one.mark.shape == Mark::Shape::Swipe;
+        if (!aimed)
+        {
+            one.mark.turn = swipes ? one.turning : one.turning * std::sin(one.age * 5.0F);
+        }
         Mark mark = one.mark;
         const float t = one.age / one.life;
         mark.seen = smooth(0.0F, 0.12F, t) * (1.0F - smooth(0.62F, 1.0F, t));
@@ -602,8 +713,9 @@ void Mind::set(float dt)
     const bool still = m_doing == Doing::Sit || m_doing == Doing::Busy;
     const bool whim = still && m_whimAge < 1.5F;
 
-    m_sit.to(!runs && (still || hangs || m_doing == Doing::Glad) && !(rolls && onWheel) ? 1.0F : 0.0F, 13.0F,
-             0.32F, dt);
+    const bool stands = m_place == Place::Pointer && m_slow < 0.34F && !m_drags && m_doing != Doing::Glad;
+    m_sit.to(!runs && !stands && (still || hangs || m_doing == Doing::Glad) && !(rolls && onWheel) ? 1.0F : 0.0F,
+             12.0F, 0.28F, dt);
     m_lie.to(m_doing == Doing::Lie || m_doing == Doing::Sleep ? 1.0F
              : m_doing == Doing::Dizzy                        ? 0.55F
                                                               : 0.0F,
@@ -612,8 +724,8 @@ void Mind::set(float dt)
     m_bow.to(m_doing == Doing::Stretch ? 1.0F : 0.0F, 11.0F, 0.2F, dt);
     m_flop.to(m_doing == Doing::Dizzy && m_since < 1.95F ? 1.0F : 0.0F, 12.0F, 0.42F, dt);
     m_squash.to(1.0F, 17.0F, 0.68F, dt);
-    m_earsUp.to(gait.hops && runs     ? std::sin(m_phase * 2.0F) * fast
-                : m_kind == Kind::Dog ? fast * (0.55F + (0.4F * std::sin(m_phase * 2.0F)))
+    m_earsUp.to(gait.hops && runs     ? std::sin(m_phase * 2.0F * kPi) * fast
+                : m_kind == Kind::Dog ? fast * (0.55F + (0.4F * std::sin(m_phase * 2.0F * kPi)))
                                       : 0.0F,
                 18.0F, 0.5F, dt);
     const bool covers = m_muted && m_sings < 1.4F;
@@ -622,8 +734,10 @@ void Mind::set(float dt)
     // The paws that tap; muted, both go to its ears.
     const float left = covers ? 0.75F : tap(m_tapLeft);
     const float right = covers ? 0.75F : tap(m_tapRight);
-    m_left.to(whim && m_whim == 1 ? 0.85F : left, 60.0F, 0.15F, dt);
-    m_right.to(right, 60.0F, 0.15F, dt);
+    // (As the pointer it is the strike that answers: the other paw stays down.)
+    const bool paws = m_place == Place::Beside || covers;
+    m_left.to(whim && m_whim == 1 ? 0.85F : paws ? left : 0.0F, 60.0F, 0.15F, dt);
+    m_right.to(paws ? right : 0.0F, 60.0F, 0.15F, dt);
 
     // The head follows the pointer; the eyes get there first.
     const float hx = m_px - m_x;
@@ -697,18 +811,24 @@ void Mind::set(float dt)
     }
 
     // Its steps.
-    const float phase = onWheel && rolls ? m_spin * 3.0F : m_phase * 2.0F;
-    const float reach = onWheel && rolls ? 0.9F : hangs ? 0.0F : std::clamp(m_quick / 210.0F, 0.0F, 1.0F);
+    // Slowly, one foot after the other, a hind one and then the front one of its side; quicker, two by two
+    // across; at full speed the hind ones push and the front ones catch.
+    const float stride = onWheel && rolls ? m_spin * 0.48F : m_phase;
+    const float phase = stride * 2.0F * kPi;
+    const float reach = onWheel && rolls ? 0.9F : hangs ? 0.0F : smooth(6.0F, 110.0F, m_quick);
+    const float gallop = gait.hops ? 1.0F : smooth(0.55F, 0.85F, fast);
+    const float trot = smooth(0.16F, 0.40F, fast);
+    constexpr std::array<float, 4> kWalk = {0.25F, 0.75F, 0.0F, 0.5F};
+    constexpr std::array<float, 4> kTrot = {0.5F, 1.0F, 0.0F, 0.5F};
+    constexpr std::array<float, 4> kGallop = {0.54F, 0.64F, 0.0F, 0.10F};
     for (std::size_t i = 0; i < 4; ++i)
     {
-        const bool front = i < 2;
-        // Two by two across when it trots; front and hind together when it gallops or hops.
-        const float trot = (i == 0 || i == 3) ? 0.0F : kPi;
-        const float run = (front ? 0.0F : kPi * 0.9F) + (i % 2 == 0 ? 0.0F : 0.45F);
-        const float gallop = gait.hops ? 1.0F : smooth(0.45F, 0.8F, fast);
-        const float at = phase + trot + ((run - trot) * gallop);
-        p.legs[i].swing = std::cos(at) * reach;
-        p.legs[i].lift = std::max(0.0F, -std::sin(at)) * reach;
+        const float walks = kWalk[i] + ((kTrot[i] - kWalk[i]) * trot);
+        const float at = walks + ((kGallop[i] - walks) * gallop);
+        const float down = 0.62F - (0.12F * trot) - (0.14F * gallop);
+        const Leg leg = stepAt(stride + at, down);
+        const float wide = 0.78F + (0.10F * trot) + (0.30F * gallop);
+        p.legs[i] = {leg.swing * wide * reach, leg.lift * (0.72F + (0.28F * trot)) * reach};
     }
     if (m_doing == Doing::Dizzy)
     {
@@ -717,7 +837,13 @@ void Mind::set(float dt)
             p.legs[i] = {std::sin((m_since * 9.0F) + static_cast<float>(i) * 1.7F) * 0.6F, 0.3F};
         }
     }
-    const float hop = gait.hops ? std::max(0.0F, std::sin(phase)) : std::abs(std::sin(phase));
+    // Its body goes with them: twice a stride up and down when it walks, one long leap when it gallops.
+    const float leap = std::max(0.0F, std::sin(phase - (gait.hops ? 0.0F : 2.1F)));
+    const float hop = gait.hops ? leap : ((0.5F + (0.5F * std::cos(phase * 2.0F))) * 0.16F * (1.0F - gallop)) +
+                                             (leap * gallop);
+    p.pitch = reach * ((std::sin(phase + 0.5F) * 4.6F * gallop) + (std::sin(phase * 2.0F) * 0.7F * (1.0F - gallop)));
+    p.gather = reach * gallop * std::cos(phase + 0.35F);
+    p.headPitch = 0.0F;
     p.lift = std::max(0.0F, (hop * gait.bounce * reach) +
                                 (m_drags ? std::abs(std::sin(m_time * 9.0F)) * 3.0F : 0.0F));
     if (gait.hops && reach > 0.2F)
@@ -735,9 +861,10 @@ void Mind::set(float dt)
         p.reachLeft = std::max(p.reachLeft, bat * 0.8F);
         p.reachRight = std::max(p.reachRight, -bat * 0.8F);
     }
+    const float hit = std::max(m_hit.at, 0.0F);
     p.headYaw = m_headYaw.at;
-    p.headPitch = m_headPitch.at;
-    p.headRoll = m_headRoll.at;
+    p.headPitch = m_headPitch.at - (0.20F * hit) + (reach * (1.0F - gallop) * 0.05F * std::sin((phase * 2.0F) + 0.8F));
+    p.headRoll = m_headRoll.at + (m_toward * 0.13F * hit);
     p.earsBack = std::clamp(m_earsBack.at, 0.0F, 1.0F);
     p.earsLag = m_earsLag.at;
     p.earsUp = m_earsUp.at;
@@ -748,18 +875,28 @@ void Mind::set(float dt)
     p.smile = std::clamp(m_smile.at, 0.0F, 1.0F);
     p.mouth = std::clamp(m_mouth.at, 0.0F, 1.0F);
     // The tip of the pointer: a click is a pat on what is there.
+    const bool strikes = m_place == Place::Pointer && (m_struck < 0.22F || m_freed < 0.10F ||
+                                                       ((m_down[0] || m_down[1] || m_down[2]) && !m_drags));
+    if (m_place == Place::Pointer && !strikes)
+    {
+        m_hand = -m_toward; // the paw on the tip's side
+    }
     const bool free = m_tip && m_place == Place::Pointer && ((still && !runs && !rolls && !covers) || hangs);
-    m_points.to(free ? 1.0F : 0.0F, 22.0F, 0.25F, dt);
+    m_points.to(free || strikes ? 1.0F : 0.0F, strikes ? 90.0F : 20.0F, 0.2F, dt);
     p.points = std::clamp(m_points.at, 0.0F, 1.0F);
-    const float pat = tap(m_tapRight);
-    p.handX = m_px - m_x + (pat * 1.5F);
-    p.handY = m_y - m_py - (pat * 7.0F);
+    p.hand = m_hand;
+    p.hit = m_hit.at;
+    // Drawn back, up and behind; down, flat on what is there.
+    const float back = std::max(-m_hit.at, 0.0F);
+    p.handX = m_px - m_x - (m_toward * ((back * 9.0F) + (hit * 1.0F)));
+    p.handY = m_y - m_py + (back * 13.0F) - (hit * 3.5F);
     p.tongue = m_kind == Kind::Dog && (pants || (still && m_still > 3.0F && m_still < 7.5F)) ? 0.8F : 0.0F;
     p.lookX = m_lookX.at;
     p.lookY = m_lookY.at;
     p.pupils = std::clamp(m_pupils.at, 0.0F, 1.0F) + (m_kind == Kind::Cat ? 0.0F : 0.28F);
     p.pupils = std::min(p.pupils, 1.0F);
     p.blush = glad ? 0.75F : 0.32F;
+    p.glow = std::fmod(m_time, 600.0F);
     p.breath = std::sin(m_time * (m_doing == Doing::Sleep ? 1.7F : 3.0F));
 
     if (onWheel && rolls)

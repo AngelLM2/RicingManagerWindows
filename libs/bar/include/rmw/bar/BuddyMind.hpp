@@ -49,9 +49,11 @@ enum class Place : std::uint8_t
     Pointer,
     Beside,
 };
-// The tip, from its feet (up is positive), when it is the pointer.
-inline constexpr float kTipX = -27.0F;
-inline constexpr float kTipY = 33.0F;
+// The tip, from its feet (up is positive), when it is the pointer and sits. It is always ahead of it: on its
+// other side once the hand has gone the other way; and farther when it walks, so that its nose hides nothing.
+inline constexpr float kTipX = -29.0F;
+inline constexpr float kTipY = 35.0F;
+inline constexpr float kTipWalks = 42.0F;
 
 // What it does and how it moves, from what the hand does. All of it in units (Buddy.hpp), x to the right and
 // y down as on a screen; the time is given to it, so the same hand gives the same dance.
@@ -80,6 +82,8 @@ public:
 
     [[nodiscard]] float x() const noexcept { return m_x; } // its feet
     [[nodiscard]] float y() const noexcept { return m_y; }
+    // Which side of it the tip is on: -1, our left.
+    [[nodiscard]] float side() const noexcept { return m_toward; }
     [[nodiscard]] const Pose& pose() const noexcept { return m_pose; }
     [[nodiscard]] std::span<const Mark> marks() const noexcept { return m_marks; }
     // What was heard since the last time asked.
@@ -125,6 +129,8 @@ private:
              float turning = 0.0F);
     [[nodiscard]] float chance() noexcept; // 0..1
     void feelShake(float dx, float dy);
+    void strikes(float seconds); // the paw that answers a click
+    void lands();
     void walk(float seconds, float speed);
     void carried(float seconds); // it is the pointer: it goes where the hand goes, at once
     void set(float seconds);     // the pose, from all that
@@ -137,6 +143,16 @@ private:
     float m_wasX = 0.0F; // the pointer, a step before
     float m_wasY = 0.0F;
     float m_slow = 0.0F; // how long the hand has been slow
+    float m_toward = -1.0F; // which side of it the tip is on
+    float m_gone = 0.0F;    // how far the hand has gone the other way
+    Spring m_side;
+    // The strike: which paw, since when, and whether it is still down.
+    float m_hand = 1.0F;
+    float m_struck = 9.0F;
+    float m_freed = 9.0F;
+    bool m_lands = false;
+    Spring m_hit;
+    Spring m_twist;
     Doing m_doing = Doing::Sit;
     float m_since = 0.0F; // doing it
     float m_time = 0.0F;

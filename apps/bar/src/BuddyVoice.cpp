@@ -170,7 +170,8 @@ void BuddyVoice::Shared::run(const std::stop_token& stop)
     std::optional<buddy::Kind> whose;
     const auto waveOf = [&](buddy::Kind kind, buddy::Sound sound, int take) -> std::vector<std::int16_t>& {
         const bool click = sound == buddy::Sound::TapLeft || sound == buddy::Sound::TapRight ||
-                           sound == buddy::Sound::TapBoth || sound == buddy::Sound::Lift;
+                           sound == buddy::Sound::TapBoth || sound == buddy::Sound::Lift ||
+                           sound == buddy::Sound::Voice;
         auto& wave = waves[{sound, click ? take : 0}];
         if (wave.empty())
         {

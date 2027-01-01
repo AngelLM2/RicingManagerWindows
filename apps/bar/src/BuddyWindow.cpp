@@ -35,13 +35,13 @@ float sizeOf(domain::DeskSize size) noexcept
     switch (size)
     {
     case domain::DeskSize::Small:
-        return 0.72F;
+        return 0.86F;
     case domain::DeskSize::Large:
-        return 1.45F;
+        return 1.72F;
     case domain::DeskSize::Medium:
         break;
     }
-    return 1.0F;
+    return 1.22F;
 }
 
 // What Windows' pointer is now.
