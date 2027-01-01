@@ -174,9 +174,8 @@ void Notice::show()
     if (m_notice->arrived)
     {
         m_instance->set_property("sign", text("check"));
-        m_instance->set_property(
-            "heading",
-            text(std::format(pt ? "Atualizado para a vers\u00E3o {}" : "Updated to version {}", version)));
+        m_instance->set_property("heading", text(pt ? std::format("Atualizado para a vers\u00E3o {}", version)
+                                                    : std::format("Updated to version {}", version)));
         m_instance->set_property("words", text(pt ? "Seu visual e suas escolhas continuam como estavam."
                                                   : "Your look and your choices are as they were."));
         m_instance->set_property("does", text(pt ? "Ver o que mudou" : "See what is new"));
@@ -186,9 +185,9 @@ void Notice::show()
     else
     {
         m_instance->set_property("sign", text("download"));
-        m_instance->set_property(
-            "heading",
-            text(std::format(pt ? "A vers\u00E3o {} est\u00E1 pronta" : "Version {} is ready", version)));
+        m_instance->set_property("heading",
+                                 text(pt ? std::format("A vers\u00E3o {} est\u00E1 pronta", version)
+                                         : std::format("Version {} is ready", version)));
         m_instance->set_property(
             "words",
             text(m_notice->itself
