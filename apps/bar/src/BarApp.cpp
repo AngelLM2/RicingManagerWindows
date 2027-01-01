@@ -534,6 +534,7 @@ BarApp::~BarApp()
     m_island.reset();
     m_pet.reset();
     m_buddy.reset();
+    m_notice.reset();
     m_desk.reset();
     m_lock.reset();
     clear(); // every app bar removed, every strip given back
@@ -1192,6 +1193,7 @@ bool BarApp::rebuild(bool everything)
         m_lock.reset();
         m_pet.reset();
         m_buddy.reset();
+        m_notice.reset();
         m_island.reset();
         return leave();
     }
@@ -1529,6 +1531,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     });
     showPet();
     showBuddy();
+    showNotice();
     showIsland();
     logMemory("the island and the animals");
     m_settled = true;
@@ -1850,6 +1853,23 @@ void BarApp::wearPins(const Shown& shown) const
             }
         }
     }
+}
+
+void BarApp::showNotice()
+{
+    if (!m_notice)
+    {
+        if (!m_plan.update)
+        {
+            return;
+        }
+        const auto data = m_planFile.parent_path().parent_path();
+        m_notice = std::make_unique<Notice>(
+            Notice::Events{.look = [this] { return anyLook(); },
+                           .install = [data] { static_cast<void>(askCore(data, L"update install")); },
+                           .later = [data] { static_cast<void>(askCore(data, L"update later")); }});
+    }
+    m_notice->tell(m_plan.update);
 }
 
 void BarApp::showBuddy()

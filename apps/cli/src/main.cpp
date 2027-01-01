@@ -1074,10 +1074,16 @@ int updateCommand(CoreClient& client, const Options& options)
 {
     const auto& words = options.positional;
     const bool install = words.size() == 1 && words[0] == "install";
-    if (!words.empty() && !install)
+    const bool later = words.size() == 1 && words[0] == "later"; // the bar: what it said was seen
+    if (!words.empty() && !install && !later)
     {
         err("rmw: usage: rmw update [install]");
         return Usage;
+    }
+    if (later)
+    {
+        auto seen = client.call("update.later", Json::object(), 30s);
+        return seen ? Ok : failure(seen.error());
     }
     auto update = client.call(install ? "update.install" : "update.look", Json::object(), 30s);
     if (!update)
@@ -1142,10 +1148,9 @@ int run(std::span<const std::string> args)
     }
     // ("lockscreen-drawn" is rmw-bar's, not in the usage: it drew the lock screen's widgets.)
     constexpr std::array<std::string_view, 19> kCommands = {
-        "apps",     "apply",     "validate", "status",   "history", "restore",
-        "export",   "import",    "part",     "monitors", "inspect", "action",
-        "settings", "autostart", "shutdown", "pack",     "recover", "update",
-        "lockscreen-drawn",
+        "apps",     "apply", "validate", "status",  "history",          "restore",  "export",
+        "import",   "part",  "monitors", "inspect", "action",           "settings", "autostart",
+        "shutdown", "pack",  "recover",  "update",  "lockscreen-drawn",
     };
     if (std::ranges::find(kCommands, command) == kCommands.end())
     {

@@ -267,7 +267,7 @@ fill = "palette.pink"
 outline = "palette.night"
 ```
 
-O que você escreve nos widgets (tarefas, hábitos, notas, cidade) fica no seu PC, fora do rice. Dos widgets, só o de clima usa a internet (open-meteo.com), e só enquanto está na tela ou na foto da tela de bloqueio. Fora isso, o app olha cerca de uma vez por dia, no GitHub, se há uma versão nova; isso se desliga em Configurações.
+O que você escreve nos widgets (tarefas, hábitos, notas, cidade) fica no seu PC, fora do rice. Dos widgets, só o de clima usa a internet (open-meteo.com), e só enquanto está na tela ou na foto da tela de bloqueio. Fora isso, o app olha de poucas em poucas horas, no GitHub, se há uma versão nova; isso se desliga em Configurações.
 
 **Wallpaper em vídeo** — MP4 (H.264; HEVC/AV1 se a extensão da Microsoft Store estiver instalada) atrás dos ícones, por monitor, decodificado pela GPU:
 

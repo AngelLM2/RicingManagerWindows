@@ -57,6 +57,7 @@ public:
     // The person asked, in the window or with `rmw update`: looks for a new version, or installs the one that
     // is ready. {"problem", "busy"} when it cannot.
     [[nodiscard]] ipc::Json update(bool install);
+    ipc::Json updateLater(); // what was said on the screen was seen
     // The supervisor gave up on rmw-bar (it failed too often).
     void onBarDisabled();
     // A plugin failed too often and was turned off.
@@ -99,7 +100,6 @@ private:
     void openSettings();
     void promoteTrayIconOnce();
     void notify(std::wstring_view title, const std::wstring& text);
-    void openReleasePage();
     void publishStatus();
 
     CoreServer* m_core;
@@ -133,18 +133,11 @@ private:
     std::optional<std::filesystem::path> m_watchedSource; // the rice folder whose saves update the bars
     bool m_emergencyKey = false;
 
-    // What a click on the notice that shows does.
-    enum class NoticeClick
-    {
-        Nothing,
-        InstallUpdate,
-        ReleasePage,
-    };
-    NoticeClick m_noticeClick = NoticeClick::Nothing;
-
     mutable std::mutex m_statusMutex;
     ipc::Json m_status;
-    Updater m_updates; // last: its thread is gone before the rest
+    bool m_told = false;  // something of a new version is on the screen
+    bool m_waits = false; // ... and it is that one waits
+    Updater m_updates;    // last: its thread is gone before the rest
 };
 
 } // namespace rmw::core

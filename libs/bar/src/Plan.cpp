@@ -668,6 +668,7 @@ std::string toJson(const Plan& plan)
                              {"island", std::move(island)},
                              {"lock", std::move(lock)},
                              {"buddy", plan.buddy ? buddyToJson(*plan.buddy) : Json(nullptr)},
+                             {"update", plan.update ? noticeToJson(*plan.update) : Json(nullptr)},
                              {"palette", std::move(palette)},
                              {"off", plan.off},
                              {"sources",
@@ -778,6 +779,15 @@ Result<Plan> planFromJson(std::string_view text)
         }
         plan.island = std::move(*read);
     }
+    if (const Json update = json::memberOr(root, "update", Json()); update.is_object())
+    {
+        // (A version and nothing else: it goes in an address.)
+        if (auto version = domain::SemVer::parse(json::stringOr(update, "version", "")))
+        {
+            plan.update = UpdateNotice{version->toString(), json::boolOr(update, "arrived", false),
+                                       json::boolOr(update, "itself", false)};
+        }
+    }
     if (const Json buddy = json::memberOr(root, "buddy", Json()); buddy.is_object())
     {
         domain::BuddySettings read;
@@ -871,6 +881,11 @@ Result<Plan> planFromJson(std::string_view text)
     return plan;
 }
 
+Json noticeToJson(const UpdateNotice& notice)
+{
+    return {{"version", notice.version}, {"arrived", notice.arrived}, {"itself", notice.itself}};
+}
+
 Json buddyToJson(const domain::BuddySettings& buddy)
 {
     return {{"kind", buddy.kind},     {"coat", buddy.coat},   {"size", domain::toString(buddy.size)},
@@ -914,6 +929,7 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
     next.off = before.off;
     next.lock = before.lock;
     next.buddy = before.buddy;
+    next.update = before.update;
     return next;
 }
 
@@ -933,7 +949,7 @@ bool isEmpty(const Plan& plan) noexcept
 {
     return (plan.bars.empty() || plan.barsOff || plan.isOff("bar")) &&
            (plan.widgets.empty() || plan.isOff("widgets")) && (!plan.pet || plan.isOff("pet")) &&
-           (!plan.island || plan.isOff("island")) && !plan.lock && !plan.buddy;
+           (!plan.island || plan.isOff("island")) && !plan.lock && !plan.buddy && !plan.update;
 }
 
 bool hasLook(const Plan& plan) noexcept

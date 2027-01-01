@@ -26,7 +26,9 @@ constexpr std::size_t kSha256Chars = 64;
 constexpr int kMaxFailures = 2;
 constexpr std::chrono::seconds kAfterFailure = 6h;
 constexpr std::chrono::seconds kFirstCheck = 3min;
-constexpr std::chrono::seconds kCheckEvery = 24h;
+constexpr std::chrono::seconds kCheckEvery = 4h;
+constexpr std::chrono::seconds kLongest = 24h; // between two looks, however many failed
+constexpr std::chrono::seconds kTellAgain = 20h;
 constexpr std::chrono::seconds kFirstRetry = 1h;
 constexpr std::chrono::seconds kAway = 10min;
 constexpr std::chrono::seconds kAskAtLeast = 1min;
@@ -256,6 +258,7 @@ State parseState(std::string_view text)
         state.failedAt = json::intOr(*parsed, "failedAt", 0);
     }
     state.told = keptVersion(*parsed, "told");
+    state.toldAt = json::intOr(*parsed, "toldAt", 0);
     state.checkedAt = json::intOr(*parsed, "checkedAt", 0);
     return state;
 }
@@ -269,6 +272,7 @@ std::string stateText(const State& state)
                                        {"failures", state.failures},
                                        {"failedAt", state.failedAt},
                                        {"told", state.told},
+                                       {"toldAt", state.toldAt},
                                        {"checkedAt", state.checkedAt}});
 }
 
@@ -338,7 +342,7 @@ std::chrono::seconds nextCheck(const State& state, std::int64_t now, int failure
     std::chrono::seconds wait = kFirstCheck;
     if (failures > 0)
     {
-        wait = std::min(kFirstRetry * (1LL << std::min(failures - 1, 8)), kCheckEvery);
+        wait = std::min(kFirstRetry * (1LL << std::min(failures - 1, 8)), kLongest);
     }
     else if (state.checkedAt > 0 && state.checkedAt <= now && now - state.checkedAt < kCheckEvery.count())
     {
@@ -346,6 +350,12 @@ std::chrono::seconds nextCheck(const State& state, std::int64_t now, int failure
     }
     const double most = static_cast<double>(std::max<std::int64_t>(wait.count() / 8, 120));
     return wait + std::chrono::seconds(static_cast<std::int64_t>(most * std::clamp(spread, 0.0, 1.0)));
+}
+
+bool worthTelling(const State& state, std::int64_t now) noexcept
+{
+    return !state.version.empty() &&
+           (state.told != state.version || state.toldAt > now || now - state.toldAt >= kTellAgain.count());
 }
 
 bool isCalm(const Moment& moment) noexcept

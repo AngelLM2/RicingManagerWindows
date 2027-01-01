@@ -14,8 +14,9 @@ back as it was.
   programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to
   `%LOCALAPPDATA%\RicingManagerWindows`. The official rices are added to your library (you can
   untick that).
-- **Update:** new versions arrive by themselves. About once a day Ricing Manager looks at its page on
-  GitHub; a new version is downloaded, checked and installed when nobody has used the PC for a while (or
+- **Update:** new versions arrive by themselves. Every few hours Ricing Manager looks at its page on
+  GitHub. When there is one, a card in the corner of the screen says so, with **Update now**, **Later** and what
+  is new; you never have to go and look. Left alone, it is installed when nobody has used the PC for a while (or
   as you sign in), and the bar and the wallpaper come back as they were. **Settings → New versions**
   has the choice (*By itself*, *Tell me first*, *Never*) and a button to look now. Running a new setup
   yourself works too: it stops Ricing Manager, replaces the programs and starts it again if it started
@@ -309,7 +310,7 @@ turn off **Keep the icon in the tray** in Settings.
 ## Privacy
 
 Ricing Manager sends nothing about you anywhere. The only network requests are: the look for a new version, about
-once a day (GitHub is asked for a file and is told only "RicingManager", with nothing about you or your PC; like any site, it sees your IP address;
+every few hours (GitHub is asked for a file and is told only "RicingManager", with nothing about you or your PC; like any site, it sees your IP address;
 **Settings → New versions → Never** ends it); the weather widget's, while one is on your
 desktop or in the lock screen picture (open-meteo.com gets the place you wrote, rounded to about a kilometer, and
 nothing else); the words of what

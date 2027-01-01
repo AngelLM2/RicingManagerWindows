@@ -33,7 +33,7 @@ struct UiStrings
     std::wstring_view restoredTitle;
     std::wstring_view restoredText;
     std::wstring_view restoredPartlyTitle;
-    std::wstring_view notBackText;       // {0} = what, {1} = why
+    std::wstring_view notBackText;        // {0} = what, {1} = why
     std::wstring_view restoredPartlyText; // after the notBackText lines
     std::wstring_view settingsErrorTitle;
     std::wstring_view settingsErrorText; // {0} = first problem
@@ -48,12 +48,8 @@ struct UiStrings
     std::wstring_view pluginStoppedTitle;
     std::wstring_view pluginStoppedText; // {0} = the plugin's name, {1} = its id
 
-    std::wstring_view updateNow;        // {0} = the version
-    std::wstring_view updateReadyTitle; // {0} = the version
-    std::wstring_view updateReadyText;
+    std::wstring_view updateNow; // {0} = the version
     std::wstring_view updateNotNowText;
-    std::wstring_view updatedTitle; // {0} = the version
-    std::wstring_view updatedText;
 
     std::wstring_view appearance;
     std::wstring_view cursors;
@@ -101,11 +97,7 @@ inline constexpr UiStrings kEnglish{
     .pluginStoppedText = L"{0} failed several times and was turned off; the rest keeps working. "
                          L"Why: rmw plugin status. On again: rmw plugin enable {1}",
     .updateNow = L"Update to version {0}",
-    .updateReadyTitle = L"Version {0} is ready",
-    .updateReadyText = L"Click here to update. Ricing Manager closes for a moment and comes back by itself.",
     .updateNotNowText = L"The update could not start now. Try again in a moment.",
-    .updatedTitle = L"Updated to version {0}",
-    .updatedText = L"Click here to see what is new.",
     .appearance = L"Appearance",
     .cursors = L"Cursors",
     .sounds = L"Sounds",
@@ -152,11 +144,7 @@ inline constexpr UiStrings kPortuguese{
     .pluginStoppedText = L"{0} falhou várias vezes e foi desligado; o resto continua funcionando. "
                          L"Por quê: rmw plugin status. Religar: rmw plugin enable {1}",
     .updateNow = L"Atualizar para a versão {0}",
-    .updateReadyTitle = L"A versão {0} está pronta",
-    .updateReadyText = L"Clique aqui para atualizar. O Ricing Manager fecha por um instante e volta sozinho.",
     .updateNotNowText = L"Não deu para atualizar agora. Tente de novo daqui a pouco.",
-    .updatedTitle = L"Atualizado para a versão {0}",
-    .updatedText = L"Clique aqui para ver o que há de novo.",
     .appearance = L"A aparência",
     .cursors = L"Os cursores",
     .sounds = L"Os sons",

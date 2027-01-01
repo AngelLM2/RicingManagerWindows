@@ -45,6 +45,7 @@ public:
     {
         Menu,
         Tip,
+        Card, // something said in a corner: it is pressed like a menu, and takes no focus from anybody
     };
 
     explicit MenuWindow(Kind kind);

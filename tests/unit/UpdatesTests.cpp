@@ -189,15 +189,15 @@ TEST(UpdateState, ASetupThatFailsIsTriedOnceMoreAndLeft)
     EXPECT_FALSE(givenUp(state));
 }
 
-TEST(UpdateCheck, OnceADayAndNeverAtTheStart)
+TEST(UpdateCheck, EveryFewHoursAndNeverAtTheStart)
 {
     State state;
     EXPECT_EQ(nextCheck(state, kNow, 0, 0.0), 3min);
     EXPECT_EQ(nextCheck(state, kNow, 0, 1.0), 5min);
     state.checkedAt = kNow - kHour;
-    EXPECT_EQ(nextCheck(state, kNow, 0, 0.0), 23h);
-    EXPECT_LE(nextCheck(state, kNow, 0, 1.0), 26h);
-    state.checkedAt = kNow - (24 * kHour) + 10;
+    EXPECT_EQ(nextCheck(state, kNow, 0, 0.0), 3h);
+    EXPECT_LE(nextCheck(state, kNow, 0, 1.0), 4h);
+    state.checkedAt = kNow - (4 * kHour) + 10;
     EXPECT_EQ(nextCheck(state, kNow, 0, 0.0), 3min);
     state.checkedAt = kNow - (100 * kHour);
     EXPECT_EQ(nextCheck(state, kNow, 0, 0.0), 3min);
@@ -213,6 +213,23 @@ TEST(UpdateCheck, WaitsLongerEachTimeItDoesNotWork)
     EXPECT_EQ(nextCheck(state, kNow, 5, 0.0), 16h);
     EXPECT_EQ(nextCheck(state, kNow, 6, 0.0), 24h);
     EXPECT_EQ(nextCheck(state, kNow, 1'000'000, 0.0), 24h);
+}
+
+TEST(UpdateTelling, OnceForEachVersionAndAgainAnotherDay)
+{
+    State state;
+    EXPECT_FALSE(worthTelling(state, kNow)) << "nothing waits";
+    state.version = "3.3.1";
+    state.sha256 = std::string(64, 'a');
+    EXPECT_TRUE(worthTelling(state, kNow));
+    state.told = "3.3.1";
+    state.toldAt = kNow;
+    EXPECT_FALSE(worthTelling(state, kNow + (4 * kHour)));
+    EXPECT_TRUE(worthTelling(state, kNow + (20 * kHour)));
+    EXPECT_TRUE(worthTelling(state, kNow - kHour)) << "the clock was set back";
+    state.version = "3.3.2";
+    EXPECT_TRUE(worthTelling(state, kNow + kHour)) << "another one";
+    EXPECT_EQ(parseState(stateText(state)), state);
 }
 
 TEST(UpdateMoment, OnlyWhenNobodyIsInTheMiddleOfAnything)

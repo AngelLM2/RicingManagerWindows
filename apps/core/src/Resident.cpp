@@ -198,24 +198,26 @@ Resident::Resident(CoreServer& core, platform::MessageWindow& window, WorkQueue&
     , m_updates(core, window,
                 {.changed =
                      [this] {
+                         if (m_waits && m_updates.ready().empty())
+                         {
+                             m_waits = m_told = false; // going in now, or taken back
+                             m_core->setUpdateNotice(std::nullopt);
+                         }
                          if (m_resident)
                          {
                              showTray();
                          }
                      },
                  .ready =
-                     [this](const std::string& version) {
-                         const UiStrings& text = uiStrings();
-                         notify(formatted(text.updateReadyTitle, utf8To16Lossy(version)),
-                                std::wstring(text.updateReadyText));
-                         m_noticeClick = NoticeClick::InstallUpdate;
+                     [this](const std::string& version, bool itself) {
+                         // In our own words, on the screen: Windows' notices may be off, or nobody sees them.
+                         m_waits = m_told = true;
+                         m_core->setUpdateNotice(bar::UpdateNotice{version, false, itself});
                      },
                  .arrived =
                      [this](const std::string& version) {
-                         const UiStrings& text = uiStrings();
-                         notify(formatted(text.updatedTitle, utf8To16Lossy(version)),
-                                std::wstring(text.updatedText));
-                         m_noticeClick = NoticeClick::ReleasePage;
+                         m_told = true;
+                         m_core->setUpdateNotice(bar::UpdateNotice{version, true, false});
                      }})
 {
 }
@@ -242,7 +244,11 @@ void Resident::start()
     }
     refresh(); // also when settings.toml is broken: tray and idle exit still follow
     m_window->setTimer(kHealthyTimer, kHealthyAfter);
-    m_updates.start(); // with the tray icon there: it may have something to say
+    m_updates.start();
+    if (!m_told)
+    {
+        m_core->setUpdateNotice(std::nullopt);
+    }
 
     if (safe())
     {
@@ -287,19 +293,6 @@ void Resident::onEvent(const platform::SystemEvent& event)
     case SystemEventKind::SessionEnding:
         // Log off or shut down kills us next: that is not a crash.
         m_core->markHealthy();
-        return;
-    case SystemEventKind::NoticeClicked:
-        switch (std::exchange(m_noticeClick, NoticeClick::Nothing))
-        {
-        case NoticeClick::Nothing:
-            break;
-        case NoticeClick::InstallUpdate:
-            onTray(kTrayUpdate);
-            break;
-        case NoticeClick::ReleasePage:
-            openReleasePage();
-            break;
-        }
         return;
     default:
         break;
@@ -562,14 +555,11 @@ void Resident::openSettings()
     }
 }
 
-void Resident::openReleasePage()
+Json Resident::updateLater()
 {
-    const std::wstring page = utf8To16Lossy(updates::releasePage(kVersion));
-    if (reinterpret_cast<INT_PTR>(
-            ShellExecuteW(nullptr, L"open", page.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) <= 32)
-    {
-        log::warn("tray: cannot open the page of this version");
-    }
+    m_core->setUpdateNotice(std::nullopt);
+    m_waits = m_told = false;
+    return m_updates.status();
 }
 
 Json Resident::update(bool install)
@@ -1277,8 +1267,7 @@ void Resident::queueScheduleSync()
 
 void Resident::notify(std::wstring_view title, const std::wstring& text)
 {
-    m_noticeClick = NoticeClick::Nothing; // whoever wants one says so after
-    m_window->notify(title, text);        // only when the tray icon is there
+    m_window->notify(title, text); // only when the tray icon is there
 }
 
 void Resident::publishStatus()
