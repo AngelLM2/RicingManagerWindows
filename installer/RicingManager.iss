@@ -97,7 +97,9 @@ Source: "{#SourceDir}\docs\plugins\*"; DestDir: "{app}\docs\plugins"; Flags: ign
 ; The official rices, into the library. One nobody changed is brought up to date; one with changes in it is yours,
 ; and stays as it is (RiceMayChange). Never removed by uninstalling unless you choose to remove your data.
 ; (RicesDir is a build folder: what CMake keeps there stays out.)
-Source: "{#RicesDir}\*"; DestDir: "{#DataFolder}\rices"; Tasks: rices; Check: RiceMayChange; Flags: ignoreversion uninsneveruninstall recursesubdirs createallsubdirs; Excludes: "*.rice,\CMakeFiles,\cmake_install.cmake,*.pdb,*.obj,*.ilk"
+; (Without createallsubdirs: an empty folder there became a [Dirs] entry with this Check, which asks for the file it
+; is called for. There is none, and v3.2.0 stopped with an error for whoever did not install it silently.)
+Source: "{#RicesDir}\*"; DestDir: "{#DataFolder}\rices"; Tasks: rices; Check: RiceMayChange; Flags: ignoreversion uninsneveruninstall recursesubdirs; Excludes: "*.rice,\CMakeFiles,\cmake_install.cmake,*.pdb,*.obj,*.ilk"
 
 [InstallDelete]
 ; Up to v1.8.0 those build leftovers went into the rices folder too.

@@ -85,6 +85,29 @@ function Install([string] $Log, [string] $From = $Setup) {
     if (-not $p.WaitForExit(300000)) { return [pscustomobject]@{ code = -1; seconds = 300 } }
     return [pscustomobject]@{ code = $p.ExitCode; seconds = [math]::Round(((Get-Date) - $started).TotalSeconds, 1) }
 }
+# Whatever setup complained of. Silent, it answers its own message boxes and goes on, and exits with 0 (v3.2.0 stopped
+# with an internal error for everybody who opened it, and every test of it passed).
+function Complaints([string] $Log) {
+    $text = Get-Content (Join-Path $Out $Log) -Raw -ErrorAction SilentlyContinue
+    if (-not $text) { return 'no log' }
+    return (([regex]::Matches($text, '(?s)(Exception message|Message box \([^)]*\)):.{0,400}') | Select-Object -First 1 | ForEach-Object Value) -replace '\s+', ' ')
+}
+# As a person does: opened, its license accepted, Next, Next, Install, Finish.
+function Install-ByHand([string] $Log, [string] $From = $Setup) {
+    $keys = New-Object -ComObject WScript.Shell
+    $p = Start-Process $From -ArgumentList "/LOG=`"$(Join-Path $Out $Log)`"" -PassThru
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    while (-not $p.HasExited -and $clock.Elapsed.TotalSeconds -lt 120) {
+        Start-Sleep -Milliseconds 900
+        if ((Complaints $Log) -match 'Exception') { break }
+        foreach ($one in Get-Process 'RicingManager-*' -ErrorAction SilentlyContinue) { if ($one.MainWindowHandle -ne 0) { [void]$keys.AppActivate($one.Id) } }
+        Start-Sleep -Milliseconds 200
+        $keys.SendKeys('%a'); Start-Sleep -Milliseconds 120; $keys.SendKeys('{ENTER}')
+    }
+    $done = $p.HasExited
+    Get-Process 'RicingManager-*' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    return [pscustomobject]@{ done = $done; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1) }
+}
 # The uninstaller copies itself to %TEMP% and runs from there: wait for the programs to go.
 function Uninstall([string[]] $Answers, [string] $Log) {
     # The one Windows has for it (Settings > Apps): a setup that ran while an older uninstaller was still leaving
@@ -147,9 +170,20 @@ if ($Older) {
     [void](Wait-Until { Taskbar-Visible } 10)
 }
 
+# ---- opened by hand, as most people install it ------------------------------------------------------------------------
+$r = Install-ByHand 'setup-by-hand.log'
+$said = Complaints 'setup-by-hand.log'
+Check 'installer:installs-by-hand' ($r.done -and -not $said -and @(Wrong-Versions).Count -eq 0) "finished=$($r.done) in $($r.seconds) s; $said"
+Start-Sleep -Seconds 4
+Get-Process rmw-settings -ErrorAction SilentlyContinue | Stop-Process -Force
+[void](Uninstall @('/RESTORE=1', '/KEEPDATA=0') 'uninstall-by-hand.log')
+[void](Wait-Until { (Ours).Count -eq 0 } 20)
+
 # ---- install ---------------------------------------------------------------------------------------------
 $r = Install 'setup-1.log'
 Check 'installer:installs' ($r.code -eq 0) "exit $($r.code) in $($r.seconds) s"
+$said = Complaints 'setup-1.log'
+Check 'installer:says-nothing-is-wrong' (-not $said) "$said"
 $programs = 'rmw-core.exe', 'rmw.exe', 'rmw-settings.exe', 'rmw-bar.exe', 'rmw-plugin-host.exe', 'rmw-wallpaper.exe', 'rmw-tiler.exe', 'rmw-elevated.exe', 'slint_cpp.dll', 'vcruntime140.dll'
 $missing = @($programs | Where-Object { -not (Test-Path (Join-Path $app $_)) })
 Check 'installer:programs-per-user' ($missing.Count -eq 0) ("in $app" + $(if ($missing) { '; missing ' + ($missing -join ', ') } else { '' }))
