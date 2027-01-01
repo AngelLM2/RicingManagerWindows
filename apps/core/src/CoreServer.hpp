@@ -237,6 +237,8 @@ private:
     [[nodiscard]] Result<ipc::Json> validateRice(const ipc::Json& params);
     [[nodiscard]] Result<ipc::Json> runAction(std::string_view name, const ipc::Json& params, Origin origin);
     [[nodiscard]] Result<ipc::Json> applyRice(const ipc::Json& params, Origin origin);
+    // rice.undo of a plugin: the look in `folder`, when it is the one that is on, and only that.
+    [[nodiscard]] Result<ipc::Json> takeBack(const std::string& folder);
     [[nodiscard]] Result<ipc::Json> setAppearance(std::string_view action, Origin origin);
     // One part of every look on or off ({"part", "on"}): off, Windows has it back; on, as the look says.
     [[nodiscard]] Result<ipc::Json> setPart(const ipc::Json& params);

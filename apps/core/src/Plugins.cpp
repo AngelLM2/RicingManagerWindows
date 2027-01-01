@@ -7,10 +7,12 @@
 #include "rmw/domain/PathRules.hpp"
 #include "rmw/json/Value.hpp"
 #include "rmw/platform/FileSystem.hpp"
+#include "rmw/plugins/PluginFiles.hpp"
 
 #include <windows.h>
 
 #include <algorithm>
+#include <array>
 #include <format>
 #include <system_error>
 
@@ -26,6 +28,49 @@ constexpr std::string_view kApprovedMeta = "plugin_approved"; // {"<id>": permis
 constexpr std::string_view kEnabledMeta = "plugin_enabled";   // ["<id>", ...]
 constexpr std::string_view kDisabledMeta = "plugin_disabled"; // {"<id>": "<why>"}
 constexpr std::string_view kRiceMeta = "rice_plugins";        // {"required": [...], "settings": {...}}
+constexpr std::string_view kOursMeta = "plugin_ours"; // {"<id>": hash}: as the app itself last installed them
+
+// What the plugins that came with the app said, in every version up to 3.3 (plugins::folderHash): until then
+// nothing was written down of how they had been installed.
+struct Shipped
+{
+    std::string_view id;
+    std::string_view hash;
+};
+constexpr auto kShipped = std::to_array<Shipped>({
+    {"io.github.angellm2.battery",
+     "0b82a70892d20c64c748d652777a133e5b0901bf13376498a1eb3781c94c583c"},
+    {"io.github.angellm2.battery",
+     "198c132892c05efc143575d24f720a682826c54048a29129b201a7fb27cffe92"},
+    {"io.github.angellm2.clock",
+     "102b89c50c21c71142caab832c85fd4b789693b2c94b17d421c4cf82cf969e01"},
+    {"io.github.angellm2.clock",
+     "7e60a1585b5d1f472ba66f33a1d1545ff8d9cc73684907382b173bb3cf33d85f"},
+    {"io.github.angellm2.cpu-graph",
+     "279dcdd274e99fadd245079b1a11eb91c701e9523fd97cf99d2bb207bbdda751"},
+    {"io.github.angellm2.cpu-graph",
+     "e045faa6b1e9871946a8dc4d05b5f6fc0a012c5bd0ab2091d9fbc6a7b1175088"},
+    {"io.github.angellm2.focus-mode",
+     "48f08c99e37553274b7010fe370e2e1f163c76d8e057e4b1dc44fd59d1fc9543"},
+    {"io.github.angellm2.mini-tray",
+     "bfc0002f41b9564a0acc2b68e3fa7270de1d2ce67238130fb3ab06df0b41e1e5"},
+    {"io.github.angellm2.now-playing",
+     "1b20ce24ac6f2e68e64bb7a545db69d1621a14b2e7fb4268527da91376f86648"},
+    {"io.github.angellm2.now-playing",
+     "44d4c97422b73dc832257847265a0eb8d3cd9f605d267703594e409d155a40ab"},
+    {"io.github.angellm2.now-playing",
+     "45cdf291689fcfad589b802c6e70e52ac082f0b3e8f3b9314cff0777ca6f1053"},
+    {"io.github.angellm2.weather",
+     "789d04892332ef16483eed0256f432d8fc5d6764b140400f1235a7564c7b4c09"},
+    {"io.github.angellm2.weather",
+     "c99e0720d3b0571d55217e4ec93dcf4dc9c70e54f8bf3ce188245147106682c9"},
+    {"io.github.angellm2.window-list",
+     "c21361b3e722aa652ae5ead5dd614ef30daafb91835135a30b637634d0f3edec"},
+    {"io.github.angellm2.window-list",
+     "dcb6115ec461c0390c90934255e9b29b8a227b3b9b51ad30b63f1a891002203a"},
+    {"io.github.angellm2.window-list",
+     "fc9ecaac045f0eaf4fbea98477408ff31f302a522fa3fd70ff2023ee29e2a138"},
+});
 
 constexpr std::size_t kMaxDevFolders = 32;
 constexpr std::uint64_t kInstallMaxBytes = 64ull << 20;
@@ -278,6 +323,10 @@ PluginEntry PluginManager::read(const std::filesystem::path& folder, bool dev)
     }
     entry.enabled = contains(metaJson(kEnabledMeta, Json::array()), entry.id);
     entry.disabled = json::stringOr(metaJson(kDisabledMeta, Json::object()), entry.id, "");
+    if (!dev)
+    {
+        entry.stamp = plugins::folderStamp(folder);
+    }
     return entry;
 }
 
@@ -391,6 +440,66 @@ void PluginManager::disable(std::string_view id, std::string reason)
     disabled[std::string(id)] = reason;
     setMetaJson(kDisabledMeta, disabled);
     log::warn("plugins: {} stopped: {}", id, reason);
+}
+
+Result<PluginEntry> PluginManager::retry(std::string_view id)
+{
+    const std::scoped_lock lock(m_mutex);
+    auto entry = find(id);
+    if (!entry)
+    {
+        return fail(ErrorCode::NotFound, std::format("plugin '{}' is not installed", id));
+    }
+    Json disabled = metaJson(kDisabledMeta, Json::object());
+    disabled.erase(std::string(id));
+    setMetaJson(kDisabledMeta, disabled);
+    entry->disabled.clear();
+    log::info("plugins: {} tries again", id);
+    return std::move(*entry);
+}
+
+void PluginManager::setLanguage(std::string language)
+{
+    const std::scoped_lock lock(m_mutex);
+    m_language = std::move(language);
+}
+
+void PluginManager::updateBundled(const std::filesystem::path& bundled)
+{
+    const std::scoped_lock lock(m_mutex);
+    std::error_code ec;
+    for (const auto& item : std::filesystem::directory_iterator(bundled, ec))
+    {
+        const PluginEntry fresh = read(item.path(), false);
+        const auto installed = fresh.manifest ? find(fresh.id) : std::nullopt;
+        if (!installed || installed->dev || !installed->manifest ||
+            installed->manifest->version >= fresh.manifest->version)
+        {
+            continue;
+        }
+        // (`fresh` has the approval of the same id: what the installed one was allowed.)
+        if (fresh.needsApproval())
+        {
+            log::info("plugins: {} {} asks for more than {}: offered in the window", fresh.id,
+                      fresh.manifest->version.toString(), installed->manifest->version.toString());
+            continue;
+        }
+        const auto hash = plugins::folderHash(installed->folder);
+        const bool ours =
+            hash && (json::stringOr(metaJson(kOursMeta, Json::object()), fresh.id, "") == *hash ||
+                     std::ranges::any_of(kShipped, [&](const Shipped& one) {
+                         return one.id == fresh.id && one.hash == *hash;
+                     }));
+        if (!ours)
+        {
+            log::info("plugins: {} was changed by hand: its new version is offered in the window", fresh.id);
+            continue;
+        }
+        if (auto updated = install(item.path()); !updated)
+        {
+            log::warn("plugins: {} stays as it was: {}", fresh.id, updated.error().toString());
+        }
+    }
 }
 
 Result<PluginEntry> PluginManager::addDev(const std::filesystem::path& folder)
@@ -525,6 +634,10 @@ Result<PluginEntry> PluginManager::install(const std::filesystem::path& source)
         return fail(ErrorCode::Io, std::format("cannot put {} in place: {}", id, ec.message()));
     }
     std::filesystem::remove_all(old, ec);
+    // How it is now: from another hash on, somebody changed it.
+    Json ours = metaJson(kOursMeta, Json::object());
+    ours[id] = plugins::folderHash(target).value_or("");
+    setMetaJson(kOursMeta, ours);
     log::info("plugins: {} installed ({} files)", id, files);
     return *find(id);
 }
@@ -547,7 +660,7 @@ Result<void> PluginManager::remove(std::string_view id)
     {
         return fail(ErrorCode::Io, std::format("cannot remove {}: {}", id, ec.message()));
     }
-    for (const auto key : {kApprovedMeta, kDisabledMeta})
+    for (const auto key : {kApprovedMeta, kDisabledMeta, kOursMeta})
     {
         Json object = metaJson(key, Json::object());
         object.erase(std::string(id));
@@ -685,7 +798,7 @@ Result<bar::Plan> PluginManager::barPlan(const domain::Rice& rice)
                 if (std::ranges::none_of(plan->plugins,
                                          [&](const bar::PlanPlugin& p) { return p.id == item.id; }))
                 {
-                    plan->plugins.push_back({entry->id, entry->folder, entry->dev});
+                    plan->plugins.push_back({entry->id, entry->folder, entry->dev, entry->stamp});
                 }
             }
         }
@@ -772,6 +885,14 @@ plugins::HostPlan PluginManager::hostPlan(const std::optional<bar::Plan>& bars)
         plugin.dev = entry.dev;
         plugin.granted =
             entry.manifest->permissions.intersect(entry.approved.value_or(domain::PluginPermissions{}));
+        if (!entry.enabled && !entry.dev)
+        {
+            // What is copied is read only once the person turned that on: a look that has the plugin on its bar
+            // does not.
+            std::erase(plugin.granted.providers, "clipboard");
+        }
+        plugin.stamp = entry.stamp;
+        plugin.language = m_language;
         plugin.config = settingsFor(*entry.manifest, rice, nullptr, std::format("plugins.{}", entry.id));
         plan.plugins.push_back(std::move(plugin));
     }

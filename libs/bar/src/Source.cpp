@@ -6,6 +6,7 @@
 #include <array>
 #include <format>
 #include <map>
+#include <utility>
 #include <vector>
 
 namespace rmw::bar
@@ -177,6 +178,110 @@ std::string onlyUsed(std::string_view source)
     return out;
 }
 
+namespace
+{
+
+// What a component's properties and callbacks are for the root around it: declared there as
+// "<prefix>-<name>", and tied to the component's.
+struct Tied
+{
+    std::string declarations;
+    std::string bindings;
+};
+
+Tied tiesOf(const WidgetKind& kind, std::string_view prefix)
+{
+    Tied tied;
+    for (const auto& property : kind.properties)
+    {
+        tied.declarations +=
+            std::format("    in property <{}> {}-{};\n", property.type, prefix, property.name);
+        tied.bindings += std::format(" {0}: root.{1}-{0};", property.name, prefix);
+    }
+    for (const std::string_view callback : kind.callbacks)
+    {
+        // "clicked" or "activate(int)": the arguments are passed through as they come.
+        const auto open = callback.find('(');
+        const std::string_view name = callback.substr(0, open);
+        const std::string_view types = open == std::string_view::npos
+                                           ? std::string_view{}
+                                           : callback.substr(open + 1, callback.size() - open - 2);
+        std::string arguments;
+        for (std::size_t i = 0, count = types.empty() ? 0 : std::ranges::count(types, ',') + 1; i < count; ++i)
+        {
+            arguments += std::format("{}a{}", i == 0 ? "" : ", ", i);
+        }
+        tied.declarations += std::format("    callback {}-{}({});\n", prefix, name, types);
+        tied.bindings += arguments.empty()
+                             ? std::format(" {0} => {{ root.{1}-{0}(); }}", name, prefix)
+                             : std::format(" {0}({2}) => {{ root.{1}-{0}({2}); }}", name, prefix, arguments);
+    }
+    return tied;
+}
+
+} // namespace
+
+std::string generatePanelSource(const WidgetKind& kind, int width, std::string_view widgetSources)
+{
+    const Tied tied = tiesOf(kind, "p");
+    std::string common;
+    for (const auto& [takes, binding] :
+         {std::pair{kind.takesForeground, " foreground: root.foreground;"},
+          std::pair{kind.takesAccent, " accent: root.accent;"}, std::pair{kind.takesTile, " on: root.on;"}})
+    {
+        common += takes ? binding : "";
+    }
+    return std::format(R"({0}
+export component PluginPanel inherits Window {{
+    background: root.tint; // opaque to the corners: MenuWindow rounds it
+    no-frame: true;
+    default-font-family: "Onest";
+    in property <color> tint: #202020;
+    in property <color> foreground: #ffffff;
+    in property <color> accent: #60cdff;
+    in property <color> on: #000000;
+    in property <length> radius: 16px;
+    in property <length> room: 2000px; // how high it may be
+{1}    callback dismiss();
+    callback resized();
+    changed want-height => {{ root.resized(); }}
+    out property <length> want-width: {2}px;
+    out property <length> want-height: min(root.room, body.preferred-height + 28px);
+    public function listen() {{ keys.focus(); }}
+    forward-focus: keys;
+    Rectangle {{
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(12%);
+    }}
+    keys := FocusScope {{
+        focus-on-click: false;
+        key-pressed(event) => {{
+            if (event.text == Key.Escape) {{
+                root.dismiss();
+                return accept;
+            }}
+            reject
+        }}
+        Flickable {{
+            width: 100%;
+            height: 100%;
+            content-height: body.preferred-height + 28px;
+            interactive: body.preferred-height + 28px > root.height;
+            body := {3} {{
+                x: 14px;
+                y: 14px;
+                width: {2}px - 28px;
+                height: self.preferred-height;
+               {4}{5}
+            }}
+        }}
+    }}
+}}
+)",
+                       widgetSources, tied.declarations, width, kind.component, common, tied.bindings);
+}
+
 GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const WidgetKind> kinds,
                                std::string_view widgetSources)
 {
@@ -185,6 +290,7 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
     std::string declarations;
     std::string places;
     std::array<std::string, 3> zones;
+    std::array<std::string, 3> present; // whether any of the zone's widgets until now shows
     std::size_t next = 0;
 
     const std::array<const std::vector<domain::BarItem>*, 3> items = {&bar.left, &bar.center, &bar.right};
@@ -199,32 +305,9 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
                 continue;
             }
             const std::string prefix = std::format("w{}", next++);
-            std::string bindings;
-            for (const auto& property : kind->properties)
-            {
-                declarations +=
-                    std::format("    in property <{}> {}-{};\n", property.type, prefix, property.name);
-                bindings += std::format(" {0}: root.{1}-{0};", property.name, prefix);
-            }
-            for (const std::string_view callback : kind->callbacks)
-            {
-                // "clicked" or "activate(int)": the arguments are passed through as they come.
-                const auto open = callback.find('(');
-                const std::string_view name = callback.substr(0, open);
-                const std::string_view types = open == std::string_view::npos
-                                                   ? std::string_view{}
-                                                   : callback.substr(open + 1, callback.size() - open - 2);
-                std::string arguments;
-                for (std::size_t i = 0, count = types.empty() ? 0 : std::ranges::count(types, ',') + 1;
-                     i < count; ++i)
-                {
-                    arguments += std::format("{}a{}", i == 0 ? "" : ", ", i);
-                }
-                declarations += std::format("    callback {}-{}({});\n", prefix, name, types);
-                bindings += arguments.empty() ? std::format(" {0} => {{ root.{1}-{0}(); }}", name, prefix)
-                                              : std::format(" {0}({2}) => {{ root.{1}-{0}({2}); }}", name,
-                                                            prefix, arguments);
-            }
+            const Tied tied = tiesOf(*kind, prefix);
+            declarations += tied.declarations;
+            const std::string& bindings = tied.bindings;
             const std::string_view component =
                 !horizontal && !kind->verticalComponent.empty() ? kind->verticalComponent : kind->component;
             std::string common;
@@ -253,6 +336,16 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
             {
                 common += " on: root.bar-on; size: root.bar-size;";
             }
+            // 5 px from the one before it, and none for what is not there now (a battery on a PC without one):
+            // the layout's own spacing left a hole.
+            const std::string there =
+                std::format("{}.preferred-{} > 0px", prefix, horizontal ? "width" : "height");
+            if (!present[zone].empty())
+            {
+                zones[zone] += std::format("            Rectangle {{ {}: {} && ({}) ? 5px : 0px; }}\n",
+                                           horizontal ? "width" : "height", there, present[zone]);
+            }
+            present[zone] += (present[zone].empty() ? "" : " || ") + there;
             zones[zone] +=
                 std::format("            {} := {} {{{}{} }}\n", prefix, component, common, bindings);
             // Where it stands along the bar, and how long it is: what is dragged when the bar is edited.
@@ -330,7 +423,6 @@ GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const Wid
         root += std::format("        {} := {} {{\n"
                             "            visible: !root.editing;\n"
                             "            {} {}: parent.{};\n"
-                            "            spacing: 5px;\n"
                             "{}"
                             "        }}\n",
                             kZoneIds[zone], layout, placement[zone], across, across, zones[zone]);

@@ -10,6 +10,7 @@
 #include "Offscreen.hpp"
 #include "Panels.hpp"
 #include "Personal.hpp"
+#include "PluginPanel.hpp"
 #include "PopupMenu.hpp"
 #include "Prompt.hpp"
 #include "RiceEdits.hpp"
@@ -21,11 +22,14 @@
 
 #include "rmw/bar/Edit.hpp"
 #include "rmw/bar/Plan.hpp"
+#include "rmw/bar/PluginKeys.hpp"
 #include "rmw/base/Limits.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
 #include "rmw/domain/CursorFiles.hpp"
+#include "rmw/domain/Identifiers.hpp"
 #include "rmw/domain/MonitorSelector.hpp"
+#include "rmw/json/Json.hpp"
 #include "rmw/platform/Apps.hpp"
 #include "rmw/platform/FileSystem.hpp"
 #include "rmw/platform/Pipe.hpp"
@@ -44,6 +48,7 @@
 #include <cmath>
 #include <deque>
 #include <format>
+#include <iterator>
 #include <utility>
 
 namespace rmw::barapp
@@ -70,51 +75,6 @@ void sayNone(domain::Rice& rice, std::string_view part, bool none)
     {
         rice.none.emplace_back(part);
     }
-}
-
-// A callback's arguments as the plugin host gets them.
-domain::Value::Array argumentsOf(std::span<const Value> arguments)
-{
-    domain::Value::Array list;
-    for (const auto& argument : arguments)
-    {
-        if (const auto number = argument.to_number())
-        {
-            list.push_back(domain::Value{*number});
-        }
-        else if (const auto text = argument.to_string())
-        {
-            list.push_back(domain::Value{std::string(*text)});
-        }
-        else if (const auto flag = argument.to_bool())
-        {
-            list.push_back(domain::Value{*flag});
-        }
-        else
-        {
-            list.emplace_back();
-        }
-    }
-    return list;
-}
-
-// Whether a value names a window's icon somewhere (it must follow the window list).
-bool hasWindowImage(const domain::Value& value)
-{
-    if (const auto* text = std::get_if<std::string>(&value.data))
-    {
-        return text->starts_with("window:");
-    }
-    if (const auto* items = std::get_if<domain::Value::Array>(&value.data))
-    {
-        return std::ranges::any_of(*items, hasWindowImage);
-    }
-    if (const auto* members = value.table())
-    {
-        return std::ranges::any_of(*members,
-                                   [](const domain::ValueMember& m) { return hasWindowImage(m.value); });
-    }
-    return false;
 }
 
 slint::Color colorOf(const domain::Color& color, double opacity)
@@ -749,7 +709,7 @@ bool BarApp::leaveOutBrokenWidgets(const domain::BarConfig& config)
     }
     for (const auto& id : broken)
     {
-        m_plugins.remove(id);
+        m_plugins.remove(id, "the drawing does not compile");
     }
     return !broken.empty();
 }
@@ -858,9 +818,7 @@ void BarApp::drop(std::unique_ptr<Shown> shown)
 {
     if (shown)
     {
-        std::erase_if(m_pluginSlots, [&](const PluginSlot& slot) {
-            return slot.key.starts_with(std::format("{}/", shown->number));
-        });
+        std::erase_if(m_pluginSlots, [&](const PluginSlot& slot) { return slot.bar == shown->number; });
         shown->providers.clear();
         shown->instance->hide();
     }
@@ -1133,10 +1091,7 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config, 
         roomChanged();
     });
     auto shown = std::make_unique<Shown>(Shown{instance, {}, created, config, {}, 0, 0, {}});
-    while (std::ranges::any_of(m_bars, [&](const auto& other) { return other->number == shown->number; }))
-    {
-        ++shown->number;
-    }
+    shown->number = m_nextBar++;
     created->setOnContext([this, raw = shown.get()](std::int32_t, std::int32_t) { barMenu(*raw); });
     if (m_glassSubscription == 0)
     {
@@ -1234,11 +1189,20 @@ void BarApp::present(bar::Plan plan, bool everything)
     setCharacter(!plan.isOff("character"));
     Backdrop::instance().refresh(); // a look's wallpaper is on before its plan is written
 
+    // What the host knows the plugins' widgets by goes from each bar to the one that takes its place.
+    std::vector<bar::PluginKey> known;
+    for (const PluginSlot& slot : m_pluginSlots)
+    {
+        known.push_back({slot.key, slot.widget->id, slot.config, slot.bar});
+    }
+    bar::PluginKeys keys(std::move(known));
+
     // The plugins' widgets. Loaded again, what a bar shows of the old ones is no more: every bar is made
     // again. As when Explorer restarted, which knows none of the places the old ones hold.
     if (everything || plan.plugins != m_loadedPlugins)
     {
         clear();
+        PluginPanel::instance().forget();
         m_plugins.load(plan.plugins);
         m_loadedPlugins = plan.plugins;
         watchDevPlugins(plan.plugins);
@@ -1290,6 +1254,7 @@ void BarApp::present(bar::Plan plan, bool everything)
         if (same != old.end())
         {
             next[i] = std::move(*same);
+            keys.keep(next[i]->number);
             next[i]->index = wanted[i].index;
             next[i]->config = *wanted[i].config;
         }
@@ -1395,6 +1360,7 @@ void BarApp::present(bar::Plan plan, bool everything)
         const auto& config = *wanted[i].config;
         const Drawing& drawing = drawings.at(&config);
         std::unique_ptr<Shown> before = replaces[i] < old.size() ? std::move(old[replaces[i]]) : nullptr;
+        const std::size_t replaced = before ? before->number : m_nextBar; // (the next one: no bar's yet)
         if (before)
         {
             before->providers.clear(); // what it shows stands still until the new one covers it
@@ -1418,8 +1384,14 @@ void BarApp::present(bar::Plan plan, bool everything)
             prefixes[slot.index] = slot.prefix;
             if (const PluginWidget* widget = m_plugins.find(slot.kind->id))
             {
-                PluginSlot plugin{std::format("{}/{}", fresh.number, slot.prefix), widget, slot.prefix,
-                                  fresh.instance, slot.item->config};
+                PluginSlot plugin{keys.take(widget->id, slot.item->config, replaced,
+                                            std::format("{}/{}", fresh.number, slot.prefix)),
+                                  widget,
+                                  slot.prefix,
+                                  fresh.instance,
+                                  slot.item->config,
+                                  fresh.number,
+                                  {}};
                 for (const auto& callback : widget->manifest.callbacks)
                 {
                     fresh.instance->set_callback(
@@ -1427,8 +1399,9 @@ void BarApp::present(bar::Plan plan, bool everything)
                         [this, key = plugin.key, name = callback.name](std::span<const Value> args) {
                             if (m_bridge)
                             {
-                                m_bridge->send(bar::bridge::Event{key, name, argumentsOf(args)});
+                                m_bridge->send(bar::bridge::Event{key, name, valuesOf(args)});
                             }
+                            BarWindow::contextTaken(); // a right click it answers is not the bar's
                             return Value();
                         });
                 }
@@ -1505,18 +1478,11 @@ void BarApp::present(bar::Plan plan, bool everything)
     if (!m_pluginSlots.empty() && m_windowSubscription == 0)
     {
         // Window icons a plugin shows load late: show them when they come.
-        m_windowSubscription = WindowTracker::instance().subscribe([this] {
-            for (const auto& slot : m_pluginSlots)
-            {
-                const auto cached = m_pluginValues.find(slot.key);
-                if (cached != m_pluginValues.end() && hasWindowImage(domain::Value{cached->second.values}))
-                {
-                    applyProperties(slot, cached->second.values);
-                }
-            }
-        });
+        m_windowSubscription =
+            WindowTracker::instance().subscribe([this] { showPicturesAgain("window:"); });
     }
     sendInstances();
+    writePluginProblems();
     m_plan = std::move(plan);
     for (const auto& shown : m_bars)
     {
@@ -2206,9 +2172,24 @@ void BarApp::onPluginMessage(bar::bridge::Message message)
         }
         applyProperties(*slot, *set->properties.table());
     }
+    else if (const auto* panel = std::get_if<bar::bridge::Panel>(&message))
+    {
+        onPluginPanel(*panel);
+    }
     else if (const auto* action = std::get_if<bar::bridge::Action>(&message))
     {
-        if (action->name == "tray.click")
+        if (action->name == "settings")
+        {
+            const auto* plugin = action->arguments.find("plugin");
+            const auto* id = plugin != nullptr ? std::get_if<std::string>(&plugin->data) : nullptr;
+            const auto self = platform::currentExecutable();
+            if (id != nullptr && domain::isValidPackageId(*id) && self)
+            {
+                platform::openInBackground((self->parent_path() / L"rmw-settings.exe").native(), "bar: plugin",
+                                           L"--page plugins:" + utf8To16Lossy(*id));
+            }
+        }
+        else if (action->name == "tray.click")
         {
             trayAction(*action);
         }
@@ -2231,32 +2212,86 @@ void BarApp::onPluginMessage(bar::bridge::Message message)
     }
 }
 
-void BarApp::applyProperties(const PluginSlot& slot, const domain::Value::Table& properties)
+void BarApp::applyProperties(PluginSlot& slot, const domain::Value::Table& properties, bool again)
 {
-    auto instance = slot.instance.lock();
-    if (!instance)
+    if (const auto instance = slot.instance.lock())
     {
+        m_plugins.apply(*instance, *slot.widget, slot.prefix, properties, slot.rows, again);
+    }
+}
+
+void BarApp::showPicturesAgain(std::string_view scheme)
+{
+    for (PluginSlot& slot : m_pluginSlots)
+    {
+        const auto cached = m_pluginValues.find(slot.key);
+        if (cached == m_pluginValues.end())
+        {
+            continue;
+        }
+        domain::Value::Table with;
+        std::ranges::copy_if(cached->second.values, std::back_inserter(with),
+                             [&](const domain::ValueMember& one) { return namesImage(one.value, scheme); });
+        applyProperties(slot, with, true);
+    }
+}
+
+void BarApp::onPluginPanel(const bar::bridge::Panel& panel)
+{
+    using What = bar::bridge::Panel::What;
+    static const domain::Value::Table kNothing;
+    const auto& values = panel.properties.table() != nullptr ? *panel.properties.table() : kNothing;
+    if (panel.what == What::Set)
+    {
+        PluginPanel::instance().update(panel.key, values);
         return;
     }
-    for (const auto& member : properties)
+    if (panel.what == What::Close)
     {
-        const auto& declared = slot.widget->manifest.properties;
-        const auto property = std::ranges::find(declared, member.key, &domain::WidgetProperty::name);
-        if (property == declared.end())
+        PluginPanel::instance().close(panel.key);
+        return;
+    }
+    const auto say = [this, alive = std::weak_ptr<int>(m_alive)](const bar::bridge::Message& message) {
+        if (!alive.expired() && m_bridge)
         {
-            log::warn("bar: {} has no property '{}'", slot.widget->id, member.key);
-            continue;
+            m_bridge->send(message);
         }
-        auto value = m_plugins.convert(*slot.widget, property->type, member.value);
-        if (!value)
-        {
-            log::warn("bar: {}.{}: {}", slot.widget->id, member.key, value.error().message());
-            continue;
-        }
-        if (!instance->set_property(std::format("{}-{}", slot.prefix, member.key), *value))
-        {
-            log::warn("bar: {}.{} was refused by the widget", slot.widget->id, member.key);
-        }
+    };
+    const auto closed = [say](const std::string& key) { say(bar::bridge::Panel{key, What::Close, {}}); };
+    const auto slot = std::ranges::find(m_pluginSlots, panel.key, &PluginSlot::key);
+    const auto instance = slot != m_pluginSlots.end() ? slot->instance.lock() : nullptr;
+    const auto shown = std::ranges::find_if(
+        m_bars, [&](const auto& one) { return slot != m_pluginSlots.end() && one->number == slot->bar; });
+    if (!instance || shown == m_bars.end() ||
+        !PluginPanel::instance().open(
+            panel.key, *slot->widget, m_plugins, *instance, (*shown)->window->hwnd(), values,
+            {[say](const std::string& key, const std::string& callback, domain::Value::Array arguments) {
+                 say(bar::bridge::Event{key, callback, std::move(arguments), true});
+             },
+             closed}))
+    {
+        closed(panel.key); // it is not open: the plugin hears so
+    }
+}
+
+void BarApp::writePluginProblems() const
+{
+    const auto file = m_planFile.parent_path() / L"plugins.json";
+    std::error_code ec;
+    if (m_plugins.problems().empty())
+    {
+        std::filesystem::remove(file, ec);
+        return;
+    }
+    json::Json list = json::Json::object();
+    for (const auto& [plugin, why] : m_plugins.problems())
+    {
+        list[plugin] = why;
+    }
+    const std::string text = json::dump(list);
+    if (auto written = platform::writeFileAtomic(file, std::as_bytes(std::span(text))); !written)
+    {
+        log::warn("bar: {}", written.error().toString());
     }
 }
 
@@ -2264,6 +2299,10 @@ void BarApp::watchTray(bool wanted)
 {
     if (wanted == (m_traySubscription != 0))
     {
+        if (wanted)
+        {
+            provideTray(); // another host asks (the one before it ended): it knows nothing yet
+        }
         return;
     }
     if (!wanted)
@@ -2273,7 +2312,10 @@ void BarApp::watchTray(bool wanted)
         return;
     }
     log::info("bar: plugins watch the tray");
-    m_traySubscription = TrayHost::instance().subscribe([this] { provideTray(); });
+    m_traySubscription = TrayHost::instance().subscribe([this] {
+        provideTray();
+        showPicturesAgain("tray:"); // an icon that changed keeps its name
+    });
     provideTray();
 }
 

@@ -42,6 +42,8 @@ protected:
     }
     ~BarPanel() = default; // (never deleted through this: each is a static of its own)
 
+    // Its screen, not shown: the one of its name that was built with rmw-bar, unless it has one of its own.
+    [[nodiscard]] virtual Menu make() { return makeMenu(m_screen); }
     virtual void made() = 0; // just made: its words, its callbacks
     // It is about to open: whoever it asks starts now. It waits for ready(), a moment at most.
     virtual void opening() = 0;
