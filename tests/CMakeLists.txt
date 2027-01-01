@@ -2,6 +2,7 @@ find_package(GTest CONFIG REQUIRED)
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
 find_package(unofficial-luau CONFIG REQUIRED)
 find_package(libzip CONFIG REQUIRED)
+find_package(wil CONFIG REQUIRED)
 include(GoogleTest)
 
 add_executable(rmw_unit_tests
@@ -22,6 +23,8 @@ add_executable(rmw_unit_tests
     unit/ExportTests.cpp
     unit/FilesModelTests.cpp
     unit/FileSystemTests.cpp
+    unit/GraphicsAdaptersTests.cpp
+    unit/GraphicsCardsTests.cpp
     unit/IconPixelsTests.cpp
     unit/IconsTests.cpp
     unit/LockScreenTests.cpp
@@ -52,12 +55,14 @@ add_executable(rmw_unit_tests
     unit/StateDbTests.cpp
     unit/SettlingTests.cpp
     unit/SupervisorTests.cpp
+    unit/SoundPlayerTests.cpp
     unit/ThemeTests.cpp
     unit/TilingTests.cpp
     unit/TrayTests.cpp
     unit/TweaksModuleTests.cpp
     unit/UpdatesTests.cpp
     unit/UtfTests.cpp
+    unit/VideoSoundTests.cpp
     unit/VideoTests.cpp
     unit/WallpaperEngineTests.cpp
     unit/WallpaperModuleTests.cpp
@@ -70,6 +75,7 @@ target_include_directories(rmw_unit_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/s
                                                   "${PROJECT_SOURCE_DIR}/apps/cli/src")
 target_link_libraries(rmw_unit_tests PRIVATE
     rmw::bar
+    rmw::audio
     rmw::base
     rmw::settings_model
     rmw::domain
@@ -93,6 +99,13 @@ target_link_libraries(rmw_unit_tests PRIVATE
     unofficial::sqlite3::sqlite3
     # Zips made the way other tools make them (deflated), for the package tests.
     libzip::zip
+    # A made-up video with a tone in it (support/ToneVideo.hpp).
+    WIL::WIL
+    mfplat
+    mfreadwrite
+    mfuuid
+    d3d11
+    dxguid
     # Luau's analyzer: type-checks the shipped plugin scripts against rmw.d.luau (tests only).
     unofficial::luau::Luau.Analysis
 )
@@ -106,35 +119,6 @@ target_link_libraries(rmw_test_worker PRIVATE rmw::platform)
 rmw_configure_target(rmw_test_worker)
 add_dependencies(rmw_unit_tests rmw_test_worker)
 
-# The sound of the videos and the graphics cards: apart, they make videos and play them as fast as a clock goes.
-find_package(wil CONFIG REQUIRED)
-add_executable(rmw_media_tests
-    unit/GraphicsAdaptersTests.cpp
-    unit/GraphicsCardsTests.cpp
-    unit/SoundPlayerTests.cpp
-    unit/VideoSoundTests.cpp
-)
-target_include_directories(rmw_media_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/support")
-target_link_libraries(rmw_media_tests PRIVATE
-    rmw::audio
-    rmw::base
-    rmw::domain
-    rmw::platform
-    rmw::video
-    GTest::gtest
-    GTest::gtest_main
-    WIL::WIL
-    d3d11
-    dxguid
-    mf
-    mfplat
-    mfreadwrite
-    mfuuid
-    ole32
-)
-rmw_configure_target(rmw_media_tests)
-gtest_discover_tests(rmw_media_tests DISCOVERY_MODE PRE_TEST)
-
 # A tray icon the M5 Sandbox tests click (tests/system/sandbox/tray-tests.ps1).
 add_executable(rmw_tray_test_app WIN32 support/TrayTestApp.cpp)
 target_link_libraries(rmw_tray_test_app PRIVATE shell32 user32)
@@ -143,6 +127,7 @@ rmw_configure_target(rmw_tray_test_app)
 add_dependencies(rmw_unit_tests rmw_tray_test_app)
 
 # A test video and windows that cover the desktop, for the M6 Sandbox tests (video-tests.ps1).
+find_package(wil CONFIG REQUIRED)
 add_executable(rmw_video_test_tool support/VideoTestTool.cpp)
 target_link_libraries(rmw_video_test_tool PRIVATE WIL::WIL mf mfplat mfreadwrite mfuuid ole32 user32 gdi32)
 rmw_configure_target(rmw_video_test_tool)
