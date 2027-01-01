@@ -105,6 +105,8 @@ Para desinstalar (Configurações → Apps): ele pergunta se você quer o visual
 - **Diagnóstico:** processos, memória, problemas recentes e um pacote de suporte.
 - **Configurações:** iniciar com o Windows, idioma, sobre.
 
+`rmw-files.exe` (**Arquivos**, no menu Iniciar) é a nossa janela de arquivos, vestida com o visual aplicado: ícones grandes ou lista, pesquisa, arrastar e soltar, Lixeira com desfazer. Em Configurações, "Abrir pastas na nossa janela" faz a nossa barra, o nosso Iniciar e o Win+E usarem ela; o Explorador do Windows não é alterado.
+
 Fechar a janela encerra o processo: ela não fica rodando.
 
 ### Usar (linha de comando, v1.0)
@@ -362,6 +364,8 @@ Uninstalling (Settings → Apps) asks whether to bring back the Windows look you
 ### The settings window (v1.0)
 
 `rmw-settings.exe` opens Ricing Manager's window, in the applied rice's colors, in English or Portuguese. Home shows the applied rice, what is managed, Undo, Restore the original Windows and the history; Rices applies, edits, duplicates, shares (a `.rice` file), imports a `.rice` and saves your current look as a rice. Colors (with the look of other apps' windows), Wallpaper, Cursors, Sounds, Icons, Lock screen and Plugins change the chosen rice; the files you pick are copied into it, so it stays whole and shareable. On the screen has the bar, the widgets, the pet and the island, and the friend of the mouse, which is yours and stays with any look: "Edit on the screen" opens the panel over the bar itself, and the numbers are under More options. Hotkeys and rules include `Open an app` (`launch.app`, picked from the installed apps); Diagnostics shows processes, memory, recent problems and makes a support bundle. Closing the window ends the process.
+
+`rmw-files.exe` (**Files**, in the Start menu) is our own window for files, dressed in the applied look: large icons or a list, search, drag and drop, the Recycle Bin with undo. In Settings, "Open folders in our own window" makes our bar, our Start and Win+E use it; Windows' Explorer is not changed.
 
 ### Use (command line, v1.0)
 
