@@ -260,7 +260,7 @@ dark. Windows' Explorer stays where it was: nothing in it is changed.
 - **Shift+Del** deletes for good, and Windows asks first, always. What to do about a name that is taken, a folder that
   needs an administrator, and the progress of a large copy are Windows' own windows too.
 - **Settings → Open folders in our own window** (on; off is `[files] use_ours = false` in `settings.toml`): folders opened from our
-  bar and our Start open here, and Win+E too while the Win key opens our Start. It is off until you choose it, and Windows' own
+  bar and our Start open here, and Win+E too while the Win key opens our Start. It is on from the start, and Windows' own
   choice of who opens folders is never touched.
 
 It is one process for all its windows, and it ends with the last of them. What you copied stays to be pasted.
