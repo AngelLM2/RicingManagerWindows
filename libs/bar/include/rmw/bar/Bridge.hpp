@@ -3,6 +3,7 @@
 #include "rmw/base/Error.hpp"
 #include "rmw/domain/Value.hpp"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -14,7 +15,7 @@
 namespace rmw::bar::bridge
 {
 
-inline constexpr int kVersion = 1;
+inline constexpr int kVersion = 2; // 2: panels
 
 struct Hello
 {
@@ -43,17 +44,33 @@ struct Set
     domain::Value properties; // a table
 };
 
-// bar -> host: a widget callback fired.
+// bar -> host: a widget callback fired, or one of its panel.
 struct Event
 {
     std::string key;
     std::string callback;
     domain::Value::Array arguments;
+    bool panel = false;
+};
+
+// host -> bar: the panel of that widget opens with these values, gets new ones, or closes.
+// bar -> host: it closed (Close alone).
+struct Panel
+{
+    enum class What : std::uint8_t
+    {
+        Open,
+        Set,
+        Close,
+    };
+    std::string key;
+    What what = What::Open;
+    domain::Value properties; // a table
 };
 
 // host -> bar: something only the bar can do (it got the click, so Windows lets it bring a window
 // forward): "window.activate", "window.focus", "window.minimize", "window.close" with
-// { id = <window> }.
+// { id = <window> }; "settings" with { plugin = <id> }: its place in Ricing Manager's window.
 struct Action
 {
     std::string name;
@@ -77,7 +94,7 @@ struct Provide
 // The providers a Watch may name.
 [[nodiscard]] bool isBarProvider(std::string_view name) noexcept;
 
-using Message = std::variant<Hello, Instances, Set, Event, Action, Watch, Provide>;
+using Message = std::variant<Hello, Instances, Set, Event, Panel, Action, Watch, Provide>;
 
 [[nodiscard]] std::string encode(const Message& message);
 // The JSON limits apply; unknown kinds and wrong shapes are errors.

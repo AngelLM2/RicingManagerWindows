@@ -613,7 +613,8 @@ std::string toJson(const Plan& plan)
     for (const auto& plugin : plan.plugins)
     {
         plugins.push_back(
-            {{"id", plugin.id}, {"folder", utf16To8Lossy(plugin.folder.native())}, {"dev", plugin.dev}});
+            {{"id", plugin.id}, {"folder", utf16To8Lossy(plugin.folder.native())}, {"dev", plugin.dev},
+             {"stamp", plugin.stamp}});
     }
     Json appIcons = Json::array();
     for (const auto& icon : plan.appIcons)
@@ -855,6 +856,7 @@ Result<Plan> planFromJson(std::string_view text)
         }
         plugin.folder = std::filesystem::path(std::move(*folder));
         plugin.dev = json::boolOr(entry, "dev", false);
+        plugin.stamp = json::stringOr(entry, "stamp", "");
         if (!plugin.folder.is_absolute())
         {
             return fail(ErrorCode::InvalidData, "bar plan: plugins: the folder must be absolute");

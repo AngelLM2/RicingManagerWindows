@@ -23,8 +23,9 @@ struct lua_State;
 // approved; everything it gets from outside comes through IPluginHost, so this runs and is tested
 // without Windows.
 //
-// Three locks, because none is enough alone (docs/06 §6): an interrupt ends any callback that runs
-// longer than limits::kPluginCallbackMaxMs; an allocator caps each VM at limits::kPluginVmMaxBytes;
+// Three locks, because none is enough alone (docs/06 §6): an interrupt ends any callback that keeps the
+// processor longer than limits::kPluginCallbackMaxMs (its own time: on a busy PC a callback waits for its
+// turn, and that is not its fault); an allocator caps each VM at limits::kPluginVmMaxBytes;
 // and the process watchdog (the supervisor's heartbeat) ends the host when a C function runs long
 // (a pathological string pattern), with entering()/left() saying whom to blame.
 namespace rmw::scripting
@@ -35,7 +36,9 @@ using Clock = std::chrono::steady_clock;
 inline constexpr std::chrono::milliseconds kMinRepeatInterval{limits::kPluginMinUpdateIntervalMs};
 inline constexpr std::chrono::milliseconds kMinDelay{50};
 inline constexpr std::chrono::milliseconds kWidgetUpdateInterval{limits::kPluginMinUpdateIntervalMs};
+// Requests: some at once (a city and its weather, two widgets), then one every kHttpInterval.
 inline constexpr std::chrono::seconds kHttpInterval{10};
+inline constexpr int kHttpBurst = 4;
 inline constexpr int kFailuresToDisable = 3;
 inline constexpr std::chrono::minutes kFailureWindow{5};
 inline constexpr std::size_t kScriptMaxBytes = 256u << 10;
@@ -81,11 +84,23 @@ public:
                         bool byUser) = 0;
     // New values for some properties of a widget instance (already checked against the manifest).
     virtual void setWidget(const std::string& instance, const domain::Value& properties) = 0;
+    // The panel of a widget, in answer to a click on it: opens with these values; gets new ones while it is
+    // open; closes.
+    virtual void openPanel(const std::string& instance, const domain::Value& properties) = 0;
+    virtual void setPanel(const std::string& instance, const domain::Value& properties) = 0;
+    virtual void closePanel(const std::string& instance) = 0;
+    // The plugin's place in Ricing Manager's window, in answer to a click.
+    virtual void showSettings(const std::string& plugin) = 0;
     virtual void http(HttpRequest request) = 0;
     virtual void log(const std::string& plugin, LogLevel level, std::string_view text) = 0;
     // A callback of `plugin` runs from now until left().
     virtual void entering(const std::string& plugin) = 0;
     virtual void left() = 0;
+    // How long this thread has had the processor; only differences count.
+    [[nodiscard]] virtual std::chrono::nanoseconds threadTime() const
+    {
+        return std::chrono::steady_clock::now().time_since_epoch();
+    }
     // The plugin failed kFailuresToDisable times in kFailureWindow: it is stopped until reloaded.
     virtual void failed(const std::string& plugin, std::string_view reason) = 0;
 };
@@ -97,6 +112,7 @@ struct PluginSpec
     domain::Value config;              // resolved settings (a table)
     std::string source;                // the script's text
     domain::Value storage;             // what rmw.storage held last time (a table, or null)
+    std::string language = "en";       // of Ricing Manager: "en", "pt-BR"
 };
 
 struct InstanceSpec
@@ -138,6 +154,10 @@ public:
     // A widget callback fired (a click). Its updates go out at once.
     void widgetEvent(std::string_view instance, std::string_view callback, const domain::Value::Array& args,
                      Clock::time_point now);
+    // The same of its panel; and the panel closed, by whatever closed it.
+    void panelEvent(std::string_view instance, std::string_view callback, const domain::Value::Array& args,
+                    Clock::time_point now);
+    void panelClosed(std::string_view instance, Clock::time_point now);
     void providerChanged(std::string_view name, const domain::Value& value, Clock::time_point now);
     // "<plugin>:<action>" from a hotkey, a rule or the CLI.
     [[nodiscard]] Result<void> runAction(std::string_view plugin, std::string_view action,
@@ -166,6 +186,9 @@ private:
     void fault(Plugin& plugin, std::string_view reason, Clock::time_point now);
     void createInstance(Plugin& plugin, const InstanceSpec& spec, Clock::time_point now);
     void closeInstance(Plugin& plugin, Instance& instance);
+    void answerClick(std::string_view instance, bool panel, std::string_view callback,
+                     const domain::Value::Array& args, Clock::time_point now);
+    void closePanels(const Plugin& plugin);
     void updateWatches();
     void reap();
 

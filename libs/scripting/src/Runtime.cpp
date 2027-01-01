@@ -51,7 +51,10 @@ struct Vm
     std::size_t limit = limits::kPluginVmMaxBytes;
     bool capHit = false;
     bool timedOut = false;
-    Clock::time_point deadline;
+    const IPluginHost* host = nullptr;
+    Clock::time_point deadline;             // on the wall: when the thread's own time is worth asking for
+    std::chrono::nanoseconds from{0};       // that time as the callback began
+    std::chrono::milliseconds budget{0};    // how much of it the callback may take
     lua_State* L = nullptr;
     lua_State* T = nullptr; // the script's own thread (its globals live there)
 
@@ -62,6 +65,12 @@ struct Vm
         {
             lua_close(L);
         }
+    }
+    void start(std::chrono::milliseconds most)
+    {
+        budget = most;
+        from = host->threadTime();
+        deadline = Clock::now() + most;
     }
     Vm(const Vm&) = delete;
     Vm& operator=(const Vm&) = delete;
@@ -91,7 +100,9 @@ void* allocate(void* data, void* block, std::size_t oldSize, std::size_t newSize
     return grown;
 }
 
-// Luau calls this at loop back-edges and calls: a callback past its deadline is ended.
+// Luau calls this at loop back-edges and calls: a callback that had the processor for longer than its budget
+// is ended. The clock on the wall is asked first (it costs next to nothing); only past the deadline, the
+// thread's own time.
 void interrupt(lua_State* L, int gc)
 {
     if (gc >= 0)
@@ -99,11 +110,22 @@ void interrupt(lua_State* L, int gc)
         return;
     }
     auto* vm = static_cast<Vm*>(lua_callbacks(L)->userdata);
-    if (Clock::now() > vm->deadline)
+    const auto now = Clock::now();
+    if (now <= vm->deadline)
     {
-        vm->timedOut = true;
-        luaL_error(L, "the callback ran longer than %d ms", static_cast<int>(kCallbackBudget.count()));
+        return;
     }
+    const auto spent = vm->host->threadTime() - vm->from;
+    if (spent < vm->budget)
+    {
+        // It waited for its turn: it still has what it did not use.
+        vm->deadline = now + std::max<Clock::duration>(
+                                 std::chrono::duration_cast<Clock::duration>(vm->budget - spent),
+                                 std::chrono::milliseconds(1));
+        return;
+    }
+    vm->timedOut = true;
+    luaL_error(L, "the callback ran longer than %d ms", static_cast<int>(vm->budget.count()));
 }
 
 struct Timer
@@ -310,6 +332,17 @@ bool contains(const std::vector<std::string>& list, std::string_view name)
 
 } // namespace
 
+struct PanelState
+{
+    domain::Value::Table values;  // everything it was told: what it opens with
+    domain::Value::Table pending; // told since the bar last heard, while it is open
+    std::vector<std::pair<std::string, int>> handlers;
+    int onClose = LUA_NOREF;
+    Clock::time_point lastFlush;
+    bool urgent = false;
+    bool open = false;
+};
+
 struct Runtime::Instance
 {
     std::string key;
@@ -318,6 +351,7 @@ struct Runtime::Instance
     std::vector<std::pair<std::string, int>> handlers;
     int onClose = LUA_NOREF;
     domain::Value::Table pending;
+    PanelState panel;
     Clock::time_point lastFlush;
     bool urgent = false;
     bool closed = false;
@@ -341,6 +375,7 @@ struct Runtime::Plugin
     std::vector<std::pair<std::uint64_t, int>> httpCallbacks;
     std::vector<std::pair<std::uint64_t, HttpResponse>> lateResponses;
     std::optional<Clock::time_point> lastHttp;
+    double httpLeft = kHttpBurst; // requests it may make now; one more every kHttpInterval
     std::deque<Clock::time_point> failures;
     std::deque<Clock::time_point> logs;
     bool failed = false;
@@ -578,15 +613,28 @@ struct Api
         return plugin.instance(std::string_view(key, length));
     }
 
-    static void setProperty(lua_State* L, Plugin& plugin, Runtime::Instance& instance, std::string_view name,
-                            int valueIndex)
+    static void put(domain::Value::Table& table, std::string_view name, domain::Value value)
     {
-        const auto& widget = *plugin.spec.manifest.widget;
+        const auto found = std::ranges::find(table, name, &domain::ValueMember::key);
+        if (found != table.end())
+        {
+            found->value = std::move(value);
+        }
+        else
+        {
+            table.push_back({std::string(name), std::move(value)});
+        }
+    }
+
+    static void setProperty(lua_State* L, Plugin& plugin, Runtime::Instance& instance, bool panel,
+                            std::string_view name, int valueIndex)
+    {
+        const auto& widget = panel ? *plugin.spec.manifest.panel : *plugin.spec.manifest.widget;
         const auto property = std::ranges::find(widget.properties, name, &domain::WidgetProperty::name);
         if (property == widget.properties.end())
         {
-            luaL_error(L, "the widget has no property '%s' ([widget.properties] in plugin.toml)",
-                       std::string(name).c_str());
+            luaL_error(L, "the %s has no property '%s' ([%s.properties] in plugin.toml)",
+                       panel ? "panel" : "widget", std::string(name).c_str(), panel ? "panel" : "widget");
         }
         domain::Value value = toValue(L, valueIndex);
         if (auto checked = domain::checkWidgetValue(widget, property->type, value); !checked)
@@ -594,15 +642,16 @@ struct Api
             luaL_error(L, "%s: %s", std::string(name).c_str(), checked.error().message().c_str());
         }
         checkImages(L, plugin, widget, property->type, value);
-        const auto found = std::ranges::find(instance.pending, name, &domain::ValueMember::key);
-        if (found != instance.pending.end())
+        if (!panel)
         {
-            found->value = std::move(value);
+            put(instance.pending, name, std::move(value));
+            return;
         }
-        else
+        if (instance.panel.open)
         {
-            instance.pending.push_back({std::string(name), std::move(value)});
+            put(instance.panel.pending, name, value);
         }
+        put(instance.panel.values, name, std::move(value));
     }
 
     // Every image a value holds, in lists and structs too.
@@ -663,7 +712,10 @@ struct Api
         }
     }
 
-    static int widgetSet(lua_State* L)
+    static int widgetSet(lua_State* L) { return setProperties(L, false); }
+    static int panelSet(lua_State* L) { return setProperties(L, true); }
+
+    static int setProperties(lua_State* L, bool panel)
     {
         Plugin& plugin = self(L);
         Runtime::Instance* instance = instanceOf(L, plugin);
@@ -682,17 +734,20 @@ struct Api
                 }
                 std::size_t length = 0;
                 const char* name = lua_tolstring(L, -2, &length);
-                setProperty(L, plugin, *instance, std::string_view(name, length), -1);
+                setProperty(L, plugin, *instance, panel, std::string_view(name, length), -1);
                 lua_pop(L, 1);
             }
             return 0;
         }
         const std::string name(checkedString(L, 2));
-        setProperty(L, plugin, *instance, name, 3);
+        setProperty(L, plugin, *instance, panel, name, 3);
         return 0;
     }
 
-    static int widgetOn(lua_State* L)
+    static int widgetOn(lua_State* L) { return answer(L, false); }
+    static int panelOn(lua_State* L) { return answer(L, true); }
+
+    static int answer(lua_State* L, bool panel)
     {
         Plugin& plugin = self(L);
         Runtime::Instance* instance = instanceOf(L, plugin);
@@ -702,25 +757,27 @@ struct Api
         {
             luaL_error(L, "w:on is for bar.widget plugins");
         }
-        const auto& callbacks = plugin.spec.manifest.widget->callbacks;
+        const auto& callbacks =
+            (panel ? plugin.spec.manifest.panel : plugin.spec.manifest.widget)->callbacks;
         if (std::ranges::find(callbacks, name, &domain::WidgetCallback::name) == callbacks.end())
         {
-            luaL_error(L, "the widget has no callback '%s' ([widget.callbacks] in plugin.toml)",
-                       name.c_str());
+            luaL_error(L, "the %s has no callback '%s' ([%s.callbacks] in plugin.toml)",
+                       panel ? "panel" : "widget", name.c_str(), panel ? "panel" : "widget");
         }
         if (instance == nullptr)
         {
             return 0;
         }
-        const auto found = std::ranges::find(instance->handlers, name, &std::pair<std::string, int>::first);
-        if (found != instance->handlers.end())
+        auto& handlers = panel ? instance->panel.handlers : instance->handlers;
+        const auto found = std::ranges::find(handlers, name, &std::pair<std::string, int>::first);
+        if (found != handlers.end())
         {
             plugin.unref(found->second);
             found->second = lua_ref(L, 3);
         }
         else
         {
-            instance->handlers.emplace_back(name, lua_ref(L, 3));
+            handlers.emplace_back(name, lua_ref(L, 3));
         }
         return 0;
     }
@@ -752,9 +809,72 @@ struct Api
         return 0;
     }
 
+    // ---- the widget's panel ---------------------------------------------------------------------
+
+    static void needClick(lua_State* L, const Plugin& plugin, const char* what)
+    {
+        if (!plugin.byUser)
+        {
+            luaL_error(L, "%s only in answer to a click", what);
+        }
+    }
+
+    static int panelOpen(lua_State* L)
+    {
+        Plugin& plugin = self(L);
+        needClick(L, plugin, "a panel opens");
+        if (Runtime::Instance* instance = instanceOf(L, plugin))
+        {
+            instance->panel.open = true;
+            instance->panel.pending.clear();
+            plugin.runtime->m_host.openPanel(instance->key, domain::Value{instance->panel.values});
+        }
+        return 0;
+    }
+
+    static int panelClose(lua_State* L)
+    {
+        Plugin& plugin = self(L);
+        if (const Runtime::Instance* instance = instanceOf(L, plugin); instance != nullptr && instance->panel.open)
+        {
+            plugin.runtime->m_host.closePanel(instance->key); // (the bar answers that it closed)
+        }
+        return 0;
+    }
+
+    static int panelOnClose(lua_State* L)
+    {
+        Plugin& plugin = self(L);
+        luaL_checktype(L, 2, LUA_TFUNCTION);
+        if (Runtime::Instance* instance = instanceOf(L, plugin))
+        {
+            plugin.unref(instance->panel.onClose);
+            instance->panel.onClose = lua_ref(L, 2);
+        }
+        return 0;
+    }
+
+    static int settings(lua_State* L)
+    {
+        const Plugin& plugin = self(L);
+        needClick(L, plugin, "the settings open");
+        plugin.runtime->m_host.showSettings(plugin.id);
+        return 0;
+    }
+
+    // Whether the person lets it read that provider or call that action: asked, not tried.
+    static int allowed(lua_State* L)
+    {
+        const Plugin& plugin = self(L);
+        const std::string_view name = checkedString(L, 1);
+        lua_pushboolean(L, contains(plugin.spec.granted.providers, name) ||
+                               contains(plugin.spec.granted.actions, name));
+        return 1;
+    }
+
     static void pushWidget(lua_State* L, Plugin& plugin, const Runtime::Instance& instance)
     {
-        lua_createtable(L, 0, 8);
+        lua_createtable(L, 0, 9);
         lua_pushlstring(L, instance.key.data(), instance.key.size());
         lua_setfield(L, -2, "id");
         pushValue(L, instance.config.isNull() ? domain::Value{domain::Value::Table{}} : instance.config);
@@ -766,12 +886,27 @@ struct Api
             {widgetAfter, "after"},
             {widgetOnClose, "onclose"},
         });
-        for (const auto& [function, name] : methods)
+        const auto give = [&](const auto& list) {
+            for (const auto& [function, name] : list)
+            {
+                lua_pushlightuserdata(L, &plugin);
+                lua_pushlstring(L, instance.key.data(), instance.key.size());
+                lua_pushcclosure(L, function, name, 2);
+                lua_setfield(L, -2, name);
+            }
+        };
+        give(methods);
+        if (plugin.spec.manifest.panel)
         {
-            lua_pushlightuserdata(L, &plugin);
-            lua_pushlstring(L, instance.key.data(), instance.key.size());
-            lua_pushcclosure(L, function, name, 2);
-            lua_setfield(L, -2, name);
+            lua_createtable(L, 0, 5);
+            give(std::to_array<std::pair<lua_CFunction, const char*>>({
+                {panelSet, "set"},
+                {panelOn, "on"},
+                {panelOpen, "open"},
+                {panelClose, "close"},
+                {panelOnClose, "onclose"},
+            }));
+            lua_setfield(L, -2, "panel");
         }
     }
 
@@ -922,15 +1057,23 @@ struct Api
         const std::uint64_t id = plugin.nextHttp++;
         plugin.httpCallbacks.emplace_back(id, lua_ref(L, next));
         const auto now = plugin.runtime->m_now;
-        if (plugin.lastHttp && now - *plugin.lastHttp < kHttpInterval)
+        if (plugin.lastHttp)
+        {
+            const std::chrono::duration<double> since = now - *plugin.lastHttp;
+            plugin.httpLeft = std::min<double>(
+                kHttpBurst, plugin.httpLeft + since / std::chrono::duration<double>(kHttpInterval));
+        }
+        plugin.lastHttp = now;
+        if (plugin.httpLeft < 1.0)
         {
             // Not an error: the answer says so, on the next turn.
             HttpResponse refused;
-            refused.error = std::format("too many requests: one every {} s", kHttpInterval.count());
+            refused.error = std::format("too many requests: {} at once, then one every {} s", kHttpBurst,
+                                        kHttpInterval.count());
             plugin.lateResponses.emplace_back(id, std::move(refused));
             return 0;
         }
-        plugin.lastHttp = now;
+        plugin.httpLeft -= 1.0;
         out.id = id;
         plugin.runtime->m_host.http(std::move(out));
         return 0;
@@ -980,8 +1123,10 @@ struct Api
     {
         lua_State* L = plugin.vm->L;
         lua_createtable(L, 0, 24);
-        lua_pushstring(L, "1.0");
+        lua_pushstring(L, "1.1");
         lua_setfield(L, -2, "version");
+        lua_pushlstring(L, plugin.spec.language.data(), plugin.spec.language.size());
+        lua_setfield(L, -2, "language");
         lua_pushlstring(L, plugin.id.data(), plugin.id.size());
         lua_setfield(L, -2, "id");
         pushValue(L,
@@ -997,6 +1142,8 @@ struct Api
         field(L, plugin, action, "action");
         field(L, plugin, onAction, "onaction");
         field(L, plugin, widget, "widget");
+        field(L, plugin, allowed, "allowed");
+        field(L, plugin, settings, "settings");
 
         lua_createtable(L, 0, 3);
         field(L, plugin, storageGet, "get");
@@ -1086,6 +1233,7 @@ Result<void> Runtime::load(PluginSpec spec, Clock::time_point now)
 
     plugin->vm = std::make_unique<Vm>();
     Vm& vm = *plugin->vm;
+    vm.host = &m_host;
     vm.L = lua_newstate(allocate, &vm);
     if (vm.L == nullptr)
     {
@@ -1121,7 +1269,7 @@ Result<void> Runtime::load(PluginSpec spec, Clock::time_point now)
         return fail(ErrorCode::System, std::format("{}: out of memory while starting", id));
     }
 
-    vm.deadline = Clock::now() + kLoadBudget;
+    vm.start(kLoadBudget);
     m_host.entering(id);
     const int status = lua_pcall(vm.T, 0, 0, 0);
     m_host.left();
@@ -1172,8 +1320,21 @@ void Runtime::unload(std::string_view id)
         std::erase_if(m_unsavedStorage, [id](const auto& entry) { return entry.first == id; });
         m_unsavedStorage.emplace_back(std::string(id), std::move((*found)->storage));
     }
+    closePanels(**found);
     m_plugins.erase(found); // closes the VM with every reference in it
     updateWatches();
+}
+
+// Nobody would answer what is clicked in them.
+void Runtime::closePanels(const Plugin& plugin)
+{
+    for (const auto& instance : plugin.instances)
+    {
+        if (std::exchange(instance->panel.open, false))
+        {
+            m_host.closePanel(instance->key);
+        }
+    }
 }
 
 std::vector<PluginStatus> Runtime::status() const
@@ -1193,7 +1354,7 @@ std::vector<PluginStatus> Runtime::status() const
 bool Runtime::call(Plugin& plugin, int arguments, std::string_view what)
 {
     Vm& vm = *plugin.vm;
-    vm.deadline = Clock::now() + kCallbackBudget;
+    vm.start(kCallbackBudget);
     vm.capHit = false;
     vm.timedOut = false;
     m_host.entering(plugin.id);
@@ -1304,11 +1465,20 @@ void Runtime::closeInstance(Plugin& plugin, Instance& instance)
         plugin.unref(timer.function);
         return true;
     });
-    for (const auto& [name, reference] : instance.handlers)
+    for (auto* handlers : {&instance.handlers, &instance.panel.handlers})
     {
-        plugin.unref(reference);
+        for (const auto& [name, reference] : *handlers)
+        {
+            plugin.unref(reference);
+        }
+        handlers->clear();
     }
-    instance.handlers.clear();
+    if (std::exchange(instance.panel.open, false))
+    {
+        m_host.closePanel(instance.key);
+    }
+    plugin.unref(instance.panel.onClose);
+    instance.panel.onClose = LUA_NOREF;
     plugin.unref(instance.onClose);
     plugin.unref(instance.object);
     instance.onClose = LUA_NOREF;
@@ -1356,6 +1526,39 @@ void Runtime::setInstances(std::span<const InstanceSpec> instances, Clock::time_
 void Runtime::widgetEvent(std::string_view key, std::string_view callback, const domain::Value::Array& args,
                           Clock::time_point now)
 {
+    answerClick(key, false, callback, args, now);
+}
+
+void Runtime::panelEvent(std::string_view key, std::string_view callback, const domain::Value::Array& args,
+                         Clock::time_point now)
+{
+    answerClick(key, true, callback, args, now);
+}
+
+void Runtime::panelClosed(std::string_view key, Clock::time_point now)
+{
+    m_now = now;
+    for (const auto& plugin : m_plugins)
+    {
+        Instance* instance = plugin->instance(key);
+        if (instance == nullptr || plugin->failed || !std::exchange(instance->panel.open, false))
+        {
+            continue;
+        }
+        instance->panel.pending.clear();
+        if (instance->panel.onClose != LUA_NOREF)
+        {
+            invokeOn(*plugin, instance->panel.onClose, [](lua_State*) { return 0; }, "panel onclose", now);
+        }
+        break;
+    }
+    flush(now);
+    reap();
+}
+
+void Runtime::answerClick(std::string_view key, bool panel, std::string_view callback,
+                          const domain::Value::Array& args, Clock::time_point now)
+{
     m_now = now;
     for (const auto& plugin : m_plugins)
     {
@@ -1364,9 +1567,9 @@ void Runtime::widgetEvent(std::string_view key, std::string_view callback, const
         {
             continue;
         }
-        const auto handler =
-            std::ranges::find(instance->handlers, callback, &std::pair<std::string, int>::first);
-        if (handler == instance->handlers.end())
+        const auto& handlers = panel ? instance->panel.handlers : instance->handlers;
+        const auto handler = std::ranges::find(handlers, callback, &std::pair<std::string, int>::first);
+        if (handler == handlers.end())
         {
             break;
         }
@@ -1380,11 +1583,12 @@ void Runtime::widgetEvent(std::string_view key, std::string_view callback, const
                 }
                 return static_cast<int>(args.size());
             },
-            std::format("widget callback '{}'", callback), now);
+            std::format("{} callback '{}'", panel ? "panel" : "widget", callback), now);
         plugin->byUser = false;
         if (Instance* still = plugin->instance(key))
         {
             still->urgent = true; // the click's answer shows at once
+            still->panel.urgent = true;
         }
         break;
     }
@@ -1562,6 +1766,15 @@ void Runtime::flush(Clock::time_point now)
         }
         for (const auto& instance : plugin->instances)
         {
+            PanelState& panel = instance->panel;
+            if (!instance->closed && panel.open && !panel.pending.empty() &&
+                (panel.urgent || now - panel.lastFlush >= kWidgetUpdateInterval))
+            {
+                m_host.setPanel(instance->key, domain::Value{std::move(panel.pending)});
+                panel.pending.clear();
+                panel.lastFlush = now;
+            }
+            panel.urgent = false;
             if (instance->closed || instance->pending.empty())
             {
                 continue;
@@ -1605,6 +1818,10 @@ std::optional<Clock::time_point> Runtime::nextWake() const
             if (!instance->closed && !instance->pending.empty())
             {
                 consider(instance->urgent ? m_now : instance->lastFlush + kWidgetUpdateInterval);
+            }
+            if (!instance->closed && instance->panel.open && !instance->panel.pending.empty())
+            {
+                consider(instance->panel.lastFlush + kWidgetUpdateInterval);
             }
         }
     }
@@ -1663,6 +1880,7 @@ void Runtime::reap()
         if (plugin->failed && plugin->vm != nullptr)
         {
             // Stopped: drop its VM (and the memory it holds); it stays listed as failed.
+            closePanels(*plugin);
             plugin->timers.clear();
             plugin->instances.clear();
             plugin->providerHandlers.clear();

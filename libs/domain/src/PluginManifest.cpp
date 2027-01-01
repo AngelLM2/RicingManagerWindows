@@ -38,7 +38,12 @@ constexpr auto kConfigTypeNames = std::to_array<EnumName<ConfigType>>({
     {ConfigType::Color, "color"},
     {ConfigType::Choice, "choice"},
     {ConfigType::String, "string"},
+    {ConfigType::Place, "place"},
 });
+
+constexpr auto kCategories =
+    std::to_array<std::string_view>({"time", "system", "media", "windows", "tools", "creatures"});
+constexpr std::size_t kPlaceNameMaxBytes = 120;
 
 constexpr auto kWidgetTypeNames = std::to_array<EnumName<WidgetType>>({
     {WidgetType::String, "string"},
@@ -150,6 +155,8 @@ std::string expectation(const ConfigField& field)
     }
     case ConfigType::String:
         return std::format("text of at most {} bytes", field.maxLength);
+    case ConfigType::Place:
+        return R"({ name = "...", latitude = ..., longitude = ... })";
     }
     return "?";
 }
@@ -157,6 +164,46 @@ std::string expectation(const ConfigField& field)
 bool inRange(const ConfigField& field, double value) noexcept
 {
     return (!field.min || value >= *field.min) && (!field.max || value <= *field.max);
+}
+
+std::optional<double> numberOf(const Value* value) noexcept
+{
+    if (value == nullptr)
+    {
+        return std::nullopt;
+    }
+    if (const auto* integer = std::get_if<std::int64_t>(&value->data))
+    {
+        return static_cast<double>(*integer);
+    }
+    const auto* real = std::get_if<double>(&value->data);
+    return real != nullptr && std::isfinite(*real) ? std::optional(*real) : std::nullopt;
+}
+
+// A place with its name and where it is, and nothing else; an empty table is none.
+std::optional<Value> placeOf(const Value& value)
+{
+    const auto* members = value.table();
+    if (members == nullptr)
+    {
+        return std::nullopt;
+    }
+    if (members->empty())
+    {
+        return value;
+    }
+    const Value* const named = value.find("name");
+    const auto* const name = named != nullptr ? std::get_if<std::string>(&named->data) : nullptr;
+    const auto latitude = numberOf(value.find("latitude"));
+    const auto longitude = numberOf(value.find("longitude"));
+    if (name == nullptr || name->empty() || name->size() > kPlaceNameMaxBytes ||
+        !isDisplaySafeText(*name, false) || !latitude || !longitude || std::abs(*latitude) > 90.0 ||
+        std::abs(*longitude) > 180.0)
+    {
+        return std::nullopt;
+    }
+    return Value{Value::Table{
+        {"latitude", Value{*latitude}}, {"longitude", Value{*longitude}}, {"name", Value{*name}}}};
 }
 
 // `value` as the field's type, or nullopt when it does not fit.
@@ -217,6 +264,8 @@ std::optional<Value> coerce(const ConfigField& field, const Value& value)
             return value;
         }
         return std::nullopt;
+    case ConfigType::Place:
+        return placeOf(value);
     }
     return std::nullopt;
 }
@@ -257,7 +306,11 @@ public:
         }
         if (const auto* widget = t.table("widget"))
         {
-            readWidget(*widget);
+            m_manifest.widget = readWidget(*widget, "widget");
+        }
+        if (const auto* panel = t.table("panel"))
+        {
+            m_manifest.panel = readWidget(*panel, "panel");
         }
         if (const auto* skin = t.table("skin"))
         {
@@ -380,6 +433,28 @@ private:
             }
         }
         m.description = t.string("description", limits::kLongTextMaxBytes).value_or("");
+        if (auto category = t.string("category"))
+        {
+            if (std::ranges::find(kCategories, *category) == kCategories.end())
+            {
+                t.error("category", std::format("unknown category '{}' (expected time, system, media, windows, "
+                                                "tools or creatures)",
+                                                *category));
+            }
+            m.category = std::move(*category);
+        }
+        if (const auto preview = t.string("preview", limits::kRelativePathMaxChars))
+        {
+            auto path = validatePackagePath(*preview);
+            if (!path || !hasExtension(*path, {"png", "jpg", "jpeg"}))
+            {
+                t.error("preview", "expected a .png or .jpg file of the plugin");
+            }
+            else
+            {
+                m.preview = std::move(*path);
+            }
+        }
         readKinds(t);
         m.minApp = t.parsed("min_app", SemVer::parse);
         if (m.minApp && *m.minApp > m_options.appVersion)
@@ -465,6 +540,11 @@ private:
             }
         }
         p.storage = t.boolean("storage").value_or(false);
+        if (p.seesClipboard() && (p.storage || !p.network.empty()))
+        {
+            // What was copied stays in the memory of the host: no way out of it, no way to the disk.
+            t.error("providers", "a plugin that reads \"clipboard\" has no network and no storage");
+        }
         t.reportUnknownKeys();
     }
 
@@ -535,6 +615,7 @@ private:
         field.type = *type;
         field.label = t.string("label").value_or(field.key);
         field.description = t.string("description", limits::kLongTextMaxBytes).value_or("");
+        field.hidden = t.boolean("hidden").value_or(false);
         bool ok = true;
 
         switch (field.type)
@@ -624,6 +705,9 @@ private:
                 field.defaultValue = Value{std::string()};
             }
             break;
+        case ConfigType::Place:
+            field.defaultValue = Value{Value::Table{}}; // nobody's city is another's
+            break;
         }
         if (field.min && field.max && *field.min > *field.max)
         {
@@ -640,9 +724,10 @@ private:
 
     // ---- [widget] -------------------------------------------------------------------------------
 
-    void readWidget(const toml::table& table)
+    // [widget] and [panel] are written the same way; a panel also says how wide it is.
+    PluginWidget readWidget(const toml::table& table, std::string_view name)
     {
-        TableReader t(table, "widget", m_diagnostics);
+        TableReader t(table, std::string(name), m_diagnostics);
         PluginWidget widget;
         if (auto ui = readPath(t, "ui", "slint"))
         {
@@ -657,7 +742,14 @@ private:
         {
             t.missing("component");
         }
-        widget.verticalComponent = readTypeName(t, "vertical_component").value_or("");
+        if (name == "panel")
+        {
+            widget.width = static_cast<int>(t.integer("width", kPanelMinWidth, kPanelMaxWidth).value_or(300));
+        }
+        else
+        {
+            widget.verticalComponent = readTypeName(t, "vertical_component").value_or("");
+        }
 
         if (const auto* structs = t.table("structs"))
         {
@@ -672,7 +764,7 @@ private:
             readCallbacks(*callbacks, t.pathOf("callbacks"), widget);
         }
         t.reportUnknownKeys();
-        m_manifest.widget = std::move(widget);
+        return widget;
     }
 
     std::optional<std::string> readTypeName(TableReader& t, std::string_view key)
@@ -1073,6 +1165,10 @@ private:
             root.warning("entry",
                          "the script never runs: only bar.widget, action and rule plugins run scripts");
         }
+        if (m.panel && (!m.widget || !m.hasScript()))
+        {
+            m_diagnostics.error("panel", "a panel opens from a widget, by its script: it needs [widget] and [entry]");
+        }
         const auto& p = m.permissions;
         if (!m.hasScript() && (!p.providers.empty() || !p.actions.empty() || !p.network.empty() || p.storage))
         {
@@ -1181,6 +1277,16 @@ std::string WidgetTypeRef::toString() const
 {
     const std::string name = structName.empty() ? std::string(domain::toString(type)) : structName;
     return array ? std::format("[{}]", name) : name;
+}
+
+std::span<const std::string_view> pluginCategories() noexcept
+{
+    return kCategories;
+}
+
+bool PluginPermissions::seesClipboard() const noexcept
+{
+    return std::ranges::find(providers, "clipboard") != providers.end();
 }
 
 bool PluginPermissions::hasSensitive() const noexcept

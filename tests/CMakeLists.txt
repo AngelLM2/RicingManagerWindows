@@ -36,6 +36,7 @@ add_executable(rmw_unit_tests
     unit/PackageTests.cpp
     unit/PartsTests.cpp
     unit/PathRulesTests.cpp
+    unit/PluginKeysTests.cpp
     unit/PluginManifestTests.cpp
     unit/PluginPlumbingTests.cpp
     unit/PluginRuntimeTests.cpp

@@ -94,7 +94,9 @@ std::string toJson(const HostPlan& plan)
                            {"folder", pathText(plugin.folder)},
                            {"granted", permissionsToJson(plugin.granted)},
                            {"config", json::fromValue(plugin.config)},
-                           {"dev", plugin.dev}});
+                           {"dev", plugin.dev},
+                           {"stamp", plugin.stamp},
+                           {"language", plugin.language}});
     }
     return json::dumpPretty(Json{{"version", kHostPlanVersion}, {"plugins", std::move(plugins)}});
 }
@@ -153,6 +155,8 @@ Result<HostPlan> hostPlanFromJson(std::string_view text)
         }
         plugin.config = std::move(*config);
         plugin.dev = json::boolOr(entry, "dev", false);
+        plugin.stamp = json::stringOr(entry, "stamp", "");
+        plugin.language = json::stringOr(entry, "language", "");
         if (std::ranges::any_of(plan.plugins, [&](const HostPlugin& other) { return other.id == plugin.id; }))
         {
             return fail(ErrorCode::InvalidData, std::format("{} is listed twice", plugin.id));

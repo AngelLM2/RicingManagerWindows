@@ -17,6 +17,8 @@ constexpr auto kProviders = std::to_array<PluginCapability>({
     {"network.stats", false, "read how much the network sends and receives"},
     {"battery", false, "read the battery level and whether the PC is plugged in"},
     {"audio.volume", false, "read the speaker volume"},
+    {"audio.apps", true, "see which apps play sound, and how loud"},
+    {"clipboard", true, "see the text you copy (never what a password manager marks as secret)"},
     {"monitors", false, "read the list of monitors"},
     {"virtual-desktops", false, "read how many virtual desktops there are and which one is shown"},
     {"media", true, "see what is playing (title, artist, app)"},
@@ -25,6 +27,8 @@ constexpr auto kProviders = std::to_array<PluginCapability>({
 });
 
 constexpr auto kActions = std::to_array<PluginCapability>({
+    {"audio.app", false, "change the volume of an app"},
+    {"clipboard.set", false, "put a text in the clipboard, when you click on it"},
     {"media.control", false, "play, pause and skip what is playing"},
     {"window.activate", false, "bring a window to the front, or minimize it when it already is"},
     {"window.focus", false, "bring a window to the front"},
@@ -82,7 +86,7 @@ bool equalsIgnoringCase(std::string_view a, std::string_view b) noexcept
 
 SemVer pluginApiVersion() noexcept
 {
-    return SemVer{1, 0, 0, {}};
+    return SemVer{1, 1, 0, {}};
 }
 
 std::span<const PluginCapability> pluginProviders() noexcept

@@ -41,6 +41,8 @@ struct PluginPermissions
     std::vector<std::string> network;   // domains (isValidNetworkDomain)
     bool storage = false;
 
+    // It sees what the person copies: it runs only once they turned it on themselves, whatever a look asks.
+    [[nodiscard]] bool seesClipboard() const noexcept;
     // Something the install prompt highlights (privacy or reach).
     [[nodiscard]] bool hasSensitive() const noexcept;
     // Every permission here is also in `granted` (an update that asks for more needs approval).
@@ -61,6 +63,7 @@ enum class ConfigType
     Color,  // "#RRGGBB", "#RRGGBBAA" or "palette.<name>"
     Choice, // one of `choices`
     String,
+    Place, // a city: { name = "Lisboa", latitude = 38.72, longitude = -9.14 }; an empty table: none yet
 };
 
 std::string_view toString(ConfigType type) noexcept;
@@ -76,6 +79,7 @@ struct ConfigField
     std::optional<double> max;
     std::vector<std::string> choices;
     std::size_t maxLength = 256; // String
+    bool hidden = false;         // still read, for the looks that have it; the window does not offer it
 };
 
 struct ConfigSchema
@@ -136,6 +140,10 @@ struct WidgetCallback
     std::vector<WidgetType> arguments; // String, Int, Float or Bool
 };
 
+// What a click on the widget may open beside the bar ([panel]): one at a time, drawn and closed by rmw-bar.
+inline constexpr int kPanelMinWidth = 160;
+inline constexpr int kPanelMaxWidth = 480;
+
 struct PluginWidget
 {
     std::string ui;                // package path of the .slint file
@@ -144,6 +152,7 @@ struct PluginWidget
     std::vector<WidgetStruct> structs;
     std::vector<WidgetProperty> properties;
     std::vector<WidgetCallback> callbacks;
+    int width = 0; // of a panel, logical pixels; 0: a widget of the bar
 
     [[nodiscard]] const WidgetStruct* findStruct(std::string_view name) const noexcept;
 };
@@ -173,6 +182,8 @@ struct PluginManifest
     std::string license;
     std::string homepage;
     std::string description;
+    std::string category; // where the window lists it: pluginCategories(); empty: with the others
+    std::string preview;  // package path of a picture of it, for its card; empty: none
     std::vector<PluginKind> kinds;
     std::optional<SemVer> minApp;
 
@@ -180,6 +191,7 @@ struct PluginManifest
     std::string script; // package path of the Luau entry point; empty = no script
     ConfigSchema config;
     std::optional<PluginWidget> widget;
+    std::optional<PluginWidget> panel;
     std::optional<BarConfig> skin; // what the skin sets: its `keys` say which
     std::vector<Tweak> tweaks;
     std::vector<PluginActionInfo> actions;
@@ -189,6 +201,9 @@ struct PluginManifest
     [[nodiscard]] bool hasScript() const noexcept { return !script.empty(); }
     [[nodiscard]] const PluginActionInfo* findAction(std::string_view action) const noexcept;
 };
+
+// "time", "system", "media", "windows", "tools", "creatures", as [plugin] category names them.
+[[nodiscard]] std::span<const std::string_view> pluginCategories() noexcept;
 
 struct PluginParseOptions
 {

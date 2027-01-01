@@ -8,6 +8,7 @@ rmw_add_library(providers
     SOURCES
         src/Brightness.cpp
         src/BrightnessRules.cpp
+        src/Clipboard.cpp
         src/Loudness.cpp
         src/Media.cpp
         src/MediaTime.cpp
