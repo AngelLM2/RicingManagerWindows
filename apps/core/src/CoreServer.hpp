@@ -14,6 +14,7 @@
 #include "rmw/platform/Supervisor.hpp"
 #include "rmw/platform/Veil.hpp"
 #include "rmw/tiling/Plan.hpp"
+#include "rmw/video/Plan.hpp"
 
 #include <array>
 #include <atomic>
