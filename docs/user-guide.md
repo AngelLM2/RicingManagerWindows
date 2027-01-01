@@ -212,6 +212,24 @@ under a bar drawn over the desktop. **If anything goes
 wrong, Ctrl+Alt+Win+T** turns the bar off and brings Windows' taskbar back. If the bar hangs or
 stops, Windows' taskbar comes back in under a second.
 
+### What the network, the volume, the battery and the clock open
+
+A click on one of them opens a panel of ours, in the bar's colors, where Windows' own flyout used to come:
+
+- **The network, the volume or the battery** open the same panel, each at its own part: the Wi-Fi (on and off,
+  the networks around with the nearest first, a click to join, the password asked right there, **Forget** and
+  **Disconnect**), Bluetooth and airplane mode when the PC has the radios, the volume with where the sound plays and
+  each app's own, the brightness of a laptop's screen, and the battery. What your PC does not have is not
+  there. A company's network, which asks for more than a password, opens Windows' own page.
+- **The clock** opens the month, with your countdowns marked and your tasks under it: the arrows, the wheel or the
+  keyboard's arrows go through the months, and a click ticks a task.
+
+Esc, a click anywhere else or a click on the same place closes them. Passwords go to Windows and nowhere else: they are
+never written down by Ricing Manager. On recent Windows 11, Windows only tells the networks around with **Location**
+on; the panel says so and takes you there. Notifications stay Windows', one click away in both panels. To have
+Windows' own flyouts back: **Settings → Ricing Manager's own panels**, or `[panels]` with `ours = false` in
+`settings.toml`.
+
 ## A Start of your own
 
 When your bar hides Windows' taskbar, its Start button and the Win key open **Ricing Manager's** Start: all your

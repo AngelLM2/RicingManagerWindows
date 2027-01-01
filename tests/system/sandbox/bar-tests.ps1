@@ -563,8 +563,52 @@ Check 'dock:the-same-bar-all-along' ([Rmw.Win]::FindWindowW('RicingManagerWindow
 if ($second) { Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue }
 if ($console) { Stop-Process -Id $console.Id -Force -ErrorAction SilentlyContinue }
 
+# ---- 4b3. what the network, the volume and the clock open: our panels, unless Windows' are wanted -------------------
+function Panel-Width {
+    $window = [IntPtr]::Zero
+    while (($window = [Rmw.Win]::FindWindowExW([IntPtr]::Zero, $window, 'RicingManagerWindows.Start', [NullString]::Value)) -ne [IntPtr]::Zero) {
+        $rect = New-Object Rmw.Win+RECT
+        if ([Rmw.Win]::IsWindowVisible($window) -and [Rmw.Win]::GetWindowRect($window, [ref]$rect) -and $rect.Right -gt $rect.Left) { return $rect.Right - $rect.Left }
+    }
+    0
+}
+$panels = Join-Path $Work 'rice-panels'
+Write-Rice $panels "[start]`nmenu = `"windows`"`n`n[[bar]]`nposition = `"bottom`"`nthickness = 48`nhide_native_taskbar = true`nleft = [`"network`"]`ncenter = [`"volume`"]`nright = [`"clock`"]`n"
+[void](Invoke-Rmw @('apply', $panels, '--wait'))
+[void](Wait-Until { (Bar-Rect).Height -eq 48 } 10)
+Start-Sleep -Seconds 2
+$line = $screen.Bottom - 24
+$middle = [int](($screen.Left + $screen.Right) / 2)
+Click ($screen.Left + 26) $line
+$network = Panel-Width
+Shot 'bar-4b-panel-network'
+Click $middle $line
+$sound = Panel-Width
+Shot 'bar-4b-panel-sound'
+Check 'panels:network-and-volume-open-ours' ($network -gt 350 -and $sound -eq $network) "network=$network volume=$sound"
+Click $middle $line
+Check 'panels:the-same-click-closes' (Wait-Until { (Panel-Width) -eq 0 } 3) ''
+Click ($screen.Right - 40) $line
+$calendar = Panel-Width
+Shot 'bar-4b-panel-calendar'
+Check 'panels:clock-opens-the-month' ($calendar -gt 300 -and $calendar -lt $network) "calendar=$calendar"
+[System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+Check 'panels:escape-closes' (Wait-Until { (Panel-Width) -eq 0 } 3) ''
+$panelSettings = Join-Path $data 'config\settings.toml'
+New-Item -ItemType Directory -Force (Split-Path $panelSettings) | Out-Null
+$settingsBefore = if (Test-Path $panelSettings) { [IO.File]::ReadAllText($panelSettings) } else { $null }
+"schema = 1`n`n[core]`nkeep_in_tray = true`n`n[panels]`nours = false`n" | Out-File $panelSettings -Encoding ascii
+$heardPanels = Wait-Until { (Get-Content (Join-Path $data 'bar\bars.json') -Raw -ErrorAction SilentlyContinue) -match '"panels":\s*\{\s*"ours":\s*false' } 15
+Start-Sleep -Seconds 3
+Click $middle $line
+Check 'panels:windows-own-when-wanted' ($heardPanels -and (Panel-Width) -eq 0) "plan heard: $heardPanels"
+Click $middle $line # the sound is back as it was
+if ($null -ne $settingsBefore) { [IO.File]::WriteAllText($panelSettings, $settingsBefore) } else { "schema = 1`n`n[core]`nkeep_in_tray = true`n" | Out-File $panelSettings -Encoding ascii }
+[void](Wait-Until { (Get-Content (Join-Path $data 'bar\bars.json') -Raw -ErrorAction SilentlyContinue) -match '"panels":\s*\{\s*"ours":\s*true' } 15)
+Start-Sleep -Seconds 3
+
 # ---- 4c. M11: Ricing Manager's Start ---------------------------------------------------------------
-function Start-Visible { [Rmw.Win]::IsWindowVisible([Rmw.Win]::FindWindowW('RicingManagerWindows.Start', [NullString]::Value)) }
+function Start-Visible { (Panel-Width) -gt 0 } # every panel is a window of that class: the one that shows
 function Press-Start {
     $b = Bar-Rect
     [void][Rmw.Win]::SetCursorPos($b.Left + 26, $b.Top + [int]($b.Height / 2))
