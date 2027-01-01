@@ -650,7 +650,6 @@ Each rice can set its plugins differently. Press Enter in a text box to save it.
 Its settings belong to a rice: edit one to change them.	As configurações dele são de um look: edite um para mudar.
 Each plugin runs apart, with only what you approve. If it fails three times in a row, it stops by itself.	Cada plugin roda separado, só com o que você aprovar. Se falhar três vezes seguidas, ele para sozinho.
 No plugins installed	Nenhum plugin instalado
-Widgets, skins, tweaks, actions and rules made by the community. Examples come in the plugins folder of Ricing Manager.	Widgets, skins, ajustes, ações e regras feitos pela comunidade. Há exemplos na pasta plugins do Ricing Manager.
 No rices yet	Nenhum look ainda
 Save your current look, import a .rice, or add a folder with a rice.toml.	Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml.
 Back to the Windows of before	Restaurar o Windows original
@@ -890,25 +889,20 @@ What is new	O que há de novo
 Look for updates	Procurar atualização
 Update now	Atualizar agora
 Install them	Instalar
-By itself: while nobody is using the PC. Your look and your settings stay.	Sozinho: quando ninguém está usando o PC. Seu visual e suas configurações ficam.
 By itself	Sozinho
 Tell me first	Me avisar
 Never	Nunca
 Windows draws the clock	O Windows desenha o relógio
 Widgets in the picture	Widgets na foto
-They are part of the photo: nothing runs on the lock screen, and whoever turns the PC on sees what is there.	São parte da foto: nada roda na tela de bloqueio, e quem ligar o PC vê o que estiver ali.
-Side of the widgets	Lado dos widgets
 {} on the lock screen	{} na tela de bloqueio
 Line	Linha
 Paper	Papel
 Pixel	Pixel
 Windows' icons	Ícones do Windows
 A friend for the mouse	Um amigo para o mouse
-It runs after the pointer, taps with each click, rolls with the wheel and naps when you rest. Clicks go through it, and it hides in full screen.	Corre atrás do ponteiro, bate a patinha a cada clique, rola com a rodinha e cochila quando você descansa. Os cliques passam por ele, e em tela cheia ele some.
 Its sounds	Os sons
 Soft paws for each click, and a voice of its own.	Patinhas macias a cada clique, e uma voz só dele.
 Loud	Alto
-A scarf in the look's color	Um lenço na cor do look
 Puppy	Cachorrinho
 Bunny	Coelhinho
 Hamster	Hamster
@@ -925,3 +919,32 @@ Two-tone	Bicolor
 Lilac	Lilás
 Honey	Mel
 Cinnamon	Canela
+It is your pointer: its paw is the tip. It runs with your hand, taps with each click, rolls with the wheel and naps when you rest. In games and full-screen videos the arrow is back.	Ele é o seu ponteiro: a patinha é a ponta. Corre com a sua mão, bate a patinha a cada clique, rola com a rodinha e cochila quando você descansa. Em jogos e vídeos em tela cheia, a seta volta.
+Where it is	Onde ele fica
+It is the pointer	Ele é o ponteiro
+Beside the arrow	Ao lado da seta
+A collar in the look's color	Uma coleira na cor do look
+Drag each one above to where you want it. They are part of the photo: nothing runs on the lock screen, and whoever turns the PC on sees what is there.	Arraste cada um ali em cima para onde quiser. São parte da foto: nada roda na tela de bloqueio, e quem ligar o PC vê o que estiver ali.
+Where the widgets are	Onde ficam os widgets
+Where I put them	Onde eu colocar
+Clock with the date	Relógio com a data
+Processor graph	Gráfico do processador
+Focus mode	Modo foco
+Little tray	Bandeja pequena
+Weather on the bar	Clima na barra
+Open windows	Janelas abertas
+How full the battery is, in a color that warns when it is low.	A carga da bateria, com uma cor que avisa quando está baixa.
+The time and the date, written the way you choose.	A hora e a data, escritas do jeito que você escolher.
+How busy the processor was in the last seconds, as little columns.	O quanto o processador trabalhou nos últimos segundos, em coluninhas.
+One shortcut hides the bar and calms the desktop; again, and all is back. Choose its keys in Shortcuts.	Um atalho esconde a barra e acalma a área de trabalho; de novo, e tudo volta. Escolha as teclas em Atalhos.
+The icons by Windows' clock, in a small pill.	Os ícones que ficam perto do relógio do Windows, numa pílula pequena.
+The song that is playing, with its buttons.	A música que está tocando, com os botões.
+The temperature and the sky of your city.	A temperatura e o céu da sua cidade.
+Your open windows as small buttons: a click brings one to the front.	Suas janelas abertas como botõezinhos: um clique traz uma para a frente.
+Put on the bar	Colocar na barra
+Install	Instalar
+Ready to use	Prontos para usar
+They come with Ricing Manager. One click puts it on the bar of the look you are editing; drag it from there to where you like.	Já vêm com o Ricing Manager. Um clique coloca na barra do look que você está editando; de lá, arraste para onde quiser.
+A plugin adds something new to the bar. Install one somebody made from its file.	Um plugin acrescenta algo novo à barra. Instale um que alguém fez a partir do arquivo dele.
+A plugin adds something new to the bar: another clock, the song that plays, a graph. Pick one below; it runs apart, with only what its card says.	Um plugin acrescenta algo novo à barra: outro relógio, a música que toca, um gráfico. Escolha um abaixo; ele roda separado, só com o que o cartão diz.
+You are told on the screen when there is one. By itself: it goes in while nobody is using the PC. Your look and your settings stay.	Você é avisado na tela quando houver uma. Sozinhas: entram enquanto ninguém usa o PC. Seu visual e suas escolhas ficam.

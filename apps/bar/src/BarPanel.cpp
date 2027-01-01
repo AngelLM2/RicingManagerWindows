@@ -1,6 +1,5 @@
 #include "BarPanel.hpp"
 
-#include "EmbeddedUi.hpp"
 #include "Glass.hpp"
 #include "Trim.hpp"
 #include "Widgets.hpp"
@@ -29,12 +28,15 @@ constexpr auto kRestsAfter = 40s;
 
 } // namespace
 
+// (What a screen does not have, it says in the log itself.)
 void BarPanel::set(const char* property, const Value& value) const
 {
-    if (!(*m_instance)->set_property(property, value))
-    {
-        log::warn("{} panel: no {}", m_source, property);
-    }
+    m_instance->set_property(property, value);
+}
+
+void BarPanel::setRows(const char* property, const BuiltUi::Rows& rows) const
+{
+    m_instance->set_rows(property, rows);
 }
 
 void BarPanel::say(const char* property, std::string_view words) const
@@ -42,15 +44,12 @@ void BarPanel::say(const char* property, std::string_view words) const
     set(property, Value(slint::SharedString(words)));
 }
 
-void BarPanel::answers(const char* callback, std::function<void(std::span<const Value>)> how)
+void BarPanel::answers(const char* callback, std::function<void(std::span<const Value>)> how) const
 {
-    if (!(*m_instance)->set_callback(callback, [how = std::move(how)](std::span<const Value> arguments) {
-            how(arguments);
-            return Value();
-        }))
-    {
-        log::warn("{} panel: no {}", m_source, callback);
-    }
+    m_instance->set_callback(callback, [how = std::move(how)](std::span<const Value> arguments) {
+        how(arguments);
+        return Value();
+    });
 }
 
 bool BarPanel::ensure()
@@ -61,7 +60,7 @@ bool BarPanel::ensure()
         return true;
     }
     const auto from = std::chrono::steady_clock::now();
-    Menu menu = makeMenu(std::string(uiSource(m_source)), m_source);
+    Menu menu = makeMenu(m_screen);
     if (menu.window == nullptr)
     {
         return false;
@@ -78,15 +77,14 @@ bool BarPanel::ensure()
         rest();
     });
     made();
-    (*m_instance)->show(); // prepared, not shown
-    log::info("{} panel: made in {} ms", m_source,
+    m_instance->show(); // prepared, not shown
+    log::info("{} panel: made in {} ms", m_screen,
               std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from)
                   .count());
     return true;
 }
 
-bool BarPanel::toggle(const slint::interpreter::ComponentInstance& bar, void* barWindow,
-                      std::string_view page)
+bool BarPanel::toggle(const BuiltUi& bar, void* barWindow, std::string_view page)
 {
     const bool same = page == m_page;
     if (std::exchange(m_waiting, false))
@@ -164,8 +162,8 @@ void BarPanel::show()
     place.from = m_look.edge;
     place.radius = kRadius;
     m_window->showAt(place, IsWindow(static_cast<HWND>(m_bar)) != FALSE ? m_bar : nullptr);
-    ui().invoke("listen", {}); // the keyboard: Esc
-    refit();                   // rows are made when they are first drawn
+    ui().invoke("listen"); // the keyboard: Esc
+    refit();               // rows are made when they are first drawn
 }
 
 bar::Rect BarPanel::wanted() const
@@ -213,11 +211,11 @@ void BarPanel::rest()
             return;
         }
         forgotten();
-        (*m_instance)->hide();
+        m_instance->hide();
         m_window = nullptr;
         m_instance.reset();
         giveBackMemory();
-        log::info("{} panel: given back", m_source);
+        log::info("{} panel: given back", m_screen);
     });
 }
 
@@ -234,7 +232,7 @@ void BarPanel::shutdown()
     {
         m_window->setOnHidden({});
         forgotten();
-        (*m_instance)->hide();
+        m_instance->hide();
         m_window = nullptr;
         m_instance.reset();
     }

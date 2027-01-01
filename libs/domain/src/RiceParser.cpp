@@ -833,6 +833,24 @@ private:
             }
         }
         config.side = t.enumeration<LockSide>("side", kLockSideNames).value_or(config.side);
+        if (const auto* places = t.table("places"))
+        {
+            for (const auto& [key, node] : *places)
+            {
+                const auto* pair = node.as_array();
+                const auto part = [&](std::size_t i) { return pair->get(i)->value<double>().value_or(-1.0); };
+                if (std::ranges::find(known, key.str()) == known.end() || pair == nullptr ||
+                    pair->size() != 2 || !(part(0) >= 0.0 && part(0) <= 1.0) ||
+                    !(part(1) >= 0.0 && part(1) <= 1.0))
+                {
+                    errorAt(m_diagnostics, node, t.pathOf("places"),
+                            "expected one of the widgets and where its middle is, in parts of the picture: "
+                            "weather = [0.8, 0.5]");
+                    continue;
+                }
+                config.places.push_back({std::string(key.str()), part(0), part(1)});
+            }
+        }
         if (!config.image.empty() && config.spotlight == true)
         {
             t.error("spotlight",

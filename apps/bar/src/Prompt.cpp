@@ -1,6 +1,5 @@
 #include "Prompt.hpp"
 
-#include "EmbeddedUi.hpp"
 #include "Glass.hpp"
 #include "Widgets.hpp"
 
@@ -36,18 +35,18 @@ bool Prompt::ensure()
     {
         return true;
     }
-    Menu made = makeMenu(std::string(uiSource("prompt")), "prompt");
+    Menu made = makeMenu("prompt");
     if (made.window == nullptr)
     {
         return false;
     }
     m_instance = std::move(made.instance);
     m_window = made.window;
-    (*m_instance)->set_callback("accepted", [this](std::span<const Value>) {
+    m_instance->set_callback("accepted", [this](std::span<const Value>) {
         accepted();
         return Value();
     });
-    (*m_instance)->set_callback("chosen", [this](std::span<const Value> arguments) {
+    m_instance->set_callback("chosen", [this](std::span<const Value> arguments) {
         const auto which = arguments.empty() ? std::nullopt : arguments[0].to_number();
         if (which && m_ask.choose)
         {
@@ -55,11 +54,11 @@ bool Prompt::ensure()
         }
         return Value();
     });
-    (*m_instance)->set_callback("dismiss", [this](std::span<const Value>) {
+    m_instance->set_callback("dismiss", [this](std::span<const Value>) {
         m_window->hide();
         return Value();
     });
-    (*m_instance)->show(); // prepared, not shown
+    m_instance->show(); // prepared, not shown
     return true;
 }
 
@@ -73,7 +72,7 @@ void Prompt::open(const PanelLook& look, const PanelAnchor& anchor, Ask ask, con
     m_near = anchor;
     m_ask = std::move(ask);
     m_owner = owner;
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     const double radius = 16.0;
     wear(*instance, look, radius);
     const domain::Color on = inkOver({look.accent.red(), look.accent.green(), look.accent.blue(), 255});
@@ -102,7 +101,7 @@ void Prompt::open(const PanelLook& look, const PanelAnchor& anchor, Ask ask, con
                   pixelsOf(*instance, "want-height", anchor.scale),
                   static_cast<std::int32_t>(std::lround(kGap * anchor.scale)));
     m_window->showAt(place);
-    instance->invoke("start", {});
+    instance->invoke("start");
 }
 
 void Prompt::refit()
@@ -114,8 +113,8 @@ void Prompt::refit()
     m_window->settle();
     m_window->moveTo(panelRect(m_look.edge, m_near.bar, m_near.work, (m_near.bar.left + m_near.bar.right) / 2,
                                (m_near.bar.top + m_near.bar.bottom) / 2,
-                               pixelsOf(**m_instance, "want-width", m_near.scale),
-                               pixelsOf(**m_instance, "want-height", m_near.scale),
+                               pixelsOf(*m_instance, "want-width", m_near.scale),
+                               pixelsOf(*m_instance, "want-height", m_near.scale),
                                static_cast<std::int32_t>(std::lround(kGap * m_near.scale))));
 }
 
@@ -130,15 +129,15 @@ void Prompt::offer(const std::vector<std::string>& choices)
     {
         model->push_back(text(choice));
     }
-    (*m_instance)->set_property("choices", Value(std::shared_ptr<slint::Model<Value>>(model)));
-    (*m_instance)->set_property("note", text(""));
+    m_instance->set_property("choices", Value(std::shared_ptr<slint::Model<Value>>(model)));
+    m_instance->set_property("note", text(""));
     refit();
 }
 
 void Prompt::accepted()
 {
     const auto value = [this](const char* property) {
-        const auto got = (*m_instance)->get_property(property);
+        const auto got = m_instance->get_property(property);
         const auto words = got ? got->to_string() : std::nullopt;
         std::string out = words ? std::string(*words) : std::string();
         out.erase(0, std::min(out.find_first_not_of(" \t"), out.size()));
@@ -163,9 +162,9 @@ void Prompt::finish(const std::string& problem)
         return;
     }
     const bool waiting = problem == kWait;
-    (*m_instance)->set_property("trouble", Value(!waiting));
-    (*m_instance)
-        ->set_property("note", text(waiting ? (portuguese() ? "Procurando..." : "Looking...") : problem));
+    m_instance->set_property("trouble", Value(!waiting));
+    m_instance->set_property("note",
+                             text(waiting ? (portuguese() ? "Procurando..." : "Looking...") : problem));
     refit();
 }
 
@@ -187,7 +186,7 @@ void Prompt::shutdown()
     m_ask = {};
     if (m_instance)
     {
-        (*m_instance)->hide();
+        m_instance->hide();
     }
     m_instance.reset();
     m_window = nullptr;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BuiltUi.hpp"
 #include "IslandWindow.hpp"
 #include "Lyrics.hpp"
 #include "PanelLook.hpp"
@@ -120,7 +121,7 @@ private:
     void over(bool files);
 
     Host m_host;
-    std::optional<Instance> m_instance;
+    Ui m_instance;
     IslandWindow* m_window = nullptr; // Slint owns it
     domain::IslandConfig m_config;
     Place m_place;

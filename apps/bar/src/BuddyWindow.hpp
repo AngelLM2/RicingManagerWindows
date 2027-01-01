@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BuddyVoice.hpp"
+#include "DotPointer.hpp"
 
 #include "rmw/bar/BuddyMind.hpp"
 #include "rmw/domain/Color.hpp"
@@ -9,19 +10,24 @@
 
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
+#include <utility>
 
 namespace rmw::barapp
 {
 
-// The companion of the mouse, on the screen: a small window over everything that no click ever touches. It
-// hears the mouse alone (MouseEar), and hides while a game or a video fills the screen. Running it is drawn
-// with the screen; sitting, some times a second; asleep, a few.
+// The animal of the mouse, on the screen: a small window over everything that no click ever touches. It is
+// the pointer (its paw on the dot that takes the arrow's place, DotPointer.hpp), or runs after the arrow. It
+// hears the mouse alone (MouseEar), and leaves while a game or a video fills the screen, with Windows' arrow
+// back. Running it is drawn with the screen; sitting, some times a second; asleep, a few.
 class BuddyWindow
 {
 public:
     // `greets`: it was asked for just now, and says hello.
-    BuddyWindow(domain::BuddySettings settings, domain::Color scarf, bool greets);
+    // `folder`: the bar's, for what the core puts back after a bar that ended badly.
+    BuddyWindow(domain::BuddySettings settings, domain::Color scarf, bool greets,
+                std::filesystem::path folder);
     ~BuddyWindow();
     BuddyWindow(const BuddyWindow&) = delete;
     BuddyWindow& operator=(const BuddyWindow&) = delete;
@@ -39,6 +45,10 @@ private:
     void look(); // where the pointer is, and on which monitor
     void speak();
     void draw();
+    void put();                                                 // where the hand is now, as it is drawn
+    [[nodiscard]] std::pair<long, long> place() const noexcept; // its window's corner
+    void point();                                               // Windows' pointers, as they should be now
+    void leave(); // for a while: another app has the whole screen
     void release() noexcept;
 
     domain::BuddySettings m_settings;
@@ -53,6 +63,13 @@ private:
     bool m_framed = false;     // the next frame of the screen was asked for
     bool m_away = false;
     bool m_shown = false;
+    bool m_pointerSeen = false;   // this PC has a pointer that shows
+    bool m_pointerHidden = false; // ... and an app hides it now (a text being written)
+    float m_screenZoom = 1.0F;    // pixels to a logical one
+    float m_dotZoom = 0.0F;       // what the dot was made for; 0: it is to be made
+    long m_drawnX = 0;            // the pointer, when it was drawn last
+    long m_drawnY = 0;
+    DotPointer m_dot;
     std::chrono::steady_clock::time_point m_last;
     std::chrono::steady_clock::time_point m_looked; // for a full-screen app
     std::chrono::steady_clock::time_point m_waited; // for the pointer that says something loads

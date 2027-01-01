@@ -122,14 +122,14 @@ private:
             if (newCover)
             {
                 const slint::Image cover = m_state.cover
-                                               ? coverImage(*m_state.cover, AppFaces::coverSideIn(*instance))
+                                               ? coverImage(*m_state.cover, AppFaces::coverSideIn(instance))
                                                : slint::Image();
-                (*instance)->set_property(m_prefix + "-cover", Value(cover));
-                (*instance)->set_property(m_prefix + "-has-cover", Value(cover.size().width > 0));
+                instance->set_property(m_prefix + "-cover", Value(cover));
+                instance->set_property(m_prefix + "-has-cover", Value(cover.size().width > 0));
             }
-            (*instance)->set_property(m_prefix + "-title", Value(slint::SharedString(m_state.title)));
-            (*instance)->set_property(m_prefix + "-playing", Value(m_state.playing));
-            (*instance)->set_property(m_prefix + "-shown", Value(!m_state.title.empty()));
+            instance->set_property(m_prefix + "-title", Value(slint::SharedString(m_state.title)));
+            instance->set_property(m_prefix + "-playing", Value(m_state.playing));
+            instance->set_property(m_prefix + "-shown", Value(!m_state.title.empty()));
         }
         showProgress();
         // The line goes on by itself while it plays: players only say where they are now and then.
@@ -158,14 +158,14 @@ private:
         }
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_property(m_prefix + "-progress", Value(done));
+            instance->set_property(m_prefix + "-progress", Value(done));
         }
     }
 
     static constexpr auto kProgressEvery = std::chrono::seconds(2); // 44 px for a song: a pixel every 5 s
 
     std::string m_prefix;
-    slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
+    std::weak_ptr<BuiltUi> m_instance;
     std::shared_ptr<Owner> m_owner;
     providers::MediaState m_state;
     bool m_told = false;

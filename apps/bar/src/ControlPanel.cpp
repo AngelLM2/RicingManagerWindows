@@ -520,7 +520,7 @@ void ControlPanel::tellNetworks()
     }
     if (place(m_networkRows, rows))
     {
-        set("networks", Value(std::shared_ptr<slint::Model<Value>>(m_networkRows)));
+        setRows("networks", m_networkRows);
         rowsChanged();
     }
     say("trouble", trouble);
@@ -682,7 +682,7 @@ void ControlPanel::tellSound()
     }
     if (place(m_appRows, rows))
     {
-        set("apps", Value(std::shared_ptr<slint::Model<Value>>(m_appRows)));
+        setRows("apps", m_appRows);
         rowsChanged();
     }
 }
@@ -700,7 +700,7 @@ void ControlPanel::tellOutputs()
     }
     if (place(m_outputRows, rows))
     {
-        set("outputs", Value(std::shared_ptr<slint::Model<Value>>(m_outputRows)));
+        setRows("outputs", m_outputRows);
         rowsChanged();
     }
 }

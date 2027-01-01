@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <array>
 #include <format>
+#include <map>
+#include <vector>
 
 namespace rmw::bar
 {
@@ -37,7 +39,112 @@ export component Bar inherits Window {
     in property <int> edit-grip: -1; // the handle under the mouse
 )";
 
+// The name a line gives to a component, a struct or a global of ours: "export component RmwClock inherits
+// ...".
+std::string_view nameGiven(std::string_view line) noexcept
+{
+    const auto past = [&line](std::string_view word) {
+        const bool there = line.starts_with(word);
+        line.remove_prefix(there ? word.size() : 0);
+        return there;
+    };
+    past("export ");
+    if (!past("component ") && !past("struct ") && !past("global "))
+    {
+        return {};
+    }
+    const std::string_view name = line.substr(0, line.find_first_of(" {"));
+    return name.starts_with("Rmw") ? name : std::string_view{};
+}
+
+// Calls `found` with every name of ours in `text`.
+template <typename Found>
+void namesIn(std::string_view text, Found found)
+{
+    const auto letter = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+    };
+    for (std::size_t at = text.find("Rmw"); at != std::string_view::npos; at = text.find("Rmw", at))
+    {
+        std::size_t end = at;
+        while (end < text.size() && letter(text[end]))
+        {
+            ++end;
+        }
+        found(text.substr(at, end - at));
+        at = end;
+    }
+}
+
 } // namespace
+
+std::string onlyUsed(std::string_view source)
+{
+    // Each of ours from its first line to the brace that closes it, at the start of a line; what is between
+    // them (the generated bar, the plugins' own) stays.
+    struct Part
+    {
+        std::string_view text;
+        bool used = false;
+    };
+    std::vector<Part> parts;
+    std::map<std::string_view, std::size_t> ours;
+    std::size_t from = 0;
+    std::size_t inside = std::string_view::npos; // where the one being read begins
+    for (std::size_t at = 0; at < source.size();)
+    {
+        const std::size_t next = std::min(source.find('\n', at), source.size() - 1) + 1;
+        const std::string_view line = source.substr(at, next - at);
+        if (inside != std::string_view::npos)
+        {
+            if (line.starts_with('}'))
+            {
+                parts.push_back({source.substr(inside, next - inside), false});
+                inside = std::string_view::npos;
+                from = next;
+            }
+        }
+        else if (const std::string_view name = nameGiven(line); !name.empty())
+        {
+            parts.push_back({source.substr(from, at - from), true});
+            ours[name] = parts.size();
+            inside = at;
+        }
+        at = next;
+    }
+    parts.push_back({source.substr(inside == std::string_view::npos ? from : inside), true});
+    std::vector<std::size_t> look;
+    for (std::size_t i = 0; i < parts.size(); ++i)
+    {
+        if (parts[i].used)
+        {
+            look.push_back(i);
+        }
+    }
+    while (!look.empty())
+    {
+        const std::string_view text = parts[look.back()].text;
+        look.pop_back();
+        namesIn(text, [&](std::string_view name) {
+            const auto one = ours.find(name);
+            if (one != ours.end() && one->second < parts.size() && !parts[one->second].used)
+            {
+                parts[one->second].used = true;
+                look.push_back(one->second);
+            }
+        });
+    }
+    std::string out;
+    out.reserve(source.size());
+    for (const Part& part : parts)
+    {
+        if (part.used)
+        {
+            out += part.text;
+        }
+    }
+    return out;
+}
 
 GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const WidgetKind> kinds,
                                std::string_view widgetSources)

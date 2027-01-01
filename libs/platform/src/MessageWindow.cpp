@@ -288,10 +288,6 @@ std::intptr_t MessageWindow::handle(unsigned message, std::uintptr_t wParam, std
         {
             showMenu();
         }
-        else if (LOWORD(lParam) == NIN_BALLOONUSERCLICK)
-        {
-            emit({SystemEventKind::NoticeClicked});
-        }
         return 0;
     case kRunTasks: {
         std::vector<std::function<void()>> tasks;
@@ -443,8 +439,8 @@ void MessageWindow::showMenu()
     // Required for the menu to close when the user clicks elsewhere.
     const bool front = SetForegroundWindow(static_cast<HWND>(m_window)) != FALSE;
     log::info("tray: menu at {},{} (in front: {})", cursor.x, cursor.y, front);
-    if (TrackPopupMenuEx(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, cursor.x, cursor.y, static_cast<HWND>(m_window),
-                         nullptr) == FALSE)
+    if (TrackPopupMenuEx(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, cursor.x, cursor.y,
+                         static_cast<HWND>(m_window), nullptr) == FALSE)
     {
         log::warn("tray: the menu did not open ({})", GetLastError());
     }
@@ -491,8 +487,8 @@ void MessageWindow::rearm(std::size_t index)
     // would wake this loop forever. A new watch if the folder is there again, else none.
     const Error error = lastError("FindNextChangeNotification");
     FindCloseChangeNotification(watch.handle);
-    const auto handle = FindFirstChangeNotificationW(watch.folder.c_str(), FALSE,
-                                                     FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE);
+    const auto handle = FindFirstChangeNotificationW(
+        watch.folder.c_str(), FALSE, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE);
     if (handle != INVALID_HANDLE_VALUE)
     {
         watch.handle = handle;

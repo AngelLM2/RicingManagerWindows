@@ -298,6 +298,19 @@ public:
         }
         out.side = json::stringOr(json, "side", "right") == "left" ? domain::LockSide::Left
                                                                    : domain::LockSide::Right;
+        const Json places = json::memberOr(json, "places", Json::array());
+        const auto part = [](const Json& entry, std::string_view key) {
+            const Json value = json::memberOr(entry, key, Json());
+            return value.is_number() ? std::clamp(value.get<double>(), 0.0, 1.0) : 0.5;
+        };
+        for (const auto& entry : places.is_array() && places.size() <= kinds.size() ? places : Json::array())
+        {
+            const std::string kind = json::stringOr(entry, "kind", "");
+            if (std::ranges::find(kinds, std::string_view(kind)) != kinds.end())
+            {
+                out.places.push_back({kind, part(entry, "x"), part(entry, "y")});
+            }
+        }
         auto picture = utf8To16(json::stringOr(json, "picture", ""));
         if (!picture)
         {
@@ -509,6 +522,7 @@ std::optional<LockPlan> lockFromRice(const domain::Rice& rice, std::optional<dom
     };
     LockPlan lock;
     lock.side = rice.lockscreen->side;
+    lock.places = rice.lockscreen->places;
     for (const std::string& kind : rice.lockscreen->widgets)
     {
         domain::DeskWidget widget;
@@ -609,7 +623,13 @@ std::string toJson(const Plan& plan)
     Json lock;
     if (plan.lock)
     {
+        Json places = Json::array();
+        for (const auto& place : plan.lock->places)
+        {
+            places.push_back({{"kind", place.kind}, {"x", place.x}, {"y", place.y}});
+        }
         lock = {{"widgets", widgetsJson(plan.lock->widgets)},
+                {"places", std::move(places)},
                 {"side", std::string(domain::toString(plan.lock->side))},
                 {"picture", utf16To8Lossy(plan.lock->picture.native())},
                 {"source", plan.lock->source},
@@ -649,6 +669,7 @@ std::string toJson(const Plan& plan)
                              {"lock", std::move(lock)},
                              {"buddy", plan.buddy ? buddyToJson(*plan.buddy) : Json(nullptr)},
                              {"panels", {{"ours", plan.ourPanels}}},
+                             {"update", plan.update ? noticeToJson(*plan.update) : Json(nullptr)},
                              {"palette", std::move(palette)},
                              {"off", plan.off},
                              {"sources",
@@ -760,6 +781,15 @@ Result<Plan> planFromJson(std::string_view text)
         }
         plan.island = std::move(*read);
     }
+    if (const Json update = json::memberOr(root, "update", Json()); update.is_object())
+    {
+        // (A version and nothing else: it goes in an address.)
+        if (auto version = domain::SemVer::parse(json::stringOr(update, "version", "")))
+        {
+            plan.update = UpdateNotice{version->toString(), json::boolOr(update, "arrived", false),
+                                       json::boolOr(update, "itself", false)};
+        }
+    }
     if (const Json buddy = json::memberOr(root, "buddy", Json()); buddy.is_object())
     {
         domain::BuddySettings read;
@@ -769,6 +799,7 @@ Result<Plan> planFromJson(std::string_view text)
         read.volume =
             static_cast<int>(std::clamp<std::int64_t>(json::intOr(buddy, "volume", read.volume), 0, 100));
         read.scarf = json::boolOr(buddy, "scarf", true);
+        read.pointer = json::boolOr(buddy, "pointer", true);
         if (std::ranges::find(domain::buddyKinds(), read.kind) != domain::buddyKinds().end())
         {
             plan.buddy = std::move(read);
@@ -852,13 +883,15 @@ Result<Plan> planFromJson(std::string_view text)
     return plan;
 }
 
+Json noticeToJson(const UpdateNotice& notice)
+{
+    return {{"version", notice.version}, {"arrived", notice.arrived}, {"itself", notice.itself}};
+}
+
 Json buddyToJson(const domain::BuddySettings& buddy)
 {
-    return {{"kind", buddy.kind},
-            {"coat", buddy.coat},
-            {"size", domain::toString(buddy.size)},
-            {"volume", buddy.volume},
-            {"scarf", buddy.scarf}};
+    return {{"kind", buddy.kind},     {"coat", buddy.coat},   {"size", domain::toString(buddy.size)},
+            {"volume", buddy.volume}, {"scarf", buddy.scarf}, {"pointer", buddy.pointer}};
 }
 
 Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
@@ -898,6 +931,7 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
     next.off = before.off;
     next.lock = before.lock;
     next.buddy = before.buddy;
+    next.update = before.update;
     return next;
 }
 
@@ -917,7 +951,7 @@ bool isEmpty(const Plan& plan) noexcept
 {
     return (plan.bars.empty() || plan.barsOff || plan.isOff("bar")) &&
            (plan.widgets.empty() || plan.isOff("widgets")) && (!plan.pet || plan.isOff("pet")) &&
-           (!plan.island || plan.isOff("island")) && !plan.lock && !plan.buddy;
+           (!plan.island || plan.isOff("island")) && !plan.lock && !plan.buddy && !plan.update;
 }
 
 bool hasLook(const Plan& plan) noexcept

@@ -67,14 +67,14 @@ constexpr auto kOwnChangesGrace = 4s;
 constexpr auto kWindowAnswer = 10s;
 constexpr std::chrono::milliseconds kLookSettles{
     700}; // the bars and the video of a look just applied show up
-constexpr std::array<std::string_view, 31> kMethods = {
+constexpr std::array<std::string_view, 32> kMethods = {
     "status.get",       "rice.validate",   "rice.apply",     "restore.original", "snapshot.list",
     "snapshot.restore", "monitors.list",   "action.run",     "action.list",      "module.inspect",
     "rice.export",      "settings.reload", "autostart.get",  "autostart.set",    "plugin.list",
     "plugin.approve",   "plugin.enable",   "plugin.disable", "plugin.dev",       "plugin.install",
     "plugin.remove",    "plugin.status",   "plugin.report",  "apps.list",        "rice.import",
     "recover",          "part.set",        "rice.applied",   "update.look",      "update.install",
-    "lockscreen.drawn",
+    "lockscreen.drawn", "update.later",
 };
 constexpr std::string_view kScheduleMeta = "appearance_schedule";
 constexpr std::string_view kRotationMeta = "wallpaper_rotation";
@@ -1059,6 +1059,23 @@ void CoreServer::setBuddy(domain::BuddySettings buddy)
     notifyResident();
 }
 
+void CoreServer::setUpdateNotice(std::optional<bar::UpdateNotice> notice)
+{
+    std::optional<std::string> plan;
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        // (The first time, the plan kept from the last session may say one that is over.)
+        if (std::exchange(m_noticeKnown, true) && m_updateNotice == notice)
+        {
+            return;
+        }
+        m_updateNotice = notice;
+        plan = m_barPlan;
+    }
+    writeBarPlan(plan, false);
+    notifyResident();
+}
+
 void CoreServer::restBuddy(bool rests)
 {
     {
@@ -1078,15 +1095,17 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
     // The user's Win key choice (settings.toml) goes with the rice's bars.
     std::optional<std::string> plan = given;
     std::optional<domain::BuddySettings> buddy;
+    bool notice = false;
     {
         const std::scoped_lock lock(m_scheduleMutex);
+        notice = m_updateNotice.has_value();
         buddy = m_buddy.there() && !m_buddyRests ? std::optional(m_buddy) : std::nullopt;
     }
-    if (!plan && buddy)
+    if (!plan && (buddy || notice))
     {
         plan = bar::toJson(bar::Plan{}); // no look, and the companion all the same
     }
-    else if (plan && !buddy)
+    else if (plan && !buddy && !notice)
     {
         // There for the companion alone, it goes with it.
         if (const auto what = bar::planFromJson(*plan); what && !bar::hasLook(*what))
@@ -1104,6 +1123,7 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
             (*parsed)["start"]["language"] = m_startLanguage;
             (*parsed)["panels"]["ours"] = m_ourPanels;
             (*parsed)["buddy"] = buddy ? bar::buddyToJson(*buddy) : Json(nullptr);
+            (*parsed)["update"] = m_updateNotice ? bar::noticeToJson(*m_updateNotice) : Json(nullptr);
             // Switched off, the bars go and the widgets stay. New bars are meant to be seen.
             (*parsed)["barsOff"] = m_barOff && !newBars;
             // What the user left out of every look stays in the plan, and does not show.
@@ -1718,8 +1738,21 @@ void CoreServer::stopBar()
     }
 }
 
+void CoreServer::giveBackPointer() const
+{
+    // While the animal is the pointer, Windows' arrow is a dot (apps/bar/src/DotPointer.hpp).
+    const auto note = m_options.dataDirectory / L"bar" / L"pointer.ours";
+    std::error_code ec;
+    if (std::filesystem::remove(note, ec))
+    {
+        SystemParametersInfoW(SPI_SETCURSORS, 0, nullptr, 0);
+        log::warn("pointer: a bar that ended badly had put its own; Windows' are back");
+    }
+}
+
 void CoreServer::giveBackBarSpace()
 {
+    giveBackPointer();
     const std::scoped_lock lock(m_barSpaceMutex);
     const auto file = m_options.dataDirectory / L"bar" / L"space.json";
     auto bytes = platform::readFileLimited(file, kBarSpaceMaxBytes);
@@ -2959,12 +2992,16 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
         }
         return onWindow([resident] { return resident->reloadSettings(); });
     }
-    if (method == "update.look" || method == "update.install")
+    if (method == "update.look" || method == "update.install" || method == "update.later")
     {
         Resident* resident = m_resident.load();
         if (resident == nullptr)
         {
             return fail(ErrorCode::Busy, "Ricing Manager is stopping");
+        }
+        if (method == "update.later")
+        {
+            return onWindow([resident] { return resident->updateLater(); });
         }
         const bool install = method == "update.install";
         auto answer = onWindow([resident, install] { return resident->update(install); });

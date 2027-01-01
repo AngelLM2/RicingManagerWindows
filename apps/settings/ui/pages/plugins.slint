@@ -1,7 +1,7 @@
 import { Api, PluginRow, ConfigField } from "../api.slint";
 import {
     Button, Chip, ComboBox, Empty, Grid, Heading, Hint, Icon, IconButton, Icons, LineEdit, Metrics, Mood, PageHeader,
-    Pressable, Problem, ScrollView, SettingRow, Switch, Theme,
+    Pressable, Problem, ScrollView, Section, SettingRow, Switch, Theme,
 } from "../common.slint";
 import { Words } from "../words.slint";
 
@@ -29,7 +29,7 @@ component PluginTile inherits Pressable {
     property <bool> on: root.plugin.state == "running" || root.plugin.state == "enabled";
     property <bool> bad: root.plugin.state == "needs-approval" || root.plugin.state == "stopped" || root.plugin.state == "broken";
     property <color> tone: mod(root.index, 3) == 0 ? Theme.accent : mod(root.index, 3) == 1 ? Theme.accent2 : Theme.accent3;
-    label: root.plugin.name;
+    label: Words.plugin-name(root.plugin.id, root.plugin.name);
     accessible-description: Words.state(root.plugin.state);
     accessible-item-selected: root.selected;
     ring-radius: 16px;
@@ -98,7 +98,7 @@ component PluginTile inherits Pressable {
             alignment: center;
             spacing: 1px;
             Text {
-                text: root.plugin.name;
+                text: root.label;
                 color: Theme.ink;
                 font-size: 16px;
                 font-weight: 700;
@@ -113,6 +113,66 @@ component PluginTile inherits Pressable {
                 font-weight: root.bad ? 600 : 500;
                 overflow: elide;
                 accessible-role: AccessibleRole.none;
+            }
+        }
+    }
+}
+
+// One that comes with the app: what it shows, what it uses, and one button.
+component SampleCard inherits Rectangle {
+    in property <PluginRow> plugin;
+    border-radius: 18px;
+    background: Theme.panel;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 7px;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    size: 24px;
+                    source: Look.icon(root.plugin.id);
+                    color: Theme.accent;
+                }
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                text: Words.plugin-name(root.plugin.id, root.plugin.name);
+                color: Theme.ink;
+                font-size: 16px;
+                font-weight: 700;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        Text {
+            text: Words.plugin-about(root.plugin.id, root.plugin.description);
+            color: Theme.ink;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+
+        for permission in root.plugin.permissions: Hint {
+            text: "· " + permission.description;
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: root.plugin.can-enable ? @tr("Turn on") : Api.editing ? @tr("Put on the bar") : @tr("Install");
+                enabled: !Api.busy;
+                accessible-label: @tr("Use {}", Words.plugin-name(root.plugin.id, root.plugin.name));
+                clicked => {
+                    Api.plugin-add(root.plugin.id);
+                }
             }
         }
     }
@@ -167,6 +227,7 @@ component FieldEditor inherits SettingRow {
 // The plugin on show: what it is, what it may do, its settings in the edited rice.
 component Details inherits Rectangle {
     in property <PluginRow> plugin;
+    property <string> name: Words.plugin-name(root.plugin.id, root.plugin.name);
     background: Theme.panel;
     border-radius: 20px;
     vertical-stretch: 0;
@@ -179,7 +240,7 @@ component Details inherits Rectangle {
         VerticalLayout {
             spacing: 6px;
             Text {
-                text: root.plugin.name;
+                text: root.name;
                 color: Theme.ink;
                 font-family: Theme.title-font;
                 font-size: 30px;
@@ -193,7 +254,7 @@ component Details inherits Rectangle {
             }
 
             if root.plugin.description != "": Text {
-                text: root.plugin.description;
+                text: Words.plugin-about(root.plugin.id, root.plugin.description);
                 color: Theme.dim;
                 font-size: 15px;
                 wrap: word-wrap;
@@ -252,7 +313,7 @@ component Details inherits Rectangle {
             if root.plugin.state == "needs-approval": Button {
                 text: @tr("Approve");
                 primary: true;
-                accessible-label: @tr("Approve what {} asks for", root.plugin.name);
+                accessible-label: @tr("Approve what {} asks for", root.name);
                 clicked => {
                     Api.plugin-approve(root.plugin.id);
                 }
@@ -261,7 +322,7 @@ component Details inherits Rectangle {
             if root.plugin.can-enable && (root.plugin.state == "off" || root.plugin.state == "stopped"): Button {
                 text: @tr("Turn on");
                 primary: true;
-                accessible-label: @tr("Turn on {}", root.plugin.name);
+                accessible-label: @tr("Turn on {}", root.name);
                 clicked => {
                     Api.plugin-enable(root.plugin.id, true);
                 }
@@ -269,7 +330,7 @@ component Details inherits Rectangle {
 
             if root.plugin.can-enable && (root.plugin.state == "running" || root.plugin.state == "enabled"): Button {
                 text: @tr("Turn off");
-                accessible-label: @tr("Turn off {}", root.plugin.name);
+                accessible-label: @tr("Turn off {}", root.name);
                 clicked => {
                     Api.plugin-enable(root.plugin.id, false);
                 }
@@ -277,7 +338,7 @@ component Details inherits Rectangle {
 
             Button {
                 text: @tr("Uninstall");
-                accessible-label: @tr("Uninstall {}", root.plugin.name);
+                accessible-label: @tr("Uninstall {}", root.name);
                 clicked => {
                     Api.confirm-what = "remove-plugin";
                     Api.confirm-arg = root.plugin.id;
@@ -290,7 +351,7 @@ component Details inherits Rectangle {
             Button {
                 primary: !root.plugin.in-rice && root.plugin.state != "needs-approval" && !root.plugin.can-enable;
                 text: root.plugin.in-rice ? @tr("Remove from this rice") : @tr("Use in this rice");
-                accessible-label: root.plugin.in-rice ? @tr("Remove {} from this rice", root.plugin.name) : @tr("Use {} in this rice", root.plugin.name);
+                accessible-label: root.plugin.in-rice ? @tr("Remove {} from this rice", root.name) : @tr("Use {} in this rice", root.name);
                 clicked => {
                     Api.plugin-use(root.plugin.id, !root.plugin.in-rice);
                 }
@@ -387,10 +448,14 @@ export component PluginsPage inherits ScrollView {
             }
         }
 
-        if Api.plugins.length == 0: Empty {
+        if Api.plugins.length == 0 && Api.plugin-samples.length == 0: Empty {
             mood: Mood.sleepy;
             title: @tr("No plugins installed");
-            text: @tr("Widgets, skins, tweaks, actions and rules made by the community. Examples come in the plugins folder of Ricing Manager.");
+            text: @tr("A plugin adds something new to the bar. Install one somebody made from its file.");
+        }
+
+        if Api.plugins.length == 0 && Api.plugin-samples.length > 0: Hint {
+            text: @tr("A plugin adds something new to the bar: another clock, the song that plays, a graph. Pick one below; it runs apart, with only what its card says.");
         }
 
         if Api.plugins.length > 0: HorizontalLayout {
@@ -425,6 +490,26 @@ export component PluginsPage inherits ScrollView {
                 width: Api.narrow ? 340px : 392px;
                 Details {
                     plugin: Api.plugins[root.seen];
+                }
+            }
+        }
+
+        if Api.plugin-samples.length > 0: Section {
+            title: @tr("Ready to use");
+            subtitle: @tr("They come with Ricing Manager. One click puts it on the bar of the look you are editing; drag it from there to where you like.");
+
+            samples := Grid {
+                item-min: 250px;
+                most: 4;
+                item-height: 232px;
+                gap: 16px;
+                count: Api.plugin-samples.length;
+                for plugin[i] in Api.plugin-samples: SampleCard {
+                    x: samples.at-x(i);
+                    y: samples.at-y(i);
+                    width: samples.item-width;
+                    height: samples.item-height;
+                    plugin: plugin;
                 }
             }
         }

@@ -28,6 +28,7 @@ namespace
 
 constexpr const wchar_t* kMenuClass = L"RicingManagerWindows.Start";
 constexpr const wchar_t* kTipClass = L"RicingManagerWindows.Tip";
+constexpr const wchar_t* kCardClass = L"RicingManagerWindows.Notice";
 constexpr double kOpenMs = 170.0;
 constexpr double kCloseMs = 110.0;
 constexpr double kRise = 14.0;       // logical pixels it comes from the bar's side
@@ -190,19 +191,25 @@ MenuWindow::MenuWindow(Kind kind)
     : m_kind(kind)
 {
     const bool tip = kind == Kind::Tip;
+    const bool card = kind == Kind::Card;
     WNDCLASSEXW windowClass{};
     windowClass.cbSize = sizeof(windowClass);
     windowClass.lpfnWndProc = &Access::proc;
     windowClass.hInstance = GetModuleHandleW(nullptr);
     windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    windowClass.lpszClassName = tip ? kTipClass : kMenuClass;
+    windowClass.lpszClassName = tip ? kTipClass : card ? kCardClass : kMenuClass;
     RegisterClassExW(&windowClass); // fails harmlessly when it already exists
     // Off Alt+Tab and the taskbar, above other windows. A menu takes the focus (the search); a tip lets even
     // the mouse through.
-    const DWORD style =
-        WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (tip ? WS_EX_NOACTIVATE | WS_EX_TRANSPARENT : 0UL);
-    CreateWindowExW(style, windowClass.lpszClassName, tip ? L"Tip" : L"Start", WS_POPUP, 0, 0, 0, 0, nullptr,
-                    nullptr, GetModuleHandleW(nullptr), this);
+    const DWORD style = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED |
+                        (tip    ? WS_EX_NOACTIVATE | WS_EX_TRANSPARENT
+                         : card ? WS_EX_NOACTIVATE
+                                : 0UL);
+    CreateWindowExW(style, windowClass.lpszClassName,
+                    tip    ? L"Tip"
+                    : card ? L"Notice"
+                           : L"Start",
+                    WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), this);
     if (m_window == nullptr)
     {
         log::error("menu: CreateWindowEx failed ({})", GetLastError());
@@ -377,7 +384,7 @@ void MenuWindow::present()
     const auto hwnd = static_cast<HWND>(m_window);
     const double there = eased();
     const auto away = static_cast<LONG>(
-        std::lround((m_shown && m_kind == Kind::Menu ? 1.0 - there : 0.0) * kRise * m_place.scale));
+        std::lround((m_shown && m_kind != Kind::Tip ? 1.0 - there : 0.0) * kRise * m_place.scale));
     POINT position{m_place.rect.left - m_shape.margin, m_place.rect.top - m_shape.margin};
     switch (m_place.from)
     {
@@ -473,7 +480,7 @@ void MenuWindow::showAt(const MenuPlace& place, void* bar)
         g_changed();
     }
     SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
-                 SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | (m_kind == Kind::Tip ? SWP_NOACTIVATE : 0U));
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | (m_kind == Kind::Menu ? 0U : SWP_NOACTIVATE));
     if (m_kind == Kind::Menu)
     {
         takeFocus();
@@ -722,6 +729,12 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
     case WM_NCHITTEST:
         return m_shown && contains(m_place.rect, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)) ? HTCLIENT
                                                                                              : HTTRANSPARENT;
+    case WM_MOUSEACTIVATE:
+        if (m_kind == Kind::Card)
+        {
+            return MA_NOACTIVATE;
+        }
+        break;
     case WM_ACTIVATE:
         if (LOWORD(wParam) == WA_INACTIVE && m_kind == Kind::Menu &&
             // Another menu of ours took it for a moment, and gives it back.
@@ -803,28 +816,18 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
     return DefWindowProcW(hwnd, message, wParam, lParam);
 }
 
-Menu makeMenu(const std::string& source, std::string_view what, MenuWindow::Kind kind)
+Menu makeMenu(std::string_view screen, MenuWindow::Kind kind)
 {
-    slint::interpreter::ComponentCompiler compiler;
-    auto definition = compiler.build_from_source(source, "menu.slint");
-    if (!definition)
-    {
-        for (const auto& diagnostic : compiler.diagnostics())
-        {
-            log::error("{}: line {}: {}", what, diagnostic.line, std::string_view(diagnostic.message));
-        }
-        return {};
-    }
     Menu menu;
     g_wantsWindow = true;
     g_wantedKind = kind;
     g_created = nullptr;
-    menu.instance = definition->create();
+    menu.instance = makeUi(screen);
     g_wantsWindow = false;
     menu.window = std::exchange(g_created, nullptr);
     if (menu.window == nullptr)
     {
-        log::error("{}: no window", what);
+        log::error("{}: no window", screen);
         return {};
     }
     return menu;
@@ -842,8 +845,7 @@ std::unique_ptr<slint::platform::WindowAdapter> makeMenuWindow()
     return window;
 }
 
-std::int32_t pixelsOf(const slint::interpreter::ComponentInstance& instance, const char* property,
-                      double scale)
+std::int32_t pixelsOf(const BuiltUi& instance, const char* property, double scale)
 {
     const auto length = instance.get_property(property);
     return static_cast<std::int32_t>(std::lround((length ? length->to_number().value_or(0.0) : 0.0) * scale));

@@ -72,11 +72,23 @@ struct LockPlan
     std::vector<domain::DeskWidget>
         widgets; // their looks resolved; where they are on the desktop says nothing
     domain::LockSide side = domain::LockSide::Right;
+    std::vector<domain::LockPlace> places; // the ones put somewhere by hand
     // What they are drawn on; empty: the wallpaper of the main monitor, whatever it is then.
     std::filesystem::path picture;
     std::string source;    // the folder of the rice that has them, as text
     std::int64_t turn = 0; // another number each time a look goes on: drawn again
 };
+
+// A new version of the app, for the person to hear of on the screen: put in by the core.
+struct UpdateNotice
+{
+    std::string version;
+    bool arrived = false; // it is the one that runs now
+    bool itself = false;  // it goes in by itself when nobody is there
+
+    friend bool operator==(const UpdateNotice&, const UpdateNotice&) = default;
+};
+[[nodiscard]] json::Json noticeToJson(const UpdateNotice& notice);
 
 struct Plan
 {
@@ -94,7 +106,8 @@ struct Plan
     std::optional<domain::IslandConfig> island;
     std::optional<LockPlan> lock;
     std::optional<domain::BuddySettings>
-        buddy; // the person's (settings.toml), put in by the core; no rice has it
+        buddy;                          // the person's (settings.toml), put in by the core; no rice has it
+    std::optional<UpdateNotice> update; // put in by the core too
     // What the rice says the screen has none of (domain::Rice::none): for after(); not written.
     std::vector<std::string> none;
     // The rice's palette, "accent" first: what a color on the screen is chosen from.

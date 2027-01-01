@@ -438,6 +438,17 @@ enum class LockSide : std::uint8_t
     Right,
 };
 
+// Where one of them was put by hand: its middle, in parts of the picture (0 to 1), so it is the same place on
+// any monitor.
+struct LockPlace
+{
+    std::string kind;
+    double x = 0.5;
+    double y = 0.5;
+
+    friend bool operator==(const LockPlace&, const LockPlace&) = default;
+};
+
 struct LockScreenConfig
 {
     std::string image;             // a .jpg/.png of the package; "" leaves the picture alone
@@ -447,6 +458,7 @@ struct LockScreenConfig
     // they go over the rice's wallpaper, or the person's own lock screen picture.
     std::vector<std::string> widgets;
     LockSide side = LockSide::Right;
+    std::vector<LockPlace> places; // of the ones that are not in the column at that side
 
     // Whether it says what the picture is ("tips" alone, or spotlight = false, leaves it).
     [[nodiscard]] bool setsPicture() const noexcept

@@ -1,0 +1,320 @@
+// The bar at a side of the screen: as bar.slint, top to bottom.
+
+component RmwPlaceColumn inherits VerticalLayout {
+    in property <RmwSlot> slot;
+    in property <int> number;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <color> on;
+    in property <length> size;
+    in property <length> item-radius;
+    callback told(int, string);
+    callback told-which(int, string, int);
+    callback told-on(int, string, bool);
+    callback told-which-on(int, string, int, bool);
+    callback told-which-far(int, string, int, int);
+    callback placed(int, length, length);
+    property <length> at: self.absolute-position.y;
+    property <length> long: self.height;
+    init => { root.placed(root.number, root.at, root.long); }
+    changed at => { root.placed(root.number, root.at, root.long); }
+    changed long => { root.placed(root.number, root.at, root.long); }
+
+    if root.slot.kind == "RmwStart": RmwStart {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        icon: root.slot.icon;
+        clicked => { root.told(root.number, "clicked"); }
+    }
+
+    if root.slot.kind == "RmwClock": RmwClock {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        text: root.slot.text;
+        date: root.slot.date;
+        parts: root.slot.parts;
+        clicked => { root.told(root.number, "clicked"); }
+        hover(on) => { root.told-on(root.number, "hover", on); }
+    }
+
+    if root.slot.kind == "RmwDock": RmwDockColumn {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        apps: root.slot.apps;
+        current: root.slot.current;
+        labels: root.slot.labels;
+        filled: root.slot.filled;
+        open(which) => { root.told-which(root.number, "open", which); }
+        hover(which, on) => { root.told-which-on(root.number, "hover", which, on); }
+        context(which) => { root.told-which(root.number, "context", which); }
+        middle(which) => { root.told-which(root.number, "middle", which); }
+        carried(which, far) => { root.told-which-far(root.number, "carried", which, far); }
+    }
+
+    if root.slot.kind == "RmwWindows": RmwWindowsColumn {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        windows: root.slot.windows;
+        current: root.slot.current;
+        labels: root.slot.labels;
+        filled: root.slot.filled;
+        activate(which) => { root.told-which(root.number, "activate", which); }
+        hover(which, on) => { root.told-which-on(root.number, "hover", which, on); }
+        context(which) => { root.told-which(root.number, "context", which); }
+        middle(which) => { root.told-which(root.number, "middle", which); }
+    }
+
+    if root.slot.kind == "RmwTray": RmwTrayColumn {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        icons: root.slot.icons;
+        hidden-count: root.slot.hidden-count;
+        expanded: root.slot.expanded;
+        arrow: root.slot.arrow;
+        act(which, far) => { root.told-which-far(root.number, "act", which, far); }
+        toggle => { root.told(root.number, "toggle"); }
+    }
+
+    if root.slot.kind == "RmwStatus": RmwStatus {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        text: root.slot.text;
+        line: root.slot.line;
+        show-text: root.slot.show-text;
+        shown: root.slot.shown;
+        level: root.slot.level;
+        charging: root.slot.charging;
+        clicked => { root.told(root.number, "clicked"); }
+        scrolled(which) => { root.told-which(root.number, "scrolled", which); }
+        hover(on) => { root.told-on(root.number, "hover", on); }
+    }
+
+    if root.slot.kind == "RmwMedia": RmwMedia {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        title: root.slot.title;
+        cover: root.slot.cover;
+        has-cover: root.slot.has-cover;
+        progress: root.slot.progress;
+        playing: root.slot.playing;
+        shown: root.slot.shown;
+        toggle => { root.told(root.number, "toggle"); }
+        next => { root.told(root.number, "next"); }
+        previous => { root.told(root.number, "previous"); }
+        hover(on) => { root.told-on(root.number, "hover", on); }
+    }
+
+    if root.slot.kind == "RmwDesktops": RmwDesktopsColumn {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        desktops: root.slot.desktops;
+        select(which) => { root.told-which(root.number, "select", which); }
+    }
+
+    if root.slot.kind == "RmwText": RmwText {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        text: root.slot.text;
+        glyph: root.slot.glyph;
+        glyph-font: root.slot.glyph-font;
+        tint: root.slot.tint;
+        tinted: root.slot.tinted;
+        clickable: root.slot.clickable;
+        clicked => { root.told(root.number, "clicked"); }
+    }
+
+    if root.slot.kind == "RmwBell": RmwBell {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+        clicked => { root.told(root.number, "clicked"); }
+    }
+
+    if root.slot.kind == "RmwSpacer": RmwSpacer {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+    }
+
+    if root.slot.kind == "RmwSeparator": RmwSeparator {
+        foreground: root.foreground;
+        vertical: true;
+        item-radius: root.item-radius;
+        accent: root.accent;
+        on: root.on;
+        size: root.size;
+    }
+}
+
+export component RmwBarColumn inherits Window {
+    // rmw-bar draws translucent frames twice, over black and over white (see Surface).
+    in property <brush> bar-matte: #000000;
+    background: root.bar-matte;
+    in property <brush> bar-background: #000000;
+    in property <bool> bar-bare; // without it, for a picture of what stands on it
+    in property <length> bar-radius: 0px;
+    in property <color> bar-foreground: #ffffff;
+    in property <color> bar-accent: #60cdff;
+    in property <color> bar-on: #000000; // what is read over the accent
+    default-font-family: "Onest";
+    // An icon's tile, and its corners.
+    out property <length> bar-size: clamp(min(root.width, root.height) - 10px, 20px, 40px);
+    out property <length> bar-item-radius: root.bar-size * 0.3;
+    // From the bar's end to its first widget: past the round corner.
+    out property <length> bar-inset: max(8px, root.bar-radius * 0.55);
+    in property <length> bar-thickness;
+    in property <string> bar-edge;
+    // Being edited (Customizer.cpp): pictures of the widgets stand where they were, to be dragged.
+    in property <bool> editing;
+    in property <[RmwEditItem]> edit-items;
+    in property <length> edit-length; // what those take, when the bar is as long as what it shows
+    in property <int> edit-hot: -1;
+    in property <int> edit-grip: -1; // the handle under the mouse
+    // The widgets of its three zones.
+    in property <[RmwSlot]> start;
+    in property <[RmwSlot]> middle;
+    in property <[RmwSlot]> end;
+    callback told(int, string);
+    callback told-which(int, string, int);
+    callback told-on(int, string, bool);
+    callback told-which-on(int, string, int, bool);
+    callback told-which-far(int, string, int, int);
+    callback placed(int, length, length);
+    // As long as the bar must be to show everything (length = "auto"): the center stays centered, so it needs as
+    // much room on each side as the longer of the other two (their insets are theirs).
+    out property <length> content-length: root.editing && root.edit-length > 0px ? root.edit-length
+        : center-zone.preferred-height > 0px
+        ? center-zone.preferred-height + 2 * max(start-zone.preferred-height + (root.start.length > 0 ? 8px : 0px),
+                                             end-zone.preferred-height + (root.end.length > 0 ? 8px : 0px), root.bar-inset)
+        : start-zone.preferred-height + end-zone.preferred-height + 8px;
+
+    // Nothing a widget draws spills past the bar's corners.
+    Rectangle {
+        background: root.bar-bare ? transparent : root.bar-background;
+        border-radius: root.bar-radius;
+        clip: true;
+        // The center one stays centered whatever the other two hold; the start and end ones never run into it (or
+        // into each other): they get what is left, and their widgets shrink to fit.
+        start-zone := VerticalLayout {
+            visible: !root.editing;
+            height: min(self.preferred-height, root.middle.length > 0 ? center-zone.y - 8px : root.end.length > 0 ? end-zone.y - 8px : parent.height);
+            y: 0px;
+            padding-top: root.bar-inset;
+            width: parent.width;
+            spacing: 5px;
+            for slot[i] in root.start: RmwPlaceColumn {
+                slot: slot;
+                number: slot.number;
+                foreground: root.bar-foreground;
+                accent: root.bar-accent;
+                on: root.bar-on;
+                size: root.bar-size;
+                item-radius: root.bar-item-radius;
+                told(slot, what) => { root.told(slot, what); }
+                told-which(slot, what, which) => { root.told-which(slot, what, which); }
+                told-on(slot, what, on) => { root.told-on(slot, what, on); }
+                told-which-on(slot, what, which, on) => { root.told-which-on(slot, what, which, on); }
+                told-which-far(slot, what, which, far) => { root.told-which-far(slot, what, which, far); }
+                placed(slot, at, long) => { root.placed(slot, at, long); }
+            }
+        }
+        center-zone := VerticalLayout {
+            visible: !root.editing;
+            height: min(self.preferred-height, parent.height);
+            y: (parent.height - self.height) / 2;
+            width: parent.width;
+            spacing: 5px;
+            for slot[i] in root.middle: RmwPlaceColumn {
+                slot: slot;
+                number: slot.number;
+                foreground: root.bar-foreground;
+                accent: root.bar-accent;
+                on: root.bar-on;
+                size: root.bar-size;
+                item-radius: root.bar-item-radius;
+                told(slot, what) => { root.told(slot, what); }
+                told-which(slot, what, which) => { root.told-which(slot, what, which); }
+                told-on(slot, what, on) => { root.told-on(slot, what, on); }
+                told-which-on(slot, what, which, on) => { root.told-which-on(slot, what, which, on); }
+                told-which-far(slot, what, which, far) => { root.told-which-far(slot, what, which, far); }
+                placed(slot, at, long) => { root.placed(slot, at, long); }
+            }
+        }
+        end-zone := VerticalLayout {
+            visible: !root.editing;
+            height: min(self.preferred-height, root.middle.length > 0 ? parent.height - center-zone.y - center-zone.height - 8px : parent.height);
+            y: parent.height - self.height;
+            padding-bottom: root.bar-inset;
+            width: parent.width;
+            spacing: 5px;
+            for slot[i] in root.end: RmwPlaceColumn {
+                slot: slot;
+                number: slot.number;
+                foreground: root.bar-foreground;
+                accent: root.bar-accent;
+                on: root.bar-on;
+                size: root.bar-size;
+                item-radius: root.bar-item-radius;
+                told(slot, what) => { root.told(slot, what); }
+                told-which(slot, what, which) => { root.told-which(slot, what, which); }
+                told-on(slot, what, on) => { root.told-on(slot, what, on); }
+                told-which-on(slot, what, which, on) => { root.told-which-on(slot, what, which, on); }
+                told-which-far(slot, what, which, far) => { root.told-which-far(slot, what, which, far); }
+                placed(slot, at, long) => { root.placed(slot, at, long); }
+            }
+        }
+        if root.editing: RmwEditStrip {
+            items: root.edit-items;
+            total: root.edit-length;
+            hot: root.edit-hot;
+            grip: root.edit-grip;
+            edge: root.bar-edge;
+            vertical: true;
+            foreground: root.bar-foreground;
+            accent: root.bar-accent;
+            item-radius: root.bar-item-radius;
+        }
+    }
+}

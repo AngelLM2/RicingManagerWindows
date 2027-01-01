@@ -132,7 +132,7 @@ export component SettingsPage inherits ScrollView {
 
             if Api.update-state != "unavailable": SettingRow {
                 label: @tr("Install them");
-                description: @tr("By itself: while nobody is using the PC. Your look and your settings stay.");
+                description: @tr("You are told on the screen when there is one. By itself: it goes in while nobody is using the PC. Your look and your settings stay.");
                 Choice {
                     model: [@tr("By itself"), @tr("Tell me first"), @tr("Never")];
                     shown: Api.update-mode;

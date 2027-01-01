@@ -6,7 +6,6 @@
 
 #include <chrono>
 #include <functional>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -15,7 +14,7 @@ namespace rmw::barapp
 {
 
 // A panel one of the bar's widgets opens in place of a flyout of Windows' (the control panel, the calendar).
-// It is compiled the first time it opens, and given back some time after it closed: who never opens one pays
+// It is made the first time it opens, and given back some time after it closed: who never opens one pays
 // nothing for it. UI thread.
 class BarPanel
 {
@@ -28,8 +27,7 @@ public:
     // A click on the widget `page` is of, in `bar` (its window: HWND): opens it there; goes to that page when
     // it is open on another; closes it when it is open on that one. False when it cannot be made (the reason
     // is in the log): Windows' own opens then.
-    [[nodiscard]] bool toggle(const slint::interpreter::ComponentInstance& bar, void* barWindow,
-                              std::string_view page);
+    [[nodiscard]] bool toggle(const BuiltUi& bar, void* barWindow, std::string_view page);
     void hide();
     [[nodiscard]] bool shown() const noexcept { return m_window != nullptr && m_window->shown(); }
     // Before the platform goes.
@@ -38,13 +36,13 @@ public:
 protected:
     using Value = slint::interpreter::Value;
 
-    explicit BarPanel(std::string_view source) noexcept // a literal: uiSource()'s name
-        : m_source(source)
+    explicit BarPanel(std::string_view screen) noexcept // a literal: makeUi()'s name
+        : m_screen(screen)
     {
     }
     ~BarPanel() = default; // (never deleted through this: each is a static of its own)
 
-    virtual void made() = 0; // just compiled: its words, its callbacks
+    virtual void made() = 0; // just made: its words, its callbacks
     // It is about to open: whoever it asks starts now. It waits for ready(), a moment at most.
     virtual void opening() = 0;
     [[nodiscard]] virtual bool ready() const = 0;
@@ -52,11 +50,12 @@ protected:
     virtual void closed() = 0;                      // nothing is held of Windows' from here on
     virtual void forgotten() {}                     // given back
 
-    [[nodiscard]] const slint::interpreter::ComponentInstance& ui() const { return **m_instance; }
-    [[nodiscard]] bool there() const noexcept { return m_instance.has_value(); }
+    [[nodiscard]] const BuiltUi& ui() const { return *m_instance; }
+    [[nodiscard]] bool there() const noexcept { return m_instance != nullptr; }
     void set(const char* property, const Value& value) const;
     void say(const char* property, std::string_view words) const;
-    void answers(const char* callback, std::function<void(std::span<const Value>)> how);
+    void setRows(const char* property, const BuiltUi::Rows& rows) const; // followed: a row that changes shows
+    void answers(const char* callback, std::function<void(std::span<const Value>)> how) const;
     // Rows came or went.
     void rowsChanged();
     [[nodiscard]] double scale() const noexcept { return m_anchor.scale; }
@@ -68,8 +67,8 @@ private:
     [[nodiscard]] bar::Rect wanted() const;
     void rest();
 
-    std::string_view m_source;
-    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
+    std::string_view m_screen;
+    Ui m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     PanelLook m_look;
     PanelAnchor m_anchor;

@@ -75,6 +75,7 @@ struct State
     int failures = 0; // of `failedVersion`
     std::int64_t failedAt = 0;
     std::string told; // the person was told it is ready
+    std::int64_t toldAt = 0;
     std::int64_t checkedAt = 0;
 
     friend bool operator==(const State&, const State&) = default;
@@ -95,11 +96,14 @@ void noteFailure(State& state, std::string_view version, std::int64_t now);
 
 // ---- when ----------------------------------------------------------------------------------------
 
-// Until the next look for a new version: a few minutes after the start at the soonest, a day after the last
-// one that worked; `failures` in a row wait longer each time. `spread` (0 to 1) keeps every PC from asking at
-// once.
+// Until the next look for a new version: a few minutes after the start at the soonest, some hours after the
+// last one that worked; `failures` in a row wait longer each time. `spread` (0 to 1) keeps every PC from
+// asking at once.
 [[nodiscard]] std::chrono::seconds nextCheck(const State& state, std::int64_t now, int failures,
                                              double spread) noexcept;
+
+// Whether the person is to hear, on the screen, of the version that waits: once, and again another day.
+[[nodiscard]] bool worthTelling(const State& state, std::int64_t now) noexcept;
 
 struct Moment
 {

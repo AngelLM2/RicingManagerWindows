@@ -154,6 +154,34 @@ $file = Join-Path $updates $name
 Check 'update:brought-by-itself' ($brought -and (Test-Path $file) -and (Get-FileHash -Algorithm SHA256 $file).Hash -eq $hash) ((Setups | ForEach-Object Name) -join ', ')
 Start-Sleep -Seconds 10
 Check 'update:ask-does-not-install' ((Installed-Version) -eq $version -and -not (State).installing) (Installed-Version)
+# It says so on the screen by itself, in a card that takes no focus (a moved mouse: somebody is there).
+Add-Type -Namespace Rmw -Name Card -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern System.IntPtr FindWindowExW(System.IntPtr parent, System.IntPtr after, string name, string title);
+[System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowVisible(System.IntPtr window);
+[System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetWindowRect(System.IntPtr window, int[] rect);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, System.UIntPtr extra);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+public static int[] Where() { System.IntPtr w = System.IntPtr.Zero; while ((w = FindWindowExW(System.IntPtr.Zero, w, "RicingManagerWindows.Notice", null)) != System.IntPtr.Zero) { if (IsWindowVisible(w)) { int[] r = new int[4]; GetWindowRect(w, r); return r; } } return null; }
+'@
+function Card-Shows { [Rmw.Card]::mouse_event(1, 3, 0, 0, [UIntPtr]::Zero); [Rmw.Card]::mouse_event(1, -3, 0, 0, [UIntPtr]::Zero); $null -ne [Rmw.Card]::Where() }
+Check 'update:says-so-on-the-screen' (Wait-Until { Card-Shows } 30) "$([Rmw.Card]::Where() -join ',')"
+Start-Sleep -Milliseconds 800
+if (Get-Command Screen-Shot -ErrorAction SilentlyContinue) { Screen-Shot 'update-card' }
+$card = [Rmw.Card]::Where()
+if ($card) {
+    Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $shot = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+    $paint = [System.Drawing.Graphics]::FromImage($shot); $paint.CopyFromScreen(0, 0, 0, 0, $shot.Size); $paint.Dispose()
+    $shot.Save((Join-Path $Out 'update-card.png')); $shot.Dispose()
+    # "Later": it goes, and the version waits. (Inside of the window's shadow: 384 logical pixels of card.)
+    $edge = [int]((($card[2] - $card[0]) - 384) / 2)
+    [void][Rmw.Card]::SetCursorPos($card[0] + $edge + 200, $card[3] - $edge - 38); Start-Sleep -Milliseconds 300
+    [Rmw.Card]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Rmw.Card]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Check 'update:later-takes-it-away' (Wait-Until { $null -eq [Rmw.Card]::Where() } 8) ''
+    Start-Sleep -Seconds 4
+    Check 'update:and-it-stays-away' (-not (Card-Shows) -and (State).version -eq $next -and (State).toldAt -gt 0) "$((State) | ConvertTo-Json -Compress)"
+}
 
 # ---- the person installs it: everything comes back, without the settings window ----------------------------------------
 # It does not start with Windows here: only the setup's /RELAUNCH brings the core back.

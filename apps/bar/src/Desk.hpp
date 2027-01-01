@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BuiltUi.hpp"
 #include "DeskFeeds.hpp"
 #include "DeskWindow.hpp"
 #include "Material.hpp"
@@ -73,7 +74,7 @@ private:
         std::size_t index = 0; // in the plan's list, the ones of absent monitors counted
         int number = 0;        // among those of its kind
         std::size_t screen = 0;
-        std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> instance;
+        Ui instance;
         DeskWindow* window = nullptr;   // Slint owns it
         std::optional<Finish> finish;   // what its ground is made of; none: it has none
         PanelLook look;                 // its menu's and form's
@@ -102,7 +103,6 @@ private:
     void number();
 
     Host m_host;
-    std::shared_ptr<const slint::interpreter::ComponentDefinition> m_definition;
     std::vector<DeskScreen> m_screens;
     std::vector<std::unique_ptr<Card>> m_cards;                       // in the plan's order
     std::vector<std::pair<std::size_t, domain::DeskWidget>> m_absent; // of monitors that are not there now

@@ -140,7 +140,7 @@ private:
     [[nodiscard]] bar::Rect stripAt(domain::BarPosition edge) const;
 
     Host m_host;
-    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
+    Ui m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     bool m_open = false;
     bool m_simpleCat = false; // which of the two drawings of the cat is offered

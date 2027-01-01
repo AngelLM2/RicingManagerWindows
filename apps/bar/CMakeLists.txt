@@ -3,6 +3,7 @@
 
 include(RmwSlint)
 include(RmwEmbed)
+include(RmwScreens)
 if(NOT RMW_HAVE_SLINT)
     message(STATUS "rmw-bar is not built: no Slint SDK (run .\\scripts\\fetch-deps.ps1 -Name slint)")
     return()
@@ -21,6 +22,7 @@ add_library(rmw_bar_ui STATIC
     src/BarWindow.cpp
     src/BuddyVoice.cpp
     src/BuddyWindow.cpp
+    src/BuiltUi.cpp
     src/CalendarPanel.cpp
     src/ControlPanel.cpp
     src/Customizer.cpp
@@ -29,6 +31,7 @@ add_library(rmw_bar_ui STATIC
     src/DeskFeeds.cpp
     src/DeskWindow.cpp
     src/DockWidget.cpp
+    src/DotPointer.cpp
     src/GhostWindow.cpp
     src/Http.cpp
     src/Island.cpp
@@ -39,6 +42,7 @@ add_library(rmw_bar_ui STATIC
     src/MediaWidget.cpp
     src/MenuWindow.cpp
     src/MouseEar.cpp
+    src/Notice.cpp
     src/Offscreen.cpp
     src/PanelLook.cpp
     src/PanelSamples.cpp
@@ -81,6 +85,7 @@ target_link_libraries(rmw_bar_ui PUBLIC
     rmw::providers
     rmw::settings_model
     rmw::tiling
+    rmw::updates
     Slint::Slint
     dwmapi
     gdi32
@@ -98,6 +103,8 @@ target_link_libraries(rmw_bar_ui PUBLIC
     winmm
 )
 rmw_embed_bar_ui(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui" "${PROJECT_SOURCE_DIR}/apps/settings/ui/fonts/Onest.ttf")
+rmw_build_screens(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui"
+    desk island popup tip prompt start customize tray-panel icon notice bar bar-column control calendar)
 rmw_configure_target(rmw_bar_ui)
 rmw_add_pixels(rmw_bar_ui
     SOURCES

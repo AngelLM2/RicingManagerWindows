@@ -216,7 +216,7 @@ public:
                                               kMaxClockFormat));
         instance->set_callback(slot.prefix + "-clicked", [this](std::span<const Value>) {
             Tooltip::instance().hide();
-            if (const auto there = m_instance.lock(); there && openPanel(PanelPage::Calendar, *there))
+            if (const auto there = m_instance.lock(); there && openPanel(PanelPage::Calendar, there))
             {
                 return Value();
             }
@@ -252,8 +252,8 @@ private:
         }
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_property(m_prefix + "-text", Value(slint::SharedString(text)));
-            (*instance)->set_property(m_prefix + "-date", Value(slint::SharedString(date)));
+            instance->set_property(m_prefix + "-text", Value(slint::SharedString(text)));
+            instance->set_property(m_prefix + "-date", Value(slint::SharedString(date)));
             auto parts = std::make_shared<slint::VectorModel<Value>>();
             for (std::size_t from = 0; from <= text.size();)
             {
@@ -265,8 +265,7 @@ private:
                 }
                 from = to + 1;
             }
-            (*instance)->set_property(m_prefix + "-parts",
-                                      Value(std::shared_ptr<slint::Model<Value>>(parts)));
+            instance->set_rows(m_prefix + "-parts", parts);
         }
         m_shown = std::move(text);
         m_shownDate = std::move(date);
@@ -277,7 +276,7 @@ private:
     std::string m_dateFormat;
     std::string m_shown;
     std::string m_shownDate;
-    slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
+    std::weak_ptr<BuiltUi> m_instance;
     slint::Timer m_timer; // last: stops before what it uses goes away
 };
 

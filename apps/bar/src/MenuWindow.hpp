@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BuiltUi.hpp"
 #include "Panel.hpp"
 
 #include "rmw/bar/Geometry.hpp"
@@ -44,6 +45,7 @@ public:
     {
         Menu,
         Tip,
+        Card, // something said in a corner: it is pressed like a menu, and takes no focus from anybody
     };
 
     explicit MenuWindow(Kind kind);
@@ -156,21 +158,19 @@ private:
 // A component in a MenuWindow, prepared and not shown.
 struct Menu
 {
-    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> instance;
+    Ui instance;
     MenuWindow* window = nullptr; // the instance's
 };
 
-// Compiles `source`, whose last component is the panel, opaque to its corners, and makes it. Nothing, and
-// the reason in the log under `what`, when that fails.
-[[nodiscard]] Menu makeMenu(const std::string& source, std::string_view what,
-                            MenuWindow::Kind kind = MenuWindow::Kind::Menu);
+// The panel of that name (BuiltUi.hpp), opaque to its corners. Nothing, and the reason in the log, when that
+// fails.
+[[nodiscard]] Menu makeMenu(std::string_view screen, MenuWindow::Kind kind = MenuWindow::Kind::Menu);
 
 // While a menu is being made, the window Slint asks the platform for is its (BarApp::createAdapter).
 [[nodiscard]] bool menuWantsWindow() noexcept;
 [[nodiscard]] std::unique_ptr<slint::platform::WindowAdapter> makeMenuWindow();
 
 // A length property of a panel ("want-width"), in physical pixels.
-[[nodiscard]] std::int32_t pixelsOf(const slint::interpreter::ComponentInstance& instance,
-                                    const char* property, double scale);
+[[nodiscard]] std::int32_t pixelsOf(const BuiltUi& instance, const char* property, double scale);
 
 } // namespace rmw::barapp

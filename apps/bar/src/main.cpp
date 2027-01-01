@@ -5,6 +5,7 @@
 
 #include "BarApp.hpp"
 #include "SlintPlatform.hpp"
+#include "Trim.hpp"
 
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
@@ -122,6 +123,7 @@ int run(std::span<const std::wstring_view> args)
         }
     }
     {
+        barapp::logMemory("the loop");
         barapp::BarApp bar(loop, planFile, std::move(bridge));
         app = &bar;
         if (!bar.start())
@@ -131,6 +133,7 @@ int run(std::span<const std::wstring_view> args)
         else
         {
             log::info("bar: running");
+            barapp::logMemory("the start");
             // Until asked: rebuilding hides every bar for a moment, which must not end the loop.
             slint::run_event_loop(slint::EventLoopMode::RunUntilQuit);
         }

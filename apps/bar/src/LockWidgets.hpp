@@ -90,7 +90,6 @@ private:
     std::string m_key; // the plan, the monitor and the language it was last asked for
     Screen m_screen;
     std::string m_personal; // what they show of the person's own
-    std::shared_ptr<const slint::interpreter::ComponentDefinition> m_definition;
 
     bool m_asked = false; // something changed: drawn whatever it shows
     std::uint64_t m_job = 0;

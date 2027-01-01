@@ -1,0 +1,111 @@
+// Said once, in a corner of the screen: a new version waits, or has just come (Notice.cpp). It takes no focus.
+
+component RmwNoticeButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> main;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <color> on;
+    callback clicked();
+    width: words.preferred-width + 30px;
+    height: 36px;
+    border-radius: 12px;
+    background: root.main ? (area.pressed ? root.accent.darker(12%) : area.has-hover ? root.accent.brighter(8%) : root.accent)
+        : root.foreground.with-alpha(area.pressed ? 18% : area.has-hover ? 13% : 8%);
+    animate background { duration: 120ms; }
+    words := Text {
+        text: root.text;
+        color: root.main ? root.on : root.foreground;
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        accessible-role: button;
+        accessible-label: root.text;
+        accessible-action-default => { root.clicked(); }
+        clicked => { root.clicked(); }
+    }
+}
+
+export component RmwNotice inherits Window {
+    background: root.tint; // opaque to the corners: MenuWindow rounds it
+    no-frame: true;
+    default-font-family: "Onest";
+    in property <color> tint: #202020;
+    in property <color> foreground: #ffffff;
+    in property <color> accent: #60cdff;
+    in property <color> on: #000000;
+    in property <length> radius: 18px;
+    in property <string> sign: "download";
+    in property <string> heading;
+    in property <string> words;
+    in property <string> does;     // what its button says
+    in property <string> later;
+    in property <string> news;     // "": nothing to read about it
+    callback act(string);          // "do", "later", "news"
+    out property <length> want-width: 384px;
+    out property <length> want-height: column.preferred-height;
+
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(12%);
+    }
+    column := VerticalLayout {
+        width: root.width;
+        padding: 20px;
+        spacing: 16px;
+        HorizontalLayout {
+            spacing: 14px;
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 42px;
+                    height: 42px;
+                    border-radius: 13px;
+                    background: root.accent.with-alpha(20%);
+                    RmwIcon { name: root.sign; size: 22px; colorize: root.accent; }
+                }
+            }
+            VerticalLayout {
+                spacing: 4px;
+                Text {
+                    text: root.heading;
+                    color: root.foreground;
+                    font-size: 15.5px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: root.words;
+                    color: root.foreground.with-alpha(74%);
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            RmwNoticeButton {
+                main: true;
+                text: root.does;
+                foreground: root.foreground;
+                accent: root.accent;
+                on: root.on;
+                clicked => { root.act("do"); }
+            }
+            RmwNoticeButton {
+                text: root.later;
+                foreground: root.foreground;
+                clicked => { root.act("later"); }
+            }
+            if root.news != "": RmwNoticeButton {
+                text: root.news;
+                foreground: root.foreground;
+                clicked => { root.act("news"); }
+            }
+        }
+    }
+}

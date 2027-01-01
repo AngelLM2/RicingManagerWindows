@@ -14,8 +14,7 @@ namespace
 
 using slint::interpreter::Value;
 
-slint::Color colorOf(const slint::interpreter::ComponentInstance& bar, const char* property,
-                     slint::Color otherwise)
+slint::Color colorOf(const BuiltUi& bar, const char* property, slint::Color otherwise)
 {
     const auto value = bar.get_property(property);
     const auto brush = value ? value->to_brush() : std::nullopt;
@@ -37,7 +36,7 @@ bar::Rect fromRect(const RECT& rect) noexcept
 
 } // namespace
 
-PanelLook lookOf(const slint::interpreter::ComponentInstance& bar)
+PanelLook lookOf(const BuiltUi& bar)
 {
     PanelLook look;
     // The bar's color, whatever shows through the bar: words over any window must be read.
@@ -59,7 +58,7 @@ PanelLook lookOf(const slint::interpreter::ComponentInstance& bar)
     return look;
 }
 
-void wear(const slint::interpreter::ComponentInstance& panel, const PanelLook& look, double radius)
+void wear(const BuiltUi& panel, const PanelLook& look, double radius)
 {
     panel.set_property("tint", Value(slint::Brush(look.tint)));
     panel.set_property("foreground", Value(slint::Brush(look.foreground)));

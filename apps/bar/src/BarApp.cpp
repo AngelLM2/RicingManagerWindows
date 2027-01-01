@@ -297,13 +297,12 @@ void showDesktop()
 }
 
 // What a bar shows when it comes is there at once; what comes to it later grows in (RmwMotion in base.slint).
-void settle(const slint::ComponentHandle<slint::interpreter::ComponentInstance>& instance)
+void settle(const Instance& instance)
 {
-    const slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> weak(instance);
-    slint::Timer::single_shot(std::chrono::milliseconds(400), [weak] {
-        if (auto strong = weak.lock())
+    slint::Timer::single_shot(std::chrono::milliseconds(400), [weak = std::weak_ptr<BuiltUi>(instance)] {
+        if (const auto strong = weak.lock())
         {
-            (*strong)->set_global_property("RmwMotion", "settled", Value(true));
+            strong->settle();
         }
     });
 }
@@ -437,10 +436,9 @@ BarApp::BarApp(Win32Platform& loop, std::filesystem::path planFile, std::wstring
                                             });
     // <data>\bar\bars.json -> <data>\widgets.json
     Personal::instance().open(m_planFile.parent_path().parent_path() / L"widgets.json");
-    setItemEditor([this](const slint::ComponentHandle<slint::interpreter::ComponentInstance>& instance,
-                         std::size_t zone, std::size_t index, ItemEdit how) {
-        const auto shown = std::ranges::find_if(
-            m_bars, [&](const auto& bar) { return bar->instance.operator->() == instance.operator->(); });
+    setItemEditor([this](const Instance& instance, std::size_t zone, std::size_t index, ItemEdit how) {
+        const auto shown =
+            std::ranges::find_if(m_bars, [&](const auto& bar) { return bar->instance == instance; });
         if (shown != m_bars.end())
         {
             // The bar shows it already: what comes back from the rice finds it as it is. (The same bar on
@@ -477,10 +475,10 @@ BarApp::BarApp(Win32Platform& loop, std::filesystem::path planFile, std::wstring
         }
     });
     // The workspaces widget (M13) finds its monitor through its bar's window.
-    setBarWindowLookup([this](const slint::interpreter::ComponentInstance* instance) -> void* {
+    setBarWindowLookup([this](const BuiltUi* instance) -> void* {
         for (const auto& shown : m_bars)
         {
-            if (shown->instance.operator->() == instance && shown->window != nullptr)
+            if (shown->instance.get() == instance && shown->window != nullptr)
             {
                 return shown->window->hwnd();
             }
@@ -537,6 +535,7 @@ BarApp::~BarApp()
     m_island.reset();
     m_pet.reset();
     m_buddy.reset();
+    m_notice.reset();
     m_desk.reset();
     m_lock.reset();
     clear(); // every app bar removed, every strip given back
@@ -715,8 +714,9 @@ bool BarApp::leaveOutBrokenWidgets(const domain::BarConfig& config)
     {
         std::vector<bar::WidgetKind> kinds(builtinKinds().begin(), builtinKinds().end());
         kinds.push_back(widget->kind);
-        const bar::GeneratedBar generated =
+        bar::GeneratedBar generated =
             bar::generateBarSource(config, kinds, PluginWidgets::sourcesWith(*widget, builtinSources()));
+        generated.source = bar::onlyUsed(generated.source);
         slint::interpreter::ComponentCompiler compiler;
         if (compiler.build_from_source(generated.source, "bar.slint"))
         {
@@ -1081,14 +1081,14 @@ void BarApp::barMenu(const Shown& shown)
         });
 }
 
-std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
-                                               const slint::interpreter::ComponentDefinition& definition,
+std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config, const Drawing& drawing,
                                                void* monitor, std::unique_ptr<AppBarSpace> space,
                                                bool replaces)
 {
     m_pending = Pending{config, monitor, std::move(space)};
     m_created = nullptr;
-    Instance instance = definition.create();
+    const Instance instance = drawing.definition ? interpretedUi(drawing.definition->create())
+                                                 : makeBarUi(config, drawing.generated.slots);
     m_pending.reset();
     BarWindow* const created = std::exchange(m_created, nullptr);
     if (created == nullptr)
@@ -1102,11 +1102,11 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
     {
         created->skipIntroduction();
     }
-    const slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> weak(instance);
+    const std::weak_ptr<BuiltUi> weak = instance;
     created->setContentLength([weak] {
         if (auto strong = weak.lock())
         {
-            if (auto value = (*strong)->get_property("content-length"))
+            if (auto value = strong->get_property("content-length"))
             {
                 return value->to_number().value_or(0.0);
             }
@@ -1118,7 +1118,7 @@ std::unique_ptr<BarApp::Shown> BarApp::makeBar(const domain::BarConfig& config,
         {
             const auto matte =
                 white ? slint::Color::from_rgb_uint8(255, 255, 255) : slint::Color::from_rgb_uint8(0, 0, 0);
-            (*strong)->set_property("bar-matte", Value(slint::Brush(matte)));
+            strong->set_property("bar-matte", Value(slint::Brush(matte)));
         }
     });
     created->setRaised([this] {
@@ -1195,6 +1195,7 @@ bool BarApp::rebuild(bool everything)
         m_lock.reset();
         m_pet.reset();
         m_buddy.reset();
+        m_notice.reset();
         m_island.reset();
         return leave();
     }
@@ -1292,54 +1293,66 @@ void BarApp::present(bar::Plan plan, bool everything)
             next[i]->config = *wanted[i].config;
         }
     }
-    // The new ones are compiled while the old ones still show, and take their places.
-    std::map<const domain::BarConfig*,
-             std::pair<bar::GeneratedBar, std::optional<slint::interpreter::ComponentDefinition>>>
-        compiled;
+    // The new ones are made while the old ones still show, and take their places.
+    std::map<const domain::BarConfig*, Drawing> drawings;
     for (std::size_t i = 0; i < wanted.size(); ++i)
     {
         const auto& config = *wanted[i].config;
-        if (next[i] || compiled.contains(&config))
+        if (next[i] || drawings.contains(&config))
         {
             continue;
         }
-        bar::GeneratedBar generated = bar::generateBarSource(config, kinds.back(), pluginSources);
-        slint::interpreter::ComponentCompiler compiler;
-        auto definition = compiler.build_from_source(generated.source, "bar.slint");
-        // A plugin widget the checks let through but Slint refuses must not take the bar down:
-        // the ones Slint refuses alone are left out, and the rest shows.
-        if (!definition && !m_plugins.all().empty() && leaveOutBrokenWidgets(config))
+        Drawing drawing{bar::generateBarSource(config, kinds.back(), {}), std::nullopt};
+        const bool ours = std::ranges::none_of(drawing.generated.slots, [this](const bar::Slot& slot) {
+            return m_plugins.find(slot.kind->id) != nullptr;
+        });
+        if (!ours)
         {
-            kinds.push_back(m_plugins.kinds());
-            pluginSources = m_plugins.sources(builtinSources());
-            generated = bar::generateBarSource(config, kinds.back(), pluginSources);
-            definition = compiler.build_from_source(generated.source, "bar.slint");
-        }
-        if (!definition && !m_plugins.all().empty())
-        {
-            // Only together do they fail: the bar shows without any.
-            for (const auto& diagnostic : compiler.diagnostics())
+            // With a plugin's widget in it, it is put together here. Slint never gives back what it compiled:
+            // the same bar again (another look and back) is the one there was.
+            slint::interpreter::ComponentCompiler compiler;
+            const auto compile = [&] {
+                drawing.generated = bar::generateBarSource(config, kinds.back(), pluginSources);
+                std::string& source = drawing.generated.source;
+                source = bar::onlyUsed(source);
+                const auto known = m_definitions.find(source);
+                if (known != m_definitions.end())
+                {
+                    drawing.definition = known->second;
+                    return;
+                }
+                drawing.definition = compiler.build_from_source(source, "bar.slint");
+                if (drawing.definition)
+                {
+                    m_definitions.emplace(source, *drawing.definition);
+                }
+            };
+            compile();
+            // A plugin widget the checks let through but Slint refuses must not take the bar down:
+            // the ones Slint refuses alone are left out, and the rest shows.
+            if (!drawing.definition && leaveOutBrokenWidgets(config))
             {
-                log::error("bar: with plugin widgets {}:{}: {}", diagnostic.line, diagnostic.column,
-                           std::string_view(diagnostic.message));
+                kinds.push_back(m_plugins.kinds());
+                pluginSources = m_plugins.sources(builtinSources());
+                compile();
             }
-            log::error("bar: the plugin widgets do not compile; showing the bar without them");
-            generated = bar::generateBarSource(config, builtinKinds(), builtinSources());
-            definition = compiler.build_from_source(generated.source, "bar.slint");
+            if (!drawing.definition)
+            {
+                // Only together do they fail: the bar shows without any.
+                for (const auto& diagnostic : compiler.diagnostics())
+                {
+                    log::error("bar: with plugin widgets {}:{}: {}", diagnostic.line, diagnostic.column,
+                               std::string_view(diagnostic.message));
+                }
+                log::error("bar: the plugin widgets do not compile; showing the bar without them");
+                drawing.generated = bar::generateBarSource(config, builtinKinds(), {});
+            }
         }
-        for (const auto& unknown : generated.unknown)
+        for (const auto& unknown : drawing.generated.unknown)
         {
             log::warn("bar: no widget '{}'; left out", unknown);
         }
-        if (!definition)
-        {
-            for (const auto& diagnostic : compiler.diagnostics())
-            {
-                log::error("bar source {}:{}: {}", diagnostic.line, diagnostic.column,
-                           std::string_view(diagnostic.message));
-            }
-        }
-        compiled.emplace(&config, std::pair(std::move(generated), std::move(definition)));
+        drawings.emplace(&config, std::move(drawing));
     }
     // Which old bar each new one takes the place of: the same edge of the same monitor, holding the same kind
     // of space. The others go first: their strips are given back before new ones ask for theirs.
@@ -1379,18 +1392,13 @@ void BarApp::present(bar::Plan plan, bool everything)
             continue;
         }
         const auto& config = *wanted[i].config;
-        const auto& [generated, definition] = compiled.at(&config);
+        const Drawing& drawing = drawings.at(&config);
         std::unique_ptr<Shown> before = replaces[i] < old.size() ? std::move(old[replaces[i]]) : nullptr;
-        if (!definition)
-        {
-            drop(std::move(before));
-            continue;
-        }
         if (before)
         {
             before->providers.clear(); // what it shows stands still until the new one covers it
         }
-        auto shown = makeBar(config, *definition, wanted[i].screen->handle,
+        auto shown = makeBar(config, drawing, wanted[i].screen->handle,
                              before ? before->window->handOverSpace() : nullptr, before != nullptr);
         if (!shown)
         {
@@ -1402,7 +1410,7 @@ void BarApp::present(bar::Plan plan, bool everything)
         Shown& fresh = *shown;
         m_bars.push_back(std::move(shown)); // before its widgets: they look their bar up
         ++made;
-        for (const auto& slot : generated.slots)
+        for (const auto& slot : drawing.generated.slots)
         {
             auto& prefixes = fresh.slots[slot.zone];
             prefixes.resize(std::max(prefixes.size(), slot.index + 1));
@@ -1511,17 +1519,24 @@ void BarApp::present(bar::Plan plan, bool everything)
     {
         wearPins(*shown);
     }
+    logMemory("the bars");
     showDesk(monitors, everything);
+    logMemory("the widgets");
     showLock(monitors);
     writeSpace(); // every new bar in (each told of its own as it was placed, before it was listed)
     dressPanels();
     // Ready before the first right click.
     slint::Timer::single_shot(std::chrono::seconds(4), [] { PopupMenu::instance().warmUp(); });
     // By then the look before is gone, and the pictures of this one are made.
-    slint::Timer::single_shot(std::chrono::seconds(9), [] { giveBackMemory(); });
+    slint::Timer::single_shot(std::chrono::seconds(9), [] {
+        giveBackMemory();
+        logMemory("all of it");
+    });
     showPet();
     showBuddy();
+    showNotice();
     showIsland();
+    logMemory("the island and the animals");
     m_settled = true;
     roomChanged();
     if (m_customizer)
@@ -1843,6 +1858,23 @@ void BarApp::wearPins(const Shown& shown) const
     }
 }
 
+void BarApp::showNotice()
+{
+    if (!m_notice)
+    {
+        if (!m_plan.update)
+        {
+            return;
+        }
+        const auto data = m_planFile.parent_path().parent_path();
+        m_notice = std::make_unique<Notice>(
+            Notice::Events{.look = [this] { return anyLook(); },
+                           .install = [data] { static_cast<void>(askCore(data, L"update install")); },
+                           .later = [data] { static_cast<void>(askCore(data, L"update later")); }});
+    }
+    m_notice->tell(m_plan.update);
+}
+
 void BarApp::showBuddy()
 {
     if (!m_plan.buddy)
@@ -1858,7 +1890,7 @@ void BarApp::showBuddy()
         m_buddy->wear(*m_plan.buddy, scarf);
         return;
     }
-    m_buddy = std::make_unique<BuddyWindow>(*m_plan.buddy, scarf, m_settled);
+    m_buddy = std::make_unique<BuddyWindow>(*m_plan.buddy, scarf, m_settled, m_planFile.parent_path());
 }
 
 void BarApp::showPet()
@@ -2218,7 +2250,7 @@ void BarApp::applyProperties(const PluginSlot& slot, const domain::Value::Table&
             log::warn("bar: {}.{}: {}", slot.widget->id, member.key, value.error().message());
             continue;
         }
-        if (!(*instance)->set_property(std::format("{}-{}", slot.prefix, member.key), *value))
+        if (!instance->set_property(std::format("{}-{}", slot.prefix, member.key), *value))
         {
             log::warn("bar: {}.{} was refused by the widget", slot.widget->id, member.key);
         }

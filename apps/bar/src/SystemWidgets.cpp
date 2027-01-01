@@ -91,8 +91,8 @@ protected:
         m_shown = shown;
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_property(m_prefix + "-text", Value(slint::SharedString(text)));
-            (*instance)->set_property(m_prefix + "-shown", Value(shown));
+            instance->set_property(m_prefix + "-text", Value(slint::SharedString(text)));
+            instance->set_property(m_prefix + "-shown", Value(shown));
         }
     }
 
@@ -106,7 +106,7 @@ protected:
         m_line = icon;
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_property(m_prefix + "-line", Value(slint::SharedString(icon)));
+            instance->set_property(m_prefix + "-line", Value(slint::SharedString(icon)));
         }
     }
 
@@ -115,17 +115,17 @@ protected:
     {
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_callback(m_prefix + "-clicked",
-                                      [uri, page, bar = m_instance](std::span<const Value>) {
-                                          Tooltip::instance().hide();
-                                          const auto there = bar.lock();
-                                          if (page && there && openPanel(*page, *there))
-                                          {
-                                              return Value();
-                                          }
-                                          platform::openInBackground(uri, "bar: a widget's page");
-                                          return Value();
-                                      });
+            instance->set_callback(m_prefix + "-clicked",
+                                   [uri, page, bar = m_instance](std::span<const Value>) {
+                                       Tooltip::instance().hide();
+                                       const auto there = bar.lock();
+                                       if (page && there && openPanel(*page, there))
+                                       {
+                                           return Value();
+                                       }
+                                       platform::openInBackground(uri, "bar: a widget's page");
+                                       return Value();
+                                   });
         }
     }
 
@@ -134,18 +134,18 @@ protected:
     {
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_callback(m_prefix + "-hover",
-                                      [tip = std::move(tip)](std::span<const Value> arguments) {
-                                          if (!arguments.empty() && arguments[0].to_bool().value_or(false))
-                                          {
-                                              Tooltip::instance().rest(tip);
-                                          }
-                                          else
-                                          {
-                                              Tooltip::instance().hide();
-                                          }
-                                          return Value();
-                                      });
+            instance->set_callback(m_prefix + "-hover",
+                                   [tip = std::move(tip)](std::span<const Value> arguments) {
+                                       if (!arguments.empty() && arguments[0].to_bool().value_or(false))
+                                       {
+                                           Tooltip::instance().rest(tip);
+                                       }
+                                       else
+                                       {
+                                           Tooltip::instance().hide();
+                                       }
+                                       return Value();
+                                   });
         }
     }
 
@@ -153,15 +153,11 @@ protected:
     virtual void refresh() = 0;
 
     [[nodiscard]] const std::string& prefix() const noexcept { return m_prefix; }
-    [[nodiscard]] const slint::ComponentWeakHandle<slint::interpreter::ComponentInstance>& instance()
-        const noexcept
-    {
-        return m_instance;
-    }
+    [[nodiscard]] const std::weak_ptr<BuiltUi>& instance() const noexcept { return m_instance; }
 
 private:
     std::string m_prefix;
-    slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
+    std::weak_ptr<BuiltUi> m_instance;
     std::string m_text;
     std::string_view m_line; // a literal
     bool m_shown = true;
@@ -308,12 +304,12 @@ private:
         }
         if (auto shown = instance().lock())
         {
-            (*shown)->set_property(prefix() + "-level", Value(std::min(battery.percent, 100U) / 100.0));
-            (*shown)->set_property(prefix() + "-charging", Value(battery.pluggedIn));
+            shown->set_property(prefix() + "-level", Value(std::min(battery.percent, 100U) / 100.0));
+            shown->set_property(prefix() + "-charging", Value(battery.pluggedIn));
             // Its drawing says how full it is; the number comes when it starts to matter.
             constexpr unsigned kLow = 20;
-            (*shown)->set_property(prefix() + "-show-text",
-                                   Value(m_always || (battery.percent <= kLow && !battery.pluggedIn)));
+            shown->set_property(prefix() + "-show-text",
+                                Value(m_always || (battery.percent <= kLow && !battery.pluggedIn)));
         }
         show(fill(m_format, std::to_string(battery.percent)));
     }
@@ -339,7 +335,7 @@ public:
         instance->set_property(m_prefix + "-level", Value(-1.0));
         instance->set_callback(m_prefix + "-clicked", [this](std::span<const Value>) {
             Tooltip::instance().hide();
-            if (const auto there = m_instance.lock(); there && openPanel(PanelPage::Sound, *there))
+            if (const auto there = m_instance.lock(); there && openPanel(PanelPage::Sound, there))
             {
                 return Value();
             }
@@ -427,9 +423,9 @@ private:
         }
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_property(m_prefix + "-line", Value(slint::SharedString(line)));
-            (*instance)->set_property(m_prefix + "-text", Value(slint::SharedString(text)));
-            (*instance)->set_property(m_prefix + "-shown", Value(true));
+            instance->set_property(m_prefix + "-line", Value(slint::SharedString(line)));
+            instance->set_property(m_prefix + "-text", Value(slint::SharedString(text)));
+            instance->set_property(m_prefix + "-shown", Value(true));
         }
         if (m_state && std::chrono::steady_clock::now() - m_turned < kJustTurned)
         {
@@ -440,7 +436,7 @@ private:
     static constexpr std::chrono::milliseconds kJustTurned{400};
     std::chrono::steady_clock::time_point m_turned;
     std::string m_prefix;
-    slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
+    std::weak_ptr<BuiltUi> m_instance;
     std::shared_ptr<Owner> m_owner;
     std::optional<providers::VolumeState> m_state;
     providers::VolumeWatcher m_watcher; // last: stops before the rest goes away
@@ -510,7 +506,7 @@ public:
                 });
             }
         }
-        instance->set_property(m_property, Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+        instance->set_rows(m_property, m_model);
         refresh();
     }
 

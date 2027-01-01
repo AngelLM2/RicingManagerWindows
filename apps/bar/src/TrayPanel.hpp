@@ -35,11 +35,11 @@ public:
     TrayPanel& operator=(TrayPanel&&) = delete;
 
     // What it shows: a model of RmwTrayItem, for good (its rows change in place)...
-    void setIcons(const slint::interpreter::Value& icons);
+    void setIcons(const BuiltUi::Rows& icons);
     // ... and, once they changed, the size it needs.
     void refit();
     // In the colors of `bar`, over the bar's window; closes it when open (or when this very click just did).
-    void toggle(const slint::interpreter::ComponentInstance& bar, void* barWindow);
+    void toggle(const BuiltUi& bar, void* barWindow);
     void hide();
     [[nodiscard]] bool shown() const noexcept;
     [[nodiscard]] bar::Rect rect() const noexcept { return m_rect; }
@@ -48,7 +48,7 @@ private:
     TrayPanel() = default;
     [[nodiscard]] bar::Rect wanted() const;
 
-    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
+    Ui m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     Events m_events;
     PanelLook m_look;

@@ -395,6 +395,13 @@ Check 'settings:import-and-share' ((Find-Named $window 'Import a .rice…') -ne 
 [void](Go $window 'Plugins')
 Start-Sleep -Milliseconds 500
 Check 'settings:install-from-file' ((Find-Named $window 'Install from a file…') -ne $null) ''
+# The ones that come with the app: one click, and it is there with what its card said it uses.
+Check 'settings:samples-are-there' ((Find-Named $window 'Use Clock with the date') -ne $null -and (Find-Named $window 'Use Battery') -ne $null) ''
+$sample = Press $window 'Use Clock with the date'
+Check 'settings:a-sample-is-one-click' ($sample -and (Wait-Until { $null -ne (Find-Named $window 'Uninstall Clock with the date') } 12)) (Invoke-Rmw @('plugin', 'list')).output
+Check 'settings:an-installed-one-is-no-sample' ((Find-Named $window 'Use Clock with the date') -eq $null) ''
+Shot $app 'plugins-installed'
+Invoke-Rmw @('plugin', 'remove', 'io.github.angellm2.clock') | Out-Null
 # The packs of sounds: each one is chosen and heard from its card.
 [void](Go $window 'Sounds')
 Start-Sleep -Milliseconds 700

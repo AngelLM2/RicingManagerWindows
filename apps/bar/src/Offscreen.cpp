@@ -1,13 +1,11 @@
 #include "Offscreen.hpp"
 
-#include "EmbeddedUi.hpp"
 #include "Surface.hpp"
 
 #include <slint-interpreter.h>
 
 #include <algorithm>
-#include <optional>
-#include <string>
+#include <string_view>
 #include <utility>
 
 namespace rmw::barapp
@@ -60,11 +58,11 @@ std::unique_ptr<slint::platform::WindowAdapter> makeOffscreenWindow()
     return window;
 }
 
-std::unique_ptr<OffscreenView> OffscreenView::make(const slint::interpreter::ComponentDefinition& definition)
+std::unique_ptr<OffscreenView> OffscreenView::make(std::string_view screen)
 {
     g_wantsWindow = true;
     g_created = nullptr;
-    auto instance = definition.create();
+    Ui instance = makeUi(screen);
     g_wantsWindow = false;
     OffscreenWindow* const window = std::exchange(g_created, nullptr);
     if (window == nullptr)
@@ -93,27 +91,12 @@ void OffscreenView::draw(std::span<slint::Rgb8Pixel> buffer, std::size_t stride)
 providers::IconPixels lineIconPixels(std::string_view icon, int side, const domain::Color& color)
 {
     side = std::clamp(side, 8, 512);
-    slint::interpreter::ComponentCompiler compiler;
-    // After base.slint, whose icon it draws.
-    const auto definition = compiler.build_from_source(std::string(uiSource("base")) + R"(
-export component Shot inherits Window {
-    in property <color> matte;
-    in property <color> ink;
-    in property <string> name;
-    background: root.matte;
-    RmwIcon { name: root.name; size: root.width; colorize: root.ink; }
-})",
-                                                       "icon.slint");
-    if (!definition)
-    {
-        return {};
-    }
-    const auto view = OffscreenView::make(*definition);
+    const auto view = OffscreenView::make("icon");
     if (!view)
     {
         return {};
     }
-    const auto& instance = view->instance();
+    const Ui& instance = view->instance();
     instance->set_property("name", Value(slint::SharedString(icon)));
     instance->set_property("ink",
                            Value(slint::Brush(slint::Color::from_rgb_uint8(color.r, color.g, color.b))));
