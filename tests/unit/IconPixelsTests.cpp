@@ -179,6 +179,29 @@ TEST(IconPixels, AWhiteIconWithARedMarkIsSeenOnALightBarToo)
         EXPECT_EQ(alpha(marked.rest, 6, 11), 0);
     }
     EXPECT_EQ(inkOf(speaker(20, true, false)).tone, IconTone::Dark) << "the other way around, on a dark bar";
+    // Windows' own, with no sound device: a line a pixel wide, and a mark that is most of what there is.
+    IconPixels thin = speaker(255, true, false);
+    for (int y = 0; y < 24; ++y)
+    {
+        for (int x = 0; x < 11; ++x)
+        {
+            const bool line = (x == 2 && y > 8 && y < 15) || (x == 10 && y > 4 && y < 19) ||
+                              ((y == 8 || y == 15) && x > 1 && x < 6) ||
+                              (x > 5 && x < 10 && (y == 13 - x || y == 10 + x));
+            thin.rgba[(static_cast<std::size_t>((y * 24) + x) * 4) + 3] = line ? 255 : 0;
+            for (std::size_t c = 0; c < 3; ++c)
+            {
+                thin.rgba[(static_cast<std::size_t>((y * 24) + x) * 4) + c] = 255;
+            }
+        }
+    }
+    const auto fine = inkOf(thin);
+    EXPECT_EQ(fine.tone, IconTone::Light);
+    EXPECT_FALSE(fine.rest.empty());
+    // All in color, with a glint: as it is.
+    IconPixels ball = solid(24, 24, 40, 120, 230, 255);
+    ball.rgba[((7 * 24) + 7) * 4] = ball.rgba[(((7 * 24) + 7) * 4) + 1] = 255;
+    EXPECT_EQ(inkOf(ball).tone, IconTone::Colored);
     // A white plate with a colored sign on it is seen by its sign.
     IconPixels plate = solid(24, 24, 255, 255, 255, 255);
     for (int y = 8; y < 16; ++y)

@@ -299,6 +299,7 @@ IconInk inkOf(const IconPixels& given)
     constexpr double kLight = 160; // of 255
     constexpr double kDark = 84;
     constexpr double kNearly = 0.94; // of what is seen of it
+    constexpr double kSome = 0.1;    // a speaker in a thin line, beside a mark larger than all of it
     IconInk ink;
     const IconPixels pixels = wholeColors(given);
     const int width = pixels.width;
@@ -378,7 +379,7 @@ IconInk inkOf(const IconPixels& given)
     // it has on.
     const bool plate = all > 0.72 * (right - left + 1) * (bottom - top + 1);
     const auto mostly = [&](double tone, double other) {
-        return tone >= all * kNearly || (!plate && beside > 0.0 && tone >= all * 0.4 &&
+        return tone >= all * kNearly || (!plate && beside > 0.0 && tone >= all * kSome &&
                                          tone >= (all - beside) * 0.8 && other <= all * 0.06);
     };
     ink.tone = mostly(light, dark)   ? IconTone::Light
