@@ -1086,6 +1086,8 @@ private:
         widget.x = readUnsigned<std::int32_t>(t, "x", -kFar, kFar).value_or(widget.x);
         widget.y = readUnsigned<std::int32_t>(t, "y", -kFar, kFar).value_or(widget.y);
         widget.size = t.enumeration<DeskSize>("size", kDeskSizeNames).value_or(widget.size);
+        widget.width = readUnsigned<std::int32_t>(t, "width", 1, kFar);
+        widget.height = readUnsigned<std::int32_t>(t, "height", 1, kFar);
         widget.style = t.enumeration<DeskStyle>("style", kDeskStyleNames).value_or(widget.style);
         widget.tint = readColorRef(t, "tint");
         widget.foreground = readColorRef(t, "foreground");

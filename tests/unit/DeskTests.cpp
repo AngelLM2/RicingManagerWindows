@@ -91,6 +91,29 @@ TEST(DeskRice, WidgetsPetAndIslandGoThroughTheFileAndThePlan)
     EXPECT_FALSE(rmw::bar::isEmpty(*read)) << "widgets alone are something to show";
 }
 
+TEST(DeskRice, AStretchedOneKeepsItsSizeEverywhere)
+{
+    rmw::domain::Diagnostics diagnostics;
+    const auto rice = rmw::domain::parseRice("schema = 1\n[meta]\nname = \"x\"\n[[widget]]\nkind = \"tasks\"\n"
+                                             "size = \"large\"\nwidth = 340\nheight = 700\n"
+                                             "[[widget]]\nkind = \"clock\"\n",
+                                             diagnostics);
+    ASSERT_TRUE(rice.has_value()) << rice.error().message();
+    EXPECT_EQ(rice->widgets[0].width, 340);
+    EXPECT_EQ(rice->widgets[0].height, 700);
+    EXPECT_FALSE(rice->widgets[1].width.has_value());
+    const std::string written = rmw::domain::writeRice(*rice);
+    EXPECT_NE(written.find("size = \"large\""), std::string::npos) << "3.3.0 reads that one: " << written;
+    EXPECT_NE(written.find("width = 340"), std::string::npos) << written;
+    const auto plan = rmw::bar::planFromRice(*rice);
+    ASSERT_TRUE(plan.has_value());
+    const auto read = rmw::bar::planFromJson(rmw::bar::toJson(*plan));
+    ASSERT_TRUE(read.has_value());
+    EXPECT_EQ(read->widgets[0].width, 340);
+    EXPECT_EQ(read->widgets[0].height, 700);
+    EXPECT_FALSE(read->widgets[1].width.has_value() || read->widgets[1].height.has_value());
+}
+
 TEST(DeskRice, SaysWhatIsWrong)
 {
     const auto refused = [&](const std::string& text) {
