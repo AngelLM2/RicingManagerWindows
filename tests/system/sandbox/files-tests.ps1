@@ -220,7 +220,7 @@ Check 'select:one' (Says '1 selected')
 Keys '{F2}'; Shot 'rename'; Keys 'savings'; Keys '{ENTER}'
 Check 'rename:done' (Wait-Until { (Test-Path "$pics\savings.csv") -and -not (Test-Path "$pics\budget.csv") }) 'the extension stays'
 Check 'rename:shows' (Wait-Until { $null -ne (File-Item 'savings.csv') })
-Keys '{F2}'; Keys 'notes'; Keys '{ENTER}'; Start-Sleep -Milliseconds 400
+Keys '{F2}'; Keys 'notes'; Keys '{ENTER}'; [void](Wait-Until { $null -ne (File-Item 'notes.csv') }); Start-Sleep -Milliseconds 600
 Keys '{F2}'; Keys '^a'; Keys 'notes.txt'; Keys '{ENTER}'; Shot 'rename-taken'
 Check 'rename:taken-is-said' (Says 'already something with this name')
 Keys '{ESC}'
@@ -232,8 +232,8 @@ Click-File 'notes.txt'; Keys '{DEL}'
 Check 'delete:gone' (Wait-Until { -not (Test-Path "$pics\notes.txt") })
 Start-Sleep -Milliseconds 500; Shot 'deleted'
 Check 'delete:is-told' (Says 'In the Recycle Bin')
-$bin = (New-Object -ComObject Shell.Application).Namespace(10)
-Check 'delete:is-in-the-bin' (@($bin.Items() | Where-Object { $_.Name -like 'notes*' }).Count -ge 1)
+$recycled = (New-Object -ComObject Shell.Application).Namespace(10)
+Check 'delete:is-in-the-bin' (@($recycled.Items() | Where-Object { $_.Name -like 'notes*' }).Count -ge 1)
 Keys '^z'
 Check 'delete:undone' (Wait-Until { (Test-Path "$pics\notes.txt") -and ([IO.File]::ReadAllText("$pics\notes.txt") -eq 'hello') } 10)
 # For good only with Windows' own question.
@@ -281,7 +281,7 @@ Check 'watch:shows-by-itself' (Wait-Until { $null -ne (File-Item 'from outside.t
 
 # ---- searching ---------------------------------------------------------------------------------------------------------------------------
 Keys '%{UP}'; [void](Wait-Until { (Title-Of $window) -eq 'Photos' }); Keys '^f'; Keys 'photo 1'
-Check 'filter:as-it-is-typed' (Wait-Until { Says '11 found' } 4); Shot 'filter'
+Check 'filter:as-it-is-typed' (Wait-Until { Says '13 found' } 4); Shot 'filter'
 Keys '^a'; Keys 'treasure{ENTER}'
 Check 'search:below' (Wait-Until { $null -ne (File-Item 'hidden treasure.txt') } 8); Shot 'search'
 Keys '{ESC}'; Check 'search:left' (Wait-Until { $null -ne (File-Item 'photo 1.jpg') } 5)

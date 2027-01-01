@@ -284,26 +284,33 @@ Outcome rename(const std::wstring& file, const std::wstring& name, HWND owner)
     return outcome;
 }
 
-// Out of the Recycle Bin, by the bin's own "Restore".
-bool bringBack(const std::vector<std::uint8_t>& id)
+// Out of the Recycle Bin, each to where it was and under the name it had.
+Outcome bringBack(const Done& done, HWND owner)
 {
-    wil::com_ptr_nothrow<IShellItem> item;
-    wil::com_ptr_nothrow<IContextMenu> menu;
-    const wil::unique_hmenu rows(CreatePopupMenu());
-    if (id.empty() ||
-        FAILED(SHCreateItemFromIDList(reinterpret_cast<PCIDLIST_ABSOLUTE>(id.data()),
-                                      IID_PPV_ARGS(item.put()))) ||
-        FAILED(item->BindToHandler(nullptr, BHID_SFUIObject, IID_PPV_ARGS(menu.put()))) ||
-        FAILED(menu->QueryContextMenu(rows.get(), 0, 1, 0x7FFF, CMF_NORMAL)))
-    {
-        return false;
-    }
-    CMINVOKECOMMANDINFO command{};
-    command.cbSize = sizeof(command);
-    command.fMask = CMIC_MASK_NOASYNC;
-    command.lpVerb = "undelete";
-    command.nShow = SW_SHOWNORMAL;
-    return SUCCEEDED(menu->InvokeCommand(&command));
+    return operate(Act::Undo, owner, FOF_ALLOWUNDO, {}, [&](IFileOperation& operation) {
+        HRESULT result = E_INVALIDARG;
+        for (std::size_t i = 0; i < done.items.size() && i < done.recycled.size(); ++i)
+        {
+            const std::wstring& was = done.items[i].first;
+            const auto folder = itemOf(parentOf(was).value_or(L""));
+            wil::com_ptr_nothrow<IShellItem> item;
+            result =
+                done.recycled[i].empty()
+                    ? E_INVALIDARG
+                    : SHCreateItemFromIDList(reinterpret_cast<PCIDLIST_ABSOLUTE>(done.recycled[i].data()),
+                                             IID_PPV_ARGS(item.put()));
+            if (SUCCEEDED(result))
+            {
+                result = folder ? operation.MoveItem(item.get(), folder.get(), nameOf(was).c_str(), nullptr)
+                                : HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
+            }
+            if (FAILED(result))
+            {
+                break;
+            }
+        }
+        return result;
+    });
 }
 
 Outcome undo(const Done& done, HWND owner)
@@ -323,21 +330,7 @@ Outcome undo(const Done& done, HWND owner)
     switch (done.act)
     {
     case Act::Recycle:
-        for (const auto& id : done.recycled)
-        {
-            outcome.failed = !bringBack(id) || outcome.failed;
-        }
-        for (const auto& [from, to] : done.items)
-        {
-            if (isThere(from))
-            {
-                outcome.done.items.emplace_back(from, from);
-            }
-            else
-            {
-                outcome.failed = true;
-            }
-        }
+        add(bringBack(done, owner));
         break;
     case Act::Rename:
         for (const auto& [from, to] : done.items)

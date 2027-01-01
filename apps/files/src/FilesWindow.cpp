@@ -447,7 +447,7 @@ std::optional<LRESULT> FilesWindow::message(HWND window, UINT message, WPARAM wP
         if (wParam == SIZE_RESTORED || wParam == SIZE_MAXIMIZED)
         {
             const UINT dpi = GetDpiForWindow(window);
-            const bool narrow = LOWORD(lParam) * 96 / static_cast<int>(dpi == 0 ? 96 : dpi) < 860;
+            const bool narrow = LOWORD(lParam) * 96 / static_cast<int>(dpi == 0 ? 96 : dpi) < 1000;
             later([narrow, full = wParam == SIZE_MAXIMIZED](FilesWindow& self) {
                 self.m_ui->set_narrow(narrow);
                 self.m_ui->set_fills_screen(full);
