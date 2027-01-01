@@ -471,6 +471,95 @@ if ($bar) {
     Check 'bar:dock-memory-under-55mb' ($privateMb -le 55) ('{0:N1} MB private, after a bar with our Start' -f $privateMb)
     Check 'bar:dock-cpu-idle' ($cpu -lt 1.0) ('{0:N2}% over 10 s' -f $cpu)
 }
+
+# ---- 4b2. its icons, carried to either side of each other -----------------------------------------------------------
+# The owner, on v3.2.0: an icon taken to the right came back, to the left it went; and the bar was made again each time.
+function Dock-Faces([int] $Count) {
+    # What is drawn in the middle of each icon, in a few colors: an icon is known by it wherever it stands.
+    $b = Bar-Rect
+    $picture = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $graphics = [System.Drawing.Graphics]::FromImage($picture)
+    $target = $graphics.GetHdc(); $screenDc = [Rmw.Win]::GetDC([IntPtr]::Zero)
+    [void][Rmw.Win]::BitBlt($target, 0, 0, $b.Width, $b.Height, $screenDc, $b.Left, $b.Top, 0x40CC0020)
+    [void][Rmw.Win]::ReleaseDC([IntPtr]::Zero, $screenDc); $graphics.ReleaseHdc($target); $graphics.Dispose()
+    $faces = @()
+    foreach ($i in 0..($Count - 1)) {
+        $x0 = [int]($b.Width / 2 + ($i - ($Count - 1) / 2) * $dockStep) - 11; $y0 = [int]($b.Height / 2) - 11
+        $face = New-Object int[] 192; $k = 0
+        foreach ($gy in 0..7) { foreach ($gx in 0..7) {
+                $c = $picture.GetPixel([Math]::Max(0, [Math]::Min($b.Width - 1, $x0 + $gx * 3)), [Math]::Max(0, [Math]::Min($b.Height - 1, $y0 + $gy * 3)))
+                $face[$k] = $c.R; $face[$k + 1] = $c.G; $face[$k + 2] = $c.B; $k += 3
+            } }
+        $faces += , $face
+    }
+    $picture.Dispose()
+    , $faces
+}
+# The icons there are now, by the numbers they had in `$Known`.
+function Dock-Order($Known) {
+    $now = Dock-Faces $Known.Count
+    $order = foreach ($face in $now) {
+        $best = -1; $least = [int]::MaxValue
+        foreach ($i in 0..($Known.Count - 1)) {
+            $far = 0; for ($k = 0; $k -lt 192; $k += 2) { $far += [Math]::Abs($face[$k] - $Known[$i][$k]) }
+            if ($far -lt $least) { $least = $far; $best = $i }
+        }
+        $best
+    }
+    $order -join ''
+}
+function Carry-Icon([int] $From, [int] $To, [int] $Count) {
+    $b = Bar-Rect; $y = $b.Top + [int]($b.Height / 2)
+    $at = { param($i) [int]($b.Left + $b.Width / 2 + ($i - ($Count - 1) / 2) * $dockStep) }
+    $x0 = & $at $From; $x1 = & $at $To
+    [void][Rmw.Win]::SetCursorPos($x0, $y); Start-Sleep -Milliseconds 120
+    [Rmw.Win]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40
+    foreach ($s in 1..10) { [void][Rmw.Win]::SetCursorPos([int]($x0 + ($x1 - $x0) * $s / 10), $y); Start-Sleep -Milliseconds 16 }
+    if ($script:shootHeld) { Shot $script:shootHeld; $script:shootHeld = $null }
+    [Rmw.Win]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30
+    [void][Rmw.Win]::SetCursorPos($screen.Left + 300, $screen.Top + 300)
+}
+$listed = @((Invoke-Rmw @('apps')).output -split "`r?`n" | Where-Object { $_ -match '\s->\s' })
+$pins = @(foreach ($name in 'Control Panel', 'Task Manager', 'Windows PowerShell', 'Command Prompt', 'Run') {
+        $one = $listed | Where-Object { $_ -match ('^' + [regex]::Escape($name) + '\s+->') } | Select-Object -First 1
+        if ($one) { ($one -split '\s+->\s+')[1].Trim() -replace '\\', '\\' }
+    }) | Select-Object -First 2
+Write-Rice $styled "[start]`nmenu = `"windows`"`n`n[[bar]]`nstyle = `"dock`"`ncenter = [{ id = `"dock`", labels = false, pinned = [$(($pins | ForEach-Object { "`"$_`"" }) -join ', ')] }]`n"
+$dockToml = Join-Path $styled 'rice.toml'
+[void](Invoke-Rmw @('apply', $styled, '--wait'))
+Start-Sleep -Seconds 3
+$narrow = (Bar-Rect).Width
+$second = Start-Process (Join-Path $Bin 'rmw_tiler_test_app.exe') 'ICONS' -PassThru
+[void](Wait-Until { (Bar-Rect).Width -ge $narrow + 30 } 10)
+Start-Sleep -Milliseconds 1500
+$dockStep = (Bar-Rect).Width - $narrow
+$count = [int][Math]::Round(((Bar-Rect).Width - 2) / $dockStep)
+[void][Rmw.Win]::SetCursorPos($screen.Left + 300, $screen.Top + 300); Start-Sleep -Milliseconds 700
+$known = Dock-Faces $count
+$start = -join (0..($count - 1))
+Check 'dock:icons-are-told-apart' ($pins.Count -eq 2 -and $count -ge 4 -and (Dock-Order $known) -eq $start) "pins: $($pins -join ' '); $count icons, step $dockStep, order $(Dock-Order $known)"
+$dockWindow = [Rmw.Win]::FindWindowW('RicingManagerWindows.Bar', [NullString]::Value); $dockProcess = (Bar-Process).Id
+$last = $count - 1
+function Moved([string] $Order, [int] $From, [int] $To) { $l = New-Object System.Collections.Generic.List[char] (, $Order.ToCharArray()); $c = $l[$From]; $l.RemoveAt($From); $l.Insert($To, $c); -join $l }
+$order = $start; $script:shootHeld = 'bar-4b2-icon-in-the-hand'
+# (from, to): a pinned one to the far right, an open one to the far left and back, one place each way, and back.
+foreach ($step in @(0, $last, 'pinned-to-the-right'), @(($last - 1), 0, 'open-to-the-left'), @(0, ($last - 1), 'open-to-the-right'), @(1, 2, 'one-place-right'), @(2, 1, 'one-place-left'), @($last, 0, 'pinned-back-to-the-left')) {
+    $order = Moved $order $step[0] $step[1]
+    Carry-Icon $step[0] $step[1] $count
+    $seen = New-Object System.Collections.Generic.List[string]
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    Start-Sleep -Milliseconds 250
+    while ($clock.ElapsedMilliseconds -lt 3200) { $seen.Add((Dock-Order $known)); Start-Sleep -Milliseconds 60 }
+    $wrong = @($seen | Where-Object { $_ -ne $order })
+    Check "dock:$($step[2])" ($wrong.Count -eq 0) "wanted $order; saw $(($seen | Select-Object -Unique) -join ' ')"
+    if ($step[2] -eq 'pinned-to-the-right') {
+        Shot 'bar-4b2-icon-at-the-right'
+        $line = (Get-Content $dockToml | Select-String 'pinned').Line
+        Check 'dock:the-place-is-written' ($line -match '"\*"') "$line"
+    }
+}
+Check 'dock:the-same-bar-all-along' ([Rmw.Win]::FindWindowW('RicingManagerWindows.Bar', [NullString]::Value) -eq $dockWindow -and (Bar-Process).Id -eq $dockProcess) ''
+if ($second) { Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue }
 if ($console) { Stop-Process -Id $console.Id -Force -ErrorAction SilentlyContinue }
 
 # ---- 4c. M11: Ricing Manager's Start ---------------------------------------------------------------

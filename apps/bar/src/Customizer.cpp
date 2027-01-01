@@ -326,6 +326,7 @@ void Customizer::open(Tab tab)
     if (opening)
     {
         m_undo.clear();
+        docksTogether(true);
         takeUp();
         picture();
         // The colors of the wallpaper come a moment later the first time.
@@ -409,6 +410,7 @@ void Customizer::close()
     m_hold = Hold::Nothing;
     m_ghost.reset();
     m_hint.reset();
+    docksTogether(false);
     letGo();
     m_target.reset();
     m_undo.clear();
@@ -428,11 +430,26 @@ void Customizer::barChanged()
     const auto now = m_host.target();
     if (now && m_target && now->window == m_target->window)
     {
-        m_target->config = now->config; // the bar that was there stays
-        tell();
-        return;
+        // The bar that was there stays; with its apps in another order, its pieces too.
+        const auto same = [&](std::size_t zone) {
+            return std::ranges::equal(zoneOf(std::as_const(now->config), zone),
+                                      zoneOf(std::as_const(m_target->config), zone),
+                                      [](const domain::BarItem& a, const domain::BarItem& b) {
+                                          return a.id == b.id && a.config == b.config;
+                                      });
+        };
+        if (same(0) && same(1) && same(2))
+        {
+            m_target->config = now->config;
+            tell();
+            return;
+        }
+        takeUp();
     }
-    takeUp();
+    else
+    {
+        takeUp();
+    }
     if (m_target)
     {
         m_target->window->settleLength(); // as long as the one that was there
@@ -567,11 +584,13 @@ void Customizer::picture()
                     return (static_cast<double>(app) * step) +
                            (std::cmp_greater(app, shows.current) ? name : 0.0);
                 };
-                const std::size_t first =
-                    piece.rest ? shows.pinned.size()
-                               : static_cast<std::size_t>(std::ranges::find(shows.pinned, piece.app) -
+                const auto pin = static_cast<std::size_t>(std::ranges::find(shows.pinned, piece.app) -
                                                           shows.pinned.begin());
-                const std::size_t end = piece.rest ? count : std::min(first + 1, shows.pinned.size());
+                const bool there = piece.rest || pin < shows.pinned.size();
+                const std::size_t first = piece.rest           ? shows.before
+                                          : pin < shows.before ? pin
+                                                               : pin + shows.others;
+                const std::size_t end = piece.rest ? first + shows.others : there ? first + 1 : first;
                 const double from = startOf(first);
                 length = first < end ? startOf(end) - kDockGap - from : 0.0;
                 at += from;

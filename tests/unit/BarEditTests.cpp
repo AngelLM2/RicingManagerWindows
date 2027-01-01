@@ -2,6 +2,7 @@
 #include "rmw/bar/Edit.hpp"
 #include "rmw/bar/Geometry.hpp"
 #include "rmw/bar/Plan.hpp"
+#include "rmw/bar/Shelf.hpp"
 #include "rmw/bar/Strip.hpp"
 #include "rmw/domain/RiceParser.hpp"
 
@@ -185,6 +186,119 @@ TEST(BarTiles, TheAppsOfADockGoAnywhereOnTheBar)
     ASSERT_NE(all, dock.center.end());
     EXPECT_EQ(appsIn(*all).size(), 3u);
     EXPECT_TRUE(showsOthers(*all));
+}
+
+TEST(BarTiles, APinnedAppStandsAfterTheOpenOnes)
+{
+    auto [raw, shown, palette] = barOf("[[bar]]\nposition = \"bottom\"\ncenter = [{ id = \"dock\", pinned = "
+                                       "[\"a\", \"b\", \"c\"] }, \"clock\"]\n");
+    EXPECT_EQ(pinsOf(shown.center[0]), (DockPins{{"a", "b", "c"}, 3}))
+        << "the open ones come last, unless told";
+    // The first one is let go of at the right of the open ones: it stays there (v3.2.0 took it back).
+    Tiles tiles = tilesOf(shown);
+    std::rotate(tiles[1].begin(), tiles[1].begin() + 1, tiles[1].begin() + 4);
+    BarConfig now = shown;
+    gather(now, tiles);
+    ASSERT_EQ(now.center.size(), 2u) << "one dock still";
+    EXPECT_EQ(pinsOf(now.center[0]), (DockPins{{"b", "c", "a"}, 2}));
+    EXPECT_EQ(appsIn(now.center[0]), (std::vector<std::string>{"b", "c", "*", "a"}));
+    EXPECT_TRUE(showsOthers(now.center[0]));
+    const Tiles again = tilesOf(now);
+    ASSERT_EQ(again[1].size(), 5u);
+    EXPECT_TRUE(again[1][2].rest);
+    EXPECT_EQ(again[1][3].app, "a");
+    // And back before them: as the file was.
+    tiles = again;
+    std::rotate(tiles[1].begin(), tiles[1].begin() + 3, tiles[1].begin() + 4);
+    gather(now, tiles);
+    EXPECT_EQ(now.center[0].config, shown.center[0].config);
+    // The same bar but for its apps: it is not made again for that.
+    gather(now, again);
+    EXPECT_EQ(withoutPins(now).center[0].config, withoutPins(shown).center[0].config);
+    EXPECT_EQ(withoutPins(now).center[1].id, "clock");
+}
+
+using Keys = std::vector<std::wstring>;
+
+TEST(DockShelf, AnyIconGoesToEitherSideOfAnyOther)
+{
+    const Keys all = {L"a", L"b", L"x", L"y"};
+    for (const auto& from : all)
+    {
+        for (const auto& to : all)
+        {
+            Shelf shelf;
+            shelf.setPins({L"a", L"b"}, 2);
+            ASSERT_EQ(shelf.arrange({L"x", L"y"}), all);
+            const auto place = std::ranges::find(all, to) - all.begin();
+            shelf.carry(from, to);
+            const Keys now = shelf.arrange({L"x", L"y"});
+            EXPECT_EQ(now.size(), 4u);
+            EXPECT_EQ(now[static_cast<std::size_t>(place)], from);
+            // The others keep their order; and it stands there from now on.
+            Keys rest = now;
+            Keys were = all;
+            std::erase(rest, from);
+            std::erase(were, from);
+            EXPECT_EQ(rest, were);
+            EXPECT_EQ(shelf.arrange({L"y", L"x"}), now);
+        }
+    }
+}
+
+TEST(DockShelf, ThePinsRememberWhereTheOpenAppsStand)
+{
+    Shelf shelf;
+    shelf.setPins({L"a", L"b"}, 2);
+    static_cast<void>(shelf.arrange({L"x", L"y"}));
+    EXPECT_FALSE(shelf.carry(L"y", L"x")) << "an open app's place is not for the file";
+    EXPECT_EQ(shelf.arrange({L"x", L"y"}), (Keys{L"a", L"b", L"y", L"x"}));
+    EXPECT_TRUE(shelf.carry(L"a", L"x"));
+    EXPECT_EQ(shelf.pins(), (Keys{L"b", L"a"}));
+    EXPECT_EQ(shelf.before(), 1u);
+    // Another app opens: with the open ones. They close; the next day they stand there again.
+    EXPECT_EQ(shelf.arrange({L"x", L"y", L"z"}), (Keys{L"b", L"y", L"x", L"z", L"a"}));
+    EXPECT_EQ(shelf.arrange({}), (Keys{L"b", L"a"}));
+    Shelf tomorrow;
+    tomorrow.setPins({L"b", L"a"}, 1);
+    EXPECT_EQ(tomorrow.arrange({L"x"}), (Keys{L"b", L"x", L"a"}));
+}
+
+TEST(DockShelf, AnOpenAppAmongThePinnedOnesGoesAlone)
+{
+    Shelf shelf;
+    shelf.setPins({L"a", L"b"}, 2);
+    static_cast<void>(shelf.arrange({L"x"}));
+    EXPECT_FALSE(shelf.carry(L"x", L"b"));
+    EXPECT_EQ(shelf.arrange({L"x"}), (Keys{L"a", L"x", L"b"}));
+    EXPECT_EQ(shelf.arrange({L"x", L"y"}), (Keys{L"a", L"x", L"b", L"y"})) << "the next one opens last";
+    EXPECT_EQ(shelf.together({L"y", L"x"}), (Keys{L"a", L"b", L"x", L"y"}));
+    // Pinned, and not any more, where it is.
+    shelf.pin(L"x");
+    EXPECT_EQ(shelf.pins(), (Keys{L"a", L"x", L"b"}));
+    EXPECT_EQ(shelf.before(), 3u);
+    EXPECT_EQ(shelf.arrange({L"y"}), (Keys{L"a", L"x", L"b", L"y"}));
+    shelf.unpin(L"x");
+    EXPECT_EQ(shelf.arrange({L"x", L"y"}), (Keys{L"a", L"x", L"b", L"y"}));
+    EXPECT_EQ(shelf.before(), 2u);
+}
+
+TEST(DockShelf, AnOrderDecidedElsewhereIsFollowed)
+{
+    Shelf shelf;
+    shelf.setPins({L"a", L"b"}, 2);
+    static_cast<void>(shelf.arrange({L"x", L"y"}));
+    shelf.carry(L"x", L"a");
+    shelf.setPins({L"a", L"b"}, 2); // what the core tells back: nothing new
+    EXPECT_EQ(shelf.arrange({L"x", L"y"}), (Keys{L"x", L"a", L"b", L"y"}));
+    shelf.setPins({L"b", L"c", L"a"}, 1);
+    EXPECT_EQ(shelf.arrange({L"x", L"y"}), (Keys{L"b", L"x", L"y", L"c", L"a"}));
+    // A dock that takes this one's place.
+    Shelf next;
+    next.setPins({L"b", L"c", L"a"}, 1);
+    shelf.carry(L"x", L"a");
+    next.remember(shelf.seen());
+    EXPECT_EQ(next.arrange({L"x", L"y"}), shelf.arrange({L"x", L"y"}));
 }
 
 TEST(BarStretch, FromItsEndsAndAlongItsEdge)

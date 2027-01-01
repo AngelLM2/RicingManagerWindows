@@ -12,6 +12,7 @@ rmw_add_library(bar
         src/Geometry.cpp
         src/Lock.cpp
         src/Plan.cpp
+        src/Shelf.cpp
         src/Source.cpp
         src/Space.cpp
         src/Strip.cpp

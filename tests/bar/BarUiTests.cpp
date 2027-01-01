@@ -287,7 +287,7 @@ TEST(BarSurface, DockSpacerSeparatorAndTextDrawAndAutoLengthFollowsThem)
     }
 }
 
-TEST(BarSurface, APinnedAppIsCarriedToAnotherPlaceOfTheDock)
+TEST(BarSurface, AnAppIsCarriedToAnotherPlaceOfTheDock)
 {
     rmw::domain::BarConfig config;
     config.length = {true, 100.0, true};
@@ -310,7 +310,6 @@ TEST(BarSurface, APinnedAppIsCarriedToAnotherPlaceOfTheDock)
     }
     ASSERT_TRUE(instance->set_property("w0-apps", Value(std::shared_ptr<slint::Model<Value>>(apps))));
     ASSERT_TRUE(instance->set_property("w0-current", Value(-1.0)));
-    ASSERT_TRUE(instance->set_property("w0-pins", Value(3.0))); // the fourth is only running
     std::vector<int> opened;
     std::vector<std::pair<int, int>> carried;
     const auto number = [](const Value& value) { return static_cast<int>(value.to_number().value_or(-1.0)); };
@@ -369,12 +368,45 @@ TEST(BarSurface, APinnedAppIsCarriedToAnotherPlaceOfTheDock)
     drag(middle(2), middle(0));
     EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{2, 0}}));
     drag(middle(1), 690.0F);
-    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{1, 2}})) << "no farther than the pinned ones";
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{1, 3}})) << "to the end, whatever is there";
+    drag(middle(3), 2.0F);
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{3, 0}}));
+    drag(middle(0), middle(1));
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{0, 1}})) << "one place, either way";
+    drag(middle(1), middle(0));
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{1, 0}}));
     drag(middle(3), middle(0));
-    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{3, 0}})) << "one that is not pinned gets a place too";
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{3, 0}}));
     drag(middle(1), middle(1) + 2.0F);
     EXPECT_TRUE(carried.empty());
     EXPECT_EQ(opened, std::vector<int>{1}) << "a hand that trembles still clicks";
+
+    // The one in front has its name beside it: as far to the right as to the left, and it goes past it too.
+    auto front = *apps->row_data(1)->to_struct();
+    front.set_field("active", Value(true));
+    front.set_field("name", Value(slint::SharedString("An app with a long name")));
+    apps->set_row_data(1, Value(front));
+    ASSERT_TRUE(instance->set_property("w0-current", Value(1.0)));
+    ASSERT_TRUE(instance->set_property("w0-labels", Value(true)));
+    for (int i = 0; i < 12; ++i)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+        slint::platform::update_timers_and_animations();
+        draw();
+    }
+    const auto start =
+        (700.0F - static_cast<float>(instance->get_property("content-length")->to_number().value())) / 2.0F;
+    const float step = middle(1) - middle(0);
+    const float ofFirst = start + step / 2.0F;
+    const float ofFront = ofFirst + step;
+    drag(ofFront, ofFront + step * 0.8F);
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{1, 2}})) << "its name is not in the way";
+    drag(ofFront, ofFront - step * 0.8F);
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{1, 0}}));
+    drag(ofFirst, ofFirst + step);
+    EXPECT_TRUE(carried.empty()) << "over its icon, not past its middle yet";
+    drag(ofFirst, 690.0F);
+    EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{0, 3}}));
 }
 
 TEST(BarSurface, ADockBeingEditedIsAsLongAsItsPieces)

@@ -249,45 +249,6 @@ domain::BarItem* dockOf(domain::BarConfig& bar, bool make)
     return nullptr;
 }
 
-std::vector<std::string> pinnedOf(const domain::BarItem& item)
-{
-    std::vector<std::string> ids;
-    if (const auto* pinned = item.config.find("pinned"))
-    {
-        if (const auto* list = std::get_if<domain::Value::Array>(&pinned->data))
-        {
-            for (const auto& entry : *list)
-            {
-                if (const auto* id = std::get_if<std::string>(&entry.data))
-                {
-                    ids.push_back(*id);
-                }
-            }
-        }
-    }
-    return ids;
-}
-
-void setPinned(domain::BarItem& item, const std::vector<std::string>& ids)
-{
-    if (!std::holds_alternative<domain::Value::Table>(item.config.data))
-    {
-        item.config.data = domain::Value::Table{};
-    }
-    auto& table = std::get<domain::Value::Table>(item.config.data);
-    std::erase_if(table, [](const domain::ValueMember& member) { return member.key == "pinned"; });
-    if (ids.empty())
-    {
-        return;
-    }
-    domain::Value::Array list;
-    for (const auto& id : ids)
-    {
-        list.push_back(domain::Value{id});
-    }
-    table.push_back({"pinned", domain::Value{std::move(list)}});
-}
-
 template <class T>
 std::shared_ptr<slint::VectorModel<T>> modelOf(std::vector<T> rows)
 {
@@ -3074,7 +3035,7 @@ void SettingsApp::showBars()
     std::vector<AppChoice> pinned;
     if (dock != nullptr)
     {
-        for (const auto& id : pinnedOf(*dock))
+        for (const auto& id : bar::pinsOf(*dock).ids)
         {
             const auto app = std::ranges::find_if(
                 m_apps, [&](const Json& entry) { return json::stringOr(entry, "id", "") == id; });
@@ -5813,11 +5774,12 @@ void SettingsApp::bind()
         }
         if (auto* dock = dockOf(rice->bars[static_cast<std::size_t>(selected)], true))
         {
-            auto ids = pinnedOf(*dock);
-            if (which >= 0 && static_cast<std::size_t>(which) < ids.size())
+            bar::DockPins pins = bar::pinsOf(*dock);
+            if (which >= 0 && static_cast<std::size_t>(which) < pins.ids.size())
             {
-                ids.erase(ids.begin() + which);
-                setPinned(*dock, ids);
+                pins.ids.erase(pins.ids.begin() + which);
+                pins.before -= static_cast<std::size_t>(which) < pins.before ? 1U : 0U;
+                bar::setPins(*dock, pins);
                 saveEdited();
             }
         }
@@ -6562,11 +6524,12 @@ void SettingsApp::bind()
             {
                 if (auto* dock = dockOf(rice->bars[static_cast<std::size_t>(selected)], true))
                 {
-                    auto ids = pinnedOf(*dock);
-                    if (std::ranges::find(ids, text(id)) == ids.end() && ids.size() < 32)
+                    bar::DockPins pins = bar::pinsOf(*dock);
+                    if (std::ranges::find(pins.ids, text(id)) == pins.ids.end() && pins.ids.size() < 32)
                     {
-                        ids.push_back(text(id));
-                        setPinned(*dock, ids);
+                        pins.before += pins.before == pins.ids.size() ? 1U : 0U;
+                        pins.ids.push_back(text(id));
+                        bar::setPins(*dock, pins);
                         saveEdited();
                     }
                 }

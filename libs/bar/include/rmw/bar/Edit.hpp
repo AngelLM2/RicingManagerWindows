@@ -8,6 +8,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Changes made to a bar on the screen, as its rice's file takes them.
@@ -46,6 +47,22 @@ using Tiles = std::array<std::vector<Tile>, 3>;
 void gather(domain::BarConfig& bar, const Tiles& tiles);
 // Whether a dock shows the open apps that are not pinned to it.
 [[nodiscard]] bool showsOthers(const domain::BarItem& dock);
+
+// The apps pinned to a dock, and how many of them come before the other open ones. In the file, a "*" among
+// them
+// (`pinned = ["a", "*", "b"]`) stands for those; without one they come last.
+inline constexpr std::string_view kOpenApps = "*";
+struct DockPins
+{
+    std::vector<std::string> ids; // once each
+    std::size_t before = 0;
+    friend bool operator==(const DockPins&, const DockPins&) = default;
+};
+[[nodiscard]] DockPins pinsOf(const domain::BarItem& dock);
+void setPins(domain::BarItem& dock, const DockPins& pins);
+// The bar but for which apps its docks have, and in which order: what the bar on the screen follows as it is,
+// without being made again.
+[[nodiscard]] domain::BarConfig withoutPins(domain::BarConfig bar);
 
 // A bar pulled by an end, or carried along its edge. All in pixels along the edge: [from, to) is the bar as
 // it was taken, `low` and `high` where it can be (`edge`: the whole of it), `by` how far the pointer went. A

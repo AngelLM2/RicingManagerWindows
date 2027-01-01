@@ -7,6 +7,7 @@
 #include "WindowList.hpp"
 #include "WorkspacesWidget.hpp"
 
+#include "rmw/bar/Shelf.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
 #include "rmw/platform/Apps.hpp"
@@ -16,10 +17,12 @@
 #include <charconv>
 #include <cstdint>
 #include <cwctype>
+#include <deque>
 #include <format>
 #include <memory>
 #include <optional>
 #include <ranges>
+#include <utility>
 #include <vector>
 
 namespace rmw::barapp
@@ -55,21 +58,7 @@ public:
         s_docks.push_back(this);
         instance->set_property(m_prefix + "-labels", Value(settingBool(*slot.item, "labels", !m_color)));
         instance->set_property(m_prefix + "-filled", Value(!m_color));
-        if (const auto* pinned = slot.item->config.find("pinned"))
-        {
-            if (const auto* list = std::get_if<domain::Value::Array>(&pinned->data))
-            {
-                for (const auto& entry : *list)
-                {
-                    const auto* id = std::get_if<std::string>(&entry.data);
-                    if (id != nullptr && !id->empty() && id->size() < 512 && m_pinned.size() < kMaxPinned &&
-                        std::ranges::find(m_pinned, *id, &Pinned::id) == m_pinned.end()) // once each
-                    {
-                        pin(*id);
-                    }
-                }
-            }
-        }
+        follow(bar::pinsOf(*slot.item));
         const auto on = [&](const char* callback, void (DockProvider::*act)(const Group&)) {
             instance->set_callback(m_prefix + callback, [this, act](std::span<const Value> arguments) {
                 const auto number = arguments.empty() ? std::nullopt : arguments[0].to_number();
@@ -107,15 +96,17 @@ public:
             if (app && place && *app >= 0 && *place >= 0 && *app < static_cast<double>(m_groups.size()) &&
                 *place < static_cast<double>(m_groups.size()))
             {
-                const Group group = m_groups[static_cast<std::size_t>(*app)];
-                const auto to = static_cast<std::size_t>(*place);
-                if (group.pinnedId.empty())
+                // (Kept: what follows makes the list again.)
+                const bar::Shelf::Key key = m_groups[static_cast<std::size_t>(*app)].key;
+                const bar::Shelf::Key onto = m_groups[static_cast<std::size_t>(*place)].key;
+                if (m_shelf.carry(key, onto))
                 {
-                    pinAt(group, to); // its place is the person's now
+                    keepPins();
                 }
-                else if (!m_pinned.empty())
+                else
                 {
-                    move(group.pinnedId, std::min(to, m_pinned.size() - 1));
+                    update();
+                    tellTwins();
                 }
             }
             return Value();
@@ -152,6 +143,9 @@ public:
             if (!m_groups[i].pinnedId.empty())
             {
                 out.pinned.push_back(m_groups[i].pinnedId);
+                const auto place =
+                    std::ranges::find(m_shelf.pins(), m_groups[i].key) - m_shelf.pins().begin();
+                out.before += std::cmp_less(place, m_shelf.before()) ? 1U : 0U;
             }
             if (std::ranges::find(m_groups[i].windows, m_tracker->foreground()) != m_groups[i].windows.end())
             {
@@ -160,6 +154,28 @@ public:
         }
         out.others = m_groups.size() - out.pinned.size();
         return out;
+    }
+
+    void wear(const bar::DockPins& told)
+    {
+        const bar::DockPins before = pins();
+        follow(told);
+        if (pins() != before)
+        {
+            update();
+            updateSiblings();
+        }
+    }
+
+    static void together(bool on)
+    {
+        if (std::exchange(s_together, on) != on)
+        {
+            for (DockProvider* const dock : std::vector(s_docks))
+            {
+                dock->update();
+            }
+        }
     }
 
     static std::string nameOf(std::string_view id)
@@ -180,6 +196,7 @@ private:
     {
         std::string id;     // as `rmw apps` gives it (what is opened)
         std::wstring match; // platform::comparableAppId
+        bar::Shelf::Key key;
         std::shared_ptr<const AppFace> face;
     };
     struct Group
@@ -187,9 +204,99 @@ private:
         std::string pinnedId;  // empty: not pinned
         std::wstring identity; // to compare
         std::wstring raw;      // as its windows say it
+        bar::Shelf::Key
+            key; // what names it from one update to the next: its app, or (no app known) its window
         std::vector<void*> windows;
         std::string name;
     };
+
+    // The order a dock had, for the one that takes its place as the bar is made again, and for the same dock
+    // on another monitor.
+    struct Kept
+    {
+        std::string dock;
+        std::vector<bar::Shelf::Key> seen;
+    };
+
+    [[nodiscard]] bar::DockPins pins() const
+    {
+        bar::DockPins out;
+        for (const auto& key : m_shelf.pins())
+        {
+            if (const auto app = std::ranges::find(m_pinned, key, &Pinned::key); app != m_pinned.end())
+            {
+                out.ids.push_back(app->id);
+            }
+        }
+        out.before = m_shelf.before();
+        return out;
+    }
+
+    // Which dock of which bar this is, as far as its apps tell.
+    [[nodiscard]] std::string title() const
+    {
+        const bar::DockPins mine = pins();
+        std::string text = std::format("{}|{}", m_prefix, mine.before);
+        for (const auto& id : mine.ids)
+        {
+            text += "|" + id;
+        }
+        return text;
+    }
+
+    void follow(const bar::DockPins& told)
+    {
+        std::vector<Pinned> now;
+        std::vector<bar::Shelf::Key> keys;
+        std::size_t before = 0;
+        for (std::size_t i = 0; i < told.ids.size() && now.size() < kMaxPinned; ++i)
+        {
+            if (told.ids[i].size() >= 512)
+            {
+                continue;
+            }
+            const auto known = std::ranges::find(m_pinned, told.ids[i], &Pinned::id);
+            now.push_back(known != m_pinned.end() ? *known : pinned(told.ids[i]));
+            if (std::ranges::find(keys, now.back().key) != keys.end())
+            {
+                now.back().key = L"pin:" + utf8To16Lossy(told.ids[i]); // the same app under two names
+            }
+            keys.push_back(now.back().key);
+            before += i < told.before ? 1U : 0U;
+        }
+        m_pinned = std::move(now);
+        m_shelf.setPins(std::move(keys), before);
+        if (const auto kept = std::ranges::find(s_kept, title(), &Kept::dock); kept != s_kept.end())
+        {
+            m_shelf.remember(kept->seen);
+        }
+    }
+
+    void keepOrder()
+    {
+        constexpr std::size_t kMostKept = 16;
+        const std::string mine = title();
+        std::erase_if(s_kept, [&](const Kept& kept) { return kept.dock == mine; });
+        s_kept.push_front({mine, m_shelf.seen()});
+        if (s_kept.size() > kMostKept)
+        {
+            s_kept.pop_back();
+        }
+    }
+
+    // The same dock on the other monitors: an app that is only open was moved (the rice says nothing of it).
+    void tellTwins()
+    {
+        const std::string mine = title();
+        for (DockProvider* const dock : std::vector(s_docks))
+        {
+            if (dock != this && dock->title() == mine)
+            {
+                dock->m_shelf.remember(m_shelf.seen());
+                dock->update();
+            }
+        }
+    }
 
     // On that bar.
     [[nodiscard]] bool isOn(const Instance& instance) const
@@ -223,63 +330,49 @@ private:
         }
     }
 
-    // Pinned from now on, at that place among the pinned ones: by the id Start lists it with, which opens it
-    // again (looked for in the background).
-    void pinAt(const Group& group, std::size_t place)
+    // Pinned from now on, where it stands: by the id Start lists it with, which opens it again (looked for in
+    // the background).
+    void pinHere(const Group& group)
     {
         if (group.raw.empty())
         {
             return;
         }
-        platform::findAppInBackground(group.raw, [alive = std::weak_ptr<int>(m_alive), this,
-                                                  place](std::string found) {
-            slint::invoke_from_event_loop([alive, this, place, found = std::move(found)] {
-                if (alive.expired())
-                {
-                    return;
-                }
-                if (found.empty())
-                {
-                    log::warn("bar: dock: Start does not list that app: it cannot be pinned");
-                    return;
-                }
-                if (m_pinned.size() < kMaxPinned &&
-                    std::ranges::find(m_pinned, found, &Pinned::id) == m_pinned.end())
-                {
-                    pin(found);
-                    const auto to =
-                        m_pinned.begin() + static_cast<std::ptrdiff_t>(std::min(place, m_pinned.size() - 1));
-                    std::rotate(to, m_pinned.end() - 1, m_pinned.end());
+        platform::findAppInBackground(
+            group.raw, [alive = std::weak_ptr<int>(m_alive), this, key = group.key](std::string found) {
+                slint::invoke_from_event_loop([alive, this, key, found = std::move(found)] {
+                    if (alive.expired())
+                    {
+                        return;
+                    }
+                    if (found.empty())
+                    {
+                        log::warn("bar: dock: Start does not list that app: it cannot be pinned");
+                        return;
+                    }
+                    if (m_pinned.size() >= kMaxPinned ||
+                        std::ranges::find(m_pinned, found, &Pinned::id) != m_pinned.end())
+                    {
+                        return;
+                    }
+                    m_pinned.push_back(pinned(found));
+                    const bar::Shelf::Key its = m_pinned.back().key;
+                    m_shelf.pin(its);
+                    if (its != key)
+                    {
+                        m_shelf.carry(its, key); // Start and its windows call it by two names
+                    }
                     keepPins();
-                }
+                });
             });
-        });
     }
 
-    void pin(const std::string& id)
+    [[nodiscard]] static Pinned pinned(const std::string& id)
     {
         const std::wstring wide = utf8To16Lossy(id);
-        m_pinned.push_back({id, platform::comparableAppId(wide), AppFaces::instance().of(wide, nullptr)});
-    }
-
-    // A pinned app let go at another place of the dock.
-    void move(const std::string& id, std::size_t place)
-    {
-        const auto from = std::ranges::find(m_pinned, id, &Pinned::id);
-        if (from == m_pinned.end() || id.empty())
-        {
-            return;
-        }
-        const auto to = m_pinned.begin() + static_cast<std::ptrdiff_t>(place);
-        if (from < to)
-        {
-            std::rotate(from, from + 1, to + 1);
-        }
-        else
-        {
-            std::rotate(to, from, from + 1);
-        }
-        keepPins();
+        std::wstring match = platform::comparableAppId(wide);
+        bar::Shelf::Key key = match.empty() ? L"pin:" + wide : match;
+        return {id, std::move(match), std::move(key), AppFaces::instance().of(wide, nullptr)};
     }
 
     void open(const Group& group)
@@ -386,12 +479,13 @@ private:
         }
         else if (id == "unpin")
         {
+            m_shelf.unpin(group.key);
             std::erase_if(m_pinned, [&](const Pinned& app) { return app.id == group.pinnedId; });
             keepPins();
         }
         else if (id == "pin")
         {
-            pinAt(group, m_pinned.size());
+            pinHere(group);
         }
         else if (id.starts_with("window:"))
         {
@@ -410,16 +504,10 @@ private:
     {
         update();
         updateSiblings();
-        domain::Value::Array list;
-        for (const Pinned& app : m_pinned)
-        {
-            list.push_back(domain::Value{app.id});
-        }
         if (const auto instance = m_instance.lock())
         {
-            editItem(*instance, m_zone, m_index, [list = std::move(list)](domain::BarItem& item) {
-                setSetting(item, "pinned", domain::Value{list});
-            });
+            editItem(*instance, m_zone, m_index,
+                     [now = pins()](domain::BarItem& item) { bar::setPins(item, now); });
         }
     }
 
@@ -455,7 +543,7 @@ private:
         groups.reserve(m_pinned.size() + m_tracker->windows().size());
         for (const auto& app : m_pinned)
         {
-            groups.push_back({app.id, app.match, {}, {}, {}});
+            groups.push_back({app.id, app.match, {}, app.key, {}, {}});
         }
         for (const auto& entry : m_tracker->windows())
         {
@@ -468,11 +556,37 @@ private:
                 {
                     continue;
                 }
-                groups.push_back({{}, identity, {}, {}, {}});
+                groups.push_back(
+                    {{},
+                     identity,
+                     {},
+                     !identity.empty()
+                         ? identity
+                         : std::format(L"window:{}", reinterpret_cast<std::uintptr_t>(entry.window)),
+                     {},
+                     {}});
                 group = std::prev(groups.end());
             }
             group->raw = entry.identity;
             group->windows.push_back(entry.window);
+        }
+
+        // Where each was carried to.
+        std::vector<bar::Shelf::Key> open;
+        for (const Group& group : groups)
+        {
+            if (group.pinnedId.empty())
+            {
+                open.push_back(group.key);
+            }
+        }
+        const auto order = s_together ? m_shelf.together(open) : m_shelf.arrange(open);
+        std::ranges::stable_sort(groups, {}, [&](const Group& group) {
+            return std::ranges::distance(order.begin(), std::ranges::find(order, group.key));
+        });
+        if (!s_together)
+        {
+            keepOrder();
         }
 
         std::vector<Group> listed; // the ones with a face: what a row's number says
@@ -519,12 +633,7 @@ private:
             AppFaces::show(item, *face, m_color, side);
             item.set_field("name", Value(slint::SharedString(group.name)));
             rows.emplace_back(item);
-            // What names an icon from one update to the next: its pin, its app, or (no app known) its window.
-            keys.push_back(
-                !group.pinnedId.empty() ? L"pin:" + utf8To16Lossy(group.pinnedId)
-                : !group.identity.empty()
-                    ? L"app:" + group.identity
-                    : std::format(L"window:{}", reinterpret_cast<std::uintptr_t>(group.windows.front())));
+            keys.push_back(group.key);
             listed.push_back(std::move(group));
         }
         m_groups = std::move(listed);
@@ -539,9 +648,6 @@ private:
             (*shown)->set_property(m_prefix + "-apps", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
         }
         (*shown)->set_property(m_prefix + "-current", Value(static_cast<double>(current)));
-        (*shown)->set_property(m_prefix + "-pins",
-                               Value(static_cast<double>(std::ranges::count_if(
-                                   m_groups, [](const Group& g) { return !g.pinnedId.empty(); }))));
         if (!m_hovered.empty() && std::ranges::find(m_keys, m_hovered) == m_keys.end())
         {
             m_hovered.clear(); // it went away under the mouse: its tip would stay for ever
@@ -557,8 +663,11 @@ private:
     bool m_color = true;                              // the apps' own icons
     bool m_others = true;                             // the open apps that are not pinned, too
     static inline std::vector<DockProvider*> s_docks; // every dock there is (one thread: the bars')
+    static inline std::deque<Kept> s_kept;            // the last ones first
+    static inline bool s_together = false;            // docksTogether()
     std::wstring m_hovered;                           // its key
-    std::vector<Pinned> m_pinned;
+    std::vector<Pinned> m_pinned;                     // in any order: m_shelf has it
+    bar::Shelf m_shelf;
     std::vector<Group> m_groups;                        // what the shown icons are, in order
     std::shared_ptr<slint::VectorModel<Value>> m_model; // one for good: its rows change in place
     std::vector<std::wstring> m_keys;
@@ -577,6 +686,19 @@ DockShows dockShows(const Instance& instance, std::string_view prefix)
 {
     const DockProvider* const dock = DockProvider::at(instance, prefix);
     return dock != nullptr ? dock->shows() : DockShows{};
+}
+
+void dockWears(const Instance& instance, std::string_view prefix, const bar::DockPins& pins)
+{
+    if (DockProvider* const dock = DockProvider::at(instance, prefix))
+    {
+        dock->wear(pins);
+    }
+}
+
+void docksTogether(bool on)
+{
+    DockProvider::together(on);
 }
 
 std::string dockAppName(std::string_view id)

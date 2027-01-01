@@ -37,8 +37,8 @@ constexpr std::array<std::string_view, 4> kMediaCallbacks = {"toggle", "next", "
 constexpr std::array<bar::WidgetProperty, 4> kTrayProperties = {
     {{"icons", "[RmwTrayItem]"}, {"hidden-count", "int"}, {"expanded", "bool"}, {"arrow", "string"}}};
 constexpr std::array<std::string_view, 2> kTrayCallbacks = {"act(int, int)", "toggle"};
-constexpr std::array<bar::WidgetProperty, 5> kDockProperties = {
-    {{"apps", "[RmwDockItem]"}, {"current", "int"}, {"labels", "bool"}, {"filled", "bool"}, {"pins", "int"}}};
+constexpr std::array<bar::WidgetProperty, 4> kDockProperties = {
+    {{"apps", "[RmwDockItem]"}, {"current", "int"}, {"labels", "bool"}, {"filled", "bool"}}};
 constexpr std::array<std::string_view, 5> kDockCallbacks = {"open(int)", "hover(int, bool)", "context(int)",
                                                             "middle(int)", "carried(int, int)"};
 constexpr std::array<bar::WidgetProperty, 6> kTextProperties = {{{"text", "string"},

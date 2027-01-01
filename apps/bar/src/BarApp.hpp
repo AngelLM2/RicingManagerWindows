@@ -128,6 +128,7 @@ private:
     void pinApps(const std::vector<std::string>& pinned);
     // A part of the screen for every rice: "bar", "widgets", "pet", "island" (the core keeps it).
     void switchPart(std::string_view part, bool on);
+    void wearPins(const Shown& shown) const; // its docks have the apps its config says
     void showPet();
     void showBuddy();
     void petMenu();

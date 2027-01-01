@@ -90,7 +90,9 @@ function Install([string] $Log, [string] $From = $Setup) {
 function Complaints([string] $Log) {
     $text = Get-Content (Join-Path $Out $Log) -Raw -ErrorAction SilentlyContinue
     if (-not $text) { return 'no log' }
-    return (([regex]::Matches($text, '(?s)(Exception message|Message box \([^)]*\)):.{0,400}') | Select-Object -First 1 | ForEach-Object Value) -replace '\s+', ' ')
+    return (([regex]::Matches($text, '(?s)(Exception message|Message box \([^)]*\)):.{0,400}') |
+            Where-Object { $_.Value -notmatch 'Exit Setup\?' } | # the robot's own Enter on "Cancel", answered No
+            Select-Object -First 1 | ForEach-Object Value) -replace '\s+', ' ')
 }
 # As a person does: opened, its license accepted, Next, Next, Install, Finish.
 function Install-ByHand([string] $Log, [string] $From = $Setup) {

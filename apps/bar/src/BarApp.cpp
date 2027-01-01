@@ -441,8 +441,30 @@ BarApp::BarApp(Win32Platform& loop, std::filesystem::path planFile, std::wstring
             m_bars, [&](const auto& bar) { return bar->instance.operator->() == instance.operator->(); });
         if (shown != m_bars.end())
         {
-            editBar((*shown)->index, [zone, index, how = std::move(how), config = (*shown)->config](
-                                         domain::BarConfig& bar, const std::vector<domain::PaletteEntry>&) {
+            // The bar shows it already: what comes back from the rice finds it as it is. (The same bar on
+            // another monitor follows.)
+            const std::size_t which = (*shown)->index;
+            const auto tell = [&](domain::BarConfig& bar) {
+                auto& items = zone == 0 ? bar.left : zone == 1 ? bar.center : bar.right;
+                if (index < items.size())
+                {
+                    how(items[index]);
+                }
+            };
+            if (which < m_plan.bars.size())
+            {
+                tell(m_plan.bars[which]);
+            }
+            for (const auto& bar : m_bars)
+            {
+                if (bar->index == which)
+                {
+                    tell(bar->config);
+                    wearPins(*bar);
+                }
+            }
+            editBar(which, [zone, index, how = std::move(how), config = (*shown)->config](
+                               domain::BarConfig& bar, const std::vector<domain::PaletteEntry>&) {
                 ownZones(bar, config);
                 auto& items = zone == 0 ? bar.left : zone == 1 ? bar.center : bar.right;
                 if (index < items.size())
@@ -1237,7 +1259,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     for (const auto& config : plan.bars)
     {
         bar::Plan alone;
-        alone.bars.push_back(config);
+        alone.bars.push_back(bar::withoutPins(config)); // (its docks are told of those: wearPins)
         const std::string text = bar::toJson(alone);
         const std::array<domain::MonitorSelector, 1> selector{config.monitor};
         const auto owners = domain::resolveMonitorRules(selector, facts);
@@ -1263,6 +1285,7 @@ void BarApp::present(bar::Plan plan, bool everything)
         {
             next[i] = std::move(*same);
             next[i]->index = wanted[i].index;
+            next[i]->config = *wanted[i].config;
         }
     }
     // The new ones are compiled while the old ones still show, and take their places.
@@ -1480,6 +1503,10 @@ void BarApp::present(bar::Plan plan, bool everything)
     }
     sendInstances();
     m_plan = std::move(plan);
+    for (const auto& shown : m_bars)
+    {
+        wearPins(*shown);
+    }
     showDesk(monitors, everything);
     showLock(monitors);
     writeSpace(); // every new bar in (each told of its own as it was placed, before it was listed)
@@ -1793,6 +1820,23 @@ void BarApp::switchPart(std::string_view part, bool on)
         return;
     }
     log::info("bar: the {} switched {}", part, on ? "on" : "off");
+}
+
+void BarApp::wearPins(const Shown& shown) const
+{
+    const std::array<const std::vector<domain::BarItem>*, 3> zones = {
+        &shown.config.left, &shown.config.center, &shown.config.right};
+    for (std::size_t zone = 0; zone < zones.size(); ++zone)
+    {
+        const auto& items = *zones[zone];
+        for (std::size_t i = 0; i < items.size() && i < shown.slots[zone].size(); ++i)
+        {
+            if (items[i].id == "dock")
+            {
+                dockWears(shown.instance, shown.slots[zone][i], bar::pinsOf(items[i]));
+            }
+        }
+    }
 }
 
 void BarApp::showBuddy()

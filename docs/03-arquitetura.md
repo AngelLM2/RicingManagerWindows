@@ -331,6 +331,7 @@ left   = ["start", "workspaces", "windows"]
 center = ["clock"]
 right  = ["io.github.fulano.now-playing", "tray", "volume", "battery"]
 # 3.2: um app sozinho em qualquer lugar é uma dock só dele: { id = "dock", pinned = ["..."], others = false }
+# 3.2.1: "*" entre os fixados é onde ficam os apps só abertos: { id = "dock", pinned = ["a", "*", "b"] } (sem ele, no fim)
 
 [[widget]]                          # v3: na área de trabalho, desenhado pelo rmw-bar (até 32)
 kind     = "clock"                  # clock | calendar | music | photos | weather | countdown | habits | tasks |

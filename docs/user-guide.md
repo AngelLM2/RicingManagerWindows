@@ -64,6 +64,8 @@ and island follow each change by themselves.
 
 ## On the screen itself
 
+- **The icons of the apps** are dragged along the dock, to either side of any other, pinned or only open. A pinned one
+  stays where you leave it, before or after the open ones; one that is only open, until it is closed.
 - **Right click on the bar → Customize.** The bar's pieces, and each app of its dock, can be dragged to another
   place (beside the clock, between two others...), or out of the bar to take them off; new ones are dragged from the
   panel. Pull the bar's inner edge to make it thicker and its ends to make it longer or shorter; carry the bar along

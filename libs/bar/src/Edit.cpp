@@ -50,6 +50,12 @@ void tellItem(BarItem& item, std::string_view key, const domain::Value* value)
     }
 }
 
+bool isOpenApps(const domain::Value& app)
+{
+    const auto* id = std::get_if<std::string>(&app.data);
+    return id != nullptr && *id == kOpenApps;
+}
+
 // Every app of the bar's docks in the first one: what another shape of the bar takes over.
 BarConfig inOneDock(BarConfig bar)
 {
@@ -301,6 +307,60 @@ bool showsOthers(const BarItem& dock)
     return on == nullptr || *on;
 }
 
+DockPins pinsOf(const BarItem& dock)
+{
+    DockPins pins;
+    bool marked = false;
+    for (const auto& app : appsOf(dock))
+    {
+        if (isOpenApps(app))
+        {
+            pins.before = std::exchange(marked, true) ? pins.before : pins.ids.size();
+            continue;
+        }
+        if (const auto* id = std::get_if<std::string>(&app.data);
+            id != nullptr && !id->empty() && std::ranges::find(pins.ids, *id) == pins.ids.end())
+        {
+            pins.ids.push_back(*id);
+        }
+    }
+    if (!marked)
+    {
+        pins.before = pins.ids.size();
+    }
+    return pins;
+}
+
+void setPins(BarItem& dock, const DockPins& pins)
+{
+    domain::Value::Array list;
+    for (std::size_t i = 0; i < pins.ids.size(); ++i)
+    {
+        if (i == pins.before)
+        {
+            list.push_back(domain::Value{std::string(kOpenApps)});
+        }
+        list.push_back(domain::Value{pins.ids[i]});
+    }
+    const domain::Value all{std::move(list)};
+    tellItem(dock, "pinned", pins.ids.empty() ? nullptr : &all);
+}
+
+BarConfig withoutPins(BarConfig bar)
+{
+    for (const auto zone : kZones)
+    {
+        for (BarItem& item : bar.*zone)
+        {
+            if (item.id == "dock")
+            {
+                tellItem(item, "pinned", nullptr);
+            }
+        }
+    }
+    return bar;
+}
+
 Tiles tilesOf(const BarConfig& bar)
 {
     Tiles tiles;
@@ -315,16 +375,17 @@ Tiles tilesOf(const BarConfig& bar)
                 continue;
             }
             const std::size_t dock = docks++;
-            for (const auto& app : appsOf(item))
+            const DockPins pins = pinsOf(item);
+            for (std::size_t i = 0; i <= pins.ids.size(); ++i)
             {
-                if (const auto* id = std::get_if<std::string>(&app.data); id != nullptr && !id->empty())
+                if (i == pins.before && showsOthers(item))
                 {
-                    tiles[zone].push_back({item, dock, *id, false});
+                    tiles[zone].push_back({item, dock, {}, true});
                 }
-            }
-            if (showsOthers(item))
-            {
-                tiles[zone].push_back({item, dock, {}, true});
+                if (i < pins.ids.size())
+                {
+                    tiles[zone].push_back({item, dock, pins.ids[i], false});
+                }
             }
         }
     }
@@ -347,21 +408,26 @@ void gather(BarConfig& bar, const Tiles& tiles)
             }
             // The apps side by side, once each, in the order they stand.
             BarItem dock = tile.item;
-            domain::Value::Array apps;
+            DockPins pins;
             bool others = false;
             for (; i < tiles[zone].size() && tiles[zone][i].item.id == "dock"; ++i)
             {
                 const Tile& app = tiles[zone][i];
-                others = others || app.rest;
-                if (const domain::Value id{app.app};
-                    !app.app.empty() && std::ranges::find(apps, id) == apps.end())
+                if (app.rest && !std::exchange(others, true))
                 {
-                    apps.push_back(id);
+                    pins.before = pins.ids.size();
+                }
+                if (!app.app.empty() && std::ranges::find(pins.ids, app.app) == pins.ids.end())
+                {
+                    pins.ids.push_back(app.app);
                 }
             }
-            const domain::Value list{std::move(apps)};
+            if (!others)
+            {
+                pins.before = pins.ids.size();
+            }
             const domain::Value no{false};
-            tellItem(dock, "pinned", std::get<domain::Value::Array>(list.data).empty() ? nullptr : &list);
+            setPins(dock, pins);
             tellItem(dock, "others", others ? nullptr : &no);
             items.push_back(std::move(dock));
         }

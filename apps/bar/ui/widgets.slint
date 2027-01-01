@@ -102,7 +102,8 @@ component RmwTile inherits Rectangle {
     callback middle();
     callback context();
     callback hovered(bool);
-    callback carry(length, length); // where the pointer is, from the tile's beginning, and how far it was taken
+    in property <bool> still;      // the order is another now: nothing of it grows or shrinks
+    callback carry(length);         // how far it was taken
     callback carry-end(bool);       // let go (false: taken away from it)
 
     property <bool> carried;
@@ -118,7 +119,7 @@ component RmwTile inherits Rectangle {
     property <float> appear: self.born || !RmwMotion.settled ? 1 : 0;
     animate appear { duration: 220ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     property <float> unfold: root.active && root.labels && !root.vertical ? 1 : 0;
-    animate unfold { duration: 240ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate unfold { duration: root.still ? 0ms : 240ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     property <length> drawn: root.size * (root.size < 26px ? 0.78 : 0.66);
     property <length> inset: (root.size - root.drawn) / 2;
     property <length> words: min(label.preferred-width, 180px) + 19px - root.inset; // 7 before it, 12 after
@@ -216,7 +217,7 @@ component RmwTile inherits Rectangle {
                 root.hovered(false);
             }
             if (root.carried) {
-                root.carry(root.vertical ? self.mouse-y : self.mouse-x, root.along);
+                root.carry(root.along);
             }
         }
         pointer-event(event) => {
@@ -417,24 +418,19 @@ export component RmwDock inherits Rectangle {
     in property <int> current: -1;
     in property <bool> labels: true;
     in property <bool> filled;
-    in property <int> pins;       // the first ones, pinned
     callback open(int);
     callback hover(int, bool);
     callback context(int);
     callback middle(int);
     callback carried(int, int);   // the app, and its new place
     property <int> held: -1;      // the place of the one that is carried
-    // A pinned one goes among the pinned ones; one that is not, there too, where it is pinned.
-    property <int> farthest: min(root.length - 1, root.held < root.pins ? root.pins - 1 : root.pins);
-    property <length> hand;       // where the pointer is, along the dock
     property <length> along;      // how far it was taken
-    property <int> goal: root.held < 0 ? -1 : root.place-at(root.hand);
+    property <int> goal: RmwShelf.goal(root.held, root.along, root.current, root.length, root.size, root.step, root.words);
+    property <bool> settling;     // let go of: everything is where it goes at once
+    Timer { interval: 60ms; running: root.settling; triggered => { root.settling = false; } }
     property <length> gap: root.step + (root.held == root.current ? root.words : 0px);
     property <int> length: root.apps.length;
     changed length => { root.held = -1; } // an app came or went meanwhile: nobody stays aside
-    pure function place-at(x: length) -> int {
-        return clamp(floor((root.current >= 0 && x > root.current * root.step + root.size / 2 ? max(root.current * root.step + root.size / 2, x - root.words) : x) / root.step), 0, root.farthest);
-    }
     pure function aside(i: int) -> length {
         return root.held < 0 || i == root.held ? 0px : i > root.held && i <= root.goal ? -root.gap : i < root.held && i >= root.goal ? root.gap : 0px;
     }
@@ -457,7 +453,7 @@ export component RmwDock inherits Rectangle {
     }
     RmwActive {
         x: root.now * root.step + (root.held >= 0 && root.held == root.now ? root.along : root.aside(root.now));
-        held: root.held >= 0 && root.held == root.now;
+        held: root.settling || (root.held >= 0 && root.held == root.now);
         width: min(root.size + root.words, max(root.size, root.width - (root.apps.length - 1) * root.step));
         shown: root.current >= 0;
         filled: root.filled;
@@ -472,8 +468,9 @@ export component RmwDock inherits Rectangle {
             movable: root.length > 1;
             parting: root.held >= 0;
             aside: root.aside(i);
-            carry(place, far) => { root.held = i; root.hand = self.x + place; root.along = far; }
-            carry-end(let-go) => { if (let-go && root.goal >= 0 && root.goal != i) { root.carried(app.id, root.goal); } root.held = -1; }
+            still: root.settling;
+            carry(far) => { root.held = i; root.along = far; }
+            carry-end(let-go) => { if (let-go && root.goal >= 0 && root.goal != i) { root.settling = true; root.carried(app.id, root.goal); } root.held = -1; }
             name: app.name;
             line: app.line;
             icon: app.icon;
@@ -510,17 +507,16 @@ export component RmwDockColumn inherits Rectangle {
     in property <int> current: -1;
     in property <bool> labels;
     in property <bool> filled;
-    in property <int> pins;
     callback open(int);
     callback hover(int, bool);
     callback context(int);
     callback middle(int);
     callback carried(int, int);
     property <int> held: -1;
-    property <int> farthest: min(root.length - 1, root.held < root.pins ? root.pins - 1 : root.pins);
-    property <length> hand;
     property <length> along;
-    property <int> goal: root.held < 0 ? -1 : clamp(floor(root.hand / root.step), 0, root.farthest);
+    property <int> goal: RmwShelf.goal(root.held, root.along, root.current, root.length, root.size, root.step, 0px);
+    property <bool> settling;
+    Timer { interval: 60ms; running: root.settling; triggered => { root.settling = false; } }
     property <int> length: root.apps.length;
     changed length => { root.held = -1; }
     pure function aside(i: int) -> length {
@@ -535,7 +531,7 @@ export component RmwDockColumn inherits Rectangle {
     max-height: column.preferred-height;
     RmwActive {
         vertical: true;
-        held: root.held >= 0 && root.held == root.now;
+        held: root.settling || (root.held >= 0 && root.held == root.now);
         y: root.now * root.step + (root.held >= 0 && root.held == root.now ? root.along : root.aside(root.now));
         width: root.size;
         shown: root.current >= 0;
@@ -552,8 +548,9 @@ export component RmwDockColumn inherits Rectangle {
             movable: root.length > 1;
             parting: root.held >= 0;
             aside: root.aside(i);
-            carry(place, far) => { root.held = i; root.hand = self.y + place; root.along = far; }
-            carry-end(let-go) => { if (let-go && root.goal >= 0 && root.goal != i) { root.carried(app.id, root.goal); } root.held = -1; }
+            still: root.settling;
+            carry(far) => { root.held = i; root.along = far; }
+            carry-end(let-go) => { if (let-go && root.goal >= 0 && root.goal != i) { root.settling = true; root.carried(app.id, root.goal); } root.held = -1; }
             name: app.name;
             line: app.line;
             icon: app.icon;
