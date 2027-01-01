@@ -112,7 +112,7 @@ export component LockScreenPage inherits ScrollView {
                         width: parent.width - 8px;
                         text: Words.desk-kind(card.id);
                         color: Theme.ink;
-                        font-size: max(9px, parent.height * 0.17);
+                        font-size: max(8px, min(parent.height * 0.17, parent.width * 1.6 / max(1, self.text.character-count)));
                         font-weight: 600;
                         horizontal-alignment: center;
                         overflow: elide;

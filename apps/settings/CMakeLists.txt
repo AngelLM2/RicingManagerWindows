@@ -86,3 +86,7 @@ rmw_add_pixels(rmw_settings
         Slint::Slint
 )
 rmw_relax_generated_sources(rmw_settings "slint_generated_")
+
+# Slint for the tests of these pages (an imported target is known only where it was found).
+add_library(rmw_settings_slint INTERFACE)
+target_link_libraries(rmw_settings_slint INTERFACE Slint::Slint)
