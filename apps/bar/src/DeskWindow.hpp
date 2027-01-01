@@ -91,7 +91,8 @@ private:
     void drag(std::int32_t x, std::int32_t y); // of the screen
     void letGo(bool released, std::intptr_t parameter);
     void touch(unsigned edges); // the mouse is on those
-    void pull();                // as far as the mouse is
+    void pulledTo(std::int32_t x, std::int32_t y); // of the screen: where the mouse has them now
+    void pull();                // as far as that, on the screen
     void hear(bool on);
     void wheel(std::int32_t x, std::int32_t y, float notches); // of the screen
     [[nodiscard]] slint::LogicalPosition logical(std::intptr_t parameter) const;

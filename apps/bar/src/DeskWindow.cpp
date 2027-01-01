@@ -29,6 +29,7 @@ namespace
 constexpr const wchar_t* kClassName = L"RicingManagerWindows.Widget";
 constexpr double kFadeMs = 260.0;
 constexpr int kDragFrom = 6; // logical pixels the mouse moves before a click becomes a drag
+constexpr int kPullFrom = 3; // ... and before an edge that was clicked is being pulled
 
 // The window the desktop's icons are in: the shell's own, or one of Explorer's over it (a WorkerW, once
 // something is drawn behind the icons).
@@ -467,6 +468,22 @@ void DeskWindow::touch(unsigned edges)
     }
 }
 
+void DeskWindow::pulledTo(std::int32_t x, std::int32_t y)
+{
+    const auto least = static_cast<std::int32_t>(std::lround(kPullFrom * m_scale));
+    m_pullX = x;
+    m_pullY = y;
+    if (!m_pulled && (std::abs(x - m_pressX) >= least || std::abs(y - m_pressY) >= least))
+    {
+        m_pulled = true;
+        if (m_events.held)
+        {
+            m_events.held(true);
+        }
+    }
+    m_pulling = m_pulled;
+}
+
 void DeskWindow::pull()
 {
     m_pulling = false;
@@ -654,17 +671,7 @@ std::intptr_t DeskWindow::handle(unsigned message, std::uintptr_t wParam, std::i
         }
         else if (m_edges != 0)
         {
-            m_pullX = at.x;
-            m_pullY = at.y;
-            if (!m_pulled && (at.x != m_pressX || at.y != m_pressY))
-            {
-                m_pulled = true;
-                if (m_events.held)
-                {
-                    m_events.held(true);
-                }
-            }
-            m_pulling = m_pulled;
+            pulledTo(at.x, at.y);
             wantFrame(); // however many of these come: as often as the screen is drawn
         }
         else if (!m_keeps)
@@ -728,10 +735,7 @@ std::intptr_t DeskWindow::handle(unsigned message, std::uintptr_t wParam, std::i
             const DWORD at = GetMessagePos();
             if (m_edges != 0)
             {
-                m_pullX = GET_X_LPARAM(at);
-                m_pullY = GET_Y_LPARAM(at);
-                m_pulled = m_pulled || m_pullX != m_pressX || m_pullY != m_pressY;
-                m_pulling = m_pulled;
+                pulledTo(GET_X_LPARAM(at), GET_Y_LPARAM(at));
             }
             else if (!m_keeps)
             {

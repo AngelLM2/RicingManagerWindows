@@ -144,17 +144,18 @@ export component RmwHighlight inherits Rectangle {
 export component RmwScrollBar inherits Rectangle {
     in property <color> foreground;
     in property <length> whole;  // how long it is
+    in property <length> seen;   // how much of that is in sight
     in-out property <length> at; // the Flickable's content-y
     out property <bool> held: hold.pressed || hold.has-hover;
-    property <bool> longer: root.whole > root.height + 1px;
+    property <bool> longer: root.whole > root.seen + 1px;
     property <length> track: root.height - grip.height;
     width: 12px;
     visible: root.longer;
     grip := Rectangle {
         x: 6px;
-        y: root.longer ? clamp(-root.at / (root.whole - root.height), 0, 1) * root.track : 0px;
+        y: root.longer ? clamp(-root.at / (root.whole - root.seen), 0, 1) * root.track : 0px;
         width: 4px;
-        height: root.longer ? max(min(28px, root.height), root.height * (root.height / root.whole)) : 0px;
+        height: root.longer ? max(min(28px, root.height), root.height * (root.seen / root.whole)) : 0px;
         border-radius: 2px;
         background: root.foreground.with-alpha(hold.pressed ? 46% : hold.has-hover ? 36% : 20%);
     }
@@ -163,7 +164,7 @@ export component RmwScrollBar inherits Rectangle {
         height: grip.height;
         moved => {
             if (self.pressed && root.track > 0px) {
-                root.at = -clamp((grip.y + self.mouse-y - self.pressed-y) / root.track, 0, 1) * (root.whole - root.height);
+                root.at = -clamp((grip.y + self.mouse-y - self.pressed-y) / root.track, 0, 1) * (root.whole - root.seen);
             }
         }
     }
@@ -175,6 +176,7 @@ export component RmwScroll inherits Rectangle {
     in property <color> foreground;
     in property <bool> pans: true;     // a finger moves it; no: what is pressed there is for the window (a card that is dragged)
     in property <length> beside: 0px;  // how far out to its right the bar is
+    in property <length> inset: 0px;   // and how far from its ends: a window's corners are round
     in-out property <length> content-width <=> view.content-width;
     in-out property <length> content-height <=> view.content-height;
     in-out property <length> content-x <=> view.content-x;
@@ -194,9 +196,11 @@ export component RmwScroll inherits Rectangle {
     }
     bar := RmwScrollBar {
         x: parent.width - self.width + root.beside;
-        height: parent.height;
+        y: root.inset;
+        height: parent.height - 2 * root.inset;
         foreground: root.foreground;
         whole: root.content-height;
+        seen: root.height;
         at <=> view.content-y;
     }
 }

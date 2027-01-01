@@ -340,6 +340,8 @@ anchor   = "top-right"              # top-left | top | top-right | left | center
 x        = 40                       # px lógicos a partir da âncora
 y        = 40
 size     = "large"                  # small | medium | large
+width    = 340                      # 3.4, opcionais: esticado pela borda, em px lógicos; `size` diz então o mais próximo
+height   = 520                      # dos três, para quem só conhece esses (3.3.0)
 style    = "glass"                  # glass | crystal | smoke | metal | pearl | aero | solid | clear (fotos: polaroids)
 settings = { face = "digital" }     # do próprio widget: relógio digital | dots | analog; contagem dots | ring; água
                                     # heart | drop. O que a pessoa escreve nele fica no widgets.json dela

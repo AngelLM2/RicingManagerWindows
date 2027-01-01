@@ -41,6 +41,7 @@ export component RmwTrayPanel inherits Window {
             width: 100%;
             height: parent.height - 42px;
             foreground: root.foreground;
+            inset: 8px;
             content-height: 46px * root.rows - 4px + 10px;
             for item[i] in root.icons: RmwTrayButton {
                 x: 10px + mod(i, root.columns) * 46px;
