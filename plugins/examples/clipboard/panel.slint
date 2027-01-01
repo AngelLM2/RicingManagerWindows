@@ -1,0 +1,116 @@
+// What was copied: a click copies it again.
+export struct Entry {
+    id: int,
+    text: string,
+}
+
+component Words inherits Text {
+    font-size: 13px;
+    overflow: elide;
+    vertical-alignment: center;
+}
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <color> ink;
+    in property <color> ground;
+    callback clicked();
+    height: 32px;
+    border-radius: 10px;
+    background: root.ground.mix(root.ink, touch.has-hover ? 90% : 100%);
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Words { text: root.text; color: root.ink; font-weight: 600; horizontal-alignment: center; }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+}
+
+component Row inherits Rectangle {
+    in property <Entry> entry;
+    in property <color> foreground;
+    in property <string> remove;
+    callback pick();
+    callback drop();
+    height: 36px;
+    border-radius: 9px;
+    background: root.foreground.with-alpha(touch.pressed ? 16% : touch.has-hover || cross.has-hover ? 9% : 0%);
+    touch := TouchArea { clicked => { root.pick(); } }
+    accessible-role: button;
+    accessible-label: root.entry.text;
+    accessible-action-default => { root.pick(); }
+    Words {
+        x: 10px;
+        width: parent.width - 20px - (touch.has-hover || cross.has-hover ? 26px : 0px);
+        height: 100%;
+        text: root.entry.text;
+        color: root.foreground;
+    }
+    if touch.has-hover || cross.has-hover: Image {
+        x: parent.width - 27px;
+        width: 15px;
+        height: 15px;
+        source: @image-url("icons/close.svg");
+        colorize: root.foreground.with-alpha(cross.has-hover ? 100% : 60%);
+    }
+    cross := TouchArea {
+        x: parent.width - 34px;
+        width: 34px;
+        clicked => { root.drop(); }
+        accessible-role: button;
+        accessible-label: root.remove;
+        accessible-action-default => { root.drop(); }
+    }
+}
+
+export component History inherits VerticalLayout {
+    in property <color> foreground;
+    in property <color> accent;
+    in property <color> on; // over the accent
+    in property <bool> kept;
+    in property <string> title;
+    in property <string> words;
+    in property <string> turn-on;
+    in property <string> clear;
+    in property <string> remove;
+    in property <[Entry]> entries;
+    callback pick(int);
+    callback drop(int);
+    callback emptied();
+    callback wanted();
+    spacing: 8px;
+    HorizontalLayout {
+        height: 32px;
+        Words { text: root.title; color: root.foreground; font-size: 15px; font-weight: 700; horizontal-stretch: 1; }
+        if root.entries.length > 0: Pill {
+            text: root.clear;
+            ink: root.foreground;
+            ground: root.foreground.with-alpha(10%);
+            clicked => { root.emptied(); }
+        }
+    }
+    if root.words != "": Text {
+        text: root.words;
+        color: root.foreground.with-alpha(78%);
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    if !root.kept: Pill {
+        text: root.turn-on;
+        ink: root.on;
+        ground: root.accent;
+        clicked => { root.wanted(); }
+    }
+    VerticalLayout {
+        spacing: 1px;
+        for entry in root.entries: Row {
+            entry: entry;
+            foreground: root.foreground;
+            remove: root.remove;
+            pick => { root.pick(entry.id); }
+            drop => { root.drop(entry.id); }
+        }
+    }
+}

@@ -3,12 +3,13 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.clock"
 name        = "Clock"
-version     = "1.0.0"
+version     = "1.1.0"
 api         = "^1.0"
 authors     = ["Ricing Manager"]
 license     = "GPL-3.0-or-later"
 homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
-description = "The bar's built-in clock, written as a plugin: the plugin API is all it needs."
+description = "The time and the date, written the way you choose."
+category    = "time"
 kind        = ["bar.widget"]
 
 [entry]
@@ -17,10 +18,12 @@ script = "main.luau"
 [widget]
 ui        = "widget.slint"
 component = "Clock"
+vertical_component = "ClockColumn"
 
 [widget.properties]
 time = "string"
 date = "string"
+day  = "string"
 
 [config]
 format      = { type = "string", default = "%H:%M", max_length = 32, label = "Time (os.date format)" }

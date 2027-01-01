@@ -1,19 +1,19 @@
-// What is playing: title (and artist), previous / play-pause / next. Glyphs from Segoe MDL2 Assets.
+// What is playing: the title (and who), and its three buttons.
 
-component Glyph inherits Rectangle {
-    in property <string> glyph;
+component Key inherits Rectangle {
+    in property <image> sign;
     in property <color> foreground;
     callback clicked();
-    width: 28px;
-    border-radius: 6px;
-    background: touch.has-hover ? rgba(255, 255, 255, 0.14) : transparent;
-    Text {
-        text: root.glyph;
-        font-family: "Segoe MDL2 Assets";
-        font-size: 12px;
-        color: root.foreground;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    background: root.foreground.with-alpha(touch.pressed ? 20% : touch.has-hover ? 12% : 0%);
+    animate background { duration: 120ms; }
+    Image {
+        width: 16px;
+        height: 16px;
+        source: root.sign;
+        colorize: root.foreground;
     }
     touch := TouchArea {
         clicked => { root.clicked(); }
@@ -22,7 +22,6 @@ component Glyph inherits Rectangle {
 
 export component NowPlaying inherits Rectangle {
     in property <color> foreground;
-    in property <bool> vertical;
     in property <string> title;
     in property <bool> playing;
     in property <bool> shown;
@@ -32,36 +31,45 @@ export component NowPlaying inherits Rectangle {
     callback previous();
     visible: root.shown;
     min-width: root.shown ? 120px : 0px;
-    preferred-width: root.shown ? root.limit : 0px;
+    preferred-width: root.shown ? min(root.limit, title.preferred-width + 96px) : 0px;
     max-width: root.shown ? root.limit : 0px;
-    min-height: root.shown ? 32px : 0px;
-    border-radius: 6px;
     HorizontalLayout {
         padding-left: 8px;
-        padding-right: 2px;
-        spacing: 2px;
-        Text {
+        padding-right: 4px;
+        title := Text {
             text: root.title;
             color: root.foreground;
             font-size: 12px;
+            font-weight: 600;
             overflow: elide;
             vertical-alignment: center;
             horizontal-stretch: 1;
+            min-width: 0px;
         }
-        Glyph {
-            glyph: "\u{E892}";
-            foreground: root.foreground;
-            clicked => { root.previous(); }
-        }
-        Glyph {
-            glyph: root.playing ? "\u{E769}" : "\u{E768}";
-            foreground: root.foreground;
-            clicked => { root.toggle(); }
-        }
-        Glyph {
-            glyph: "\u{E893}";
-            foreground: root.foreground;
-            clicked => { root.next(); }
-        }
+        Rectangle { width: 6px; }
+        VerticalLayout { alignment: center; Key { sign: @image-url("icons/previous.svg"); foreground: root.foreground; clicked => { root.previous(); } } }
+        VerticalLayout { alignment: center; Key { sign: root.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg"); foreground: root.foreground; clicked => { root.toggle(); } } }
+        VerticalLayout { alignment: center; Key { sign: @image-url("icons/next.svg"); foreground: root.foreground; clicked => { root.next(); } } }
+    }
+}
+
+// At the side: the buttons, one under the other.
+export component NowPlayingColumn inherits Rectangle {
+    in property <color> foreground;
+    in property <string> title;
+    in property <bool> playing;
+    in property <bool> shown;
+    in property <length> limit;
+    callback toggle();
+    callback next();
+    callback previous();
+    visible: root.shown;
+    min-height: root.shown ? 54px : 0px;
+    preferred-height: self.min-height;
+    max-height: self.min-height;
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout { alignment: center; Key { sign: root.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg"); foreground: root.foreground; clicked => { root.toggle(); } } }
+        HorizontalLayout { alignment: center; Key { sign: @image-url("icons/next.svg"); foreground: root.foreground; clicked => { root.next(); } } }
     }
 }

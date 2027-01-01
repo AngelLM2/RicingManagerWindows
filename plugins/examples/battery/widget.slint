@@ -1,7 +1,41 @@
-// A battery outline filled to its level (red when low), then the percentage.
+// A battery outline filled to its level (red when low, in the accent while it charges), then how full.
+component Gauge inherits Rectangle {
+    in property <color> foreground;
+    in property <color> accent;
+    in property <float> level;
+    in property <bool> charging;
+    in property <bool> warn;
+    in property <color> low;
+    width: 25px;
+    height: 12px;
+    Rectangle {
+        x: 0px;
+        width: 22px;
+        height: 12px;
+        border-width: 1.2px;
+        border-radius: 3.5px;
+        border-color: root.foreground.with-alpha(75%);
+        Rectangle {
+            x: 2.4px;
+            y: 2.4px;
+            width: (parent.width - 4.8px) * clamp(root.level, 0.08, 1);
+            height: parent.height - 4.8px;
+            border-radius: 1.6px;
+            background: root.warn ? root.low : root.charging ? root.accent : root.foreground;
+        }
+    }
+    Rectangle {
+        x: 23px;
+        width: 2px;
+        height: 4px;
+        border-radius: 1px;
+        background: root.foreground.with-alpha(75%);
+    }
+}
+
 export component Battery inherits Rectangle {
     in property <color> foreground;
-    in property <bool> vertical;
+    in property <color> accent: #60cdff;
     in property <float> level;
     in property <string> text;
     in property <bool> charging;
@@ -9,35 +43,68 @@ export component Battery inherits Rectangle {
     in property <bool> warn;
     in property <color> low: #ff6b6b;
     visible: root.shown;
-    min-width: root.shown ? row.preferred-width + 12px : 0px;
-    min-height: root.shown ? 32px : 0px;
+    min-width: root.shown ? row.preferred-width : 0px;
+    preferred-width: self.min-width;
+    max-width: self.min-width;
     row := HorizontalLayout {
         padding-left: 6px;
+        padding-right: 6px;
         spacing: 6px;
         alignment: center;
         VerticalLayout {
             alignment: center;
-            Rectangle {
-                width: 22px;
-                height: 11px;
-                border-width: 1px;
-                border-radius: 2px;
-                border-color: root.foreground;
-                Rectangle {
-                    x: 2px;
-                    y: 2px;
-                    width: (parent.width - 4px) * min(1, max(0, root.level));
-                    height: parent.height - 4px;
-                    border-radius: 1px;
-                    background: root.warn ? root.low : root.foreground;
-                }
+            Gauge {
+                foreground: root.foreground;
+                accent: root.accent;
+                level: root.level;
+                charging: root.charging;
+                warn: root.warn;
+                low: root.low;
             }
         }
         Text {
-            text: root.charging ? root.text + " +" : root.text;
-            color: root.foreground;
+            text: root.text;
+            color: root.warn ? root.low : root.foreground;
             font-size: 12px;
+            font-weight: 600;
             vertical-alignment: center;
+        }
+    }
+}
+
+export component BatteryColumn inherits Rectangle {
+    in property <color> foreground;
+    in property <color> accent: #60cdff;
+    in property <float> level;
+    in property <string> text;
+    in property <bool> charging;
+    in property <bool> shown;
+    in property <bool> warn;
+    in property <color> low: #ff6b6b;
+    visible: root.shown;
+    min-height: root.shown ? 36px : 0px;
+    preferred-height: self.min-height;
+    max-height: self.min-height;
+    VerticalLayout {
+        alignment: center;
+        spacing: 3px;
+        HorizontalLayout {
+            alignment: center;
+            Gauge {
+                foreground: root.foreground;
+                accent: root.accent;
+                level: root.level;
+                charging: root.charging;
+                warn: root.warn;
+                low: root.low;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.warn ? root.low : root.foreground;
+            font-size: 11px;
+            font-weight: 600;
+            horizontal-alignment: center;
         }
     }
 }

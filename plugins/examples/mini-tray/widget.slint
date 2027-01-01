@@ -22,6 +22,7 @@ component Slot inherits Rectangle {
     touch := TouchArea {
         clicked => { root.click(root.item.id); }
         pointer-event(event) => {
+            // (With the button going up: the bar then knows that its own menu is not wanted.)
             if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
                 root.menu(root.item.id);
             }
@@ -36,10 +37,12 @@ export component MiniTray inherits Rectangle {
     callback click(int);
     callback menu(int);
     visible: root.icons.length > 0;
-    min-height: 28px;
+    min-width: root.icons.length > 0 ? row.preferred-width : 0px;
+    preferred-width: self.min-width;
+    max-width: self.min-width;
     border-radius: 14px;
     background: root.foreground.transparentize(92%);
-    HorizontalLayout {
+    row := HorizontalLayout {
         padding-left: 4px;
         padding-right: 4px;
         spacing: 2px;
@@ -63,10 +66,12 @@ export component MiniTrayColumn inherits Rectangle {
     callback click(int);
     callback menu(int);
     visible: root.icons.length > 0;
-    min-width: 28px;
+    min-height: root.icons.length > 0 ? column.preferred-height : 0px;
+    preferred-height: self.min-height;
+    max-height: self.min-height;
     border-radius: 14px;
     background: root.foreground.transparentize(92%);
-    VerticalLayout {
+    column := VerticalLayout {
         padding-top: 4px;
         padding-bottom: 4px;
         spacing: 2px;

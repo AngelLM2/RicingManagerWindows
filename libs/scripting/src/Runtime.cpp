@@ -546,6 +546,23 @@ struct Api
         return 0;
     }
 
+    // No more of that provider, until rmw.on again: what nobody looks at is not looked up.
+    static int off(lua_State* L)
+    {
+        Plugin& plugin = self(L);
+        const std::string name = checkedProvider(L, plugin);
+        std::erase_if(plugin.providerHandlers, [&](const auto& handler) {
+            if (handler.first != name)
+            {
+                return false;
+            }
+            plugin.unref(handler.second);
+            return true;
+        });
+        plugin.runtime->updateWatches();
+        return 0;
+    }
+
     static int action(lua_State* L)
     {
         const Plugin& plugin = self(L);
@@ -1139,6 +1156,7 @@ struct Api
         field(L, plugin, cancel, "cancel");
         field(L, plugin, provider, "provider");
         field(L, plugin, on, "on");
+        field(L, plugin, off, "off");
         field(L, plugin, action, "action");
         field(L, plugin, onAction, "onaction");
         field(L, plugin, widget, "widget");
@@ -1605,7 +1623,10 @@ void Runtime::providerChanged(std::string_view name, const domain::Value& value,
         const auto handlers = plugin->providerHandlers;
         for (const auto& [provider, reference] : handlers)
         {
-            if (provider != name || plugin->failed)
+            // (An earlier one may have turned this one off.)
+            if (provider != name || plugin->failed ||
+                std::ranges::find(plugin->providerHandlers, std::pair(provider, reference)) ==
+                    plugin->providerHandlers.end())
             {
                 continue;
             }

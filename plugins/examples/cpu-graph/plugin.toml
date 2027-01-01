@@ -3,12 +3,13 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.cpu-graph"
 name        = "CPU graph"
-version     = "1.0.0"
+version     = "1.1.0"
 api         = "^1.0"
 authors     = ["Ricing Manager"]
 license     = "GPL-3.0-or-later"
 homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
 description = "The CPU use of the last seconds as a small bar graph."
+category    = "system"
 kind        = ["bar.widget"]
 
 [permissions]
@@ -20,6 +21,7 @@ script = "main.luau"
 [widget]
 ui        = "widget.slint"
 component = "CpuGraph"
+vertical_component = "CpuGraphColumn"
 
 [widget.structs.Sample]
 level = "float"

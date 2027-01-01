@@ -10,14 +10,16 @@ local function stamp(format: string): string
 end
 
 rmw.widget(function(w)
-    local shown = { time = "", date = "" }
+    local shown = { time = "", date = "", day = "" }
     local dateFormat: string = w.config.date_format
     local function tick()
         local now = {
             time = stamp(w.config.format),
             date = if dateFormat ~= "" then stamp(dateFormat) else "",
+            -- A bar at the side has no room for the whole date.
+            day = if dateFormat ~= "" then stamp("%d/%m") else "",
         }
-        if now.time ~= shown.time or now.date ~= shown.date then
+        if now.time ~= shown.time or now.date ~= shown.date or now.day ~= shown.day then
             shown = now
             w:set(now)
         end

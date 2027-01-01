@@ -1,0 +1,54 @@
+// A list; fainter while nothing is kept.
+component Sign inherits Rectangle {
+    in property <color> foreground;
+    in property <length> item-radius;
+    in property <image> sign;
+    in property <bool> faint;
+    callback clicked();
+    border-radius: min(root.item-radius, 9px);
+    background: root.foreground.with-alpha(touch.pressed ? 18% : touch.has-hover ? 10% : 0%);
+    animate background { duration: 120ms; }
+    Image {
+        width: 18px;
+        height: 18px;
+        source: root.sign;
+        colorize: root.foreground.with-alpha(root.faint ? 50% : 100%);
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Copied inherits Rectangle {
+    in property <color> foreground;
+    in property <length> item-radius: 9px;
+    in property <bool> kept;
+    callback clicked();
+    min-width: 28px;
+    preferred-width: 28px;
+    Sign {
+        width: 28px;
+        height: min(parent.height, 28px);
+        foreground: root.foreground;
+        item-radius: root.item-radius;
+        sign: @image-url("icons/tasks.svg");
+        faint: !root.kept;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component CopiedColumn inherits Rectangle {
+    in property <color> foreground;
+    in property <length> item-radius: 9px;
+    in property <bool> kept;
+    callback clicked();
+    min-height: 28px;
+    preferred-height: 28px;
+    Sign {
+        width: 28px;
+        height: min(parent.height, 28px);
+        foreground: root.foreground;
+        item-radius: root.item-radius;
+        sign: @image-url("icons/tasks.svg");
+        faint: !root.kept;
+        clicked => { root.clicked(); }
+    }
+}

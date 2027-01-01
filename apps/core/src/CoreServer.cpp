@@ -1003,6 +1003,10 @@ void CoreServer::keepPartsOff(std::vector<std::string> off)
 
 void CoreServer::setStartOptions(bool winKey, std::string language)
 {
+    if (m_plugins)
+    {
+        m_plugins->setLanguage(language); // (the plugins' host is told at the next refresh)
+    }
     std::optional<std::string> plan;
     {
         const std::scoped_lock lock(m_scheduleMutex);

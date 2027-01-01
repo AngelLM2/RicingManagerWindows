@@ -1,0 +1,59 @@
+schema = 1
+
+[plugin]
+id          = "io.github.angellm2.clipboard"
+name        = "Copied texts"
+version     = "1.0.0"
+api         = "^1.1"
+authors     = ["Ricing Manager"]
+license     = "GPL-3.0-or-later"
+homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
+description = "The last texts you copied, one click from being copied again. Kept in memory only, and only after you turn it on."
+category    = "tools"
+kind        = ["bar.widget"]
+
+# No network and no storage: a plugin that sees what is copied may have neither.
+[permissions]
+providers = ["clipboard"]
+actions   = ["clipboard.set"]
+
+[entry]
+script = "main.luau"
+
+[widget]
+ui                 = "widget.slint"
+component          = "Copied"
+vertical_component = "CopiedColumn"
+
+[widget.properties]
+kept = "bool"
+
+[widget.callbacks]
+clicked = []
+
+[panel]
+ui        = "panel.slint"
+component = "History"
+width     = 320
+
+[panel.structs.Entry]
+id   = "int"
+text = "string"
+
+[panel.properties]
+kept    = "bool"
+title   = "string"
+words   = "string"
+turn-on = "string"
+clear   = "string"
+remove  = "string"
+entries = "[Entry]"
+
+[panel.callbacks]
+pick    = ["int"]
+drop    = ["int"]
+emptied = []
+wanted  = []
+
+[config]
+most = { type = "int", default = 20, min = 5, max = 50, label = "How many to keep" }

@@ -1,0 +1,68 @@
+// The weather now, and the next hours.
+export struct Hour {
+    at: string,
+    sky: string,
+    degrees: string,
+}
+
+component Sky inherits Image {
+    in property <string> name;
+    source: root.name == "sun" ? @image-url("icons/sun.svg") : root.name == "moon" ? @image-url("icons/moon.svg")
+        : root.name == "partly" ? @image-url("icons/partly.svg") : root.name == "fog" ? @image-url("icons/fog.svg")
+        : root.name == "rain" ? @image-url("icons/rain.svg") : root.name == "snow" ? @image-url("icons/snow.svg")
+        : root.name == "storm" ? @image-url("icons/storm.svg") : root.name == "offline" ? @image-url("icons/offline.svg")
+        : root.name == "pin" ? @image-url("icons/pin.svg") : @image-url("icons/cloud.svg");
+    image-fit: contain;
+}
+
+component Words inherits Text {
+    font-size: 13px;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+export component Forecast inherits VerticalLayout {
+    in property <color> foreground;
+    in property <string> place;
+    in property <string> degrees;
+    in property <string> sky;
+    in property <string> words;
+    in property <string> range;
+    in property <string> note;
+    in property <string> change;
+    in property <[Hour]> hours;
+    callback moved();
+    spacing: 12px;
+    Words { text: root.place; color: root.foreground; font-size: 15px; font-weight: 700; }
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout { alignment: center; Sky { width: 40px; height: 40px; name: root.sky; colorize: root.foreground; } }
+        if root.degrees != "": Words { text: root.degrees; color: root.foreground; font-size: 34px; font-weight: 700; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text { text: root.words; color: root.foreground; font-size: 13px; font-weight: 600; wrap: word-wrap; }
+            if root.range != "": Words { text: root.range; color: root.foreground.with-alpha(72%); }
+        }
+    }
+    if root.hours.length > 0: HorizontalLayout {
+        for hour in root.hours: VerticalLayout {
+            spacing: 4px;
+            horizontal-stretch: 1;
+            Words { text: hour.at; color: root.foreground.with-alpha(72%); font-size: 11.5px; horizontal-alignment: center; }
+            HorizontalLayout { alignment: center; Sky { width: 20px; height: 20px; name: hour.sky; colorize: root.foreground; } }
+            Words { text: hour.degrees; color: root.foreground; font-weight: 600; horizontal-alignment: center; }
+        }
+    }
+    if root.note != "": Text { text: root.note; color: root.foreground.with-alpha(72%); font-size: 12px; wrap: word-wrap; }
+    Rectangle {
+        height: 34px;
+        border-radius: 10px;
+        background: root.foreground.with-alpha(touch.pressed ? 20% : touch.has-hover ? 15% : 9%);
+        Words { text: root.change; color: root.foreground; font-weight: 600; horizontal-alignment: center; }
+        touch := TouchArea { clicked => { root.moved(); } }
+        accessible-role: button;
+        accessible-label: root.change;
+        accessible-action-default => { root.moved(); }
+    }
+}

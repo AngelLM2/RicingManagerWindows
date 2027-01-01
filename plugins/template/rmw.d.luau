@@ -1,4 +1,4 @@
--- Ricing Manager plugin API 1.0: type definitions for luau-lsp (docs/plugins/api.md).
+-- Ricing Manager plugin API 1.1: type definitions for luau-lsp (docs/plugins/api.md).
 -- VS Code, in .vscode/settings.json:
 --   "luau-lsp.platform.type": "standard",
 --   "luau-lsp.types.definitionFiles": ["rmw.d.luau"]
@@ -16,6 +16,11 @@ export type RmwMemory = { usage: number, total: number, available: number }
 export type RmwNetwork = { down: number, up: number }
 export type RmwBattery = { present: boolean, percent: number, plugged_in: boolean, charging: boolean }
 export type RmwVolume = { device: string, level: number, muted: boolean }
+-- "audio.apps": a list of these, asked of Windows only while somebody listens (rmw.on, rmw.off); name "" is
+-- Windows' own sounds. level 0 to 100.
+export type RmwAudioApp = { id: number, name: string, level: number, muted: boolean, playing: boolean }
+-- "clipboard": the text just copied, and when (os.time).
+export type RmwClipboard = { text: string, at: number }
 export type RmwMonitor = {
     name: string,
     x: number,
@@ -47,6 +52,8 @@ export type RmwProviderName =
     | "network.stats"
     | "battery"
     | "audio.volume"
+    | "audio.apps"
+    | "clipboard"
     | "monitors"
     | "virtual-desktops"
     | "media"
@@ -55,6 +62,8 @@ export type RmwProviderName =
 
 export type RmwActionName =
     "media.control"
+    | "audio.app"
+    | "clipboard.set"
     | "window.activate"
     | "window.focus"
     | "window.minimize"
@@ -75,6 +84,18 @@ export type RmwHttpResponse = { status: number, ok: boolean, body: string, type:
 export type RmwHttpOptions = { headers: { [string]: string }? }
 export type RmwHttpCallback = (response: RmwHttpResponse) -> ()
 
+-- What a click on the widget opens beside the bar ([panel] in plugin.toml). One at a time; it closes with Esc
+-- or a click anywhere else.
+export type RmwPanel = {
+    -- Like w:set, for [panel.properties]; kept while it is closed, shown when it opens.
+    set: (self: RmwPanel, properties: { [string]: any } | string, value: any?) -> (),
+    on: (self: RmwPanel, callback: string, fn: (...any) -> ()) -> (),
+    -- Only in answer to a click.
+    open: (self: RmwPanel) -> (),
+    close: (self: RmwPanel) -> (),
+    onclose: (self: RmwPanel, fn: () -> ()) -> (),
+}
+
 -- One place where a bar.widget shows (rmw.widget).
 export type RmwWidget = {
     id: string,
@@ -86,12 +107,16 @@ export type RmwWidget = {
     every: (self: RmwWidget, ms: number, fn: () -> ()) -> number?,
     after: (self: RmwWidget, ms: number, fn: () -> ()) -> number?,
     onclose: (self: RmwWidget, fn: () -> ()) -> (),
+    -- There only when plugin.toml has [panel].
+    panel: RmwPanel,
 }
 
 declare rmw: {
     id: string,
     version: string,
     config: RmwConfig,
+    -- Ricing Manager's: "en" or "pt-BR".
+    language: string,
 
     log: (...any) -> (),
     warn: (...any) -> (),
@@ -105,6 +130,12 @@ declare rmw: {
     --   local battery: RmwBattery? = rmw.provider("battery")
     provider: (name: RmwProviderName) -> any,
     on: (name: RmwProviderName, fn: (value: any) -> ()) -> (),
+    -- No more of it, until rmw.on again.
+    off: (name: RmwProviderName) -> (),
+    -- Whether the person lets this plugin read that provider, or call that action.
+    allowed: (name: RmwProviderName | RmwActionName) -> boolean,
+    -- This plugin's place in Ricing Manager's window; only in answer to a click.
+    settings: () -> (),
 
     -- Needs the name in [permissions] actions. Fire and forget: the outcome goes to the log.
     action: (name: RmwActionName, args: RmwArgs?) -> (),
@@ -120,7 +151,7 @@ declare rmw: {
         remove: (key: string) -> (),
     },
 
-    -- [permissions] network = ["api.example.com"]; https only, one request every 10 s.
+    -- [permissions] network = ["api.example.com"]; https only, a few at once, then one every 10 s.
     http: {
         get: ((url: string, fn: RmwHttpCallback) -> ())
             & ((url: string, options: RmwHttpOptions, fn: RmwHttpCallback) -> ()),
