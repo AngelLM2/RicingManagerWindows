@@ -233,7 +233,6 @@ FilesApp::FilesApp(fs::path dataDirectory)
                                                   SHCNE_MEDIAINSERTED | SHCNE_MEDIAREMOVED,
                                               kShellNote, 1, &everywhere);
     }
-    m_lookThread = std::jthread([this](const std::stop_token& stop) { watchLook(stop); });
 }
 
 FilesApp::~FilesApp()
@@ -286,6 +285,12 @@ void FilesApp::open(const std::wstring& folder)
         slint::select_bundled_translation(speaksPortuguese() ? "pt_BR" : "");
     }
     m_windows.push_back(window);
+    if (!m_lookThread.joinable())
+    {
+        // Not before there is a window: Slint starts on the thread that first asks something of it, and when
+        // it was this one, the process ended there.
+        m_lookThread = std::jthread([this](const std::stop_token& stop) { watchLook(stop); });
+    }
     window->show(there);
     if (!problem.empty())
     {

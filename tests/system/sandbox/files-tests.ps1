@@ -174,6 +174,10 @@ Check 'files:opens' $up "$($clock.ElapsedMilliseconds) ms, the first time"
 Start-Sleep -Seconds 4
 $script:window = @(Our-Windows)[0]
 Shot 'pictures'
+if (-not $up) { # nothing of the rest can be told
+    $results | ConvertTo-Json -Depth 4 | Out-File (Join-Path $Out 'files.json') -Encoding utf8
+    exit 1
+}
 $memory = Memory
 $b = $null; $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 Point ([int]($screen.Width / 2)) ([int]($screen.Height / 2))
@@ -354,7 +358,7 @@ Close-All
 
 # ---- the person's choice: our bar and our Start, and Win+E ---------------------------------------------------------------------------------------------------
 $rice = Join-Path $Work 'with-start'; New-Item -ItemType Directory -Force $rice | Out-Null
-[IO.File]::WriteAllText((Join-Path $rice 'rice.toml'), "schema = 1`nid = `"with-start`"`nname = `"With Start`"`nversion = `"1.0.0`"`n`n[start]`nmenu = `"ours`"`n`n[[bar]]`nposition = `"bottom`"`nthickness = 48`nleft = [`"start`"]`nright = [`"clock`"]`n", (New-Object Text.UTF8Encoding $false))
+[IO.File]::WriteAllText((Join-Path $rice 'rice.toml'), "schema = 1`n`n[meta]`nname = `"With Start`"`n`n[start]`nmenu = `"ours`"`n`n[[bar]]`nposition = `"bottom`"`nthickness = 48`nleft = [`"start`"]`nright = [`"clock`"]`n", (New-Object Text.UTF8Encoding $false))
 Write-Settings "[files]`nuse_ours = true`n"
 $r = Invoke-Rmw @('apply', $rice, '--wait')
 if ($r.code -ne 0) { Note 'apply' $r.output }
