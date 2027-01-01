@@ -421,7 +421,7 @@ export component MenuLayer inherits Rectangle {
         sheet := Rectangle {
             x: clamp(Files.menu-x, 8px, max(8px, root.width - self.width - 8px));
             y: clamp(Files.menu-y, 8px, max(8px, root.height - self.height - 8px));
-            width: 300px;
+            width: 316px;
             height: min(rows.preferred-height, root.height - 16px);
             border-radius: 16px;
             background: Theme.sheet;
@@ -435,7 +435,7 @@ export component MenuLayer inherits Rectangle {
                 interactive: false;
 
                 rows := VerticalLayout {
-                    width: 300px;
+                    width: 316px;
                     padding: 6px;
                     alignment: start;
                     accessible-role: AccessibleRole.list;
