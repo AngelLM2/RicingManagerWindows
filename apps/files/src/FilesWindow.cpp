@@ -733,12 +733,18 @@ void FilesWindow::show(std::vector<Entry> entries, bool keep)
         m_ui->invoke_scroll_to(0, false);
     }
 
-    const bool picking = !m_pick.empty();
+    // What is new and wanted; until the list has it, what was chosen stays so.
     std::set<std::wstring> wanted;
-    for (const std::wstring& name : picking ? m_pick : names)
+    for (const std::wstring& name : m_pick)
     {
         wanted.insert(pathKey(name));
     }
+    std::set<std::wstring> before;
+    for (const std::wstring& name : names)
+    {
+        before.insert(pathKey(name));
+    }
+    std::vector<std::size_t> still;
     std::vector<std::size_t> indices;
     std::optional<std::size_t> at;
     std::optional<std::size_t> named;
@@ -749,6 +755,10 @@ void FilesWindow::show(std::vector<Entry> entries, bool keep)
         if (!wanted.empty() && wanted.contains(pathKey(name)))
         {
             indices.push_back(i);
+        }
+        if (!before.empty() && before.contains(pathKey(name)))
+        {
+            still.push_back(i);
         }
         if (!current.empty() && name == current)
         {
@@ -762,6 +772,11 @@ void FilesWindow::show(std::vector<Entry> entries, bool keep)
         {
             stillRenaming = static_cast<int>(i);
         }
+    }
+    const bool picking = !indices.empty();
+    if (!picking)
+    {
+        indices = std::move(still);
     }
     if (at)
     {
@@ -1904,7 +1919,8 @@ void FilesWindow::newFolder()
     order.act = Act::NewFolder;
     order.folder = here;
     order.name = name;
-    order.owner = handle();
+    // No owner: as it ends, the keyboard would leave the window for a moment, and the next name being written
+    // would be taken for left.
     m_app.carryOut(std::move(order), weak_from_this());
 }
 
@@ -1934,6 +1950,10 @@ void FilesWindow::renamed(const std::string& typed, bool left)
     if (m_renaming < 0 || static_cast<std::size_t>(m_renaming) >= m_entries.size())
     {
         return; // answered already: the box goes, and it is left as it goes
+    }
+    if (left && (GetForegroundWindow() != handle() || IsWindowEnabled(handle()) == FALSE))
+    {
+        return; // it is the window that was left, not the box: it goes on when the person comes back
     }
     const auto index = static_cast<std::size_t>(m_renaming);
     std::wstring name = utf8To16Lossy(typed);
@@ -1979,10 +1999,12 @@ void FilesWindow::renamed(const std::string& typed, bool left)
     }
     over();
     Order order;
+    m_pick = {name}; // it stays chosen under the new one, whoever lists it first
     order.act = Act::Rename;
     order.files = {path};
     order.name = name;
-    order.owner = handle();
+    // No owner: as it ends, the keyboard would leave the window for a moment, and the next name being written
+    // would be taken for left.
     m_app.carryOut(std::move(order), weak_from_this());
 }
 
@@ -1991,6 +2013,10 @@ void FilesWindow::workDone(const Order& order, const Outcome& outcome)
     if (m_gone)
     {
         return;
+    }
+    if (order.act == Act::Rename && outcome.done.items.empty())
+    {
+        m_pick.clear();
     }
     // What is new here is chosen once the list has it.
     std::vector<std::wstring> made;
