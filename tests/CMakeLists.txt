@@ -32,6 +32,7 @@ add_executable(rmw_unit_tests
     unit/JsonTests.cpp
     unit/LifecycleTests.cpp
     unit/LogTests.cpp
+    unit/ModelTests.cpp
     unit/MonitorSelectorTests.cpp
     unit/PackageTests.cpp
     unit/PartsTests.cpp
@@ -78,6 +79,7 @@ target_link_libraries(rmw_unit_tests PRIVATE
     rmw::ipc
     rmw::json
     rmw::machine
+    rmw::model
     rmw::modules
     rmw::package
     rmw::platform
