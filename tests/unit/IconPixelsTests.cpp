@@ -4,11 +4,13 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <cstdlib>
 
 namespace
 {
 
 using rmw::providers::IconPixels;
+using rmw::providers::IconTone;
 using rmw::providers::shrinkPixels;
 
 IconPixels solid(int width, int height, std::uint8_t r, std::uint8_t g, std::uint8_t b, std::uint8_t a)
@@ -92,29 +94,102 @@ TEST(IconPixels, APictureFitsTheExactSizeItIsDrawnAt)
 
 TEST(IconPixels, AnIconInOneToneIsKnownByIt)
 {
-    using rmw::providers::IconTone;
-    using rmw::providers::shapeOf;
-    using rmw::providers::toneOf;
-    EXPECT_EQ(toneOf(solid(4, 4, 255, 255, 255, 255)), IconTone::Light);
-    EXPECT_EQ(toneOf(solid(4, 4, 30, 32, 36, 255)), IconTone::Dark);
-    EXPECT_EQ(toneOf(solid(4, 4, 255, 120, 0, 255)), IconTone::Colored);
-    EXPECT_EQ(toneOf(solid(4, 4, 130, 130, 130, 255)), IconTone::Colored) << "seen on both";
-    EXPECT_EQ(toneOf(solid(4, 4, 255, 255, 255, 0)), IconTone::Colored) << "nothing is seen of it";
+    using rmw::providers::inkOf;
+    EXPECT_EQ(inkOf(solid(4, 4, 255, 255, 255, 255)).tone, IconTone::Light);
+    EXPECT_EQ(inkOf(solid(4, 4, 30, 32, 36, 255)).tone, IconTone::Dark);
+    EXPECT_EQ(inkOf(solid(4, 4, 255, 120, 0, 255)).tone, IconTone::Colored);
+    EXPECT_EQ(inkOf(solid(4, 4, 130, 130, 130, 255)).tone, IconTone::Colored) << "seen on both";
+    EXPECT_EQ(inkOf(solid(4, 4, 255, 255, 255, 0)).tone, IconTone::Colored) << "nothing is seen of it";
     // A dark square with two light eyes is seen on any ground.
     IconPixels eyes = solid(4, 4, 0, 0, 0, 255);
     for (const std::size_t at : {std::size_t{5}, std::size_t{6}})
     {
         eyes.rgba[at * 4] = eyes.rgba[(at * 4) + 1] = eyes.rgba[(at * 4) + 2] = 255;
     }
-    EXPECT_EQ(toneOf(eyes), IconTone::Colored);
+    EXPECT_EQ(inkOf(eyes).tone, IconTone::Colored);
     // Its shape: as strong as it was in its tone, whatever the color it is drawn in.
     IconPixels two = solid(2, 1, 255, 255, 255, 255);
     two.rgba[4] = two.rgba[5] = two.rgba[6] = 170;
-    const IconPixels shape = shapeOf(two, IconTone::Light);
-    EXPECT_EQ(shape.rgba[3], 255);
-    EXPECT_NEAR(shape.rgba[7], 170, 1);
-    EXPECT_EQ(shape.rgba[4], 0);
-    EXPECT_EQ(shapeOf(eyes, IconTone::Colored), eyes);
+    const auto ink = inkOf(two);
+    EXPECT_EQ(ink.shape.rgba[3], 255);
+    EXPECT_NEAR(ink.shape.rgba[7], 170, 1);
+    EXPECT_EQ(ink.shape.rgba[4], 0);
+    EXPECT_TRUE(ink.rest.empty());
+    EXPECT_TRUE(inkOf({}).shape.empty());
+}
+
+// A speaker of `r`, `g`, `b` on nothing, its edges half clear; `mark`: with a red disc beside it, a white dot
+// in it.
+IconPixels speaker(std::uint8_t tone, bool mark, bool faded)
+{
+    IconPixels icon = solid(24, 24, 0, 0, 0, 0);
+    const auto put = [&](int x, int y, std::uint8_t r, std::uint8_t g, std::uint8_t b, std::uint8_t a) {
+        std::uint8_t* const to = &icon.rgba[static_cast<std::size_t>((y * 24) + x) * 4];
+        const auto as = [&](std::uint8_t c) { return faded ? static_cast<std::uint8_t>(c * a / 255) : c; };
+        to[0] = as(r);
+        to[1] = as(g);
+        to[2] = as(b);
+        to[3] = a;
+    };
+    for (int y = 5; y < 19; ++y)
+    {
+        for (int x = 2; x < 11; ++x)
+        {
+            const int wide = x < 5 ? 2 : x - 3;
+            const int off = std::abs((y * 2) - 23);
+            if (off <= wide * 2)
+            {
+                put(x, y, tone, tone, tone, off > (wide * 2) - 2 ? 120 : 255);
+            }
+        }
+    }
+    for (int y = 13; mark && y < 22; ++y)
+    {
+        for (int x = 13; x < 22; ++x)
+        {
+            const int far = ((x - 17) * (x - 17)) + ((y - 17) * (y - 17));
+            if (far <= 18)
+            {
+                const bool dot = far <= 1;
+                put(x, y, dot ? 255 : 220, dot ? 255 : 30, dot ? 255 : 40, 255);
+            }
+        }
+    }
+    return icon;
+}
+
+TEST(IconPixels, AWhiteIconWithARedMarkIsSeenOnALightBarToo)
+{
+    using rmw::providers::inkOf;
+    for (const bool faded : {false, true})
+    {
+        const auto plain = inkOf(speaker(255, false, faded));
+        EXPECT_EQ(plain.tone, IconTone::Light) << "its edges do not make it gray; faded " << faded;
+        EXPECT_TRUE(plain.rest.empty());
+        const auto marked = inkOf(speaker(255, true, faded));
+        ASSERT_EQ(marked.tone, IconTone::Light) << "faded " << faded;
+        ASSERT_FALSE(marked.rest.empty());
+        const auto alpha = [](const IconPixels& icon, int x, int y) {
+            return static_cast<int>(icon.rgba[(static_cast<std::size_t>((y * 24) + x) * 4) + 3]);
+        };
+        EXPECT_EQ(alpha(marked.shape, 6, 11), 255);
+        EXPECT_EQ(alpha(marked.shape, 15, 17), 0) << "the mark keeps its color";
+        EXPECT_EQ(alpha(marked.rest, 15, 17), 255);
+        EXPECT_EQ(alpha(marked.rest, 17, 17), 255) << "and what is white in it";
+        EXPECT_EQ(alpha(marked.rest, 6, 11), 0);
+    }
+    EXPECT_EQ(inkOf(speaker(20, true, false)).tone, IconTone::Dark) << "the other way around, on a dark bar";
+    // A white plate with a colored sign on it is seen by its sign.
+    IconPixels plate = solid(24, 24, 255, 255, 255, 255);
+    for (int y = 8; y < 16; ++y)
+    {
+        for (int x = 8; x < 16; ++x)
+        {
+            std::uint8_t* const to = &plate.rgba[static_cast<std::size_t>((y * 24) + x) * 4];
+            to[1] = to[2] = 30;
+        }
+    }
+    EXPECT_EQ(inkOf(plate).tone, IconTone::Colored);
 }
 
 TEST(MediaTime, ASongNeverGoesBackByItself)

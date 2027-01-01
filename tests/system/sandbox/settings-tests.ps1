@@ -713,6 +713,21 @@ Check 'settings:exit-stays-exited' (-not (Get-Process rmw-core -ErrorAction Sile
 if (-not $app2.HasExited) { [void]$app2.CloseMainWindow() }
 [void](Wait-Until { $app2.HasExited } 10)
 
+# Who asks a program to close may ask the hidden window its loop listens on (v3.2.0 went deaf, and stayed until it was
+# ended by force: an update after that took half a minute).
+Add-Type -Namespace Rmw -Name Loop -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+public static extern System.IntPtr FindWindowW(string cls, System.IntPtr title);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern bool PostMessageW(System.IntPtr window, uint message, System.IntPtr w, System.IntPtr l);
+'@
+$app3 = Start-Settings
+Start-Sleep -Seconds 4
+$loop = [Rmw.Loop]::FindWindowW('Winit Thread Event Target', [IntPtr]::Zero)
+if ($loop -ne [IntPtr]::Zero) { [void][Rmw.Loop]::PostMessageW($loop, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
+Check 'settings:closes-however-it-is-asked' ($loop -ne [IntPtr]::Zero -and (Wait-Until { @(Settings-Processes).Count -eq 0 } 10)) "the loop's window: $loop; still there: $(@(Settings-Processes).Count)"
+@(Settings-Processes) | Stop-Process -Force -ErrorAction SilentlyContinue
+
 $r = Invoke-Rmw @('restore', '--original', '--wait')
 Invoke-Rmw @('shutdown') | Out-Null
 Start-Sleep -Seconds 2

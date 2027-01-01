@@ -879,7 +879,9 @@ export component RmwMedia inherits Rectangle {
 export struct RmwTrayItem {
     id: int,
     icon: image,
-    shape: image, // an icon in one tone alone: its shape
+    shape: image, // an icon in one tone: its shape
+    rest: image,  // and, `mixed`, what it has in color beside that
+    mixed: bool,
     tone: int,    // 0 colors, 1 light, 2 dark (providers::IconTone)
     name: string,
 }
@@ -921,6 +923,11 @@ export component RmwTrayButton inherits Rectangle {
     Image {
         source: root.inked ? root.item.shape : root.item.icon;
         colorize: root.inked ? root.foreground : transparent;
+        width: root.item.icon.width * 1phx;
+        height: root.item.icon.height * 1phx;
+    }
+    if root.inked && root.item.mixed: Image {
+        source: root.item.rest;
         width: root.item.icon.width * 1phx;
         height: root.item.icon.height * 1phx;
     }

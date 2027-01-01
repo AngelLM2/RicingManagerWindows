@@ -59,9 +59,16 @@ enum class IconTone : std::uint8_t
     Light,
     Dark,
 };
-[[nodiscard]] IconTone toneOf(const IconPixels& pixels);
-// That shape alone, to be drawn in any one color: black, and where the icon was fainter in its tone, clearer.
-[[nodiscard]] IconPixels shapeOf(const IconPixels& pixels, IconTone tone);
+struct IconInk
+{
+    IconTone tone = IconTone::Colored;
+    // That shape alone, to be drawn in any one color: black, and where the icon was fainter in its tone,
+    // clearer.
+    IconPixels shape;
+    // What is in color beside it, as it is: the red mark of a speaker that is off. Empty: nothing.
+    IconPixels rest;
+};
+[[nodiscard]] IconInk inkOf(const IconPixels& pixels);
 
 // Draws an HICON at `size` x `size` pixels; 0 takes the icon's own size (at most 64). Icons without
 // an alpha channel take it from their mask. Any thread: an HICON is usable from any process of the

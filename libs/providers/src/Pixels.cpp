@@ -241,72 +241,181 @@ IconPixels fitPixels(const IconPixels& pixels, int side)
 namespace
 {
 
+constexpr std::uint8_t kSeen = 24; // fainter than that, nobody sees it
+
 double brightnessOf(const std::uint8_t* pixel) noexcept
 {
     return (0.2126 * pixel[0]) + (0.7152 * pixel[1]) + (0.0722 * pixel[2]);
 }
 
-} // namespace
-
-IconTone toneOf(const IconPixels& pixels)
+bool isGray(const std::uint8_t* pixel) noexcept
 {
     constexpr int kGray = 36; // that far apart, its channels are still a gray (icons are often warm or cold)
-    constexpr double kLight = 160; // of 255
-    constexpr double kDark = 84;
-    constexpr double kNearly = 0.94; // of what is seen of it
-    double all = 0.0;
-    double light = 0.0;
-    double dark = 0.0;
+    const auto [least, most] = std::minmax({pixel[0], pixel[1], pixel[2]});
+    return most - least <= kGray;
+}
+
+// Some apps make their icons with each color already as faint as its pixel is: white edges come as gray ones,
+// and as dark as they are clear. Each color whole again.
+IconPixels wholeColors(const IconPixels& pixels)
+{
+    std::size_t edges = 0;
+    std::size_t white = 0;
     for (std::size_t i = 0; i + 3 < pixels.rgba.size(); i += 4)
     {
         const std::uint8_t* const pixel = &pixels.rgba[i];
-        const double seen = pixel[3] / 255.0;
-        if (pixel[3] < 24)
+        const int alpha = pixel[3];
+        if (std::max({pixel[0], pixel[1], pixel[2]}) > alpha + 2)
         {
-            continue;
+            return pixels; // brighter than it could be
         }
-        all += seen;
-        const auto [least, most] = std::minmax({pixel[0], pixel[1], pixel[2]});
-        if (most - least > kGray)
+        if (alpha >= kSeen && alpha < 232)
         {
-            continue;
+            ++edges;
+            white += std::abs(brightnessOf(pixel) - alpha) < 6.0 ? 1U : 0U;
         }
-        const double brightness = brightnessOf(pixel);
-        light += brightness >= kLight ? seen : 0.0;
-        dark += brightness <= kDark ? seen : 0.0;
+    }
+    if (edges == 0 || white * 2 < edges)
+    {
+        return pixels;
+    }
+    IconPixels whole = pixels;
+    for (std::size_t i = 0; i + 3 < whole.rgba.size(); i += 4)
+    {
+        const int alpha = whole.rgba[i + 3];
+        for (std::size_t c = 0; c < 3 && alpha > 0; ++c)
+        {
+            whole.rgba[i + c] =
+                static_cast<std::uint8_t>(std::min(255, ((whole.rgba[i + c] * 255) + (alpha / 2)) / alpha));
+        }
+    }
+    return whole;
+}
+
+} // namespace
+
+IconInk inkOf(const IconPixels& given)
+{
+    constexpr double kLight = 160; // of 255
+    constexpr double kDark = 84;
+    constexpr double kNearly = 0.94; // of what is seen of it
+    IconInk ink;
+    const IconPixels pixels = wholeColors(given);
+    const int width = pixels.width;
+    const int height = pixels.height;
+    if (width <= 0 || height <= 0 ||
+        pixels.rgba.size() < static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4)
+    {
+        return ink;
+    }
+    const auto at = [&](int x, int y) {
+        return &pixels.rgba[((static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) +
+                             static_cast<std::size_t>(x)) *
+                            4];
+    };
+    // In color, or a gray with more color around it than gray: the white cross of a red mark goes with the
+    // mark.
+    const auto colored = [&](int x, int y) {
+        if (!isGray(at(x, y)))
+        {
+            return true;
+        }
+        int around = 0;
+        for (int dy = -2; dy <= 2; ++dy)
+        {
+            for (int dx = -2; dx <= 2; ++dx)
+            {
+                if (x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height &&
+                    at(x + dx, y + dy)[3] >= kSeen)
+                {
+                    around += isGray(at(x + dx, y + dy)) ? -1 : 1;
+                }
+            }
+        }
+        return around > 0;
+    };
+    std::vector<bool> inColor(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+    double all = 0.0;
+    double light = 0.0;
+    double dark = 0.0;
+    double beside = 0.0;
+    int left = width;
+    int top = height;
+    int right = -1;
+    int bottom = -1;
+    for (int y = 0; y < height; ++y)
+    {
+        for (int x = 0; x < width; ++x)
+        {
+            const std::uint8_t* const pixel = at(x, y);
+            if (pixel[3] < kSeen)
+            {
+                continue;
+            }
+            left = std::min(left, x);
+            right = std::max(right, x);
+            top = std::min(top, y);
+            bottom = std::max(bottom, y);
+            const double seen = pixel[3] / 255.0;
+            all += seen;
+            if (colored(x, y))
+            {
+                inColor[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) +
+                        static_cast<std::size_t>(x)] = true;
+                beside += seen;
+                continue;
+            }
+            const double brightness = brightnessOf(pixel);
+            light += brightness >= kLight ? seen : 0.0;
+            dark += brightness <= kDark ? seen : 0.0;
+        }
     }
     if (all <= 0.0)
     {
-        return IconTone::Colored;
+        return ink;
     }
-    return light >= all * kNearly  ? IconTone::Light
-           : dark >= all * kNearly ? IconTone::Dark
-                                   : IconTone::Colored;
-}
-
-IconPixels shapeOf(const IconPixels& pixels, IconTone tone)
-{
-    IconPixels shape = pixels;
-    if (tone == IconTone::Colored)
+    // A drawing with some color beside it, not a white plate with something on it: that one is seen by what
+    // it has on.
+    const bool plate = all > 0.72 * (right - left + 1) * (bottom - top + 1);
+    const auto mostly = [&](double tone, double other) {
+        return tone >= all * kNearly || (!plate && beside > 0.0 && tone >= all * 0.4 &&
+                                         tone >= (all - beside) * 0.8 && other <= all * 0.06);
+    };
+    ink.tone = mostly(light, dark)   ? IconTone::Light
+               : mostly(dark, light) ? IconTone::Dark
+                                     : IconTone::Colored;
+    if (ink.tone == IconTone::Colored)
     {
-        return shape;
+        return ink;
     }
-    const auto strength = [tone](const std::uint8_t* pixel) {
+    const auto strength = [&](const std::uint8_t* pixel) {
         const double brightness = brightnessOf(pixel);
-        return tone == IconTone::Light ? brightness : 255.0 - brightness;
+        return ink.tone == IconTone::Light ? brightness : 255.0 - brightness;
     };
     double most = 1.0;
-    for (std::size_t i = 0; i + 3 < pixels.rgba.size(); i += 4)
+    for (std::size_t p = 0; p < inColor.size(); ++p)
     {
-        most = pixels.rgba[i + 3] >= 24 ? std::max(most, strength(&pixels.rgba[i])) : most;
+        most = !inColor[p] && pixels.rgba[(p * 4) + 3] >= kSeen
+                   ? std::max(most, strength(&pixels.rgba[p * 4]))
+                   : most;
     }
-    for (std::size_t i = 0; i + 3 < shape.rgba.size(); i += 4)
+    ink.shape = pixels;
+    if (beside > 0.0)
     {
-        const double share = std::clamp(strength(&pixels.rgba[i]) / most, 0.0, 1.0);
-        shape.rgba[i + 3] = static_cast<std::uint8_t>(std::lround(pixels.rgba[i + 3] * share));
-        shape.rgba[i] = shape.rgba[i + 1] = shape.rgba[i + 2] = 0;
+        ink.rest = pixels;
     }
-    return shape;
+    for (std::size_t p = 0; p < inColor.size(); ++p)
+    {
+        std::uint8_t* const shape = &ink.shape.rgba[p * 4];
+        const double share = inColor[p] ? 0.0 : std::clamp(strength(&pixels.rgba[p * 4]) / most, 0.0, 1.0);
+        shape[3] = static_cast<std::uint8_t>(std::lround(shape[3] * share));
+        shape[0] = shape[1] = shape[2] = 0;
+        if (!ink.rest.empty() && !inColor[p])
+        {
+            std::fill_n(&ink.rest.rgba[p * 4], 4, std::uint8_t{0});
+        }
+    }
+    return ink;
 }
 
 } // namespace rmw::providers

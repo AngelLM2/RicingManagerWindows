@@ -121,6 +121,8 @@ private:
         int side = 0;
         slint::Image image;
         slint::Image shape; // of an icon in one tone
+        slint::Image rest;  // and what it has in color
+        bool mixed = false;
         providers::IconTone tone = providers::IconTone::Colored;
     };
     // The icons of one place, in order. The rows are changed in place (syncRows): the buttons stay (and so
@@ -159,10 +161,15 @@ private:
             else
             {
                 const providers::IconPixels fitted = providers::fitPixels(view.pixels, side);
-                cached = {view.revision, side, imageFromPixels(fitted), {}, providers::toneOf(fitted)};
+                const providers::IconInk ink = providers::inkOf(fitted);
+                cached = {view.revision, side, imageFromPixels(fitted), {}, {}, !ink.rest.empty(), ink.tone};
                 if (cached.tone != providers::IconTone::Colored)
                 {
-                    cached.shape = imageFromPixels(providers::shapeOf(fitted, cached.tone));
+                    cached.shape = imageFromPixels(ink.shape);
+                }
+                if (cached.mixed)
+                {
+                    cached.rest = imageFromPixels(ink.rest);
                 }
             }
             auto& numbers = onBar ? inBar : inPanel;
@@ -170,6 +177,8 @@ private:
                 .emplace_back(slint::interpreter::Struct{{"id", Value(static_cast<double>(numbers.size()))},
                                                          {"icon", Value(cached.image)},
                                                          {"shape", Value(cached.shape)},
+                                                         {"rest", Value(cached.rest)},
+                                                         {"mixed", Value(cached.mixed)},
                                                          {"tone", Value(static_cast<double>(cached.tone))},
                                                          {"name", Value(slint::SharedString(nameOf(view)))}});
             numbers.push_back(view.icon.number);

@@ -524,7 +524,8 @@ $pins = @(foreach ($name in 'Control Panel', 'Task Manager', 'Windows PowerShell
         $one = $listed | Where-Object { $_ -match ('^' + [regex]::Escape($name) + '\s+->') } | Select-Object -First 1
         if ($one) { ($one -split '\s+->\s+')[1].Trim() -replace '\\', '\\' }
     }) | Select-Object -First 2
-Write-Rice $styled "[start]`nmenu = `"windows`"`n`n[[bar]]`nstyle = `"dock`"`ncenter = [{ id = `"dock`", labels = false, pinned = [$(($pins | ForEach-Object { "`"$_`"" }) -join ', ')] }]`n"
+$written = ($pins | ForEach-Object { '"' + $_ + '"' }) -join ', '
+Write-Rice $styled ("[start]`nmenu = `"windows`"`n`n[[bar]]`nstyle = `"dock`"`ncenter = [{ id = `"dock`", labels = false, pinned = [" + $written + "] }]`n")
 $dockToml = Join-Path $styled 'rice.toml'
 [void](Invoke-Rmw @('apply', $styled, '--wait'))
 Start-Sleep -Seconds 3

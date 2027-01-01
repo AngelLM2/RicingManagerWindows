@@ -514,6 +514,37 @@ LRESULT CALLBACK repaintingProc(HWND window, UINT message, WPARAM wParam, LPARAM
     return result;
 }
 
+// The hidden window the event loop listens on counts as visible, and who asks a program to close (Task
+// Manager, taskkill, an installer) may ask that one. Closed, it left the loop deaf: the window stayed, and
+// its process after it, until it was ended by force. Asked there, it is the window that closes.
+WNDPROC g_loop = nullptr;
+
+LRESULT CALLBACK loopProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    if (message == WM_CLOSE)
+    {
+        if (IsWindowVisible(g_window) != FALSE)
+        {
+            PostMessageW(g_window, WM_CLOSE, 0, 0);
+        }
+        return 0;
+    }
+    return CallWindowProcW(g_loop, window, message, wParam, lParam);
+}
+
+BOOL CALLBACK guardLoop(HWND window, LPARAM)
+{
+    std::array<wchar_t, 64> name{};
+    GetClassNameW(window, name.data(), static_cast<int>(name.size()));
+    if (std::wstring_view(name.data()) != L"Winit Thread Event Target")
+    {
+        return TRUE;
+    }
+    g_loop = reinterpret_cast<WNDPROC>( // NOLINT(performance-no-int-to-ptr): the window's procedure
+        SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&loopProc)));
+    return FALSE;
+}
+
 // Back from another virtual desktop: DWM uncloaks the window, and no window message says so.
 void CALLBACK uncloaked(HWINEVENTHOOK, DWORD, HWND window, LONG object, LONG, DWORD, DWORD)
 {
@@ -536,6 +567,11 @@ void SettingsApp::watchWindow()
     g_window = handle;
     g_original = reinterpret_cast<WNDPROC>( // NOLINT(performance-no-int-to-ptr): the window's procedure
         SetWindowLongPtrW(handle, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&repaintingProc)));
+    EnumThreadWindows(GetCurrentThreadId(), &guardLoop, 0);
+    if (g_loop == nullptr)
+    {
+        log::warn("settings: the window its loop listens on was not found");
+    }
     // This process's windows only (out of context: nothing is loaded anywhere), heard on this thread's loop.
     if (SetWinEventHook(EVENT_OBJECT_UNCLOAKED, EVENT_OBJECT_UNCLOAKED, nullptr, &uncloaked,
                         GetCurrentProcessId(), 0, WINEVENT_OUTOFCONTEXT) == nullptr)
