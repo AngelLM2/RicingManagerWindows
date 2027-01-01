@@ -24,6 +24,7 @@ TEST(GraphicsAdapters, EveryCardWindowsNamesOpensAndDraws)
     for (const auto& card : cards->fastest)
     {
         EXPECT_FALSE(card.name.empty());
+        EXPECT_EQ(card.software, card.name == "Microsoft Basic Render Driver") << card.name;
         const auto adapter = platform::openGraphicsCard(card.luid);
         ASSERT_TRUE(adapter.has_value()) << card.name;
         DXGI_ADAPTER_DESC1 description{};

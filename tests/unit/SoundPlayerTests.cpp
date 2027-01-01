@@ -9,6 +9,7 @@
 #include <windows.h>
 
 #include <mfapi.h>
+#include <psapi.h>
 
 #include <objbase.h>
 
@@ -16,9 +17,11 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <iostream>
 #include <mutex>
 #include <numbers>
 #include <thread>
+#include <utility>
 
 namespace
 {
@@ -291,6 +294,50 @@ TEST_F(SoundPlayer, PlaysAroundTheTurnWithoutAClickAndStopsSoftly)
     EXPECT_LT(longest, 480U);
     EXPECT_EQ(m_heard->opened, 1);
     EXPECT_EQ(m_looks, 0) << "nobody asked it to give way";
+}
+
+// What this process has used of the processor, in seconds, and holds of memory, in MB.
+std::pair<double, double> spent()
+{
+    FILETIME made{};
+    FILETIME ended{};
+    FILETIME kernel{};
+    FILETIME user{};
+    GetProcessTimes(GetCurrentProcess(), &made, &ended, &kernel, &user);
+    const auto seconds = [](const FILETIME& time) {
+        return static_cast<double>((static_cast<std::uint64_t>(time.dwHighDateTime) << 32U) | time.dwLowDateTime) *
+               1e-7;
+    };
+    PROCESS_MEMORY_COUNTERS_EX memory{};
+    memory.cb = sizeof(memory);
+    GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory));
+    return {seconds(kernel) + seconds(user), static_cast<double>(memory.PrivateUsage) / (1024.0 * 1024.0)};
+}
+
+TEST_F(SoundPlayer, CostsLittle)
+{
+    const auto file = video(L"cost.mp4", 20.0, kTone);
+    ASSERT_FALSE(file.empty());
+    std::this_thread::sleep_for(1s); // the encoder's threads go
+    const auto before = spent();
+    audio::SoundPlayer player(parts());
+    player.want({{file, 1.0F, nullptr}}, true);
+    std::this_thread::sleep_for(2s);
+    const auto begun = spent();
+    std::this_thread::sleep_for(8s);
+    const auto later = spent();
+    const double processor = (later.first - begun.first) / 8.0 * 100.0;
+    player.want({}, true);
+    ASSERT_TRUE(until([&] { return player.state() == audio::SoundState::Idle; }));
+    std::this_thread::sleep_for(1s);
+    const auto quiet = spent();
+    std::this_thread::sleep_for(3s);
+    const double resting = (spent().first - quiet.first) / 3.0 * 100.0;
+    std::cout << "sound: " << processor << "% of one processor, " << later.second - before.second
+              << " MB more; asked for nothing: " << resting << "%\n";
+    EXPECT_LT(processor, 5.0);
+    EXPECT_LT(later.second - before.second, 40.0);
+    EXPECT_LT(resting, 1.0);
 }
 
 TEST_F(SoundPlayer, GivesWayAndComesBack)

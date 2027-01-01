@@ -172,7 +172,8 @@ Result<std::shared_ptr<Graphics>> Graphics::createOn(const std::optional<domain:
     }
     p.videoDevice = p.device.try_query<ID3D11VideoDevice>();
     p.videoContext = p.context.try_query<ID3D11VideoContext>();
-    if (!p.videoDevice || !p.videoContext)
+    // (RMW_TEST_PICTURES: on a test machine without a card, pictures and effects are drawn all the same.)
+    if ((!p.videoDevice || !p.videoContext) && GetEnvironmentVariableW(L"RMW_TEST_PICTURES", nullptr, 0) == 0)
     {
         return fail(ErrorCode::Unsupported, "this GPU has no video processor");
     }
@@ -371,6 +372,10 @@ Result<void> Renderer::buildSurface()
 Result<void> Renderer::buildVideo()
 {
     const Graphics::Parts& g = m_graphics->parts();
+    if (!g.videoDevice || !g.videoContext)
+    {
+        return fail(ErrorCode::Unsupported, "this GPU has no video processor");
+    }
     Pipeline& p = *m_pipeline;
 
     // The decoder: DXVA when the GPU can, the device shared with it. The plain "video processing"

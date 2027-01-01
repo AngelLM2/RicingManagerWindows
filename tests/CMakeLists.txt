@@ -104,6 +104,7 @@ target_link_libraries(rmw_unit_tests PRIVATE
     mfplat
     mfreadwrite
     mfuuid
+    psapi
     d3d11
     dxguid
     # Luau's analyzer: type-checks the shipped plugin scripts against rmw.d.luau (tests only).

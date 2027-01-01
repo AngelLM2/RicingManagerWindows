@@ -30,7 +30,11 @@ domain::GraphicsCard describe(const DXGI_ADAPTER_DESC1& from)
     card.subsystem = from.SubSysId;
     card.luid = (static_cast<std::uint64_t>(static_cast<std::uint32_t>(from.AdapterLuid.HighPart)) << 32U) |
                 from.AdapterLuid.LowPart;
-    card.software = (from.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0;
+    // (As the display of a PC without a card, Windows' own drawing does not say that it is software.)
+    constexpr UINT kMicrosoft = 0x1414;
+    constexpr UINT kBasicRender = 0x8C;
+    card.software = (from.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0 ||
+                    (from.VendorId == kMicrosoft && from.DeviceId == kBasicRender);
     return card;
 }
 
