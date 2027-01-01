@@ -22,6 +22,7 @@ import { TilingPage } from "pages/tiling.slint";
 import { DiagnosticsPage } from "pages/diagnostics.slint";
 import { SettingsPage } from "pages/settings.slint";
 import { AboutPage } from "pages/about.slint";
+import { StudyPage } from "pages/study.slint";
 import { DeskPage } from "pages/desk.slint";
 import { FriendsPage } from "pages/friends.slint";
 import { EditingStrip } from "pages/editing.slint";
@@ -327,7 +328,7 @@ export component AppWindow inherits Window {
     property <bool> in-visual: Api.page == Page.appearance || Api.page == Page.wallpapers || Api.page == Page.cursors
         || Api.page == Page.sounds || Api.page == Page.icons || Api.page == Page.lockscreen;
     property <bool> in-settings: Api.page == Page.settings || Api.page == Page.shortcuts || Api.page == Page.diagnostics
-        || Api.page == Page.about;
+        || Api.page == Page.about || Api.page == Page.study;
     property <bool> in-screen: Api.page == Page.bar || Api.page == Page.desk || Api.page == Page.friends;
     // The page a place opens on: the one last seen there.
     property <Page> last-screen: Page.bar;
@@ -587,6 +588,15 @@ export component AppWindow inherits Window {
                 }
 
                 SideTab {
+                    text: @tr("Study");
+                    icon: Icons.timer;
+                    selected: Api.page == Page.study;
+                    clicked => {
+                        root.go(Page.study);
+                    }
+                }
+
+                SideTab {
                     text: @tr("Hotkeys and rules");
                     icon: Icons.keys;
                     selected: Api.page == Page.shortcuts;
@@ -631,6 +641,7 @@ export component AppWindow inherits Window {
                 if Api.page == Page.diagnostics: DiagnosticsPage { }
                 if Api.page == Page.settings: SettingsPage { }
                 if Api.page == Page.about: AboutPage { }
+                if Api.page == Page.study: StudyPage { }
                 if Api.page == Page.desk: DeskPage { }
                 if Api.page == Page.friends: FriendsPage { }
             }

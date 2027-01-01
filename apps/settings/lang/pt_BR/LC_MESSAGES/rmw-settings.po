@@ -125,6 +125,9 @@ msgstr "O próprio app, à parte de qualquer look."
 msgid "General"
 msgstr "Geral"
 
+msgid "Study"
+msgstr "Estudo"
+
 msgid "Hotkeys and rules"
 msgstr "Atalhos e regras"
 
@@ -2461,6 +2464,186 @@ msgstr "Desligado: esses ficam com os sons que o Windows tem."
 
 msgid "Windows' own sounds are not copied into the rice: a rice you share takes only your files."
 msgstr "Os sons do próprio Windows não são copiados para o look: um look que você compartilha leva só os seus arquivos."
+
+msgid "Nothing is shown"
+msgstr "Não aparece nada"
+
+msgid "Change the color of {}"
+msgstr "Mudar a cor de {}"
+
+msgid "The subject's name"
+msgstr "O nome da matéria"
+
+msgid "Toggl project of {}"
+msgstr "Projeto do Toggl para {}"
+
+msgid "Remove {}"
+msgstr "Tirar {}"
+
+msgid "Focus"
+msgstr "Foco"
+
+msgid "Break"
+msgstr "Pausa"
+
+msgid "On hold"
+msgstr "Parado"
+
+msgid "Time for a break"
+msgstr "Hora da pausa"
+
+msgid "Shall we study?"
+msgstr "Vamos estudar?"
+
+msgid "What you will study"
+msgstr "O que você vai estudar"
+
+msgid "Pause"
+msgstr "Pausar"
+
+msgid "Go on"
+msgstr "Continuar"
+
+msgid "Skip"
+msgstr "Pular"
+
+msgid "End it"
+msgstr "Encerrar"
+
+msgid "today, and {} days in a row"
+msgstr "hoje, e {} dias seguidos"
+
+msgid "today"
+msgstr "hoje"
+
+msgid "Subjects"
+msgstr "Matérias"
+
+msgid "What you study, each with its color."
+msgstr "O que você estuda, cada uma com a sua cor."
+
+msgid "A new subject"
+msgstr "Uma matéria nova"
+
+msgid "Times"
+msgstr "Tempos"
+
+msgid "Long break"
+msgstr "Pausa longa"
+
+msgid "After a few focuses in a row."
+msgstr "Depois de alguns focos seguidos."
+
+msgid "Goal of the day"
+msgstr "Meta do dia"
+
+msgid "None."
+msgstr "Nenhuma."
+
+msgid "The break begins by itself"
+msgstr "A pausa começa sozinha"
+
+msgid "The next focus begins by itself"
+msgstr "O próximo foco começa sozinho"
+
+msgid "A sound when each one ends"
+msgstr "Um som quando cada um acaba"
+
+msgid "What you study here is counted there too, each subject with its name. It stops in the breaks, and without the internet it is sent later."
+msgstr "O que você estuda aqui conta lá também, cada matéria com o seu nome. Para nas pausas e, sem internet, vai depois."
+
+msgid "Connected"
+msgstr "Conectado"
+
+msgid "Connected as {}"
+msgstr "Conectado como {}"
+
+msgid "Toggl asked us to wait a little; nothing is lost."
+msgstr "O Toggl pediu para esperar um pouco; nada se perde."
+
+msgid "Toggl does not answer now; it is sent later."
+msgstr "O Toggl não responde agora; vai depois."
+
+msgid "Look for projects"
+msgstr "Atualizar projetos"
+
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgid "Toggl does not know this key. Copy it again from your profile."
+msgstr "O Toggl não reconheceu a chave. Copie de novo do seu perfil."
+
+msgid "Connect Toggl"
+msgstr "Conectar o Toggl"
+
+msgid "In Toggl, open your profile and go to the end of the page: there is your API token. Copy it and paste it here. It stays in Windows' vault, on this PC only."
+msgstr "No Toggl, abra o seu perfil e vá até o fim da página: lá está o API token. Copie e cole aqui. Ele fica no cofre do Windows, só neste PC."
+
+msgid "Your API token"
+msgstr "Seu API token"
+
+msgid "Open my profile"
+msgstr "Abrir meu perfil"
+
+msgid "Connecting…"
+msgstr "Conectando…"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "What your friends see under your name. You write it."
+msgstr "O que seus amigos veem embaixo do seu nome. Você escreve."
+
+msgid "Show my activity"
+msgstr "Mostrar minha atividade"
+
+msgid "It is on your profile now."
+msgstr "Está no seu perfil agora."
+
+msgid "Studying"
+msgstr "Estudando"
+
+msgid "On a break"
+msgstr "Na pausa"
+
+msgid "The rest of the day"
+msgstr "No resto do dia"
+
+msgid "Show something then"
+msgstr "Mostrar algo nessa hora"
+
+msgid "It begins with"
+msgstr "Começa com"
+
+msgid "Playing"
+msgstr "Jogando"
+
+msgid "Listening to"
+msgstr "Ouvindo"
+
+msgid "Watching"
+msgstr "Assistindo"
+
+msgid "Competing in"
+msgstr "Competindo em"
+
+msgid "The first line"
+msgstr "A primeira linha"
+
+msgid "The second line, if you want one"
+msgstr "A segunda linha, se quiser"
+
+msgid "Show the time"
+msgstr "Mostrar o tempo"
+
+msgid "Your application's number"
+msgstr "O número do seu aplicativo"
+
+msgid "Discord shows activities in the name of an application. Make a free one with the name you want to be seen, and paste its Application ID."
+msgstr "O Discord mostra a atividade em nome de um aplicativo. Crie um grátis com o nome que quer ver lá e cole o Application ID."
+
+msgid "Open Discord's page"
+msgstr "Abrir a página do Discord"
 
 msgid "Take this place out"
 msgstr "Tirar este espaço"

@@ -730,6 +730,7 @@ void SettingsApp::run()
     slint::run_event_loop();
     m_outside.stop();
     m_refresh.stop();
+    followStudy(false);
     stopSound();
     flushEdits();
 }
@@ -843,6 +844,8 @@ void SettingsApp::applyLanguage()
     m_appliedLanguage = choice;
     const bool portuguese = choice == 2 || (choice == 0 && windowsSpeaksPortuguese());
     slint::select_bundled_translation(portuguese ? "pt_BR" : "");
+    m_ui->global<Api>().set_portuguese(portuguese);
+    m_study = Json::object(); // (said again with the other words)
     // What C++ wrote with the old language.
     matchChoices();
     widgetChoices();
@@ -3912,6 +3915,7 @@ void SettingsApp::openPage(std::string_view name)
         {"plugins", Page::Plugins},
         {"diagnostics", Page::Diagnostics},
         {"settings", Page::Settings},
+        {"study", Page::Study},
     });
     const auto known = std::ranges::find(kNamed, name, &std::pair<std::string_view, Page>::first);
     if (known != kNamed.end())
@@ -3928,6 +3932,7 @@ void SettingsApp::bind()
 
     api.on_page_shown([this](Page page) {
         showGlass();
+        followStudy(page == Page::Study);
         switch (page)
         {
         case Page::Home:
@@ -6784,6 +6789,7 @@ void SettingsApp::bind()
     });
     bindTiling();
     bindUpdates();
+    bindStudy();
     api.on_settings_edited([this] {
         const auto& api = m_ui->global<Api>();
         applyLanguage();

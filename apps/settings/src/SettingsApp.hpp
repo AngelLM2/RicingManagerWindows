@@ -102,6 +102,17 @@ private:
     void bindTiling();                         // the tiling page (M13)
     void bindUpdates();                        // new versions of the app
     void showUpdates(const ipc::Json& update); // what the core says of them
+    // The study page (StudyPage.cpp).
+    void bindStudy();
+    void followStudy(bool shown);
+    void askStudy();
+    void doStudy(ipc::Json what);
+    void showStudy(ipc::Json study);
+    void tickStudy();
+    ipc::Json m_study = ipc::Json::object();
+    bool m_studyPending = false;
+    slint::Timer m_studyAsk;
+    slint::Timer m_studyTick;
     // A change on the tiling page: saved when it would read back (else the page says why).
     bool saveTiling(domain::Settings next);
     // The places the person drew, on the page.

@@ -951,3 +951,64 @@ A plugin adds something new to the bar. Install one somebody made from its file.
 A plugin adds something new to the bar: another clock, the song that plays, a graph. Pick one below; it runs apart, with only what its card says.	Um plugin acrescenta algo novo à barra: outro relógio, a música que toca, um gráfico. Escolha um abaixo; ele roda separado, só com o que o cartão diz.
 You are told on the screen when there is one. By itself: it goes in while nobody is using the PC. Your look and your settings stay.	Você é avisado na tela quando houver uma. Sozinhas: entram enquanto ninguém usa o PC. Seu visual e suas escolhas ficam.
 It can {}.	Pode {}.
+Focus	Foco
+Break	Pausa
+On hold	Parado
+Time for a break	Hora da pausa
+Shall we study?	Vamos estudar?
+What you will study	O que você vai estudar
+Pause	Pausar
+Go on	Continuar
+Skip	Pular
+End it	Encerrar
+today, and {} days in a row	hoje, e {} dias seguidos
+today	hoje
+Subjects	Matérias
+What you study, each with its color.	O que você estuda, cada uma com a sua cor.
+A new subject	Uma matéria nova
+Times	Tempos
+Long break	Pausa longa
+After a few focuses in a row.	Depois de alguns focos seguidos.
+Goal of the day	Meta do dia
+None.	Nenhuma.
+The break begins by itself	A pausa começa sozinha
+The next focus begins by itself	O próximo foco começa sozinho
+A sound when each one ends	Um som quando cada um acaba
+What you study here is counted there too, each subject with its name. It stops in the breaks, and without the internet it is sent later.	O que você estuda aqui conta lá também, cada matéria com o seu nome. Para nas pausas e, sem internet, vai depois.
+Connected	Conectado
+Connected as {}	Conectado como {}
+Toggl asked us to wait a little; nothing is lost.	O Toggl pediu para esperar um pouco; nada se perde.
+Toggl does not answer now; it is sent later.	O Toggl não responde agora; vai depois.
+Look for projects	Atualizar projetos
+Disconnect	Desconectar
+Toggl does not know this key. Copy it again from your profile.	O Toggl não reconheceu a chave. Copie de novo do seu perfil.
+Connect Toggl	Conectar o Toggl
+In Toggl, open your profile and go to the end of the page: there is your API token. Copy it and paste it here. It stays in Windows' vault, on this PC only.	No Toggl, abra o seu perfil e vá até o fim da página: lá está o API token. Copie e cole aqui. Ele fica no cofre do Windows, só neste PC.
+Your API token	Seu API token
+Open my profile	Abrir meu perfil
+Connecting…	Conectando…
+Connect	Conectar
+What your friends see under your name. You write it.	O que seus amigos veem embaixo do seu nome. Você escreve.
+Show my activity	Mostrar minha atividade
+It is on your profile now.	Está no seu perfil agora.
+Studying	Estudando
+On a break	Na pausa
+The rest of the day	No resto do dia
+Nothing is shown	Não aparece nada
+Show something then	Mostrar algo nessa hora
+It begins with	Começa com
+Playing	Jogando
+Listening to	Ouvindo
+Watching	Assistindo
+Competing in	Competindo em
+The first line	A primeira linha
+The second line, if you want one	A segunda linha, se quiser
+Show the time	Mostrar o tempo
+Your application's number	O número do seu aplicativo
+Discord shows activities in the name of an application. Make a free one with the name you want to be seen, and paste its Application ID.	O Discord mostra a atividade em nome de um aplicativo. Crie um grátis com o nome que quer ver lá e cole o Application ID.
+Open Discord's page	Abrir a página do Discord
+Study	Estudo
+Change the color of {}	Mudar a cor de {}
+The subject's name	O nome da matéria
+Toggl project of {}	Projeto do Toggl para {}
+Remove {}	Tirar {}

@@ -22,6 +22,7 @@ export enum Page {
     about,
     desk,       // the widgets of the desktop
     friends,    // the pet and the island
+    study,      // the study timer, Toggl and Discord
 }
 
 // What just happened, for the info bar. `detail` comes from the core or the file system as is.
@@ -392,10 +393,36 @@ export struct ProcessRow {
     part: float,        // of the memory of all of them, 0..1
 }
 
+// ---- the study timer
+export struct StudySubjectRow {
+    id: string,
+    name: string,
+    color: color,
+    project: int,   // in Api.toggl-projects; 0: none
+}
+
+export struct StudyDay {
+    name: string,   // "M", "T"...
+    part: float,    // of the longest one
+}
+
+// What Discord shows at one moment: as it is written, and as it will be seen.
+export struct DiscordCard {
+    shown: bool,
+    kind: int,      // 0 playing, 1 listening, 2 watching, 3 competing
+    first: string,
+    second: string,
+    clock: bool,
+    says: string,
+    seen-first: string,
+    seen-second: string,
+}
+
 export global Api {
     // ---- the window ------------------------------------------------------------------------
     in-out property <Page> page: Page.home;
     in property <bool> windows-10;      // what only Windows 11 draws says so
+    in property <bool> portuguese;      // for what C++ writes
     in-out property <bool> narrow;      // little room: columns stack, rows of choices become lists
     // The colors the window wears: the applied rice's, or the one's being edited on its pages. Home
     // wears the rice on show.
@@ -798,6 +825,55 @@ export global Api {
     callback autostart-edited();
     // New versions of the app (ADR-0031): "unknown", "looking", "downloading", "newest", "ready", "available" (it
     // did not go on by itself), "installing", "failed" or "unavailable" (this copy was not installed by the setup).
+    // ---- the study timer, Toggl Track and Discord ------------------------------------------
+    in property <string> study-phase: "idle";   // "focus", "rest", "held", "next-rest"
+    in property <bool> study-runs;
+    in property <string> study-left: "25:00";
+    in property <float> study-part: 1;
+    in property <color> study-tone;
+    in property <string> study-today: "0 min";
+    in property <int> study-streak;
+    in property <[StudyDay]> study-week;
+    in property <[StudySubjectRow]> study-subjects;
+    in property <[string]> study-choices;       // the first: no subject
+    in property <int> study-chosen;
+    in property <float> study-focus: 25;
+    in property <float> study-rest: 5;
+    in property <float> study-long-rest: 15;
+    in property <float> study-goal;
+    in property <bool> study-rests: true;
+    in property <bool> study-focuses;
+    in property <bool> study-sound: true;
+    in property <string> toggl-state: "off";    // "busy", "on"
+    in property <string> toggl-name;
+    in property <string> toggl-trouble;         // "key", "full", "away"
+    in property <[string]> toggl-projects;      // the first: none
+    in property <bool> discord-on;
+    in property <bool> discord-showing;
+    in property <bool> discord-needs-app;
+    in property <string> discord-app;
+    in property <string> discord-help;
+    in property <[DiscordCard]> discord-cards: [{ }, { }, { }];
+    callback study-do(string);
+    callback study-choose(int);
+    callback study-add(string);
+    callback study-rename(string, string);
+    callback study-paint(string);
+    callback study-link(string, int);
+    callback study-remove(string);
+    callback study-length(string, float);
+    callback study-flag(string, bool);
+    callback toggl-connect(string);
+    callback toggl-profile();
+    callback toggl-refresh();
+    callback toggl-disconnect();
+    callback discord-switch(bool);
+    callback discord-card-flag(int, string, bool);
+    callback discord-card-kind(int, int);
+    callback discord-card-words(int, string, string);
+    callback discord-app-edited(string);
+    callback discord-portal();
+
     in property <string> update-state: "unknown";
     in property <string> update-version;        // the one that is ready
     in-out property <int> update-mode;          // settings.toml [updates] mode: 0 by itself, 1 tell me, 2 never

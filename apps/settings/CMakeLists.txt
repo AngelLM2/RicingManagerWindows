@@ -22,6 +22,7 @@ add_executable(rmw_settings WIN32
     src/Painted.cpp
     src/SettingsApp.cpp
     src/Shell.cpp
+    src/StudyPage.cpp
     src/Thumbnails.cpp
     ${PROJECT_SOURCE_DIR}/apps/resources/app.rc
 )
@@ -49,6 +50,7 @@ target_link_libraries(rmw_settings PRIVATE
     rmw::plugins
     rmw::providers
     rmw::settings_model
+    rmw::study
     rmw::tiling
     rmw::updates
     rmw::video

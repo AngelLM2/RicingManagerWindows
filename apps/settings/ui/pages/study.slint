@@ -1,6 +1,6 @@
 import { Api, StudySubjectRow } from "../api.slint";
 import {
-    Button, Card, Choice, Hint, Icon, IconButton, Icons, LabeledSlider, Metrics, Problem, ScrollView, Section, SettingRow,
+    Button, Card, Choice, Hint, Icon, IconButton, Icons, LabeledSlider, LineEdit, Metrics, Problem, ScrollView, Section, SettingRow,
     Theme, ValueComboBox, ValueLineEdit, ValueSwitch,
 } from "../common.slint";
 
@@ -163,7 +163,7 @@ component SubjectLine inherits HorizontalLayout {
     VerticalLayout {
         alignment: center;
         IconButton {
-            source: Icons.trash;
+            icon: Icons.trash;
             label: @tr("Remove {}", root.subject.name);
             clicked => {
                 Api.study-remove(root.subject.id);
@@ -300,7 +300,7 @@ export component StudyPage inherits ScrollView {
 
             HorizontalLayout {
                 spacing: 12px;
-                fresh := ValueLineEdit {
+                fresh := LineEdit {
                     horizontal-stretch: 1;
                     placeholder-text: @tr("A new subject");
                     accessible-label: @tr("A new subject");
@@ -457,9 +457,9 @@ export component StudyPage inherits ScrollView {
 
                 HorizontalLayout {
                     spacing: 12px;
-                    key := ValueLineEdit {
+                    key := LineEdit {
                         horizontal-stretch: 1;
-                        password: true;
+                        input-type: InputType.password;
                         placeholder-text: @tr("Your API token");
                         accessible-label: @tr("Your API token");
                         enabled: Api.toggl-state != "busy";
@@ -567,7 +567,7 @@ export component StudyPage inherits ScrollView {
                         }
 
                         Hint {
-                            text: @tr("Write {subject} for what you are studying and {today} for how much you did today.");
+                            text: Api.discord-help;
                         }
                     }
 
