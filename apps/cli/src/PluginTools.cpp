@@ -274,7 +274,9 @@ PluginCheck checkPlugin(const std::filesystem::path& folder)
                 }
                 for (const std::string_view name : {"foreground", "vertical"})
                 {
-                    if (!has(checked->interface.inProperties, name))
+                    // (One with another drawing for a bar at the side has nothing to ask.)
+                    const bool knows = name == "vertical" && !widget.verticalComponent.empty();
+                    if (!knows && !has(checked->interface.inProperties, name))
                     {
                         check.warnings.push_back(std::format("{}: {} does not take `{}` from the bar",
                                                              widget.ui, widget.component, name));

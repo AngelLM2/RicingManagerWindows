@@ -2378,9 +2378,6 @@ msgstr "Há uma versão mais nova. A sua foi alterada, ou a nova pede algo a mai
 msgid "It asks to"
 msgstr "Ele pede para"
 
-msgid "It may"
-msgstr "Ele pode"
-
 msgid "Allow and use"
 msgstr "Permitir e usar"
 
@@ -2410,6 +2407,9 @@ msgstr "Este look ainda não tem barra."
 
 msgid "Make a bar with it"
 msgstr "Criar uma barra com ele"
+
+msgid "It may"
+msgstr "Ele pode"
 
 msgid "Uninstall {}"
 msgstr "Desinstalar {}"

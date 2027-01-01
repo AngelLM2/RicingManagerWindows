@@ -1162,7 +1162,7 @@ void SettingsApp::refreshStatus()
         if (first)
         {
             refreshRices();
-            refreshPlugins();
+            api.get_page() == Page::Plugins ? openPlugins() : refreshPlugins(); // (it waited for the look)
             refreshMonitors();
             call("action.list", Json::object(), [this](Reply actions) {
                 if (actions && actions->is_array())

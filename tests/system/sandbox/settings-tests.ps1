@@ -398,8 +398,8 @@ Check 'settings:install-from-file' ((Find-Named $window 'Install from a file…'
 # The ones that come with the app: one click, and it is there with what its card said it uses.
 Check 'settings:samples-are-there' ((Find-Named $window 'Use: Clock with the date') -ne $null -and (Find-Named $window 'Use: Battery') -ne $null) ''
 $sample = Press $window 'Use: Clock with the date'
-$there = Wait-Until { $null -ne (Find-Named $window 'Adjust: Clock with the date') } 15
-if (-not $there) { [void](Press $window 'Clock with the date'); $there = Wait-Until { $null -ne (Find-Named $window 'Uninstall Clock with the date') } 8 }
+# On the bar; or, with a look that has none, the page says so and makes one.
+$there = Wait-Until { $null -ne (Find-Named $window 'Adjust: Clock with the date') -or $null -ne (Find-Named $window 'Make a bar with it') } 20
 Check 'settings:a-sample-is-one-click' ($sample -and $there) (Invoke-Rmw @('plugin', 'list')).output
 Check 'settings:an-installed-one-is-no-sample' ((Find-Named $window 'Use: Clock with the date') -eq $null) ''
 Shot $app 'plugins-installed'

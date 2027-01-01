@@ -541,8 +541,22 @@ component Details inherits Rectangle {
 
             if root.working && root.plugin.widget: Part {
                 title: @tr("Where it is");
-                if Api.plugin-look != "" && !Api.edit-active: Hint {
-                    text: @tr("In the look “{}”, which is not the one on the screen.", Api.plugin-look);
+                if Api.plugin-look != "" && !Api.edit-active: HorizontalLayout {
+                    spacing: 12px;
+                    Hint {
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        text: @tr("In the look “{}”, which is not the one on the screen.", Api.plugin-look);
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Button {
+                            text: @tr("Apply");
+                            enabled: !Api.busy;
+                            accessible-label: @tr("Apply {}", Api.plugin-look);
+                            clicked => { Api.apply-edited(); }
+                        }
+                    }
                 }
                 if Api.bars-off: VerticalLayout {
                     spacing: 10px;

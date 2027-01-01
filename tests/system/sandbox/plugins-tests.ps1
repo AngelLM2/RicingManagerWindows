@@ -251,6 +251,42 @@ Check 'plugins:weather-asked-the-network' $asked (((Log-Lines $barLog 'first val
 Start-Sleep -Seconds 3
 Shot 'plugins-1-bar'
 
+# The window list chips: the first one is the oldest window; click brings it forward, again minimizes.
+# A probe plugin logs which window the host sees in front.
+$probe = Rule-Plugin 'probe' @'
+rmw.on("windows.list", function(list)
+    for _, w in list do
+        if w.active then rmw.log("probe active: " .. w.title) end
+    end
+end)
+'@ "[permissions]`nproviders = [`"windows.list`"]"
+$r = Invoke-Rmw @('plugin', 'install', $probe, '--yes')
+$r = Invoke-Rmw @('plugin', 'enable', 'io.github.test.probe')
+Start-Sleep -Seconds 2
+$chipX = 6 + 30
+$chipY = $screen.Bottom - 22
+Click $chipX $chipY
+$first = [Rmw.Win]::GetForegroundWindow()
+Click $chipX $chipY
+$minimized = [Rmw.Win]::IsIconic($first)
+Click $chipX $chipY
+$restored = -not [Rmw.Win]::IsIconic($first)
+Check 'plugins:window-list-plugin-clicks' ($minimized -and $restored) "minimized=$minimized restored=$restored"
+# How long the host took to see the window that came forward (window events, or the 1 s poll).
+$seen = Wait-Until { (Log-Lines $pluginLog 'probe active').Count -ge 1 } 5
+Note 'host-sees-the-foreground' "seen=$seen; $(((Log-Lines $pluginLog 'probe active') | Select-Object -First 1))"
+Shot 'plugins-2-window-list'
+
+$hostProcess = Host-Process
+if ($hostProcess) {
+    $privateMb = $hostProcess.PrivateMemorySize64 / 1MB
+    Check 'plugins:host-memory' ($privateMb -le 64) ('{0:N1} MB private with 6 plugins' -f $privateMb)
+}
+$bar = Bar-Process
+if ($bar) {
+    Check 'plugins:bar-memory' (($bar.PrivateMemorySize64 / 1MB) -le 50) ('{0:N1} MB private' -f ($bar.PrivateMemorySize64 / 1MB))
+}
+
 # ---- 2b. a bar that changes keeps its plugins -----------------------------------------------------------
 # Up to 3.3 the bar made in place of another took its number, and the host was told its widgets were gone: a
 # drag, a setting, another look left dead plugins on the bar. Each change: the host still has them, the ones
@@ -298,42 +334,6 @@ Rule-Plugin 'twice' 'rmw.log("second version ran")' | Out-Null
 $r = Invoke-Rmw @('plugin', 'install', $twice, '--yes')
 Check 'plugins:update-is-loaded-at-once' (Wait-Until { Log-Has $pluginLog 'second version ran' } 15) ''
 $r = Invoke-Rmw @('plugin', 'remove', 'io.github.test.twice')
-
-# The window list chips: the first one is the oldest window; click brings it forward, again minimizes.
-# A probe plugin logs which window the host sees in front.
-$probe = Rule-Plugin 'probe' @'
-rmw.on("windows.list", function(list)
-    for _, w in list do
-        if w.active then rmw.log("probe active: " .. w.title) end
-    end
-end)
-'@ "[permissions]`nproviders = [`"windows.list`"]"
-$r = Invoke-Rmw @('plugin', 'install', $probe, '--yes')
-$r = Invoke-Rmw @('plugin', 'enable', 'io.github.test.probe')
-Start-Sleep -Seconds 2
-$chipX = 6 + 30
-$chipY = $screen.Bottom - 22
-Click $chipX $chipY
-$first = [Rmw.Win]::GetForegroundWindow()
-Click $chipX $chipY
-$minimized = [Rmw.Win]::IsIconic($first)
-Click $chipX $chipY
-$restored = -not [Rmw.Win]::IsIconic($first)
-Check 'plugins:window-list-plugin-clicks' ($minimized -and $restored) "minimized=$minimized restored=$restored"
-# How long the host took to see the window that came forward (window events, or the 1 s poll).
-$seen = Wait-Until { (Log-Lines $pluginLog 'probe active').Count -ge 1 } 5
-Note 'host-sees-the-foreground' "seen=$seen; $(((Log-Lines $pluginLog 'probe active') | Select-Object -First 1))"
-Shot 'plugins-2-window-list'
-
-$hostProcess = Host-Process
-if ($hostProcess) {
-    $privateMb = $hostProcess.PrivateMemorySize64 / 1MB
-    Check 'plugins:host-memory' ($privateMb -le 64) ('{0:N1} MB private with 6 plugins' -f $privateMb)
-}
-$bar = Bar-Process
-if ($bar) {
-    Check 'plugins:bar-memory' (($bar.PrivateMemorySize64 / 1MB) -le 50) ('{0:N1} MB private' -f ($bar.PrivateMemorySize64 / 1MB))
-}
 
 # ---- 3. hostile plugins: the host stops them; the bar never notices --------------------------------
 $barPid = (Bar-Process).Id
