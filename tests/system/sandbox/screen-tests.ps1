@@ -622,7 +622,7 @@ public static extern System.IntPtr GetForegroundWindow();
 $own = Join-Path $data 'widgets.json'
 function Own-Text { Get-Content $own -Raw -Encoding UTF8 -ErrorAction SilentlyContinue }
 function Form-Open { @(Ours 'Start').Count -eq 1 -and (Class-Of ([Rmw.Front]::GetForegroundWindow())) -eq 'Start' }
-$list = @(Ours 'Widget' | Where-Object { $_.Left -gt (Screen-Bounds).Width - 440 -and $_.Top -gt 180 -and $_.Top -lt 240 -and $_.Width -gt 300 })[0]
+$list = @(Ours 'Widget' | Where-Object { $_.Left -gt (Screen-Bounds).Width - 440 -and $_.Width -gt 300 })[0] # (the bar is at the top by now: lower than the rice says)
 Check 'write:the-tasks-are-there' ($null -ne $list) "$((Ours 'Widget') -join ' ')"
 if ($list) {
     # Its card stands 16 px inside of its window; the "+" is at the card's top right.
