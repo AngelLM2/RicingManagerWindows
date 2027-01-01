@@ -459,6 +459,15 @@ Check 'tiler:toggle-off-puts-back' $paused (($rest | ForEach-Object { "$(Title $
 $allSix = [IntPtr[]]@($windows + $t5 + $t6)
 Chord @($Ctrl, $Alt, 0x54)
 Check 'tiler:toggle-on-tiles-again' (Wait-Until { Tiled $allSix } 5) (Describe $allSix)
+# Off in the middle of the move, at another moment each time: no late step takes a window along (v3.3).
+$astray = @()
+foreach ($turn in 1..16) {
+    Chord @($Ctrl, $Alt, 0x54)
+    if (-not (Wait-Until { @($rest | Where-Object { "$(Outer $_)" -ne "$($before[[int64]$_])" }).Count -eq 0 } 3)) { $astray += "turn $turn, off: $(($rest | ForEach-Object { "$(Title $_): $(Outer $_)" }) -join '; ')"; break }
+    Chord @($Ctrl, $Alt, 0x54); Start-Sleep -Milliseconds (30 + 14 * $turn)
+}
+Check 'tiler:off-in-the-middle-of-a-move' ($astray.Count -eq 0) ($astray -join ' | ')
+Check 'tiler:tiled-after-all-that' (Wait-Until { Tiled $allSix } 5) (Describe $allSix)
 
 # Idle: no work while nothing happens.
 $tiler = Tiler-Process

@@ -81,14 +81,28 @@ void Animator::start(const std::vector<Move>& moves, std::chrono::milliseconds d
 
 void Animator::cancel(tiling::WindowId window)
 {
-    const std::scoped_lock lock(m_mutex);
-    std::erase_if(m_running, [&](const Running& running) { return idOf(running.move.window) == window; });
+    {
+        const std::scoped_lock lock(m_mutex);
+        std::erase_if(m_running, [&](const Running& running) { return idOf(running.move.window) == window; });
+    }
+    letStepOut();
 }
 
 void Animator::cancelAll()
 {
-    const std::scoped_lock lock(m_mutex);
-    m_running.clear();
+    {
+        const std::scoped_lock lock(m_mutex);
+        m_running.clear();
+    }
+    letStepOut();
+}
+
+void Animator::letStepOut()
+{
+    // A step worked out just before may still be on its way to its window: whoever places the window next
+    // comes after it. (The step once came last, and a window that was given back stayed where it was being
+    // taken.)
+    const std::scoped_lock out(m_stepping);
 }
 
 bool Animator::moving(tiling::WindowId window) const
@@ -154,14 +168,17 @@ void Animator::run(const std::stop_token& stop)
             }
         }
         const bool idle = m_running.empty();
-        lock.unlock();
-        for (const Step& step : steps)
         {
-            const tiling::Rect& to = step.outer;
-            SetWindowPos(step.window, nullptr, to.left, to.top, to.width(), to.height(),
-                         SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS |
-                             (step.size ? 0U : static_cast<UINT>(SWP_NOSIZE)));
-            nudge(step.window);
+            const std::scoped_lock out(m_stepping); // taken before the other is let go (see letStepOut)
+            lock.unlock();
+            for (const Step& step : steps)
+            {
+                const tiling::Rect& to = step.outer;
+                SetWindowPos(step.window, nullptr, to.left, to.top, to.width(), to.height(),
+                             SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS |
+                                 (step.size ? 0U : static_cast<UINT>(SWP_NOSIZE)));
+                nudge(step.window);
+            }
         }
         if (ended && idle && m_done != nullptr)
         {

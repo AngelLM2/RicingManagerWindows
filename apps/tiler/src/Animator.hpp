@@ -42,6 +42,7 @@ public:
 
     // A window already moving starts again from where it is now.
     void start(const std::vector<Move>& moves, std::chrono::milliseconds duration);
+    // Once these are back, no step of the animation moves the window any more.
     void cancel(tiling::WindowId window); // a drag, a window that goes away
     void cancelAll();
     [[nodiscard]] bool moving(tiling::WindowId window) const;
@@ -61,12 +62,14 @@ private:
 
     void run(const std::stop_token& stop);
     void waitFrame();
+    void letStepOut();
 
     void* m_done;
     std::uint32_t m_message;
     void* m_timer = nullptr; // a high-resolution waitable timer: one screen refresh
     std::int64_t m_frame100ns = 166'667;
     mutable std::mutex m_mutex;
+    std::mutex m_stepping; // held while the steps go out to their windows
     std::condition_variable_any m_wake;
     std::vector<Running> m_running;
     std::jthread m_thread; // last: it stops before what it uses goes away
