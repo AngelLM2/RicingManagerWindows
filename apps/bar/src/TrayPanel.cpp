@@ -78,7 +78,7 @@ void TrayPanel::refit()
     }
 }
 
-void TrayPanel::toggle(const slint::interpreter::ComponentInstance& bar, void* barWindow)
+void TrayPanel::toggle(const BuiltUi& bar, void* barWindow)
 {
     if (shown())
     {

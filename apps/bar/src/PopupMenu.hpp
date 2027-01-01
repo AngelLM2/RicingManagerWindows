@@ -35,7 +35,7 @@ public:
 
     // Opens it from `barWindow` (HWND) at the mouse. `chosen` is called with the id of the row, once the menu
     // is closing. `owner`: whose menu it is, for forget().
-    void show(const slint::interpreter::ComponentInstance& bar, void* barWindow, std::vector<PopupRow> rows,
+    void show(const BuiltUi& bar, void* barWindow, std::vector<PopupRow> rows,
               std::function<void(std::string_view id)> chosen, const void* owner = nullptr);
     // From anything else, in these colors.
     void show(const PanelLook& look, const PanelAnchor& anchor, void* barWindow, std::vector<PopupRow> rows,

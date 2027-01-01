@@ -349,7 +349,7 @@ void Desk::dress(Card& card)
         Backdrop::instance().colorBehind(card.window->rect()).value_or(domain::Color{0x2A, 0x2C, 0x38, 255});
     const CardColors colors = cardColors(card.widget, behind, m_accent, card.window->drawnScale());
     card.finish = colors.finish;
-    setColors(*card.instance, colors);
+    setColors(card.instance, colors);
     // Its menu and its form: the same colors, on a ground that nothing shows through.
     card.look.tint =
         colorOf(card.finish && showsThrough(card.finish->material) ? blend(colors.ground, colors.tint, 0.6)

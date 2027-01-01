@@ -95,8 +95,7 @@ public:
             togglePanel();
             return Value();
         });
-        instance->set_property(m_prefix + "-icons",
-                               Value(std::shared_ptr<slint::Model<Value>>(m_inBar.model)));
+        instance->set_rows(m_prefix + "-icons", m_inBar.model);
         m_subscription = TrayHost::instance().subscribe([this] { update(); });
         update();
         // Compiled a while after the bar shows, not at the first click, which then seemed to do nothing.
@@ -143,7 +142,7 @@ private:
         const auto shown = m_instance.lock();
         // The very pixels it is drawn with: Slint scales pictures by the nearest one.
         const int side =
-            static_cast<int>(std::lround(kIconSide * (shown ? (*shown)->window().scale_factor() : 1.0F)));
+            static_cast<int>(std::lround(kIconSide * (shown ? shown->window().scale_factor() : 1.0F)));
         for (const auto& view : TrayHost::instance().icons())
         {
             if (view.icon.hidden)
@@ -196,7 +195,7 @@ private:
         syncRows(*m_inPanel.model, m_inPanel.numbers, std::move(inPanel), panelRows);
         if (shown)
         {
-            (*shown)->set_property(m_prefix + "-hidden-count", Value(overflow));
+            shown->set_property(m_prefix + "-hidden-count", Value(overflow));
         }
         if (m_hovered != 0 && std::ranges::find(m_inBar.numbers, m_hovered) == m_inBar.numbers.end() &&
             std::ranges::find(m_inPanel.numbers, m_hovered) == m_inPanel.numbers.end())
@@ -240,7 +239,7 @@ private:
         {
             return;
         }
-        m_panel->toggle(**instance, barWindowOf(*instance));
+        m_panel->toggle(*instance, barWindowOf(instance));
         if (m_panel->shown())
         {
             logPanel();
@@ -256,7 +255,7 @@ private:
                                              Tooltip::instance().hide();
                                              if (auto shown = m_instance.lock())
                                              {
-                                                 (*shown)->set_property(m_prefix + "-expanded", Value(open));
+                                                 shown->set_property(m_prefix + "-expanded", Value(open));
                                              }
                                              if (!open)
                                              {
@@ -358,7 +357,7 @@ private:
     }
 
     std::string m_prefix;
-    slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
+    std::weak_ptr<BuiltUi> m_instance;
     Show m_show = Show::Panel;
     std::size_t m_subscription = 0;
     Place m_inBar;

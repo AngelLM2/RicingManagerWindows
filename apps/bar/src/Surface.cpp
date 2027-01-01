@@ -16,8 +16,9 @@ std::uint32_t premultiplied(const slint::Rgb8Pixel& black, const slint::Rgb8Pixe
         return 0xFF000000U | (std::uint32_t{black.r} << 16) | (std::uint32_t{black.g} << 8) | black.b;
     }
     // Rounding makes the channels disagree by one now and then: average them.
-    const int through =
-        (std::max(0, white->r - black.r) + std::max(0, white->g - black.g) + std::max(0, white->b - black.b)) / 3;
+    const int through = (std::max(0, white->r - black.r) + std::max(0, white->g - black.g) +
+                         std::max(0, white->b - black.b)) /
+                        3;
     const auto alpha = static_cast<std::uint32_t>(255 - std::min(255, through));
     // Premultiplied: no channel may exceed alpha.
     const auto r = std::min<std::uint32_t>(black.r, alpha);
@@ -98,7 +99,8 @@ void Surface::paint(const Render& render, bool translucent, const Matte& matte)
                 }
             }
             const auto mean = [area](std::uint32_t sum) { return (sum + (area / 2)) / area; };
-            m_bgra[(std::size_t{y} * m_width) + x] = (mean(a) << 24) | (mean(r) << 16) | (mean(g) << 8) | mean(b);
+            m_bgra[(std::size_t{y} * m_width) + x] =
+                (mean(a) << 24) | (mean(r) << 16) | (mean(g) << 8) | mean(b);
         }
     }
 }

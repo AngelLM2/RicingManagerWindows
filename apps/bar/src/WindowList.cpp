@@ -127,7 +127,7 @@ private:
             {},
             {.id = "close", .label = pt ? "Fechar janela" : "Close window", .icon = "close", .danger = true}};
         PopupMenu::instance().show(
-            **instance, barWindowOf(*instance), std::move(rows),
+            *instance, barWindowOf(instance), std::move(rows),
             [this, window](std::string_view id) {
                 if (id == "new")
                 {
@@ -154,7 +154,7 @@ private:
         {
             return;
         }
-        const int side = AppFaces::sideIn(*shown);
+        const int side = AppFaces::sideIn(shown);
         int current = -1;
         for (const auto& entry : m_tracker->windows())
         {
@@ -180,10 +180,9 @@ private:
         syncRows(*m_model, m_shown, std::move(next), rows);
         if (fresh)
         {
-            (*shown)->set_property(m_prefix + "-windows",
-                                   Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+            shown->set_rows(m_prefix + "-windows", m_model);
         }
-        (*shown)->set_property(m_prefix + "-current", Value(static_cast<double>(current)));
+        shown->set_property(m_prefix + "-current", Value(static_cast<double>(current)));
         if (m_hovered != nullptr && std::ranges::find(m_shown, m_hovered) == m_shown.end())
         {
             m_hovered = nullptr; // it closed under the mouse: its tip would stay for ever
@@ -192,7 +191,7 @@ private:
     }
 
     std::string m_prefix;
-    slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
+    std::weak_ptr<BuiltUi> m_instance;
     WindowTracker* m_tracker;
     bool m_color = true; // the apps' own icons
     void* m_hovered = nullptr;

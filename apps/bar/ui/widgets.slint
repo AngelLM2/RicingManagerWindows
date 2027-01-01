@@ -251,7 +251,7 @@ component RmwActive inherits Rectangle {
     border-radius: root.item-radius;
     background: root.filled ? root.accent : root.foreground.with-alpha(13%);
     opacity: root.shown ? 1 : 0;
-    animate x, y, width { duration: root.held ? 0ms : 240ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate x, y, width { duration: root.held || !RmwMotion.settled ? 0ms : 240ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     animate opacity { duration: 160ms; easing: ease-out; }
     if !root.filled: Rectangle {
         x: root.vertical ? 1px : (root.size - self.width) / 2;

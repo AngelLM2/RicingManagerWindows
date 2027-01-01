@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BuiltUi.hpp"
 #include "WidgetKinds.hpp"
 
 #include "rmw/bar/Source.hpp"
@@ -19,7 +20,7 @@
 namespace rmw::barapp
 {
 
-using Instance = slint::ComponentHandle<slint::interpreter::ComponentInstance>;
+using Instance = Ui; // a bar
 
 // Each widget is a .slint component (WidgetKinds.hpp) plus a provider that feeds it; plugins (M4) bring
 // their own components and their data comes from the plugin host.

@@ -1,0 +1,372 @@
+// The screens that are made into code when rmw-bar is built (apps/bar/src/BuiltUi.hpp): spoken to by name,
+// they answer as what Slint's interpreter makes of the same sources, and a bar of ours looks the same made
+// either way.
+
+#include "BuiltUi.hpp"
+#include "EmbeddedUi.hpp"
+#include "Headless.hpp"
+#include "WidgetKinds.hpp"
+
+#include "rmw/bar/Geometry.hpp"
+#include "rmw/bar/Source.hpp"
+
+#include <gtest/gtest.h>
+#include <slint-interpreter.h>
+#include <slint-platform.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
+
+namespace
+{
+
+using rmw::barapp::makeUi;
+using rmw::barapp::Ui;
+using slint::interpreter::Struct;
+using slint::interpreter::Value;
+using Rows = std::shared_ptr<slint::Model<Value>>;
+
+Value text(std::string_view words)
+{
+    return Value(slint::SharedString(words));
+}
+Rows rowsOf(std::vector<Value> rows)
+{
+    return std::make_shared<slint::VectorModel<Value>>(std::move(rows));
+}
+slint::Image square(int side, std::uint32_t color)
+{
+    slint::SharedPixelBuffer<slint::Rgb8Pixel> pixels(static_cast<std::uint32_t>(side),
+                                                      static_cast<std::uint32_t>(side));
+    std::ranges::fill(std::span(pixels.begin(), pixels.end()),
+                      slint::Rgb8Pixel{static_cast<std::uint8_t>(color >> 16U),
+                                       static_cast<std::uint8_t>(color >> 8U),
+                                       static_cast<std::uint8_t>(color)});
+    return slint::Image(pixels);
+}
+
+TEST(BuiltUi, EveryScreenIsThereAndSaysWhatItLacks)
+{
+    rmw::test::ensureHeadless();
+    for (const char* name :
+         {"desk", "island", "popup", "tip", "prompt", "start", "customize", "tray-panel", "icon"})
+    {
+        EXPECT_NE(makeUi(name), nullptr) << name;
+    }
+    EXPECT_EQ(makeUi("nothing"), nullptr);
+    const Ui prompt = makeUi("prompt");
+    EXPECT_TRUE(prompt->set_property("value-1", text("Recife")));
+    EXPECT_EQ(std::string_view(*prompt->get_property("value-1")->to_string()), "Recife");
+    EXPECT_FALSE(prompt->set_property("nobody", text("x")));
+    EXPECT_FALSE(prompt->set_property("want-width", Value(3.0))) << "it is only read";
+    EXPECT_GT(prompt->get_property("want-width")->to_number().value_or(0.0), 100.0);
+    EXPECT_FALSE(prompt->get_property("nobody").has_value());
+    EXPECT_TRUE(prompt->invoke("start"));
+    EXPECT_FALSE(prompt->invoke("nothing"));
+    EXPECT_FALSE(prompt->set_callback("nothing", [](std::span<const Value>) { return Value(); }));
+}
+
+TEST(BuiltUi, AListGoesOnWithWhatChangesInIt)
+{
+    rmw::test::ensureHeadless();
+    const Ui menu = makeUi("popup");
+    const auto row = [](const char* name) {
+        return Value(Struct{{"id", text(name)}, {"label", text(name)}, {"icon", text("")}});
+    };
+    auto rows = std::make_shared<slint::VectorModel<Value>>(std::vector<Value>{row("one")});
+    EXPECT_FALSE(menu->set_rows("tint", rows)) << "it is no list";
+    ASSERT_TRUE(menu->set_rows("items", rows));
+    menu->show();
+    auto* const window = rmw::test::HeadlessPlatform::last;
+    window->resize(300, 300);
+    static_cast<void>(window->picture());
+    const double one = menu->get_property("want-height")->to_number().value_or(0.0);
+    rows->push_back(row("two"));
+    static_cast<void>(window->picture());
+    EXPECT_GT(menu->get_property("want-height")->to_number().value_or(0.0), one + 10.0);
+    menu->hide();
+}
+
+// The same widgets with the same to show, on a bar made each way.
+struct Pair
+{
+    rmw::domain::BarConfig config;
+    rmw::bar::GeneratedBar generated;
+    Ui interpreted;
+    Ui built;
+    rmw::test::HeadlessWindow* windows[2] = {};
+};
+
+rmw::domain::BarConfig barOf(rmw::domain::BarPosition position, std::vector<std::string> left,
+                             std::vector<std::string> center, std::vector<std::string> right)
+{
+    rmw::domain::BarConfig bar;
+    bar.position = position;
+    bar.thickness = 48;
+    const auto fill = [](std::vector<rmw::domain::BarItem>& zone, std::vector<std::string>& ids) {
+        for (std::string& id : ids)
+        {
+            rmw::domain::BarItem item;
+            item.id = std::move(id);
+            zone.push_back(std::move(item));
+        }
+    };
+    fill(bar.left, left);
+    fill(bar.center, center);
+    fill(bar.right, right);
+    return bar;
+}
+
+void feed(const Ui& bar, const rmw::bar::GeneratedBar& generated)
+{
+    const auto color = [](std::uint8_t r, std::uint8_t g, std::uint8_t b) {
+        return Value(slint::Brush(slint::Color::from_rgb_uint8(r, g, b)));
+    };
+    bar->set_property("bar-background", color(32, 32, 40));
+    bar->set_property("bar-foreground", color(240, 240, 240));
+    bar->set_property("bar-accent", color(124, 108, 240));
+    bar->set_property("bar-on", color(255, 255, 255));
+    bar->set_property("bar-radius", Value(12.0));
+    for (const auto& slot : generated.slots)
+    {
+        const auto say = [&](const char* name, const Value& value) {
+            EXPECT_TRUE(bar->set_property(slot.prefix + "-" + name, value)) << slot.item->id << " " << name;
+        };
+        const auto list = [&](const char* name, const Rows& rows) {
+            EXPECT_TRUE(bar->set_rows(slot.prefix + "-" + name, rows)) << slot.item->id << " " << name;
+        };
+        const std::string& id = slot.item->id;
+        if (id == "clock")
+        {
+            say("text", text("21:48"));
+            say("date", text("31/12/2026"));
+            list("parts", rowsOf({text("21"), text("48")}));
+        }
+        else if (id == "start")
+        {
+            say("icon", text("tiles"));
+        }
+        else if (id == "dock" || id == "windows")
+        {
+            std::vector<Value> apps;
+            for (int i = 0; i < 4; ++i)
+            {
+                Struct app{
+                    {"id", Value(i)},
+                    {"name", text(i == 1 ? "Browser" : "An app")},
+                    {"line", text(i == 2 ? "files" : "")},
+                    {"icon", Value(square(28, 0x3080FFU + (static_cast<std::uint32_t>(i) * 0x281000U)))},
+                    {"mask", Value(false)},
+                    {"active", Value(i == 1)},
+                    {"attention", Value(false)}};
+                if (id == "dock")
+                {
+                    app.set_field("running", Value(i < 2));
+                    app.set_field("count", Value(1));
+                }
+                apps.emplace_back(app);
+            }
+            list(id == "dock" ? "apps" : "windows", rowsOf(std::move(apps)));
+            say("current", Value(1));
+            say("labels", Value(true));
+            say("filled", Value(false));
+        }
+        else if (id == "tray")
+        {
+            list("icons", rowsOf({Value(Struct{{"id", Value(1)},
+                                               {"icon", Value(square(16, 0x30C080U))},
+                                               {"shape", Value(slint::Image())},
+                                               {"rest", Value(slint::Image())},
+                                               {"mixed", Value(false)},
+                                               {"tone", Value(0)},
+                                               {"name", text("An app")}})}));
+            say("hidden-count", Value(2));
+            say("expanded", Value(false));
+            say("arrow", text("up"));
+        }
+        else if (id == "volume" || id == "battery" || id == "cpu")
+        {
+            say("line", text(id));
+            say("text", text("82%"));
+            say("show-text", Value(id == "cpu"));
+            say("shown", Value(id != "battery"));
+            say("level", Value(0.8));
+            say("charging", Value(false));
+        }
+        else if (id == "media")
+        {
+            say("title", text("A song with a name that does not fit"));
+            say("cover", Value(square(24, 0xA04060U)));
+            say("has-cover", Value(true));
+            say("progress", Value(0.4));
+            say("playing", Value(true));
+            say("shown", Value(true));
+        }
+        else if (id == "desktops")
+        {
+            list("desktops", rowsOf({Value(Struct{{"index", Value(1)}, {"active", Value(true)}}),
+                                     Value(Struct{{"index", Value(2)}, {"active", Value(false)}})}));
+        }
+    }
+}
+
+TEST(BuiltUi, ABarOfOursIsTheSameMadeEitherWay)
+{
+    rmw::test::ensureHeadless();
+    using Position = rmw::domain::BarPosition;
+    std::vector<rmw::domain::BarConfig> bars = {
+        barOf(Position::Bottom, {}, {"start", "windows", "tray"}, {"volume", "battery", "clock"}),
+        barOf(Position::Bottom, {}, {"start", "dock", "separator", "tray", "volume", "clock"}, {}),
+        barOf(Position::Top, {"start", "desktops", "windows"}, {"clock"},
+              {"media", "cpu", "volume", "notifications"}),
+        barOf(Position::Top, {"start", "media"}, {}, {"volume", "spacer", "clock"}),
+        barOf(Position::Left, {"start", "dock"}, {"desktops"}, {"tray", "volume", "clock"}),
+        barOf(Position::Right, {}, {"start", "windows", "clock"}, {}),
+    };
+    std::vector<Pair> pairs;
+    pairs.reserve(bars.size());
+    for (auto& bar : bars)
+    {
+        Pair& pair = pairs.emplace_back();
+        pair.config = std::move(bar);
+        pair.generated = rmw::bar::generateBarSource(pair.config, rmw::barapp::builtinKinds(),
+                                                     rmw::barapp::builtinSources());
+        pair.generated.source = rmw::bar::onlyUsed(pair.generated.source);
+        slint::interpreter::ComponentCompiler compiler;
+        const auto definition = compiler.build_from_source(pair.generated.source, "bar.slint");
+        ASSERT_TRUE(definition.has_value()) << std::string_view(compiler.diagnostics()[0].message);
+        pair.interpreted = rmw::barapp::interpretedUi(definition->create());
+        pair.windows[0] = rmw::test::HeadlessPlatform::last;
+        pair.built = rmw::barapp::makeBarUi(pair.config, pair.generated.slots);
+        pair.windows[1] = rmw::test::HeadlessPlatform::last;
+        const bool flat = rmw::bar::isHorizontal(pair.config.position);
+        for (std::size_t i = 0; i < 2; ++i)
+        {
+            const Ui& ui = i == 0 ? pair.interpreted : pair.built;
+            feed(ui, pair.generated);
+            ui->show();
+            pair.windows[i]->resize(flat ? 900U : 48U, flat ? 48U : 700U);
+            static_cast<void>(pair.windows[i]->picture());
+        }
+    }
+    for (int i = 0; i < 30; ++i) // what grows in gets there
+    {
+        slint::platform::update_timers_and_animations();
+        for (const Pair& pair : pairs)
+        {
+            static_cast<void>(pair.windows[0]->picture());
+            static_cast<void>(pair.windows[1]->picture());
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    for (std::size_t n = 0; n < pairs.size(); ++n)
+    {
+        const Pair& pair = pairs[n];
+        const auto one = pair.windows[0]->picture();
+        const auto two = pair.windows[1]->picture();
+        ASSERT_EQ(one.size(), two.size());
+        std::size_t apart = 0;
+        for (std::size_t i = 0; i < one.size(); ++i)
+        {
+            apart += std::max({std::abs(one[i].r - two[i].r), std::abs(one[i].g - two[i].g),
+                               std::abs(one[i].b - two[i].b)}) > 8
+                         ? 1U
+                         : 0U;
+        }
+        EXPECT_EQ(apart, 0U) << "bar " << n;
+        for (const char* name : {"bar-size", "bar-inset", "bar-thickness", "content-length"})
+        {
+            EXPECT_NEAR(pair.interpreted->get_property(name)->to_number().value_or(-1.0),
+                        pair.built->get_property(name)->to_number().value_or(-2.0), 0.02)
+                << "bar " << n << " " << name;
+        }
+        for (const auto& slot : pair.generated.slots)
+        {
+            for (const char* name : {"-at", "-long"})
+            {
+                EXPECT_NEAR(pair.interpreted->get_property(slot.prefix + name)->to_number().value_or(-1.0),
+                            pair.built->get_property(slot.prefix + name)->to_number().value_or(-2.0), 0.02)
+                    << "bar " << n << " " << slot.item->id << name;
+            }
+        }
+    }
+    // A click on each part of them says the same, with the same numbers.
+    for (std::size_t n = 0; n < pairs.size(); ++n)
+    {
+        Pair& pair = pairs[n];
+        std::string heard[2];
+        for (std::size_t i = 0; i < 2; ++i)
+        {
+            const Ui& ui = i == 0 ? pair.interpreted : pair.built;
+            for (const auto& slot : pair.generated.slots)
+            {
+                for (const std::string_view callback : slot.kind->callbacks)
+                {
+                    const std::string name =
+                        slot.prefix + "-" + std::string(callback.substr(0, callback.find('(')));
+                    EXPECT_TRUE(ui->set_callback(name, [&heard, i, name](std::span<const Value> arguments) {
+                        heard[i] += name + "(";
+                        for (const Value& argument : arguments)
+                        {
+                            const auto on = argument.to_bool();
+                            heard[i] +=
+                                on ? (*on ? "yes " : "no ")
+                                   : std::to_string(std::lround(argument.to_number().value_or(-99.0))) + " ";
+                        }
+                        heard[i] += ") ";
+                        return Value();
+                    }));
+                }
+            }
+            const bool flat = rmw::bar::isHorizontal(pair.config.position);
+            auto& window = pair.windows[i]->window();
+            for (float at = 4.0F; at < (flat ? 900.0F : 700.0F); at += 11.0F)
+            {
+                const slint::LogicalPosition place(flat ? slint::Point<float>{at, 24.0F}
+                                                        : slint::Point<float>{24.0F, at});
+                window.dispatch_pointer_move_event(place);
+                for (const auto button : {slint::PointerEventButton::Left, slint::PointerEventButton::Right})
+                {
+                    window.dispatch_pointer_press_event(place, button);
+                    window.dispatch_pointer_release_event(place, button);
+                }
+                window.dispatch_pointer_scroll_event(place, 0.0F, 30.0F);
+            }
+        }
+        EXPECT_FALSE(heard[0].empty());
+        EXPECT_EQ(heard[0], heard[1]) << "bar " << n;
+        pair.interpreted->hide();
+        pair.built->hide();
+    }
+    EXPECT_FALSE(pairs[0].built->set_property("w0-nobody", Value(1)));
+    EXPECT_FALSE(pairs[0].built->set_rows("w0-icon", rowsOf({})));
+}
+
+TEST(BuiltUi, OnlyWhatABarUsesIsCompiled)
+{
+    const auto bar = barOf(rmw::domain::BarPosition::Bottom, {}, {"clock"}, {});
+    const std::string whole =
+        rmw::bar::generateBarSource(bar, rmw::barapp::builtinKinds(), rmw::barapp::builtinSources()).source;
+    const std::string used = rmw::bar::onlyUsed(whole);
+    EXPECT_LT(used.size(), whole.size());
+    EXPECT_NE(used.find("component RmwClock "), std::string::npos);
+    EXPECT_EQ(used.find("component RmwDock "), std::string::npos);
+    EXPECT_NE(used.find("global RmwIcons "), std::string::npos) << "the clock's own pieces come along";
+    // A plugin's own, between ours and the bar, is never taken out.
+    EXPECT_NE(rmw::bar::onlyUsed("component RmwGone {\n}\ncomponent Theirs { }\nexport component Bar { }\n")
+                  .find("Theirs"),
+              std::string::npos);
+    EXPECT_EQ(rmw::bar::onlyUsed(""), "");
+}
+
+} // namespace

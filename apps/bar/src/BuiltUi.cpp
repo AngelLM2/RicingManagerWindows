@@ -1,12 +1,17 @@
 #include "BuiltUi.hpp"
 
-#include <screens.h> // written by Slint's compiler: its warnings are its own
-
+#include "rmw/bar/Geometry.hpp"
 #include "rmw/base/Log.hpp"
 
+#include <screens.h> // written by Slint's compiler: its warnings are its own
+
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <map>
+#include <set>
+#include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -146,6 +151,45 @@ Value give(const T& from)
 #undef RMW_FUNCTION
 #undef RMW_SCREEN_END
 
+// A list of a bar's widget, followed: what changes in `rows` changes on it. False when it has no such list.
+template <typename T>
+bool followIn(std::string_view field, const BuiltUi::Rows& rows, T& to);
+
+// The names of a struct's fields.
+template <typename T>
+std::set<std::string_view> fieldsOf();
+#define RMW_STRUCT(type)                                                                                     \
+    template <>                                                                                              \
+    [[maybe_unused]] std::set<std::string_view> fieldsOf<type>()                                             \
+    {                                                                                                        \
+        return                                                                                               \
+        {
+#define RMW_FIELD(name, id) name,
+#define RMW_STRUCT_END                                                                                       \
+    }                                                                                                        \
+    ;                                                                                                        \
+    }
+#define RMW_SCREEN(type)
+#define RMW_IN(name, id)
+#define RMW_OUT(name, id)
+#define RMW_CALLBACKS
+#define RMW_CALLBACK(name, id)
+#define RMW_FUNCTIONS
+#define RMW_FUNCTION(name, id)
+#define RMW_SCREEN_END
+#include "ScreenTables.inc"
+#undef RMW_STRUCT
+#undef RMW_FIELD
+#undef RMW_STRUCT_END
+#undef RMW_SCREEN
+#undef RMW_IN
+#undef RMW_OUT
+#undef RMW_CALLBACKS
+#undef RMW_CALLBACK
+#undef RMW_FUNCTIONS
+#undef RMW_FUNCTION
+#undef RMW_SCREEN_END
+
 template <typename Made>
 struct Property
 {
@@ -170,8 +214,8 @@ template <typename Made>
 struct Table; // one for each screen, below
 
 // Its list, each row in the screen's type when it is asked for.
-template <typename List, typename Made, typename Set>
-bool followed(const Made& made, const BuiltUi::Rows& rows, Set set)
+template <typename List, typename To, typename Set>
+bool followed(To& to, const BuiltUi::Rows& rows, Set set)
 {
     using Item = typename ListOf<List>::Item;
     if constexpr (std::is_void_v<Item>)
@@ -180,7 +224,7 @@ bool followed(const Made& made, const BuiltUi::Rows& rows, Set set)
     }
     else
     {
-        set(made, std::make_shared<slint::MapModel<Value, Item>>(rows, [](const Value& value) {
+        set(to, std::make_shared<slint::MapModel<Value, Item>>(rows, [](const Value& value) {
                 Item item{};
                 take(value, item);
                 return item;
@@ -189,9 +233,18 @@ bool followed(const Made& made, const BuiltUi::Rows& rows, Set set)
     }
 }
 
-#define RMW_STRUCT(type)
-#define RMW_FIELD(name, id)
-#define RMW_STRUCT_END
+#define RMW_STRUCT(type)                                                                                     \
+    template <>                                                                                              \
+    bool followIn<type>(std::string_view field, const BuiltUi::Rows& rows, type& to)                         \
+    {
+#define RMW_FIELD(name, id)                                                                                  \
+    if (field == (name))                                                                                     \
+    {                                                                                                        \
+        return followed<decltype(to.id)>(to, rows, [](auto& in, auto list) { in.id = list; });               \
+    }
+#define RMW_STRUCT_END                                                                                       \
+    return false;                                                                                            \
+    }
 #define RMW_SCREEN(type)                                                                                     \
     template <>                                                                                              \
     struct Table<type>                                                                                       \
@@ -238,7 +291,7 @@ bool followed(const Made& made, const BuiltUi::Rows& rows, Set set)
 #include "ScreenTables.inc"
 
 template <typename Made>
-class Built final : public BuiltUi
+class Built : public BuiltUi
 {
 public:
     Built()
@@ -291,9 +344,25 @@ public:
         function->call(*m_made);
         return true;
     }
+    void settle() override
+    {
+        if constexpr (requires { m_made->template global<RmwMotion>(); })
+        {
+            m_made->template global<RmwMotion>().set_settled(true);
+        }
+    }
     void show() override { m_made->show(); }
     void hide() override { m_made->hide(); }
     [[nodiscard]] slint::Window& window() const override { return m_made->window(); }
+
+protected:
+    static bool unknown(std::string_view name)
+    {
+        log::error("a screen has no \"{}\"", name);
+        return false;
+    }
+
+    slint::ComponentHandle<Made> m_made;
 
 private:
     template <typename Entries>
@@ -308,16 +377,211 @@ private:
         }
         return nullptr;
     }
-    static bool unknown(std::string_view name)
+};
+
+// The bar: what is said of "w3-..." is said of its third widget, a row of one of its zones.
+template <typename Made>
+class BuiltBar final : public Built<Made>
+{
+public:
+    using Value = BuiltUi::Value;
+    using Callback = BuiltUi::Callback;
+
+    BuiltBar(const domain::BarConfig& bar, std::span<const bar::Slot> slots)
     {
-        log::error("a screen has no \"{}\"", name);
-        return false;
+        constexpr std::array<const char*, 4> kEdges = {"top", "bottom", "left", "right"};
+        const Made& made = *this->m_made;
+        made.set_bar_thickness(static_cast<float>(bar.thickness));
+        made.set_bar_edge(slint::SharedString(kEdges[static_cast<std::size_t>(bar.position)]));
+        for (const bar::Slot& slot : slots)
+        {
+            const auto& zone = m_zones[slot.zone];
+            m_slots.push_back({slot.prefix, slot.zone, zone->row_count(), 0.0F, 0.0F, {}});
+            RmwSlot row{};
+            row.kind = slint::SharedString(slot.kind->component);
+            row.number = static_cast<int>(m_slots.size()) - 1;
+            zone->push_back(row);
+        }
+        made.set_start(m_zones[0]);
+        made.set_middle(m_zones[1]);
+        made.set_end(m_zones[2]);
+        made.on_told([this](int slot, const slint::SharedString& what) { tell(slot, what); });
+        made.on_told_which(
+            [this](int slot, const slint::SharedString& what, int which) { tell(slot, what, Value(which)); });
+        made.on_told_on(
+            [this](int slot, const slint::SharedString& what, bool on) { tell(slot, what, Value(on)); });
+        made.on_told_which_on([this](int slot, const slint::SharedString& what, int which, bool on) {
+            tell(slot, what, Value(which), Value(on));
+        });
+        made.on_told_which_far([this](int slot, const slint::SharedString& what, int which, int far) {
+            tell(slot, what, Value(which), Value(far));
+        });
+        made.on_placed([this](int slot, float at, float length) {
+            if (slot >= 0 && static_cast<std::size_t>(slot) < m_slots.size())
+            {
+                m_slots[static_cast<std::size_t>(slot)].at = at;
+                m_slots[static_cast<std::size_t>(slot)].length = length;
+            }
+        });
     }
 
-    slint::ComponentHandle<Made> m_made;
+    bool set_property(std::string_view name, const Value& value) const override
+    {
+        const auto [slot, field] = slotOf(name);
+        if (slot == nullptr)
+        {
+            return Built<Made>::set_property(name, value);
+        }
+        if (!hasField(field))
+        {
+            return BuiltBar::unknown(name);
+        }
+        Struct one;
+        one.set_field(field, value);
+        RmwSlot row = *m_zones[slot->zone]->row_data(slot->row);
+        takeStruct(one, row);
+        m_zones[slot->zone]->set_row_data(slot->row, row);
+        return true;
+    }
+    bool set_rows(std::string_view name, const BuiltUi::Rows& rows) const override
+    {
+        const auto [slot, field] = slotOf(name);
+        if (slot == nullptr)
+        {
+            return Built<Made>::set_rows(name, rows);
+        }
+        RmwSlot row = *m_zones[slot->zone]->row_data(slot->row);
+        if (!followIn(field, rows, row))
+        {
+            return BuiltBar::unknown(name);
+        }
+        m_zones[slot->zone]->set_row_data(slot->row, row);
+        return true;
+    }
+    [[nodiscard]] std::optional<Value> get_property(std::string_view name) const override
+    {
+        const auto [slot, field] = slotOf(name);
+        if (slot == nullptr)
+        {
+            return Built<Made>::get_property(name);
+        }
+        if (field == "at" || field == "long")
+        {
+            return Value(static_cast<double>(field == "at" ? slot->at : slot->length));
+        }
+        BuiltBar::unknown(name);
+        return std::nullopt;
+    }
+    bool set_callback(std::string_view name, Callback callback) const override
+    {
+        const auto [slot, field] = slotOf(name);
+        if (slot == nullptr)
+        {
+            return Built<Made>::set_callback(name, std::move(callback));
+        }
+        slot->callbacks.insert_or_assign(std::string(field), std::move(callback));
+        return true;
+    }
+
+private:
+    struct Slot
+    {
+        std::string prefix;
+        std::size_t zone = 0;
+        std::size_t row = 0;
+        float at = 0.0F;
+        float length = 0.0F;
+        std::map<std::string, Callback, std::less<>> callbacks;
+    };
+
+    [[nodiscard]] std::pair<Slot*, std::string_view> slotOf(std::string_view name) const
+    {
+        const auto dash = name.find('-');
+        if (dash == std::string_view::npos || !name.starts_with('w'))
+        {
+            return {nullptr, {}};
+        }
+        const auto slot = std::ranges::find(m_slots, name.substr(0, dash), &Slot::prefix);
+        return {slot == m_slots.end() ? nullptr : &*slot, name.substr(dash + 1)};
+    }
+    static bool hasField(std::string_view name)
+    {
+        static const std::set<std::string_view> names = fieldsOf<RmwSlot>();
+        return names.contains(name);
+    }
+    template <typename... Values>
+    void tell(int slot, std::string_view what, Values... values) const
+    {
+        if (slot < 0 || static_cast<std::size_t>(slot) >= m_slots.size())
+        {
+            return;
+        }
+        const auto& callbacks = m_slots[static_cast<std::size_t>(slot)].callbacks;
+        const auto found = callbacks.find(what);
+        if (found != callbacks.end())
+        {
+            const Callback callback = found->second; // it may change what is listened to
+            const std::array<Value, sizeof...(Values)> all{std::move(values)...};
+            callback(all);
+        }
+    }
+
+    std::array<std::shared_ptr<slint::VectorModel<RmwSlot>>, 3> m_zones = {
+        std::make_shared<slint::VectorModel<RmwSlot>>(), std::make_shared<slint::VectorModel<RmwSlot>>(),
+        std::make_shared<slint::VectorModel<RmwSlot>>()};
+    mutable std::vector<Slot> m_slots;
+};
+
+// A bar with a plugin's widget.
+class Interpreted final : public BuiltUi
+{
+public:
+    explicit Interpreted(slint::ComponentHandle<slint::interpreter::ComponentInstance> instance)
+        : m_instance(std::move(instance))
+    {
+    }
+    bool set_property(std::string_view name, const Value& value) const override
+    {
+        return m_instance->set_property(name, value);
+    }
+    bool set_rows(std::string_view name, const Rows& rows) const override
+    {
+        return m_instance->set_property(name, Value(rows));
+    }
+    [[nodiscard]] std::optional<Value> get_property(std::string_view name) const override
+    {
+        return m_instance->get_property(name);
+    }
+    bool set_callback(std::string_view name, Callback callback) const override
+    {
+        return m_instance->set_callback(name, std::move(callback));
+    }
+    bool invoke(std::string_view name) const override { return m_instance->invoke(name, {}).has_value(); }
+    void settle() override { m_instance->set_global_property("RmwMotion", "settled", Value(true)); }
+    void show() override { m_instance->show(); }
+    void hide() override { m_instance->hide(); }
+    [[nodiscard]] slint::Window& window() const override
+    {
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): the one a compiled screen gives is not const
+        return const_cast<slint::Window&>(m_instance->window());
+    }
+
+private:
+    slint::ComponentHandle<slint::interpreter::ComponentInstance> m_instance;
 };
 
 } // namespace
+
+Ui makeBarUi(const domain::BarConfig& bar, std::span<const bar::Slot> slots)
+{
+    return bar::isHorizontal(bar.position) ? Ui(std::make_shared<BuiltBar<RmwBar>>(bar, slots))
+                                           : Ui(std::make_shared<BuiltBar<RmwBarColumn>>(bar, slots));
+}
+
+Ui interpretedUi(slint::ComponentHandle<slint::interpreter::ComponentInstance> instance)
+{
+    return std::make_shared<Interpreted>(std::move(instance));
+}
 
 Ui makeUi(std::string_view name)
 {

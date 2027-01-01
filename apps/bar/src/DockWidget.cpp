@@ -302,7 +302,7 @@ private:
     [[nodiscard]] bool isOn(const Instance& instance) const
     {
         const auto mine = m_instance.lock();
-        return mine && &**mine == &*instance;
+        return mine && mine == instance;
     }
 
     // Another dock of this bar has the app to itself.
@@ -323,7 +323,7 @@ private:
         }
         for (DockProvider* const dock : std::vector(s_docks))
         {
-            if (dock != this && dock->m_others && dock->isOn(*mine))
+            if (dock != this && dock->m_others && dock->isOn(mine))
             {
                 dock->update();
             }
@@ -460,7 +460,7 @@ private:
                             .danger = true});
         }
         PopupMenu::instance().show(
-            **instance, barWindowOf(*instance), std::move(rows),
+            *instance, barWindowOf(instance), std::move(rows),
             [this, group](std::string_view id) { chosen(group, id); }, this);
     }
 
@@ -506,7 +506,7 @@ private:
         updateSiblings();
         if (const auto instance = m_instance.lock())
         {
-            editItem(*instance, m_zone, m_index,
+            editItem(instance, m_zone, m_index,
                      [now = pins()](domain::BarItem& item) { bar::setPins(item, now); });
         }
     }
@@ -552,7 +552,7 @@ private:
                 groups, [&](const Group& g) { return !identity.empty() && g.identity == identity; });
             if (group == groups.end())
             {
-                if (!m_others || elsewhere(identity, *shown))
+                if (!m_others || elsewhere(identity, shown))
                 {
                     continue;
                 }
@@ -593,7 +593,7 @@ private:
         std::vector<std::wstring> keys;
         std::vector<Value> rows;
         void* front = m_tracker->foreground();
-        const int side = AppFaces::sideIn(*shown);
+        const int side = AppFaces::sideIn(shown);
         int current = -1;
         for (Group& group : groups)
         {
@@ -645,9 +645,9 @@ private:
         syncRows(*m_model, m_keys, std::move(keys), rows);
         if (fresh)
         {
-            (*shown)->set_property(m_prefix + "-apps", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+            shown->set_rows(m_prefix + "-apps", m_model);
         }
-        (*shown)->set_property(m_prefix + "-current", Value(static_cast<double>(current)));
+        shown->set_property(m_prefix + "-current", Value(static_cast<double>(current)));
         if (!m_hovered.empty() && std::ranges::find(m_keys, m_hovered) == m_keys.end())
         {
             m_hovered.clear(); // it went away under the mouse: its tip would stay for ever
@@ -658,7 +658,7 @@ private:
     std::string m_prefix;
     std::size_t m_zone;
     std::size_t m_index;
-    slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> m_instance;
+    std::weak_ptr<BuiltUi> m_instance;
     WindowTracker* m_tracker;
     bool m_color = true;                              // the apps' own icons
     bool m_others = true;                             // the open apps that are not pinned, too

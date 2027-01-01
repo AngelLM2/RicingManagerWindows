@@ -72,6 +72,12 @@ private:
         void* monitor = nullptr;
         std::unique_ptr<AppBarSpace> space; // of the bar it replaces
     };
+    // What a bar is made of.
+    struct Drawing
+    {
+        bar::GeneratedBar generated;
+        std::optional<slint::interpreter::ComponentDefinition> definition; // none: every widget is ours
+    };
     // A monitor, for the plan's rules and for its bars.
     struct Screen
     {
@@ -85,7 +91,7 @@ private:
         std::string key;
         const PluginWidget* widget = nullptr;
         std::string prefix;
-        slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> instance;
+        std::weak_ptr<BuiltUi> instance;
         domain::Value config;
     };
 
@@ -102,8 +108,7 @@ private:
     // Puts that plan on the screen: what is there as it should be stays.
     void present(bar::Plan plan, bool everything);
     [[nodiscard]] static std::vector<Screen> screens();
-    [[nodiscard]] std::unique_ptr<Shown> makeBar(const domain::BarConfig& config,
-                                                 const slint::interpreter::ComponentDefinition& definition,
+    [[nodiscard]] std::unique_ptr<Shown> makeBar(const domain::BarConfig& config, const Drawing& drawing,
                                                  void* monitor, std::unique_ptr<AppBarSpace> space,
                                                  bool replaces);
     // Windows' light or dark mode, or its accent, changed: the bars that are there take their colors again.
@@ -195,7 +200,7 @@ private:
     bool m_dragNear = false;            // a window is dragged at the top of the screen
     std::size_t m_traySubscription = 0; // plugins watch "tray"
 
-    // Every bar Slint compiled here, by its source.
+    // Every bar with a plugin's widget Slint compiled here, by its source.
     std::map<std::string, slint::interpreter::ComponentDefinition, std::less<>> m_definitions;
     PluginWidgets m_plugins;
     std::vector<bar::PlanPlugin> m_loadedPlugins; // the ones m_plugins has

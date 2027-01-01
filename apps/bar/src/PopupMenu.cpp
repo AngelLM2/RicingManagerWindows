@@ -65,9 +65,8 @@ void PopupMenu::warmUp()
     static_cast<void>(ensure());
 }
 
-void PopupMenu::show(const slint::interpreter::ComponentInstance& bar, void* barWindow,
-                     std::vector<PopupRow> rows, std::function<void(std::string_view id)> chosen,
-                     const void* owner)
+void PopupMenu::show(const BuiltUi& bar, void* barWindow, std::vector<PopupRow> rows,
+                     std::function<void(std::string_view id)> chosen, const void* owner)
 {
     show(lookOf(bar), anchorOf(barWindow), barWindow, std::move(rows), std::move(chosen), owner);
 }

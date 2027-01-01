@@ -22,7 +22,7 @@ struct PanelLook
     domain::BarPosition edge = domain::BarPosition::Bottom;
 };
 
-[[nodiscard]] PanelLook lookOf(const slint::interpreter::ComponentInstance& bar);
+[[nodiscard]] PanelLook lookOf(const BuiltUi& bar);
 // Sets the ones of "tint", "foreground", "accent" and "radius" the panel has.
 void wear(const BuiltUi& panel, const PanelLook& look, double radius);
 

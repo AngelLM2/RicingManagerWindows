@@ -21,7 +21,7 @@ namespace
 using slint::interpreter::Value;
 
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): UI thread only
-std::function<void*(const slint::interpreter::ComponentInstance*)> g_barWindow;
+std::function<void*(const BuiltUi*)> g_barWindow;
 
 class WorkspacesProvider;
 
@@ -56,10 +56,9 @@ class WorkspacesProvider final : public Provider
 {
 public:
     WorkspacesProvider(const bar::Slot& slot, const Instance& instance)
-        : m_raw(instance.operator->())
+        : m_raw(instance.get())
     {
-        instance->set_property(slot.prefix + "-desktops",
-                               Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+        instance->set_rows(slot.prefix + "-desktops", m_model);
         instance->set_callback(slot.prefix + "-select", [this](std::span<const Value> arguments) {
             if (const auto index = arguments.empty() ? std::nullopt : arguments[0].to_number())
             {
@@ -89,8 +88,8 @@ public:
             for (std::uint32_t m = 0; m < count; ++m)
             {
                 const tiling::SharedMonitor& monitor = state->monitors.at(m);
-                if (monitor.left != bounds->left || monitor.top != bounds->top || monitor.right != bounds->right ||
-                    monitor.bottom != bounds->bottom)
+                if (monitor.left != bounds->left || monitor.top != bounds->top ||
+                    monitor.right != bounds->right || monitor.bottom != bounds->bottom)
                 {
                     continue;
                 }
@@ -144,7 +143,7 @@ private:
                      MAKELPARAM(static_cast<WORD>(x), static_cast<WORD>(y)));
     }
 
-    const slint::interpreter::ComponentInstance* m_raw;
+    const BuiltUi* m_raw;
     std::shared_ptr<slint::VectorModel<Value>> m_model = std::make_shared<slint::VectorModel<Value>>();
     std::vector<std::uint32_t> m_shown;
     slint::Timer m_first;
@@ -230,14 +229,14 @@ std::unique_ptr<Provider> makeWorkspacesProvider(const bar::Slot& slot, const In
     return std::make_unique<WorkspacesProvider>(slot, instance);
 }
 
-void setBarWindowLookup(std::function<void*(const slint::interpreter::ComponentInstance*)> lookup)
+void setBarWindowLookup(std::function<void*(const BuiltUi*)> lookup)
 {
     g_barWindow = std::move(lookup);
 }
 
 void* barWindowOf(const Instance& instance)
 {
-    return g_barWindow ? g_barWindow(instance.operator->()) : nullptr;
+    return g_barWindow ? g_barWindow(instance.get()) : nullptr;
 }
 
 } // namespace rmw::barapp

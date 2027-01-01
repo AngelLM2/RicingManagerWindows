@@ -1,5 +1,8 @@
 #pragma once
 
+#include "rmw/bar/Source.hpp"
+#include "rmw/domain/Rice.hpp"
+
 #include <slint-interpreter.h>
 
 #include <functional>
@@ -11,9 +14,10 @@
 namespace rmw::barapp
 {
 
-// One of our own screens (a widget of the desktop, the island, a menu), made into code when rmw-bar is built
-// (cmake/RmwScreens.cmake). It is spoken to by the names its .slint gives, as the bar is, which is put
-// together while we run.
+// One of our own screens (the bar, a widget of the desktop, the island, a menu), made into code when rmw-bar
+// is built (cmake/RmwScreens.cmake) and spoken to by the names its .slint gives. Slint's interpreter, which
+// never gives back what it compiled, is left for the bars that have a plugin's widget: they come as one of
+// these too.
 class BuiltUi
 {
 public:
@@ -36,6 +40,8 @@ public:
     [[nodiscard]] virtual std::optional<Value> get_property(std::string_view name) const = 0;
     virtual bool set_callback(std::string_view name, Callback callback) const = 0;
     virtual bool invoke(std::string_view name) const = 0;
+    // What comes to it from now on grows in (RmwMotion in base.slint).
+    virtual void settle() {}
     virtual void show() = 0;
     virtual void hide() = 0;
     [[nodiscard]] virtual slint::Window& window() const = 0;
@@ -44,5 +50,10 @@ using Ui = std::shared_ptr<BuiltUi>;
 
 // By the name of its file: "desk", "island", "popup"... Null for one there is not.
 [[nodiscard]] Ui makeUi(std::string_view name);
+// The bar with these widgets, all of them ours; each one's properties begin with its slot's prefix
+// ("w3-text"), and "w3-at" and "w3-long" say where it is, a moment after it moved.
+[[nodiscard]] Ui makeBarUi(const domain::BarConfig& bar, std::span<const bar::Slot> slots);
+// A bar Slint's interpreter made.
+[[nodiscard]] Ui interpretedUi(slint::ComponentHandle<slint::interpreter::ComponentInstance> instance);
 
 } // namespace rmw::barapp
