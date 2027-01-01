@@ -806,7 +806,6 @@ void drawControl(Canvas& canvas, const Look& look, double middle, double bottom,
     auto panel = make(std::string(rmw::barapp::uiSource("control")));
     Adapter& adapter = *Platform::last;
     wearLook(panel, look);
-    set(panel, "light", Value((look.ink & 0xFFU) < 0x80U));
     set(panel, "room", Value(c.room));
     set(panel, "words",
         Value(Struct{{"connect", text("Conectar")},

@@ -87,6 +87,7 @@ private:
     std::string m_chosen;                    // ssid
     std::string m_trouble;                   // about it, found out before Windows was asked
     bool m_entering = false;                 // it was asked to join, and did not answer yet
+    bool m_retyping = false;                 // the trouble was read: another password is being written
     unsigned m_triesBefore = 0;              // ... WifiState::tries when it was
 
     std::shared_ptr<slint::VectorModel<Value>> m_networkRows;

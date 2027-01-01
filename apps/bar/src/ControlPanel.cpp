@@ -134,6 +134,11 @@ void ControlPanel::made()
         }
     });
     answers("put-away", [this](auto) { choose({}); });
+    answers("typed", [this](auto) {
+        m_trouble.clear();
+        m_retyping = true;
+        say("trouble", "");
+    });
     answers("bluetooth-toggled", [this](auto) {
         const bool on = !m_radios.bluetoothOn;
         set("bluetooth-on", Value(on));
@@ -497,7 +502,7 @@ void ControlPanel::tellNetworks()
     }
     const auto chosen = std::ranges::find(m_wifi.networks, m_chosen, &WifiNetwork::ssid);
     std::string trouble = m_trouble;
-    if (trouble.empty() && !m_entering && !m_chosen.empty() && m_wifi.stepOf == m_chosen)
+    if (trouble.empty() && !m_entering && !m_retyping && !m_chosen.empty() && m_wifi.stepOf == m_chosen)
     {
         switch (m_wifi.step)
         {
@@ -532,6 +537,7 @@ void ControlPanel::choose(const std::string& ssid)
     dropSecret();
     m_chosen = ssid;
     m_trouble.clear();
+    m_retyping = false;
     m_entering = false;
     tellNetworks();
 }
@@ -598,6 +604,7 @@ void ControlPanel::join(std::size_t row)
     }
     dropSecret();
     m_trouble.clear();
+    m_retyping = false;
     m_entering = true;
     m_triesBefore = m_wifi.tries;
     m_wifiBench->ask("join",
@@ -666,7 +673,7 @@ void ControlPanel::tellSound()
     std::vector<Value> rows;
     for (const MixerApp& app : m_apps)
     {
-        std::string name = pt ? "Sons do Windows" : "Windows' sounds";
+        std::string name = "Windows"; // its own sounds
         slint::Image picture;
         if (!app.identity.empty())
         {

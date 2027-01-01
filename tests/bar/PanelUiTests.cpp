@@ -125,7 +125,7 @@ Value networkRow(const char* name, bool joined, bool asks)
 TEST(ControlPanelUi, ANetworkIsPickedAndItsPasswordTyped)
 {
     OpenPanel panel("control");
-    for (const char* callback : {"pick", "join", "put-away", "dismiss", "wifi-toggled"})
+    for (const char* callback : {"pick", "join", "put-away", "dismiss", "wifi-toggled", "typed"})
     {
         panel.hears(callback);
     }
@@ -151,6 +151,7 @@ TEST(ControlPanelUi, ANetworkIsPickedAndItsPasswordTyped)
         panel.press(slint::SharedString(letter));
     }
     EXPECT_EQ(panel.word("secret"), "senha 12") << "the keyboard is the field's as soon as it is there";
+    EXPECT_TRUE(panel.did("typed")) << "what was wrong with the last one goes away";
     panel.press(slint::platform::key_codes::Return);
     EXPECT_TRUE(panel.did("join 1"));
     panel.say("trouble", "That is not the password. Check it and try again.");
@@ -165,6 +166,17 @@ TEST(ControlPanelUi, ANetworkIsPickedAndItsPasswordTyped)
     panel.draw();
     panel.press(slint::platform::key_codes::Escape);
     EXPECT_TRUE(panel.did("dismiss")) << "the keyboard came back to the panel";
+}
+
+TEST(ControlPanelUi, WhatIsWrongCanBeReadOnALightLookToo)
+{
+    OpenPanel panel("control");
+    const auto green = [&](std::uint32_t ink) {
+        panel.set("foreground", Value(slint::Brush(slint::Color::from_argb_encoded(0xFF000000U | ink))));
+        return panel.instance->get_property("trouble-ink")->to_brush()->color().green();
+    };
+    EXPECT_LT(green(0x3A2F5A), 0x60) << "a deep red on a light ground";
+    EXPECT_GT(green(0xE4E9FB), 0x80) << "a pale one on a dark ground";
 }
 
 TEST(ControlPanelUi, ManyNetworksNeverMakeItHigherThanItsRoom)

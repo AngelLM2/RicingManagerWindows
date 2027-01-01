@@ -52,8 +52,8 @@ global RmwCentralInk {
     in-out property <color> ink: #ffffff;
     in-out property <color> accent: #60cdff;
     in-out property <color> on: #000000;
-    in-out property <bool> light;
-    out property <color> trouble: root.light ? #b3261e : #ff8f9a;
+    // Dark words mean a light ground: a pale red was not to be read there.
+    out property <color> trouble: root.ink.to-hsv().value < 0.6 ? #b3261e : #ff8f9a;
 }
 
 component RmwCentralText inherits Text {
@@ -290,6 +290,7 @@ component RmwSecretField inherits Rectangle {
     in property <RmwControlWords> words;
     property <bool> seen;
     callback accepted();
+    callback edited();
     height: 38px;
     border-radius: 10px;
     background: RmwCentralInk.ink.with-alpha(8%);
@@ -320,6 +321,7 @@ component RmwSecretField inherits Rectangle {
         accessible-role: text-input;
         accessible-label: root.words.password;
         accepted => { root.accepted(); }
+        edited => { root.edited(); }
     }
     Rectangle {
         x: parent.width - 36px;
@@ -346,6 +348,7 @@ component RmwNetworkRow inherits Rectangle {
     callback leave();
     callback forget();
     callback cancel();
+    callback typed();
     callback grown(); // its buttons are out: they have to be seen
     changed height => { if (root.open) { root.grown(); } }
     property <length> line: 44px;
@@ -385,6 +388,7 @@ component RmwNetworkRow inherits Rectangle {
                 words: root.words;
                 secret <=> root.secret;
                 accepted => { root.join(); }
+                edited => { root.typed(); }
             }
             if root.trouble != "": RmwCentralWords { text: root.trouble; wide: root.width - 22px; weight: 500; tone: RmwCentralInk.trouble; }
             HorizontalLayout {
@@ -500,7 +504,7 @@ export component RmwControl inherits Window {
     in-out property <color> foreground <=> RmwCentralInk.ink;
     in-out property <color> accent <=> RmwCentralInk.accent;
     in-out property <color> on <=> RmwCentralInk.on;
-    in-out property <bool> light <=> RmwCentralInk.light; // dark words on a light ground
+    out property <color> trouble-ink: RmwCentralInk.trouble;
     in property <length> radius: 16px;
     in property <length> room: 2000px; // how high it may be
     in property <RmwControlWords> words;
@@ -564,6 +568,7 @@ export component RmwControl inherits Window {
 
     callback open-page(string); // a page of Windows', by our name for it
     callback put-away(); // the password is not wanted after all
+    callback typed(); // what was wrong with the last one is of no use any more
     callback dismiss();
     callback resized();
     changed want-height => { root.resized(); }
@@ -656,6 +661,7 @@ export component RmwControl inherits Window {
                                             leave => { root.leave(i); }
                                             forget => { root.forget-network(i); }
                                             cancel => { root.put-away(); }
+                                            typed => { root.typed(); }
                                             grown => { list.content-y = max(-self.y, min(list.content-y, list.height - self.y - self.height)); }
                                         }
                                     }
