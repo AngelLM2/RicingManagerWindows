@@ -26,6 +26,7 @@
 #include "rmw/json/Json.hpp"
 #include "rmw/package/Package.hpp"
 #include "rmw/platform/FileSystem.hpp"
+#include "rmw/platform/Pipe.hpp"
 #include "rmw/platform/Win32Ports.hpp"
 #include "rmw/platform/WindowsVersion.hpp"
 #include "rmw/plugins/HostPlan.hpp"
