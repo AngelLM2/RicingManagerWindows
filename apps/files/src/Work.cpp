@@ -272,11 +272,13 @@ Outcome makeLinks(const std::vector<std::wstring>& files, const std::wstring& fo
 
 Outcome rename(const std::wstring& file, const std::wstring& name, HWND owner)
 {
-    Outcome outcome = operate(Act::Rename, owner, FOF_ALLOWUNDO, {}, [&](IFileOperation& operation) {
-        const auto item = itemOf(file);
-        return item ? operation.RenameItem(item.get(), name.c_str(), nullptr)
-                    : HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
-    });
+    // Without the window of its progress: it came to the front for a moment, and took the keys typed then.
+    Outcome outcome =
+        operate(Act::Rename, owner, FOF_ALLOWUNDO | FOF_SILENT, {}, [&](IFileOperation& operation) {
+            const auto item = itemOf(file);
+            return item ? operation.RenameItem(item.get(), name.c_str(), nullptr)
+                        : HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
+        });
     for (auto& item : outcome.done.items)
     {
         item.first = file;
@@ -387,12 +389,13 @@ Outcome carryOut(const Order& order)
     case Act::Rename:
         return rename(order.files.empty() ? std::wstring() : order.files.front(), order.name, order.owner);
     case Act::NewFolder:
-        return operate(order.act, order.owner, FOF_ALLOWUNDO, {}, [&](IFileOperation& operation) {
-            const auto folder = itemOf(order.folder);
-            return folder ? operation.NewItem(folder.get(), FILE_ATTRIBUTE_DIRECTORY, order.name.c_str(),
-                                              nullptr, nullptr)
-                          : HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
-        });
+        return operate(order.act, order.owner, FOF_ALLOWUNDO | FOF_SILENT, {},
+                       [&](IFileOperation& operation) {
+                           const auto folder = itemOf(order.folder);
+                           return folder ? operation.NewItem(folder.get(), FILE_ATTRIBUTE_DIRECTORY,
+                                                             order.name.c_str(), nullptr, nullptr)
+                                         : HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
+                       });
     case Act::Undo:
         return undo(order.done, order.owner);
     }

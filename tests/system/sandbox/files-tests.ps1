@@ -220,7 +220,10 @@ Check 'select:one' (Says '1 selected')
 Keys '{F2}'; Shot 'rename'; Keys 'savings'; Keys '{ENTER}'
 Check 'rename:done' (Wait-Until { (Test-Path "$pics\savings.csv") -and -not (Test-Path "$pics\budget.csv") }) 'the extension stays'
 Check 'rename:shows' (Wait-Until { $null -ne (File-Item 'savings.csv') })
-Keys '{F2}'; Keys 'notes'; Keys '{ENTER}'; [void](Wait-Until { $null -ne (File-Item 'notes.csv') }); Start-Sleep -Milliseconds 600
+$type = New-Object Text.StringBuilder 100; [void][Rmw.Hand]::GetClassNameW([Rmw.Hand]::GetForegroundWindow(), $type, 100)
+Keys '{F2}'; Shot 'rename-at-once'; Keys 'notes'; Keys '{ENTER}'
+Check 'rename:again-at-once' (Wait-Until { Test-Path "$pics\notes.csv" }) "in front as it began: $type; $((Get-ChildItem $pics -Filter *.csv).Name -join ',')"
+Start-Sleep -Milliseconds 600
 Keys '{F2}'; Keys '^a'; Keys 'notes.txt'; Keys '{ENTER}'; Shot 'rename-taken'
 Check 'rename:taken-is-said' (Says 'already something with this name')
 Keys '{ESC}'
