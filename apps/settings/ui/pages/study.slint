@@ -504,7 +504,6 @@ export component StudyPage inherits ScrollView {
             if Api.discord-on: VerticalLayout {
                 spacing: 16px;
                 Choice {
-                    alignment: start;
                     label: @tr("When");
                     model: [@tr("Studying"), @tr("On a break"), @tr("The rest of the day")];
                     shown: root.moment;
