@@ -209,6 +209,14 @@ export struct PetChoice {
     there: bool,
 }
 
+// An animal that follows the mouse, or a coat of it.
+export struct BuddyChoice {
+    id: string,
+    name: string,
+    picture: image,
+    there: bool,
+}
+
 // Pointers Ricing Manager draws, in the edited rice's colors: a few of them, to choose from.
 export struct CursorLook {
     kind: int,          // as in Api.cursor-style
@@ -673,6 +681,17 @@ export global Api {
     in property <string> pet-color;             // of the eyes
     callback pet-chosen(string /* id */);
     callback pet-color-chosen(string /* value */);
+    // The companion of the mouse: the person's, for every look (settings.toml [buddy]).
+    in property <[BuddyChoice]> buddies;        // the first: none
+    in property <[BuddyChoice]> buddy-coats;    // of the one there is
+    in property <int> buddy-size: 1;            // 0 small, 1 medium, 2 large
+    in property <int> buddy-sound: 2;           // 0 none, 1 soft, 2 as it is, 3 loud
+    in property <bool> buddy-scarf: true;
+    callback buddy-chosen(string /* id */);
+    callback buddy-coat-chosen(string /* id */);
+    callback buddy-sized(int);
+    callback buddy-sounded(int);
+    callback buddy-scarfed(bool);
     in property <bool> island;
     in property <[string]> island-shows;        // which of its parts, all five: "music", "volume"...
     in property <int> island-shape;             // 0 cut out of the edge, 1 a pill

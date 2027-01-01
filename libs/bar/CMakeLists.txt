@@ -5,6 +5,7 @@
 rmw_add_library(bar
     SOURCES
         src/Bridge.cpp
+        src/BuddyMind.cpp
         src/Desk.cpp
         src/Echo.cpp
         src/Edit.cpp
@@ -21,3 +22,7 @@ rmw_add_library(bar
         rmw::domain
         rmw::json
 )
+
+# The companion of the mouse: drawn and heard with nothing but arithmetic, many times a second. Made fast even in a
+# build that is not, like every picture.
+rmw_add_pixels(rmw_bar SOURCES src/BuddyArt.cpp src/BuddySounds.cpp DEPS rmw::base rmw::domain rmw::json)

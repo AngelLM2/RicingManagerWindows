@@ -647,6 +647,7 @@ std::string toJson(const Plan& plan)
                              {"pet", std::move(pet)},
                              {"island", std::move(island)},
                              {"lock", std::move(lock)},
+                             {"buddy", plan.buddy ? buddyToJson(*plan.buddy) : Json(nullptr)},
                              {"palette", std::move(palette)},
                              {"off", plan.off},
                              {"sources",
@@ -757,6 +758,20 @@ Result<Plan> planFromJson(std::string_view text)
         }
         plan.island = std::move(*read);
     }
+    if (const Json buddy = json::memberOr(root, "buddy", Json()); buddy.is_object())
+    {
+        domain::BuddySettings read;
+        read.kind = json::stringOr(buddy, "kind", "");
+        read.coat = json::stringOr(buddy, "coat", "");
+        read.size = domain::deskSizeFromName(json::stringOr(buddy, "size", "")).value_or(read.size);
+        read.volume =
+            static_cast<int>(std::clamp<std::int64_t>(json::intOr(buddy, "volume", read.volume), 0, 100));
+        read.scarf = json::boolOr(buddy, "scarf", true);
+        if (std::ranges::find(domain::buddyKinds(), read.kind) != domain::buddyKinds().end())
+        {
+            plan.buddy = std::move(read);
+        }
+    }
     if (const Json lock = json::memberOr(root, "lock", Json()); lock.is_object())
     {
         auto read = reader.lock(lock);
@@ -835,6 +850,15 @@ Result<Plan> planFromJson(std::string_view text)
     return plan;
 }
 
+Json buddyToJson(const domain::BuddySettings& buddy)
+{
+    return {{"kind", buddy.kind},
+            {"coat", buddy.coat},
+            {"size", domain::toString(buddy.size)},
+            {"volume", buddy.volume},
+            {"scarf", buddy.scarf}};
+}
+
 Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
 {
     const std::string from = utf16To8Lossy(folder.native());
@@ -871,6 +895,7 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
     next.barsOff = before.barsOff;
     next.off = before.off;
     next.lock = before.lock;
+    next.buddy = before.buddy;
     return next;
 }
 
@@ -890,7 +915,7 @@ bool isEmpty(const Plan& plan) noexcept
 {
     return (plan.bars.empty() || plan.barsOff || plan.isOff("bar")) &&
            (plan.widgets.empty() || plan.isOff("widgets")) && (!plan.pet || plan.isOff("pet")) &&
-           (!plan.island || plan.isOff("island")) && !plan.lock;
+           (!plan.island || plan.isOff("island")) && !plan.lock && !plan.buddy;
 }
 
 bool hidesNativeTaskbar(const Plan& plan) noexcept

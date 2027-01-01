@@ -2,6 +2,7 @@
 
 #include "Pet.hpp"
 
+#include "rmw/bar/Buddy.hpp"
 #include "rmw/bar/Desk.hpp"
 #include "rmw/bar/Edit.hpp"
 #include "rmw/bar/Lock.hpp"
@@ -1803,6 +1804,7 @@ void SettingsApp::refreshSettings()
     api.set_look_change(static_cast<int>(m_settings->lookChange));
     api.set_machine_icons(m_settings->machineIcons);
     api.set_update_mode(static_cast<int>(m_settings->updates));
+    showBuddy();
     const domain::TilingSettings& tiling = m_settings->tiling;
     api.set_tiling_enabled(tiling.enabled);
     api.set_tiling_mode(tiling.mode == domain::TilingMode::Mac ? 1 : 0);
@@ -2638,6 +2640,122 @@ slint::Image SettingsApp::petPicture(std::string_view kind, std::string_view coa
         known = m_petPictures.emplace(key, imageOf(picture.rgba, picture.width, picture.height)).first;
     }
     return known->second;
+}
+
+slint::Image SettingsApp::buddyPicture(std::string_view kind, std::string_view coat, float length)
+{
+    const auto which = bar::buddy::kindOf(kind);
+    if (!which)
+    {
+        return {};
+    }
+    const int side = static_cast<int>(std::lround(length * m_ui->window().scale_factor()));
+    const auto accent = m_ui->global<Theme>().get_accent();
+    const std::string key =
+        std::format("buddy:{}:{}:{}:{}.{}.{}", kind, coat, side, accent.red(), accent.green(), accent.blue());
+    auto known = m_petPictures.find(key);
+    if (known == m_petPictures.end())
+    {
+        // It sits and looks at us, a little to the side; the square of its room that it fills.
+        using bar::buddy::Kind;
+        const float square = *which == Kind::Rabbit ? 80.0F : *which == Kind::Hamster ? 62.0F : 70.0F;
+        const float fromLeft = bar::buddy::kFeetX - (square * 0.5F);
+        const float fromTop = bar::buddy::kFeetY - square + 5.0F;
+        bar::buddy::Look look;
+        look.kind = *which;
+        look.coat = coat;
+        look.scarf = {accent.red(), accent.green(), accent.blue(), 255};
+        bar::buddy::Pose pose;
+        pose.yaw = 0.32F;
+        pose.headRoll = 0.06F;
+        pose.tailLift = 0.5F;
+        pose.pupils = *which == bar::buddy::Kind::Cat ? 0.55F : 0.85F;
+        const float scale = static_cast<float>(side) / square;
+        bar::buddy::Picture drawn;
+        bar::buddy::draw(look, pose, {}, scale, drawn);
+        const int left = static_cast<int>(std::lround(fromLeft * scale));
+        const int top = static_cast<int>(std::lround(fromTop * scale));
+        std::vector<std::uint8_t> rgba(static_cast<std::size_t>(side) * static_cast<std::size_t>(side) * 4);
+        for (int y = 0; y < side; ++y)
+        {
+            for (int x = 0; x < side; ++x)
+            {
+                const int fromX = x + left;
+                const int fromY = y + top;
+                if (fromX < 0 || fromY < 0 || fromX >= drawn.width || fromY >= drawn.height)
+                {
+                    continue;
+                }
+                const std::uint32_t pixel =
+                    drawn.bgra[(static_cast<std::size_t>(fromY) * static_cast<std::size_t>(drawn.width)) +
+                               static_cast<std::size_t>(fromX)];
+                const std::uint32_t alpha = pixel >> 24U;
+                std::uint8_t* const to =
+                    &rgba[((static_cast<std::size_t>(y) * static_cast<std::size_t>(side)) +
+                           static_cast<std::size_t>(x)) *
+                          4];
+                const auto part = [&](unsigned shift) {
+                    return alpha == 0
+                               ? std::uint8_t{0}
+                               : static_cast<std::uint8_t>(std::min(
+                                     255U, ((((pixel >> shift) & 0xFFU) * 255U) + (alpha / 2U)) / alpha));
+                };
+                to[0] = part(16U);
+                to[1] = part(8U);
+                to[2] = part(0U);
+                to[3] = static_cast<std::uint8_t>(alpha);
+            }
+        }
+        known = m_petPictures.emplace(key, imageOf(rgba, side, side)).first;
+    }
+    return known->second;
+}
+
+void SettingsApp::showBuddy()
+{
+    if (!m_settings)
+    {
+        return;
+    }
+    const auto& api = m_ui->global<Api>();
+    const auto& words = m_ui->global<Words>();
+    const domain::BuddySettings& buddy = m_settings->buddy;
+    std::vector<BuddyChoice> kinds = {{{}, words.invoke_buddy({}), {}, !buddy.there()}};
+    for (const std::string_view kind : domain::buddyKinds())
+    {
+        const bool there = buddy.kind == kind;
+        kinds.push_back({shared(kind), words.invoke_buddy(shared(kind)),
+                         buddyPicture(kind, there ? buddy.coat : std::string_view(), 92.0F), there});
+    }
+    api.set_buddies(modelOf(std::move(kinds)));
+    std::vector<BuddyChoice> coats;
+    if (const auto kind = bar::buddy::kindOf(buddy.kind))
+    {
+        const auto all = bar::buddy::coatsOf(*kind);
+        const bool known = std::ranges::find(all, buddy.coat, &bar::buddy::Coat::id) != all.end();
+        for (const bar::buddy::Coat& coat : all)
+        {
+            coats.push_back({shared(coat.id),
+                             words.invoke_buddy(shared(std::format("{}:{}", buddy.kind, coat.id))),
+                             buddyPicture(buddy.kind, coat.id, 68.0F),
+                             known ? coat.id == buddy.coat : &coat == &all.front()});
+        }
+    }
+    api.set_buddy_coats(modelOf(std::move(coats)));
+    api.set_buddy_size(static_cast<int>(buddy.size));
+    api.set_buddy_sound(buddy.volume == 0 ? 0 : buddy.volume < 45 ? 1 : buddy.volume < 80 ? 2 : 3);
+    api.set_buddy_scarf(buddy.scarf);
+}
+
+void SettingsApp::changeBuddy(const std::function<void(domain::BuddySettings&)>& how)
+{
+    if (!m_settings)
+    {
+        return;
+    }
+    how(m_settings->buddy);
+    showBuddy();
+    saveSettings();
 }
 
 void SettingsApp::showScreenParts()
@@ -4910,6 +5028,31 @@ void SettingsApp::bind()
         }
         saveEdited();
     });
+    api.on_buddy_chosen([this](const slint::SharedString& id) {
+        changeBuddy([&](domain::BuddySettings& buddy) {
+            if (buddy.kind != text(id))
+            {
+                buddy.kind = text(id);
+                buddy.coat.clear();
+            }
+        });
+    });
+    api.on_buddy_coat_chosen([this](const slint::SharedString& id) {
+        changeBuddy([&](domain::BuddySettings& buddy) { buddy.coat = text(id); });
+    });
+    api.on_buddy_sized([this](int size) {
+        changeBuddy([&](domain::BuddySettings& buddy) {
+            buddy.size = static_cast<domain::DeskSize>(std::clamp(size, 0, 2));
+        });
+    });
+    api.on_buddy_sounded([this](int sound) {
+        constexpr std::array<int, 4> kLoud = {0, 30, 60, 100};
+        changeBuddy([&](domain::BuddySettings& buddy) {
+            buddy.volume = kLoud[static_cast<std::size_t>(std::clamp(sound, 0, 3))];
+        });
+    });
+    api.on_buddy_scarfed(
+        [this](bool on) { changeBuddy([&](domain::BuddySettings& buddy) { buddy.scarf = on; }); });
     api.on_pet_drawn([this](int drawing) {
         domain::Rice* rice = edited();
         if (rice == nullptr)

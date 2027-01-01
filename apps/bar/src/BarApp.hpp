@@ -2,6 +2,7 @@
 
 #include "AppBarSpace.hpp"
 #include "BarWindow.hpp"
+#include "BuddyWindow.hpp"
 #include "Customizer.hpp"
 #include "Desk.hpp"
 #include "Island.hpp"
@@ -128,6 +129,7 @@ private:
     // A part of the screen for every rice: "bar", "widgets", "pet", "island" (the core keeps it).
     void switchPart(std::string_view part, bool on);
     void showPet();
+    void showBuddy();
     void petMenu();
     void changePet(std::optional<domain::PetConfig> pet);
     void showIsland();
@@ -168,6 +170,8 @@ private:
     std::unique_ptr<Desk> m_desk;
     std::unique_ptr<LockWidgets> m_lock;
     std::unique_ptr<PetWindow> m_pet;
+    std::unique_ptr<BuddyWindow> m_buddy;
+    bool m_settled = false; // a plan was shown before: what comes now was asked for just now
     domain::PetConfig m_petShown;
     std::unique_ptr<Island> m_island;
     Island::Place m_islandAt;

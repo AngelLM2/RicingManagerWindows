@@ -1,0 +1,193 @@
+#pragma once
+
+#include "rmw/bar/Buddy.hpp"
+
+#include <array>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+namespace rmw::bar::buddy
+{
+
+enum class Button : std::uint8_t
+{
+    Left,
+    Right,
+    Middle,
+};
+
+// What is heard of it.
+enum class Sound : std::uint8_t
+{
+    TapLeft,
+    TapRight,
+    TapBoth,
+    Voice, // a meow, a woof, a squeak
+    Purr,  // glad, in its own way
+    Whoosh,
+    Bonk,
+    Bounce,
+    Munch,
+};
+inline constexpr std::size_t kSounds = 9;
+
+struct Heard
+{
+    Sound sound = Sound::TapLeft;
+    float pitch = 1.0F;
+    float loud = 1.0F;
+};
+
+// What it does and how it moves, from what the hand does. All of it in units (Buddy.hpp), x to the right and
+// y down as on a screen; the time is given to it, so the same hand gives the same dance.
+class Mind
+{
+public:
+    Mind(Kind kind, std::uint32_t seed);
+
+    void become(Kind kind); // another animal: it shows itself
+    // Where the pointer is.
+    void pointer(float x, float y);
+    void press(Button button);
+    void release(Button button);
+    void wheel(float notches);
+    void volume(float level, bool muted); // 0..1; the first one says how it is, the next ones that it changed
+    void busy(bool waiting);              // the pointer says something is loading
+    void come(float x, float y);          // there at once (another monitor, back from a full-screen app)
+
+    // `seconds` later.
+    void step(float seconds);
+
+    [[nodiscard]] float x() const noexcept { return m_x; } // its feet
+    [[nodiscard]] float y() const noexcept { return m_y; }
+    [[nodiscard]] const Pose& pose() const noexcept { return m_pose; }
+    [[nodiscard]] std::span<const Mark> marks() const noexcept { return m_marks; }
+    // What was heard since the last time asked.
+    [[nodiscard]] std::vector<Heard> heard();
+    // How many times a second it is worth drawing now: running it is many, asleep a few.
+    [[nodiscard]] int pace() const noexcept;
+    [[nodiscard]] bool asleep() const noexcept { return m_doing == Doing::Sleep; }
+
+private:
+    enum class Doing : std::uint8_t
+    {
+        Sit,
+        Chase,
+        Lie,
+        Sleep,
+        Stretch,
+        Dizzy,
+        Glad, // a turn on itself, with hearts
+        Busy,
+    };
+
+    // Moves to a place as if held by a spring.
+    struct Spring
+    {
+        float at = 0.0F;
+        float speed = 0.0F;
+        void to(float goal, float quick, float bounce, float seconds) noexcept;
+    };
+    struct Flying // a mark on its way
+    {
+        Mark mark;
+        float vx = 0.0F;
+        float vy = 0.0F;
+        float turning = 0.0F;
+        float age = 0.0F;
+        float life = 1.0F;
+        float grows = 0.0F;
+    };
+
+    void begin(Doing doing);
+    void say(Sound sound, float pitch = 1.0F, float loud = 1.0F);
+    void fly(Mark::Shape shape, float x, float y, float size, float vx, float vy, float life,
+             float turning = 0.0F);
+    [[nodiscard]] float chance() noexcept; // 0..1
+    void feelShake(float dx, float dy);
+    void walk(float seconds, float speed);
+    void set(float seconds); // the pose, from all that
+    [[nodiscard]] float voicePitch() noexcept;
+
+    Kind m_kind;
+    std::uint32_t m_seed;
+    Doing m_doing = Doing::Sit;
+    float m_since = 0.0F; // doing it
+    float m_time = 0.0F;
+    float m_x = 0.0F;
+    float m_y = 0.0F;
+    float m_vx = 0.0F;
+    float m_vy = 0.0F;
+    bool m_there = false;
+
+    float m_px = 0.0F; // the pointer
+    float m_py = 0.0F;
+    float m_still = 0.0F; // for how long it has been
+    float m_quick = 0.0F; // its speed, smoothed
+    std::array<bool, 3> m_down{};
+    float m_downX = 0.0F;
+    float m_downY = 0.0F;
+    bool m_drags = false;
+
+    // Shakes: turns of the hand, one way and the other.
+    float m_way = 0.0F;
+    float m_run = 0.0F; // since the last turn
+    std::array<float, 10> m_turns{};
+    std::size_t m_turn = 0;
+    float m_shaken = -10.0F;
+
+    float m_phase = 0.0F; // of its steps
+    float m_yaw = 0.0F;
+    float m_tapLeft = 9.0F; // since each paw went out
+    float m_tapRight = 9.0F;
+    float m_rolling = 9.0F; // since the wheel turned
+    float m_spin = 0.0F;
+    float m_spinSpeed = 0.0F;
+    float m_sings = 9.0F; // since the volume changed
+    float m_level = -1.0F;
+    bool m_muted = false;
+    bool m_waits = false;
+    float m_blink = 9.0F;
+    float m_nextBlink = 2.0F;
+    float m_nextWhim = 6.0F; // something it does by itself
+    int m_whim = 0;
+    float m_whimAge = 9.0F;
+    float m_nextMark = 0.0F;
+    float m_toyFade = 0.0F;
+    float m_toyFall = 0.0F;
+    float m_toySpeed = 0.0F;
+    float m_toyHomeX = 0.0F;
+    float m_turnGlad = 0.0F;
+
+    Spring m_sit;
+    Spring m_lie;
+    Spring m_ball;
+    Spring m_bow;
+    Spring m_flop;
+    Spring m_squash;
+    Spring m_headYaw;
+    Spring m_headPitch;
+    Spring m_headRoll;
+    Spring m_earsLag;
+    Spring m_earsUp;
+    Spring m_earsBack;
+    Spring m_tailSway;
+    Spring m_tailLift;
+    Spring m_left;
+    Spring m_right;
+    Spring m_eyes;
+    Spring m_smile;
+    Spring m_mouth;
+    Spring m_lookX;
+    Spring m_lookY;
+    Spring m_lift;
+    Spring m_pupils;
+
+    Pose m_pose;
+    std::vector<Flying> m_flying;
+    std::vector<Mark> m_marks;
+    std::vector<Heard> m_heard;
+};
+
+} // namespace rmw::bar::buddy

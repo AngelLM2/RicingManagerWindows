@@ -281,6 +281,29 @@ public:
             settings.updates = s.enumeration<UpdateMode>("mode", kUpdateModeNames).value_or(settings.updates);
             s.reportUnknownKeys();
         }
+        if (const auto* buddy = t.table("buddy"))
+        {
+            TableReader b(*buddy, "buddy", m_diagnostics);
+            BuddySettings& to = settings.buddy;
+            to.kind = b.string("kind").value_or("");
+            if (to.there() && std::ranges::find(buddyKinds(), to.kind) == buddyKinds().end())
+            {
+                b.error("kind",
+                        std::format("unknown animal '{}' (known: cat, dog, rabbit, hamster)", to.kind));
+                to.kind.clear();
+            }
+            to.coat = b.string("coat").value_or("");
+            const auto plain = [](char c) { return (c >= 'a' && c <= 'z') || c == '-'; };
+            if (to.coat.size() > 24 || !std::ranges::all_of(to.coat, plain))
+            {
+                b.error("coat", "a coat is a word in small letters");
+                to.coat.clear();
+            }
+            to.size = b.enumeration<DeskSize>("size", kDeskSizeNames).value_or(to.size);
+            to.volume = static_cast<int>(b.integer("volume", 0, 100).value_or(to.volume));
+            to.scarf = b.boolean("scarf").value_or(true);
+            b.reportUnknownKeys();
+        }
         readList(t, "hotkey", kMaxHotkeys, [&](TableReader& entry) { readHotkey(entry, settings); });
         readList(t, "rule", kMaxRules, [&](TableReader& entry) { readRule(entry, settings); });
         if (const auto* tiling = t.table("tiling"))
@@ -796,6 +819,12 @@ std::optional<LookChange> lookChangeFromName(std::string_view name) noexcept
     return enumFromName<LookChange>(kLookChangeNames, name);
 }
 
+std::span<const std::string_view> buddyKinds() noexcept
+{
+    static constexpr auto kKinds = std::to_array<std::string_view>({"cat", "dog", "rabbit", "hamster"});
+    return kKinds;
+}
+
 std::string_view toString(UpdateMode mode) noexcept
 {
     return enumToName<UpdateMode>(kUpdateModeNames, mode);
@@ -896,6 +925,21 @@ std::string writeSettings(const Settings& settings)
     if (settings.updates != UpdateMode::Auto)
     {
         text += "\n[updates]\nmode = " + tomlQuote(toString(settings.updates)) + "\n";
+    }
+    if (settings.buddy != BuddySettings{})
+    {
+        const BuddySettings& buddy = settings.buddy;
+        text += "\n[buddy]\n";
+        if (buddy.there())
+        {
+            text += "kind = " + tomlQuote(buddy.kind) + "\n";
+        }
+        if (!buddy.coat.empty())
+        {
+            text += "coat = " + tomlQuote(buddy.coat) + "\n";
+        }
+        text += std::format("size = {}\nvolume = {}\nscarf = {}\n", tomlQuote(toString(buddy.size)),
+                            buddy.volume, buddy.scarf);
     }
     for (const auto& hotkey : settings.hotkeys)
     {

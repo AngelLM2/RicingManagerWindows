@@ -8,6 +8,7 @@ add_executable(rmw_unit_tests
     unit/AppearanceTaskbarTests.cpp
     unit/BarEditTests.cpp
     unit/BarTests.cpp
+    unit/BuddyTests.cpp
     unit/CheckedCastTests.cpp
     unit/ConsoleTests.cpp
     unit/CursorFilesTests.cpp

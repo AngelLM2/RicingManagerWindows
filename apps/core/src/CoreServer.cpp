@@ -91,6 +91,7 @@ constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated 
 // "Restore the original" began and the core's own part (bars, video, schedule...) has not ended yet.
 constexpr std::string_view kRestorePendingMeta = "restore_pending";
 constexpr std::string_view kBarOffMeta = "bar_off";
+constexpr std::string_view kBuddyRestsMeta = "buddy_rests";
 constexpr std::string_view kPartsOffMeta = "parts_off"; // "bar,sounds": what the user left out of every look
 // The last lock screen picture with widgets (its place in the store): tells it from any other that is on.
 constexpr std::string_view kLockDrawnMeta = "lock_drawn";
@@ -610,6 +611,10 @@ Result<void> CoreServer::initialize()
     {
         m_videoPlan = **saved;
     }
+    if (auto saved = m_state->meta(kBuddyRestsMeta); saved && *saved)
+    {
+        m_buddyRests = true;
+    }
     if (auto saved = m_state->meta(kBarOffMeta); saved && *saved)
     {
         m_barOff = **saved == "1";
@@ -1011,10 +1016,67 @@ void CoreServer::setStartOptions(bool winKey, std::string language)
     }
 }
 
+void CoreServer::setBuddy(domain::BuddySettings buddy)
+{
+    std::optional<std::string> plan;
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        if (m_buddy == buddy)
+        {
+            return;
+        }
+        // Chosen again, it is meant to be seen. (The first time is the core reading its settings as it
+        // starts.)
+        const bool first = !std::exchange(m_buddyRead, true);
+        m_buddy = std::move(buddy);
+        plan = m_barPlan;
+        if (!first)
+        {
+            m_buddyRests = false;
+        }
+    }
+    [[maybe_unused]] const auto kept =
+        m_state->setMeta(kBuddyRestsMeta, m_buddyRests ? std::optional<std::string_view>("1") : std::nullopt);
+    writeBarPlan(plan, false);
+    notifyResident();
+}
+
+void CoreServer::restBuddy(bool rests)
+{
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        if (m_buddyRests == rests)
+        {
+            return;
+        }
+        m_buddyRests = rests;
+    }
+    [[maybe_unused]] const auto kept =
+        m_state->setMeta(kBuddyRestsMeta, rests ? std::optional<std::string_view>("1") : std::nullopt);
+}
+
 void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newBars)
 {
     // The user's Win key choice (settings.toml) goes with the rice's bars.
     std::optional<std::string> plan = given;
+    std::optional<domain::BuddySettings> buddy;
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        buddy = m_buddy.there() && !m_buddyRests ? std::optional(m_buddy) : std::nullopt;
+    }
+    if (!plan && buddy)
+    {
+        plan = bar::toJson(bar::Plan{}); // no look, and the companion all the same
+    }
+    else if (plan && !buddy)
+    {
+        // There for the companion alone, it goes with it.
+        if (const auto what = bar::planFromJson(*plan);
+            what && what->bars.empty() && what->widgets.empty() && !what->pet && !what->island && !what->lock)
+        {
+            plan.reset();
+        }
+    }
     if (plan)
     {
         if (auto parsed = json::parse(*plan, {.maxBytes = limits::kManifestMaxBytes});
@@ -1023,6 +1085,7 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
             const std::scoped_lock lock(m_scheduleMutex);
             (*parsed)["start"]["winKey"] = m_startWinKey;
             (*parsed)["start"]["language"] = m_startLanguage;
+            (*parsed)["buddy"] = buddy ? bar::buddyToJson(*buddy) : Json(nullptr);
             // Switched off, the bars go and the widgets stay. New bars are meant to be seen.
             (*parsed)["barsOff"] = m_barOff && !newBars;
             // What the user left out of every look stays in the plan, and does not show.
@@ -3203,6 +3266,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
                 plan->riceStamp = loaded->stamp;
                 bar::Plan next = bar::after(shownPlan(), std::move(*plan), loaded->folder);
                 next.lock = lock;
+                restBuddy(false);
                 writeBarPlan(next.bars.empty() && bar::isEmpty(next) ? std::nullopt
                                                                      : std::optional(bar::toJson(next)),
                              !whole.bars.empty());
@@ -3538,6 +3602,7 @@ Result<Json> CoreServer::restore(const Json& params, bool original)
     if (all)
     {
         [[maybe_unused]] auto pending = m_state->setMeta(kRestorePendingMeta, "1");
+        restBuddy(true); // Windows as it was: without it too, until it is chosen again or a look goes on
     }
     auto report = original ? m_engine->restoreOriginal(options)
                            : m_engine->restoreHistory(json::intOr(params, "id", 0), options);

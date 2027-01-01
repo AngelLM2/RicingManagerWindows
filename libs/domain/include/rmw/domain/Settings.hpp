@@ -226,6 +226,20 @@ enum class UpdateMode : std::uint8_t
 };
 [[nodiscard]] std::string_view toString(UpdateMode mode) noexcept;
 
+// The little companion that follows the mouse ([buddy]): the person's, whatever the look.
+struct BuddySettings
+{
+    std::string kind; // one of buddyKinds(); "": none
+    std::string coat; // "": its first
+    DeskSize size = DeskSize::Medium;
+    int volume = 60;   // of its sounds, 0 (none) to 100
+    bool scarf = true; // in the look's accent
+
+    [[nodiscard]] bool there() const noexcept { return !kind.empty(); }
+    friend bool operator==(const BuddySettings&, const BuddySettings&) = default;
+};
+[[nodiscard]] std::span<const std::string_view> buddyKinds() noexcept;
+
 struct Settings
 {
     bool keepInTray =
@@ -238,6 +252,7 @@ struct Settings
     // user of the PC (the UAC asks each time).
     bool machineIcons = false;
     UpdateMode updates = UpdateMode::Auto; // [updates] mode
+    BuddySettings buddy;                   // [buddy]
     std::vector<Hotkey> hotkeys;
     std::vector<Rule> rules;
     TilingSettings tiling; // [tiling] (M13)
@@ -245,7 +260,7 @@ struct Settings
     // Something needs the core to stay running.
     [[nodiscard]] bool needsResidency() const noexcept
     {
-        return keepInTray || !hotkeys.empty() || !rules.empty() || tiling.enabled;
+        return keepInTray || !hotkeys.empty() || !rules.empty() || tiling.enabled || buddy.there();
     }
 
     friend bool operator==(const Settings&, const Settings&) = default;

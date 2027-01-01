@@ -1,4 +1,4 @@
-import { Api, PetChoice } from "../api.slint";
+import { Api, BuddyChoice, PetChoice } from "../api.slint";
 import {
     Button, Choice, ColorRow, Grid, Hint, Icon, Icons, Metrics, Pressable, ScrollView, Section, SettingRow, Theme, ValueSwitch,
 } from "../common.slint";
@@ -48,6 +48,47 @@ component PetCard inherits Pressable {
     }
 }
 
+component BuddyCard inherits Pressable {
+    in property <BuddyChoice> buddy;
+    in property <length> side: 92px;
+    label: root.buddy.name;
+    background: root.has-hover ? Theme.line : Theme.panel;
+    animate background { duration: Theme.quick; }
+    border-radius: 18px;
+    ring-radius: 18px;
+    border-width: root.buddy.there ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-item-selected: root.buddy.there;
+
+    if root.buddy.id == "": Icon {
+        y: 42px;
+        size: 30px;
+        source: Icons.close;
+        color: Theme.dim;
+    }
+
+    if root.buddy.id != "": Image {
+        y: 10px + (root.has-hover ? -3px : 0px);
+        animate y { duration: Theme.quick; easing: ease-out; }
+        width: root.side;
+        height: root.side;
+        source: root.buddy.picture;
+        accessible-role: AccessibleRole.none;
+    }
+
+    Text {
+        y: parent.height - 30px;
+        width: parent.width - 12px;
+        text: root.buddy.name;
+        color: Theme.ink;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+}
+
 component IslandPart inherits SettingRow {
     in property <string> id;
     pure function there(index: int) -> bool {
@@ -71,6 +112,89 @@ export component FriendsPage inherits ScrollView {
         alignment: start;
 
         EditingBanner { }
+
+        // Not of one look either: it stays whatever is on the screen.
+        Section {
+            title: @tr("A friend for the mouse");
+            subtitle: @tr("It runs after the pointer, taps with each click, rolls with the wheel and naps when you rest. Clicks go through it, and it hides in full screen.");
+
+            buddies := Grid {
+                item-min: 108px;
+                most: 5;
+                item-height: 142px;
+                count: Api.buddies.length;
+                for buddy[i] in Api.buddies: BuddyCard {
+                    x: buddies.at-x(i);
+                    y: buddies.at-y(i);
+                    width: buddies.item-width;
+                    height: buddies.item-height;
+                    buddy: buddy;
+                    clicked => {
+                        Api.buddy-chosen(buddy.id);
+                    }
+                }
+            }
+
+            if Api.buddy-coats.length > 0: coats := Grid {
+                item-min: 92px;
+                most: 5;
+                item-height: 116px;
+                count: Api.buddy-coats.length;
+                for coat[i] in Api.buddy-coats: BuddyCard {
+                    x: coats.at-x(i);
+                    y: coats.at-y(i);
+                    width: coats.item-width;
+                    height: coats.item-height;
+                    side: 68px;
+                    buddy: coat;
+                    clicked => {
+                        Api.buddy-coat-chosen(coat.id);
+                    }
+                }
+            }
+
+            if Api.buddy-coats.length > 0: SettingRow {
+                label: @tr("Its size");
+                VerticalLayout {
+                    alignment: center;
+                    Choice {
+                        model: [@tr("Small"), @tr("Medium"), @tr("Large")];
+                        shown: Api.buddy-size;
+                        label: @tr("Its size");
+                        selected(i) => {
+                            Api.buddy-sized(i);
+                        }
+                    }
+                }
+            }
+
+            if Api.buddy-coats.length > 0: SettingRow {
+                label: @tr("Its sounds");
+                description: @tr("Soft paws for each click, and a voice of its own.");
+                VerticalLayout {
+                    alignment: center;
+                    Choice {
+                        model: [@tr("None"), @tr("Soft"), @tr("Normal"), @tr("Loud")];
+                        shown: Api.buddy-sound;
+                        label: @tr("Its sounds");
+                        selected(i) => {
+                            Api.buddy-sounded(i);
+                        }
+                    }
+                }
+            }
+
+            if Api.buddy-coats.length > 0: SettingRow {
+                label: @tr("A scarf in the look's color");
+                ValueSwitch {
+                    shown: Api.buddy-scarf;
+                    accessible-label: @tr("A scarf in the look's color");
+                    toggled => {
+                        Api.buddy-scarfed(self.checked);
+                    }
+                }
+            }
+        }
 
         if Api.editing: Section {
             title: @tr("A pet on the bar");

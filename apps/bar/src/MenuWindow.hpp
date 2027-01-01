@@ -115,8 +115,7 @@ private:
     void releaseTarget() noexcept;
     void takeFocus();
     void mouseLeft();
-    void listen(bool on); // mouse buttons anywhere
-    void rawInput(std::intptr_t input);
+    static void listen(bool on); // mouse buttons anywhere
 
     void key(std::uintptr_t virtualKey, bool down);
     [[nodiscard]] slint::LogicalPosition logical(std::int32_t x, std::int32_t y) const;

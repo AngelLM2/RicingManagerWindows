@@ -134,6 +134,8 @@ public:
     // The user's choices (settings.toml [start] win_key; the language its words are in): into the
     // bar plan, now and from now on.
     void setStartOptions(bool winKey, std::string language);
+    // The companion of the mouse (settings.toml [buddy]): there with any look, and with none.
+    void setBuddy(domain::BuddySettings buddy);
     [[nodiscard]] bool barOff() const;
     // The user's switch (bar.off, the emergency hotkey): saved, and the resident follows.
     void setBarOff(bool off);
@@ -272,6 +274,7 @@ private:
     // `newBars`: other bars, meant to be seen (the off switch goes); not when only the Win key or the
     // language of the same bars changed.
     void writeBarPlan(const std::optional<std::string>& plan, bool newBars);
+    void restBuddy(bool rests);
     void setBarSource(const std::optional<std::filesystem::path>& folder);
     // ---- the widgets of the lock screen (ADR-0032), all under the operation lock
     // What the plan has of them once the rice in `folder` is on: `whole` as its file says, `rice` what of it
@@ -320,13 +323,16 @@ private:
     std::atomic<std::chrono::steady_clock::rep> m_lastOperationEnd{0};
 
     mutable std::mutex m_scheduleMutex;
-    std::optional<domain::AppearanceSchedule> m_schedule;       // mirrors meta "appearance_schedule"
-    ipc::Json m_rotation = ipc::Json::object();                 // mirrors meta "wallpaper_rotation"
-    std::mt19937 m_random{std::random_device{}()};              // shuffled slideshows (operation lock)
-    std::optional<std::string> m_barPlan;                       // mirrors meta "bar_plan"
-    bool m_startWinKey = true;                                  // settings.toml [start] win_key
-    std::string m_startLanguage = "en";                         // the words of our Start menu
-    bool m_barOff = false;                                      // mirrors meta "bar_off"
+    std::optional<domain::AppearanceSchedule> m_schedule; // mirrors meta "appearance_schedule"
+    ipc::Json m_rotation = ipc::Json::object();           // mirrors meta "wallpaper_rotation"
+    std::mt19937 m_random{std::random_device{}()};        // shuffled slideshows (operation lock)
+    std::optional<std::string> m_barPlan;                 // mirrors meta "bar_plan"
+    bool m_startWinKey = true;                            // settings.toml [start] win_key
+    std::string m_startLanguage = "en";                   // the words of our Start menu
+    domain::BuddySettings m_buddy;                        // settings.toml [buddy]
+    bool m_buddyRead = false;
+    bool m_buddyRests = false; // mirrors meta "buddy_rests": the original Windows came back, and it went too
+    bool m_barOff = false;     // mirrors meta "bar_off"
     std::vector<std::string> m_partsOff;                        // mirrors meta "parts_off"
     std::atomic<bool> m_barRetry{false};                        // see takeBarRetry()
     std::optional<std::filesystem::path> m_barSource;           // mirrors meta "bar_source"

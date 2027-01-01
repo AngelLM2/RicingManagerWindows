@@ -839,6 +839,66 @@ msgstr "Fraque"
 msgid "Tabby"
 msgstr "Rajado"
 
+msgid "Kitten"
+msgstr "Gatinho"
+
+msgid "Puppy"
+msgstr "Cachorrinho"
+
+msgid "Bunny"
+msgstr "Coelhinho"
+
+msgid "Hamster"
+msgstr "Hamster"
+
+msgid "Ginger"
+msgstr "Laranja"
+
+msgid "Night"
+msgstr "Noite"
+
+msgid "Cookie"
+msgstr "Biscoito"
+
+msgid "Mocha"
+msgstr "Café"
+
+msgid "Caramel"
+msgstr "Caramelo"
+
+msgid "Spotted"
+msgstr "Malhado"
+
+msgid "Cocoa"
+msgstr "Chocolate"
+
+msgid "Cloud"
+msgstr "Nuvem"
+
+msgid "Snow"
+msgstr "Neve"
+
+msgid "Hazel"
+msgstr "Avelã"
+
+msgid "Two-tone"
+msgstr "Bicolor"
+
+msgid "Lilac"
+msgstr "Lilás"
+
+msgid "Honey"
+msgstr "Mel"
+
+msgid "Pearl"
+msgstr "Pérola"
+
+msgid "Cinnamon"
+msgstr "Canela"
+
+msgid "Smoke"
+msgstr "Fumê"
+
 msgid "read the local time"
 msgstr "ler a hora local"
 
@@ -1424,14 +1484,8 @@ msgstr "Transparente"
 msgid "Crystal"
 msgstr "Cristal"
 
-msgid "Smoke"
-msgstr "Fumê"
-
 msgid "Metal"
 msgstr "Metal"
-
-msgid "Pearl"
-msgstr "Pérola"
 
 msgid "Hide Windows' taskbar"
 msgstr "Esconder a barra de tarefas do Windows"
@@ -1543,9 +1597,6 @@ msgstr "Duas cores"
 
 msgid "Sword"
 msgstr "Espada"
-
-msgid "Kitten"
-msgstr "Gatinho"
 
 msgid "Magic wand"
 msgstr "Varinha"
@@ -1709,6 +1760,36 @@ msgstr "Looks"
 msgid "This rice.toml was written by hand: saving from here keeps every setting but not its comments. Duplicate it in Rices to keep the original as it is."
 msgstr "Este rice.toml foi escrito à mão: salvar daqui mantém todas as configurações, mas não os comentários. Duplique-o em Looks para manter o original como está."
 
+msgid "A friend for the mouse"
+msgstr "Um amigo para o mouse"
+
+msgid "It runs after the pointer, taps with each click, rolls with the wheel and naps when you rest. Clicks go through it, and it hides in full screen."
+msgstr "Corre atrás do ponteiro, bate a patinha a cada clique, rola com a rodinha e cochila quando você descansa. Os cliques passam por ele, e em tela cheia ele some."
+
+msgid "Its size"
+msgstr "Tamanho"
+
+msgid "Small"
+msgstr "Pequeno"
+
+msgid "Medium"
+msgstr "Médio"
+
+msgid "Large"
+msgstr "Grande"
+
+msgid "Its sounds"
+msgstr "Os sons"
+
+msgid "Soft paws for each click, and a voice of its own."
+msgstr "Patinhas macias a cada clique, e uma voz só dele."
+
+msgid "Loud"
+msgstr "Alto"
+
+msgid "A scarf in the look's color"
+msgstr "Um lenço na cor do look"
+
 msgid "A pet on the bar"
 msgstr "Um pet na barra"
 
@@ -1723,18 +1804,6 @@ msgstr "Gatos simples"
 
 msgid "How the cats are drawn"
 msgstr "Como os gatos são desenhados"
-
-msgid "Its size"
-msgstr "Tamanho"
-
-msgid "Small"
-msgstr "Pequeno"
-
-msgid "Medium"
-msgstr "Médio"
-
-msgid "Large"
-msgstr "Grande"
 
 msgid "Its color"
 msgstr "Cor dele"
@@ -2533,9 +2602,6 @@ msgstr "Brilhos"
 
 msgid "Stars"
 msgstr "Estrelas"
-
-msgid "Snow"
-msgstr "Neve"
 
 msgid "Rain"
 msgstr "Chuva"

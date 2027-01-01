@@ -295,4 +295,29 @@ TEST(DailyTime, CountsToTheNextAndFromTheLastOccurrence)
     EXPECT_EQ(secondsSince(TimeOfDay{23, 59}, 30), 90); // across midnight
 }
 
+TEST(BuddySettings, IsReadAndWrittenAsItWas)
+{
+    rmw::domain::Diagnostics diagnostics;
+    const auto read = rmw::domain::parseSettings("schema = 1\n[buddy]\nkind = \"hamster\"\ncoat = "
+                                                 "\"pearl\"\nsize = \"large\"\nvolume = 30\nscarf = false\n",
+                                                 diagnostics, {});
+    ASSERT_TRUE(read.has_value());
+    EXPECT_EQ(read->buddy.kind, "hamster");
+    EXPECT_EQ(read->buddy.coat, "pearl");
+    EXPECT_EQ(read->buddy.size, rmw::domain::DeskSize::Large);
+    EXPECT_EQ(read->buddy.volume, 30);
+    EXPECT_FALSE(read->buddy.scarf);
+    EXPECT_TRUE(read->needsResidency());
+    const auto again = rmw::domain::parseSettings(rmw::domain::writeSettings(*read), diagnostics, {});
+    ASSERT_TRUE(again.has_value());
+    EXPECT_EQ(again->buddy, read->buddy);
+    // None, until it is chosen; and an animal we do not have is said so.
+    const auto none = rmw::domain::parseSettings("schema = 1\n", diagnostics, {});
+    ASSERT_TRUE(none.has_value());
+    EXPECT_FALSE(none->buddy.there());
+    EXPECT_EQ(rmw::domain::writeSettings(*none).find("[buddy]"), std::string::npos);
+    EXPECT_FALSE(
+        rmw::domain::parseSettings("schema = 1\n[buddy]\nkind = \"dragon\"\n", diagnostics, {}).has_value());
+}
+
 } // namespace

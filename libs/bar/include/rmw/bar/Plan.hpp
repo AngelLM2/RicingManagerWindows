@@ -2,6 +2,8 @@
 
 #include "rmw/base/Error.hpp"
 #include "rmw/domain/Rice.hpp"
+#include "rmw/domain/Settings.hpp"
+#include "rmw/json/Json.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -91,6 +93,8 @@ struct Plan
     std::optional<domain::PetConfig> pet;
     std::optional<domain::IslandConfig> island;
     std::optional<LockPlan> lock;
+    std::optional<domain::BuddySettings>
+        buddy; // the person's (settings.toml), put in by the core; no rice has it
     // What the rice says the screen has none of (domain::Rice::none): for after(); not written.
     std::vector<std::string> none;
     // The rice's palette, "accent" first: what a color on the screen is chosen from.
@@ -119,6 +123,7 @@ void addAppIcons(Plan& plan, const domain::Rice& rice, const std::filesystem::pa
                                                    std::optional<domain::Color> accent = std::nullopt);
 
 [[nodiscard]] std::string toJson(const Plan& plan);
+[[nodiscard]] json::Json buddyToJson(const domain::BuddySettings& buddy);
 [[nodiscard]] Result<Plan> planFromJson(std::string_view text);
 
 // What the screen shows once `next`, the plan of the rice in `folder`, comes after `before`: its parts, and

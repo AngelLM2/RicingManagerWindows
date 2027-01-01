@@ -309,6 +309,33 @@ export global Words {
             : id;
     }
 
+    // An animal of the mouse, and its coats ("cat:ginger").
+    public pure function buddy(id: string) -> string {
+        return id == "" ? @tr("None")
+            : id == "cat" ? @tr("Kitten")
+            : id == "dog" ? @tr("Puppy")
+            : id == "rabbit" ? @tr("Bunny")
+            : id == "hamster" ? @tr("Hamster")
+            : id == "cat:ginger" ? @tr("Ginger")
+            : id == "cat:gray" ? @tr("Gray")
+            : id == "cat:night" ? @tr("Night")
+            : id == "cat:cookie" ? @tr("Cookie")
+            : id == "cat:mocha" ? @tr("Mocha")
+            : id == "dog:caramel" ? @tr("Caramel")
+            : id == "dog:spot" ? @tr("Spotted")
+            : id == "dog:cocoa" ? @tr("Cocoa")
+            : id == "dog:cloud" ? @tr("Cloud")
+            : id == "rabbit:snow" ? @tr("Snow")
+            : id == "rabbit:hazel" ? @tr("Hazel")
+            : id == "rabbit:dutch" ? @tr("Two-tone")
+            : id == "rabbit:lilac" ? @tr("Lilac")
+            : id == "hamster:honey" ? @tr("Honey")
+            : id == "hamster:pearl" ? @tr("Pearl")
+            : id == "hamster:cinnamon" ? @tr("Cinnamon")
+            : id == "hamster:smoke" ? @tr("Smoke")
+            : id;
+    }
+
     // What a plugin may do, as its permission screen says it (docs/12 §5). `name` is a provider or an
     // action of the plugin API, "network:<domain>" or "storage".
     public pure function permission(name: string) -> string {

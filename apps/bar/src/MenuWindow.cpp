@@ -1,6 +1,7 @@
 #include "MenuWindow.hpp"
 
 #include "BarWindow.hpp"
+#include "MouseEar.hpp"
 #include "SlintPlatform.hpp"
 #include "Tooltip.hpp"
 
@@ -41,6 +42,7 @@ MenuWindow::Kind g_wantedKind = MenuWindow::Kind::Menu;
 MenuWindow* g_created = nullptr;
 std::vector<MenuWindow*> g_open; // the menus on the screen, the last opened last
 std::uint64_t g_press = 0;       // how many times a button went down while we looked
+std::size_t g_ear = 0;           // MouseEar's subscription, while one of them is open
 std::function<void()> g_changed; // one opened, closed or changed its size
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
 
@@ -650,42 +652,30 @@ bool MenuWindow::closedByThisClick() const noexcept
 
 void MenuWindow::listen(bool on)
 {
-    // Raw input, not a hook: Windows tells us of every button after the fact, and a busy bar never holds the
-    // mouse back.
-    RAWINPUTDEVICE mouse{};
-    mouse.usUsagePage = 0x01; // generic desktop
-    mouse.usUsage = 0x02;     // mouse
-    mouse.dwFlags = on ? RIDEV_INPUTSINK : RIDEV_REMOVE;
-    mouse.hwndTarget = on ? static_cast<HWND>(m_window) : nullptr;
-    if (RegisterRawInputDevices(&mouse, 1, sizeof(mouse)) == FALSE)
+    if (!on)
     {
-        log::warn("menu: cannot hear the mouse ({}); it closes with the focus only", GetLastError());
+        MouseEar::instance().unsubscribe(std::exchange(g_ear, 0));
+        return;
     }
-}
-
-void MenuWindow::rawInput(std::intptr_t input)
-{
-    RAWINPUT raw{};
-    UINT size = sizeof(raw);
-    if (GetRawInputData(reinterpret_cast<HRAWINPUT>(input), // NOLINT(performance-no-int-to-ptr)
-                        RID_INPUT, &raw, &size, sizeof(RAWINPUTHEADER)) == static_cast<UINT>(-1) ||
-        raw.header.dwType != RIM_TYPEMOUSE)
+    if (g_ear != 0)
     {
         return;
     }
-    constexpr USHORT kDown = RI_MOUSE_LEFT_BUTTON_DOWN | RI_MOUSE_RIGHT_BUTTON_DOWN |
-                             RI_MOUSE_MIDDLE_BUTTON_DOWN | RI_MOUSE_BUTTON_4_DOWN | RI_MOUSE_BUTTON_5_DOWN;
-    if ((raw.data.mouse.usButtonFlags & kDown) == 0)
-    {
-        return;
-    }
-    POINT at{};
-    GetCursorPos(&at);
-    if (BarWindow::isBar(WindowFromPoint(at)))
-    {
-        return; // the bar tells us itself (pressed()): once for each press
-    }
-    Access::closeOutside(at.x, at.y, false);
+    g_ear = MouseEar::instance().subscribe(
+        [](const MouseNews& news) {
+            if (news.pressed == MouseNews::Button::None)
+            {
+                return;
+            }
+            POINT at{};
+            GetCursorPos(&at);
+            if (BarWindow::isBar(WindowFromPoint(at)))
+            {
+                return; // the bar tells us itself (pressed()): once for each press
+            }
+            Access::closeOutside(at.x, at.y, false);
+        },
+        false);
 }
 
 slint::LogicalPosition MenuWindow::logical(std::int32_t x, std::int32_t y) const
@@ -729,9 +719,6 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
     }
     switch (message)
     {
-    case WM_INPUT:
-        rawInput(lParam);
-        break; // DefWindowProc lets go of it
     case WM_NCHITTEST:
         return m_shown && contains(m_place.rect, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)) ? HTCLIENT
                                                                                              : HTTRANSPARENT;

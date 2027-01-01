@@ -206,6 +206,10 @@ private:
     void engineScan(); // looks for Wallpaper Engine's wallpapers, then lists them
     [[nodiscard]] std::vector<std::filesystem::path> rememberedFolders() const;
 
+    void showBuddy(); // the companion of the mouse, and its coats
+    void changeBuddy(const std::function<void(domain::BuddySettings&)>& how);
+    [[nodiscard]] slint::Image buddyPicture(std::string_view kind, std::string_view coat, float length);
+
     struct Edit
     {
         std::filesystem::path folder;

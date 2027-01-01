@@ -18,6 +18,8 @@ add_library(rmw_bar_ui STATIC
     src/Backdrop.cpp
     src/BarApp.cpp
     src/BarWindow.cpp
+    src/BuddyVoice.cpp
+    src/BuddyWindow.cpp
     src/Customizer.cpp
     src/Desk.cpp
     src/DeskCard.cpp
@@ -33,6 +35,7 @@ add_library(rmw_bar_ui STATIC
     src/LyricsClient.cpp
     src/MediaWidget.cpp
     src/MenuWindow.cpp
+    src/MouseEar.cpp
     src/Offscreen.cpp
     src/PanelLook.cpp
     src/Personal.cpp

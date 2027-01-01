@@ -512,6 +512,7 @@ BarApp::~BarApp()
     m_customizer.reset();
     m_island.reset();
     m_pet.reset();
+    m_buddy.reset();
     m_desk.reset();
     m_lock.reset();
     clear(); // every app bar removed, every strip given back
@@ -1168,6 +1169,7 @@ bool BarApp::rebuild(bool everything)
         m_desk.reset();
         m_lock.reset();
         m_pet.reset();
+        m_buddy.reset();
         m_island.reset();
         return leave();
     }
@@ -1487,7 +1489,9 @@ void BarApp::present(bar::Plan plan, bool everything)
     // By then the look before is gone, and the pictures of this one are made.
     slint::Timer::single_shot(std::chrono::seconds(9), [] { giveBackMemory(); });
     showPet();
+    showBuddy();
     showIsland();
+    m_settled = true;
     roomChanged();
     if (m_customizer)
     {
@@ -1789,6 +1793,24 @@ void BarApp::switchPart(std::string_view part, bool on)
         return;
     }
     log::info("bar: the {} switched {}", part, on ? "on" : "off");
+}
+
+void BarApp::showBuddy()
+{
+    if (!m_plan.buddy)
+    {
+        m_buddy.reset();
+        return;
+    }
+    const auto accent = std::ranges::find(m_plan.palette, "accent", &domain::PaletteEntry::name);
+    const domain::Color scarf =
+        accent != m_plan.palette.end() ? accent->color : domain::Color{0xE8, 0x5D, 0x75, 255};
+    if (m_buddy)
+    {
+        m_buddy->wear(*m_plan.buddy, scarf);
+        return;
+    }
+    m_buddy = std::make_unique<BuddyWindow>(*m_plan.buddy, scarf, m_settled);
 }
 
 void BarApp::showPet()

@@ -908,6 +908,7 @@ void Resident::applySettings(LoadedSettings loaded)
         (language.empty() && PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE);
     m_core->setStartOptions(m_loaded.settings.startWinKey,
                             std::string(portuguese ? domain::kLanguagePortuguese : domain::kLanguageEnglish));
+    m_core->setBuddy(m_loaded.settings.buddy);
     m_core->setTiling(m_loaded.settings.tiling);
     m_core->setMachineIcons(m_loaded.settings.machineIcons);
     m_core->setLookChange(m_loaded.settings.lookChange);
