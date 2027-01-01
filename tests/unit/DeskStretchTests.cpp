@@ -52,7 +52,10 @@ TEST(DeskStretch, TheOppositeEdgeStaysPut)
     EXPECT_EQ(stretched(from, kLeft, 400, 0, "tasks", {}, kWork, 1.0), (Rect{772, 400, 928, 556}));
     EXPECT_EQ(stretched(from, kRight, 900, 0, "tasks", {}, kWork, 1.0).width(), 656);
     EXPECT_EQ(stretched(from, kBottom, 0, 4'000, "tasks", {}, kWork, 1.0).bottom, 1032);
-    EXPECT_EQ(stretched(from, kBottom, 0, 4'000, "clock", {}, kWork, 1.0).height(), 500);
+    for (const std::string_view kind : {"clock", "study"})
+    {
+        EXPECT_EQ(stretched(from, kBottom, 0, 4'000, kind, {}, kWork, 1.0).height(), 500) << kind;
+    }
 }
 
 TEST(DeskStretch, StopsAtTheSizesAndAtTheOthers)

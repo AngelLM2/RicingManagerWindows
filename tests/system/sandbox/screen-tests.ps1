@@ -644,6 +644,23 @@ if ($list) {
     Move-To ($list.Right - 16 - 60) $line[1]; Start-Sleep -Milliseconds 400
     Click ($list.Right - 16 - 30) $line[1]
     Check 'write:the-x-takes-it-off' (Wait-Until { (Own-Text) -notmatch 'Comprar pao' } 5) "$(Own-Text)"
+    # Stretched by its lower left corner: the other corner stays, the rice has its size, and two clicks on the edge
+    # give it back the one it had.
+    $sizeBefore = @($list.Width, $list.Height)
+    Drag ($list.Left + 18 + 6) ($list.Bottom - 18 - 6) ($list.Left + 18 + 6 - 70) ($list.Bottom - 18 - 6 + 90)
+    Start-Sleep -Milliseconds 700
+    $now = @(Ours 'Widget' | Where-Object { [Math]::Abs($_.Right - $list.Right) -le 2 -and [Math]::Abs($_.Top - $list.Top) -le 2 })[0]
+    Check 'stretch:by-its-corner' ($now -and $now.Width -gt $sizeBefore[0] + 50 -and $now.Height -gt $sizeBefore[1] + 70) "before $($sizeBefore -join 'x'); now $((Ours 'Widget') -join ' ')"
+    Check 'stretch:is-written' (Wait-Until { (Rice-Text) -match 'width\s*=\s*\d+' -and (Rice-Text) -match 'height\s*=\s*\d+' } 6) ''
+    Shot 'screen-7a-stretched'
+    if ($now) {
+        $edge = @(($now.Left + [int]($now.Width / 2)), ($now.Bottom - 18 - 4))
+        Move-To $edge[0] $edge[1]; Down; Up; Down; Up
+        Check 'stretch:twice-is-as-before' (Wait-Until { @(Ours 'Widget' | Where-Object { [Math]::Abs($_.Width - $sizeBefore[0]) -le 1 -and [Math]::Abs($_.Height - $sizeBefore[1]) -le 1 -and [Math]::Abs($_.Right - $list.Right) -le 2 }).Count -ge 1 } 4) "$((Ours 'Widget') -join ' ')"
+        Check 'stretch:is-written-too' (Wait-Until { (Rice-Text) -notmatch 'width\s*=\s*\d+' } 6) ''
+        $list = @(Ours 'Widget' | Where-Object { [Math]::Abs($_.Right - $list.Right) -le 2 -and $_.Width -gt 300 } | Sort-Object { [Math]::Abs($_.Top - $list.Top) })[0]
+        $plus = @(($list.Right - 16 - 30), ($list.Top + 16 + 28))
+    }
     # Esc: nothing is written.
     Click $plus[0] $plus[1]
     [void](Wait-Until { Form-Open } 5)

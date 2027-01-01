@@ -118,6 +118,117 @@ TEST(BuiltUi, AListGoesOnWithWhatChangesInIt)
     menu->hide();
 }
 
+// What the wheel does: it takes a moment, as on the screen.
+void scroll(rmw::test::HeadlessWindow* window, slint::LogicalPosition at, float by)
+{
+    window->window().dispatch_pointer_scroll_event(at, 0.0F, by);
+    for (int i = 0; i < 40; ++i)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(15));
+        slint::platform::update_timers_and_animations();
+    }
+    static_cast<void>(window->picture());
+}
+
+// (3.3.0: with more than eight tasks the newest ones were nowhere.)
+TEST(BuiltUi, AListOfTheDesktopHasAllOfItsRows)
+{
+    rmw::test::ensureHeadless();
+    for (const char* kind : {"tasks", "habits"})
+    {
+        const Ui card = makeUi("desk");
+        card->set_property("kind", text(kind));
+        card->set_property("size", Value(2.0));
+        auto rows = std::make_shared<slint::VectorModel<Value>>();
+        for (int i = 0; i < 30; ++i)
+        {
+            const std::string name = "Row " + std::to_string(i);
+            rows->push_back(std::string_view(kind) == "tasks"
+                                ? Value(Struct{{"text", text(name)}, {"done", Value(false)}})
+                                : Value(Struct{{"name", text(name)},
+                                               {"done", Value(false)},
+                                               {"week", Value(rowsOf(std::vector<Value>(7, Value(false))))}}));
+        }
+        ASSERT_TRUE(card->set_rows(kind, rows));
+        card->set_property("now", Value(6.0));
+        int pressed = -1;
+        card->set_callback("toggle", [&pressed](std::span<const Value> arguments) {
+            pressed = static_cast<int>(arguments[0].to_number().value_or(-1.0));
+            return Value();
+        });
+        card->show();
+        auto* const window = rmw::test::HeadlessPlatform::last;
+        window->resize(328, 328);
+        static_cast<void>(window->picture());
+        // The last row in sight: a task, or today's heart of a habit.
+        const bool tasks = std::string_view(kind) == "tasks";
+        const slint::LogicalPosition low({tasks ? 120.0F : 300.0F, 306.0F});
+        const auto press = [&] {
+            pressed = -1;
+            window->window().dispatch_pointer_move_event(low);
+            window->window().dispatch_pointer_press_event(low, slint::PointerEventButton::Left);
+            window->window().dispatch_pointer_release_event(low, slint::PointerEventButton::Left);
+            return tasks ? pressed : pressed / 10;
+        };
+        const int first = press();
+        EXPECT_GE(first, 7) << kind;
+        EXPECT_LT(first, 10) << kind;
+        scroll(window, low, -120.0F);
+        EXPECT_GT(press(), first) << kind << ": the wheel moves it";
+        scroll(window, low, -5'000.0F);
+        EXPECT_EQ(press(), 29) << kind << ": to its last row";
+        // One that was just written is brought into view from wherever one is.
+        scroll(window, low, 5'000.0F);
+        EXPECT_EQ(press(), first) << kind;
+        card->set_property("newest", Value(29.0));
+        card->set_property("newest-turn", Value(1.0));
+        for (int i = 0; i < 4; ++i)
+        {
+            slint::platform::update_timers_and_animations();
+            static_cast<void>(window->picture());
+        }
+        EXPECT_EQ(press(), 29) << kind;
+        card->hide();
+    }
+}
+
+TEST(BuiltUi, AMenuLongerThanItsPlaceScrolls)
+{
+    rmw::test::ensureHeadless();
+    const Ui menu = makeUi("popup");
+    auto rows = std::make_shared<slint::VectorModel<Value>>();
+    for (int i = 0; i < 24; ++i)
+    {
+        rows->push_back(Value(Struct{{"id", text("row" + std::to_string(i))}, {"label", text("Row")}}));
+    }
+    ASSERT_TRUE(menu->set_rows("items", rows));
+    std::string chosen;
+    menu->set_callback("choose", [&chosen](std::span<const Value> arguments) {
+        chosen = std::string(*arguments[0].to_string());
+        return Value();
+    });
+    menu->show();
+    auto* const window = rmw::test::HeadlessPlatform::last;
+    window->resize(220, 300);
+    static_cast<void>(window->picture());
+    EXPECT_GT(menu->get_property("want-height")->to_number().value_or(0.0), 800.0);
+    const slint::LogicalPosition low({100.0F, 278.0F});
+    const auto press = [&] {
+        window->window().dispatch_pointer_move_event(low);
+        window->window().dispatch_pointer_press_event(low, slint::PointerEventButton::Left);
+        window->window().dispatch_pointer_release_event(low, slint::PointerEventButton::Left);
+    };
+    scroll(window, low, -5'000.0F);
+    press();
+    EXPECT_EQ(chosen, "row23") << "its last row can be reached";
+    // Opened again it begins at its first one.
+    EXPECT_TRUE(menu->invoke("top"));
+    static_cast<void>(window->picture());
+    press();
+    EXPECT_EQ(chosen, "row7");
+    menu->hide();
+}
+
 // The same widgets with the same to show, on a bar made each way.
 struct Pair
 {
