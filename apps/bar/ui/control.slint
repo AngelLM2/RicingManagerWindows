@@ -603,11 +603,11 @@ export component RmwControl inherits Window {
             }
             reject
         }
-        page := Flickable {
+        page := RmwScroll {
             width: 100%;
             height: 100%;
+            foreground: root.foreground;
             content-height: column.preferred-height;
-            interactive: column.preferred-height > root.height;
             column := VerticalLayout {
                 x: 0px;
                 y: 0px;
@@ -644,9 +644,10 @@ export component RmwControl inherits Window {
                             }
                             if root.networks.length > 0: Rectangle {
                                 height: min(root.list-room, rows.preferred-height);
-                                list := Flickable {
+                                list := RmwScroll {
+                                    foreground: root.foreground;
+                                    beside: 6.5px;
                                     content-height: rows.preferred-height;
-                                    interactive: rows.preferred-height > self.height;
                                     rows := VerticalLayout {
                                         alignment: start;
                                         spacing: 2px;
@@ -665,15 +666,6 @@ export component RmwControl inherits Window {
                                             grown => { list.content-y = max(-self.y, min(list.content-y, list.height - self.y - self.height)); }
                                         }
                                     }
-                                }
-                                // Where one is in it.
-                                if rows.preferred-height > self.height + 1px: Rectangle {
-                                    x: parent.width + 1.5px;
-                                    width: 3px;
-                                    height: max(24px, list.height * (list.height / list.content-height));
-                                    y: clamp(-list.content-y / (list.content-height - list.height), 0, 1) * (list.height - self.height);
-                                    border-radius: 1.5px;
-                                    background: root.foreground.with-alpha(28%);
                                 }
                             }
                             RmwCentralLink { words: root.words.network-page; clicked => { root.open-page("network"); } }

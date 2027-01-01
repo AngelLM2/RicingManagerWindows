@@ -36,22 +36,29 @@ export component RmwTrayPanel inherits Window {
             overflow: elide;
             vertical-alignment: center;
         }
-        for item[i] in root.icons: RmwTrayButton {
-            x: 10px + mod(i, root.columns) * 46px;
-            y: 42px + floor(i / root.columns) * 46px;
-            width: 42px;
-            height: 42px;
-            side: 42px;
-            grounded: true;
-            item: item;
+        RmwScroll {
+            y: 42px;
+            width: 100%;
+            height: parent.height - 42px;
             foreground: root.foreground;
-            item-radius: 11px;
-            act(id, kind) => { root.act(id, kind); }
-            changed pointed => {
-                if (self.pointed) {
-                    root.pointed = item.name;
-                } else if (root.pointed == item.name) {
-                    root.pointed = "";
+            content-height: 46px * root.rows - 4px + 10px;
+            for item[i] in root.icons: RmwTrayButton {
+                x: 10px + mod(i, root.columns) * 46px;
+                y: floor(i / root.columns) * 46px;
+                width: 42px;
+                height: 42px;
+                side: 42px;
+                grounded: true;
+                item: item;
+                foreground: root.foreground;
+                item-radius: 11px;
+                act(id, kind) => { root.act(id, kind); }
+                changed pointed => {
+                    if (self.pointed) {
+                        root.pointed = item.name;
+                    } else if (root.pointed == item.name) {
+                        root.pointed = "";
+                    }
                 }
             }
         }

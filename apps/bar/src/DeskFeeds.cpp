@@ -365,6 +365,9 @@ public:
         m_timer.start(slint::TimerMode::Repeated, 600s, [this] { show(); });
     }
 
+protected:
+    void resized() override { show(); }
+
 private:
     void show()
     {
@@ -449,6 +452,13 @@ public:
         Personal::instance().change([](PersonalData& data) { data.lyrics = !data.lyrics; });
     }
 
+protected:
+    void resized() override
+    {
+        drawCover();
+        tell();
+    }
+
 private:
     struct Owner
     {
@@ -481,21 +491,7 @@ private:
         if (const bool sings = sung(); other || sings != m_sung)
         {
             m_sung = sings;
-            m_cover = {};
-            if (state.cover)
-            {
-                using domain::DeskSize;
-                const DeskSize size = m_context.widget.size;
-                const double side = m_sung                     ? (size == DeskSize::Large ? 74.0 : 46.0)
-                                    : size == DeskSize::Small  ? 70.0
-                                    : size == DeskSize::Medium ? 124.0
-                                                               : 178.0;
-                const double corner = !m_sung ? 18.0 : size == DeskSize::Large ? 16.0 : 12.0;
-                const int pixels = static_cast<int>(std::lround(side * m_context.scale));
-                auto cover = cropped(*state.cover, pixels, pixels);
-                roundCorners(cover, corner * m_context.scale);
-                m_cover = imageFromPixels(cover);
-            }
+            drawCover();
         }
         m_singer.follow(m_state, true);
         tell();
@@ -506,6 +502,25 @@ private:
         else
         {
             m_timer.stop();
+        }
+    }
+
+    void drawCover()
+    {
+        m_cover = {};
+        if (m_state.cover)
+        {
+            using domain::DeskSize;
+            const DeskSize size = m_context.widget.size;
+            const double side = m_sung                     ? (size == DeskSize::Large ? 74.0 : 46.0)
+                                : size == DeskSize::Small  ? 70.0
+                                : size == DeskSize::Medium ? 124.0
+                                                           : 178.0;
+            const double corner = !m_sung ? 18.0 : size == DeskSize::Large ? 16.0 : 12.0;
+            const int pixels = static_cast<int>(std::lround(side * m_context.scale));
+            auto cover = cropped(*m_state.cover, pixels, pixels);
+            roundCorners(cover, corner * m_context.scale);
+            m_cover = imageFromPixels(cover);
         }
     }
 
@@ -675,7 +690,50 @@ public:
         }
     }
 
+protected:
+    void resized() override
+    {
+        if (m_loading)
+        {
+            m_stretched = true;
+            return;
+        }
+        if (prints())
+        {
+            readAgain(0);
+            return;
+        }
+        if (m_last.empty())
+        {
+            return;
+        }
+        m_loading = true;
+        loadPicture(m_last, pixels(m_context.extent.width), pixels(m_context.extent.height),
+                    [alive = std::weak_ptr<int>(m_alive), this](providers::IconPixels picture) {
+                        if (alive.expired())
+                        {
+                            return;
+                        }
+                        m_loading = false;
+                        if (!picture.empty())
+                        {
+                            m_shown = imageFromPixels(picture);
+                            set("photo", Value(m_shown)); // the same one: it does not fade
+                        }
+                        if (std::exchange(m_stretched, false))
+                        {
+                            resized();
+                        }
+                    });
+    }
+
 private:
+    struct Laid
+    {
+        std::wstring file;
+        providers::IconPixels photo;
+    };
+
     void find()
     {
         inBackground([photos = m_photos, alive = std::weak_ptr<int>(m_alive), this] {
@@ -736,31 +794,40 @@ private:
             m_unreadable = 0;
             if (prints())
             {
-                came(std::move(picture));
+                came({file, std::move(picture)});
                 return;
             }
             put(imageFromPixels(picture));
-        };
-        const auto pixels = [&](double length) {
-            return static_cast<int>(std::lround(length * m_context.scale)) + 2;
+            if (std::exchange(m_stretched, false))
+            {
+                resized(); // while it was being read
+            }
         };
         if (prints())
         {
-            const int side = pixels(printPlaces(m_context.widget.size).back().photoSide());
-            loadPicture(m_last, side, side, done);
+            loadPicture(m_last, printSide(), printSide(), done);
             return;
         }
-        const bar::DeskExtent extent = bar::deskExtent(m_context.widget.size);
-        loadPicture(m_last, pixels(extent.width), pixels(extent.height), done);
+        loadPicture(m_last, pixels(m_context.extent.width), pixels(m_context.extent.height), done);
     }
+
+    [[nodiscard]] int pixels(double length) const
+    {
+        return static_cast<int>(std::lround(length * m_context.scale)) + 2;
+    }
+    [[nodiscard]] std::vector<PrintPlace> places() const
+    {
+        return printPlaces(m_context.widget.size, m_context.extent.width, m_context.extent.height);
+    }
+    [[nodiscard]] int printSide() const { return pixels(places().back().photoSide()); }
 
     // Without a card they are prints, left on the desktop (Prints.hpp).
     [[nodiscard]] bool prints() const { return m_context.widget.style == domain::DeskStyle::Clear; }
 
     // A new print goes on top, and the oldest one goes.
-    void came(providers::IconPixels photo)
+    void came(Laid photo)
     {
-        const std::size_t many = printPlaces(m_context.widget.size).size();
+        const std::size_t many = places().size();
         m_laid.push_back(std::move(photo));
         if (m_laid.size() > many)
         {
@@ -772,17 +839,62 @@ private:
             return;
         }
         layThem();
+        if (std::exchange(m_stretched, false))
+        {
+            resized();
+        }
+    }
+
+    // The same photos, read again as large as they are now.
+    void readAgain(std::size_t which)
+    {
+        if (which >= m_laid.size())
+        {
+            m_loading = false;
+            while (m_laid.size() > places().size())
+            {
+                m_laid.erase(m_laid.begin());
+            }
+            layThem();
+            if (std::exchange(m_stretched, false))
+            {
+                resized();
+            }
+            return;
+        }
+        m_loading = true;
+        loadPicture(m_laid[which].file, printSide(), printSide(),
+                    [alive = std::weak_ptr<int>(m_alive), this, which,
+                     file = m_laid[which].file](providers::IconPixels picture) {
+                        if (alive.expired())
+                        {
+                            return;
+                        }
+                        if (which >= m_laid.size() || m_laid[which].file != file)
+                        {
+                            m_loading = false; // of another folder now
+                            next();
+                            return;
+                        }
+                        if (!picture.empty())
+                        {
+                            m_laid[which].photo = std::move(picture);
+                        }
+                        readAgain(which + 1);
+                    });
     }
 
     void layThem()
     {
-        const bar::DeskExtent extent = bar::deskExtent(m_context.widget.size);
-        const auto places = printPlaces(m_context.widget.size);
-        std::vector<providers::IconPixels> photos(places.size() - std::min(places.size(), m_laid.size()));
-        photos.insert(photos.end(), m_laid.begin(), m_laid.end());
-        put(imageFromPixels(layPrints(static_cast<int>(std::lround(extent.width * m_context.scale)),
-                                      static_cast<int>(std::lround(extent.height * m_context.scale)),
-                                      m_context.scale, places, photos,
+        const auto where = places();
+        std::vector<providers::IconPixels> photos(where.size() - std::min(where.size(), m_laid.size()));
+        for (std::size_t i = m_laid.size() - std::min(where.size(), m_laid.size()); i < m_laid.size(); ++i)
+        {
+            photos.push_back(m_laid[i].photo);
+        }
+        put(imageFromPixels(layPrints(static_cast<int>(std::lround(m_context.extent.width * m_context.scale)),
+                                      static_cast<int>(std::lround(m_context.extent.height * m_context.scale)),
+                                      m_context.scale, where, photos,
                                       blend(m_accent, {255, 255, 255, 255}, 0.4))));
     }
 
@@ -855,14 +967,15 @@ private:
     std::vector<std::string> m_photos;
     std::vector<std::wstring> m_files;
     std::wstring m_last;
-    std::vector<providers::IconPixels> m_laid; // the prints' photos, the oldest first
+    std::vector<Laid> m_laid; // the prints' photos, the oldest first
     domain::Color m_accent{0x9A, 0xA2, 0xB4, 255};
     slint::Image m_shown;
     int m_turn = 0;
     static constexpr int kUnreadableInARow = 12;
     int m_unreadable = 0;
     bool m_loading = false;
-    bool m_looked = false; // for the files, once
+    bool m_looked = false;    // for the files, once
+    bool m_stretched = false; // while one was being read: it came for the size before
     std::size_t m_subscription = 0;
     slint::Timer m_timer;
 };
@@ -1120,6 +1233,55 @@ std::size_t numberIn(std::string_view words) noexcept
     return read.ec == std::errc{} ? number : static_cast<std::size_t>(-1);
 }
 
+// Rows that stay when what is in them changes: a list made anew would forget how far it is scrolled, and what
+// the mouse is on.
+template <class Row>
+class SteadyRows
+{
+public:
+    // `make`: a Row as the card has it. Says which row is new, when one came after the others.
+    template <class Make>
+    std::optional<std::size_t> follow(std::vector<Row> now, Make make)
+    {
+        const std::size_t before = m_rows.size();
+        // One taken off: the ones after it move up, they do not become each other.
+        if (now.size() < before)
+        {
+            std::size_t at = 0;
+            while (at < now.size() && now[at] == m_rows[at])
+            {
+                ++at;
+            }
+            for (std::size_t gone = before - now.size(); gone > 0; --gone)
+            {
+                m_model->erase(static_cast<std::ptrdiff_t>(at));
+                m_rows.erase(m_rows.begin() + static_cast<std::ptrdiff_t>(at));
+            }
+        }
+        for (std::size_t i = 0; i < m_rows.size(); ++i)
+        {
+            if (!(now[i] == m_rows[i]))
+            {
+                m_model->set_row_data(i, make(now[i]));
+            }
+        }
+        for (std::size_t i = m_rows.size(); i < now.size(); ++i)
+        {
+            m_model->push_back(make(now[i]));
+        }
+        const bool grew = m_known && now.size() > before;
+        m_rows = std::move(now);
+        m_known = true;
+        return grew ? std::optional(m_rows.size() - 1) : std::nullopt;
+    }
+    [[nodiscard]] const std::shared_ptr<slint::VectorModel<Value>>& model() const noexcept { return m_model; }
+
+private:
+    std::vector<Row> m_rows;
+    std::shared_ptr<slint::VectorModel<Value>> m_model = std::make_shared<slint::VectorModel<Value>>();
+    bool m_known = false; // the first ones are not news
+};
+
 class HabitsFeed final : public DeskFeed
 {
 public:
@@ -1130,6 +1292,7 @@ public:
         setText("heading", pt ? "H\u00E1bitos" : "Habits");
         setText("empty", pt ? "O que voc\u00EA quer fazer todo dia?" : "What do you want to do every day?");
         setStart(pt ? "Criar um h\u00E1bito" : "Create a habit", pt ? "Criar" : "New");
+        m_context.instance->set_rows("habits", m_rows.model());
         show();
         m_subscription = Personal::instance().subscribe([this] { show(); });
         m_timer.start(slint::TimerMode::Repeated, 30s, [this] {
@@ -1231,24 +1394,45 @@ private:
         }
         set("names", modelOf(std::move(names)));
         set("now", Value(static_cast<double>(m_now)));
-        std::vector<Value> rows;
+        std::vector<Row> rows;
         for (const Habit& habit : Personal::instance().data().habits)
         {
-            std::vector<Value> week;
+            Row row{habit.name, std::ranges::find(habit.days, m_today) != habit.days.end(), {}};
             for (int at = 0; at < 7; ++at)
             {
                 const std::chrono::year_month_day day{std::chrono::sys_days(today) +
                                                       std::chrono::days(at - m_now)};
-                week.push_back(Value(std::ranges::find(habit.days, dayText(day)) != habit.days.end()));
+                row.week[static_cast<std::size_t>(at)] =
+                    std::ranges::find(habit.days, dayText(day)) != habit.days.end();
             }
-            rows.emplace_back(
-                Struct{{"name", text(habit.name)},
-                       {"done", Value(std::ranges::find(habit.days, m_today) != habit.days.end())},
-                       {"week", modelOf(std::move(week))}});
+            rows.push_back(std::move(row));
         }
-        set("habits", modelOf(std::move(rows)));
+        const auto fresh = m_rows.follow(std::move(rows), [](const Row& row) {
+            std::vector<Value> week;
+            for (const bool day : row.week)
+            {
+                week.emplace_back(day);
+            }
+            return Value(Struct{
+                {"name", text(row.name)}, {"done", Value(row.done)}, {"week", modelOf(std::move(week))}});
+        });
+        if (fresh)
+        {
+            set("newest", Value(static_cast<double>(*fresh)));
+            set("newest-turn", Value(static_cast<double>(++m_turn)));
+        }
     }
 
+    struct Row
+    {
+        std::string name;
+        bool done = false;
+        std::array<bool, 7> week{};
+
+        friend bool operator==(const Row&, const Row&) = default;
+    };
+    SteadyRows<Row> m_rows;
+    int m_turn = 0;
     std::string m_today;
     int m_now = 0; // which day of the week it is
     std::size_t m_subscription = 0;
@@ -1265,6 +1449,7 @@ public:
         setText("heading", pt ? "Tarefas" : "Tasks");
         setText("empty", pt ? "Nada por fazer." : "Nothing to do.");
         setStart(pt ? "Anotar uma tarefa" : "Write one down", pt ? "Anotar" : "Write");
+        m_context.instance->set_rows("tasks", m_rows.model());
         show();
         m_subscription = Personal::instance().subscribe([this] { show(); });
     }
@@ -1336,17 +1521,33 @@ public:
 private:
     void show()
     {
-        std::vector<Value> rows;
+        std::vector<Row> rows;
         std::size_t left = 0;
         for (const TaskItem& task : Personal::instance().data().tasks)
         {
             left += task.done ? 0 : 1;
-            rows.emplace_back(Struct{{"text", text(task.text)}, {"done", Value(task.done)}});
+            rows.push_back({task.text, task.done});
         }
-        set("tasks", modelOf(std::move(rows)));
+        const auto fresh = m_rows.follow(std::move(rows), [](const Row& row) {
+            return Value(Struct{{"text", text(row.text)}, {"done", Value(row.done)}});
+        });
         setText("left", left > 0 ? std::to_string(left) : std::string());
+        if (fresh)
+        {
+            set("newest", Value(static_cast<double>(*fresh)));
+            set("newest-turn", Value(static_cast<double>(++m_turn)));
+        }
     }
 
+    struct Row
+    {
+        std::string text;
+        bool done = false;
+
+        friend bool operator==(const Row&, const Row&) = default;
+    };
+    SteadyRows<Row> m_rows;
+    int m_turn = 0;
     std::size_t m_subscription = 0;
 };
 
@@ -1406,6 +1607,13 @@ public:
                 data.waterGoal = std::clamp(data.waterGoal + (id == "goal+" ? 1 : -1), 1, 30);
             });
         }
+    }
+
+protected:
+    void resized() override
+    {
+        vessel();
+        paint();
     }
 
 private:
@@ -1660,6 +1868,21 @@ private:
 };
 
 } // namespace
+
+void DeskFeed::resize(const bar::DeskExtent& extent, domain::DeskSize layout, double scale, bool rests)
+{
+    m_waits = m_waits || extent != m_context.extent || scale != m_context.scale;
+    m_context.extent = extent;
+    m_context.scale = scale;
+    if (std::exchange(m_context.widget.size, layout) != layout && !m_start.first.empty())
+    {
+        setStart(std::string(m_start.first), std::string(m_start.second));
+    }
+    if (rests && std::exchange(m_waits, false))
+    {
+        resized();
+    }
+}
 
 DeskForm DeskFeed::form(int /*what*/)
 {

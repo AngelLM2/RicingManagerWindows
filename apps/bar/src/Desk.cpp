@@ -277,11 +277,25 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
             },
         .moved = [this, self](const bar::Rect& rect) { moved(*self, rect); },
         .held = [self](bool held) { self->instance->set_property("held", Value(held)); },
+        .touched =
+            [self](unsigned edges) {
+                self->instance->set_property("edges", Value(static_cast<double>(edges)));
+            },
+        .stretching = [this, self](const bar::Rect& from, unsigned edges, std::int32_t dx,
+                                   std::int32_t dy) { stretching(*self, from, edges, dx, dy); },
+        .stretched = [this, self] { stretched(*self); },
+        .classic = [this, self] { resize(*self, self->widget.size); },
+        .keeps =
+            [self] {
+                const auto keeps = self->instance->get_property("keeps");
+                return keeps && keeps->to_bool().value_or(false);
+            },
         .context = [this, self] { menu(*self); },
         .lost = {},
     });
     const Ui& instance = card->instance;
     setKind(instance, widget);
+    card->window->setScrolls(bar::deskIsList(widget.kind));
     instance->set_callback("act", [self](std::span<const Value> arguments) {
         const auto what = arguments.empty() ? std::nullopt : arguments[0].to_string();
         if (what && self->feed)
@@ -300,8 +314,11 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
     });
     instance->show(); // prepared: showUp() brings it in
     place(*card, bar::deskRect(widget, m_screens[screen].work, m_screens[screen].scale));
+    domain::DeskWidget laid = widget;
+    laid.size = card->fit.layout;
     card->feed = makeDeskFeed(
-        {.widget = widget,
+        {.widget = std::move(laid),
+         .extent = card->extent,
          .number = number,
          .instance = instance,
          .scale = card->window->drawnScale(),
@@ -312,12 +329,22 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
     return card;
 }
 
-void Desk::place(Card& card, const bar::Rect& rect)
+void Desk::place(Card& card, const bar::Rect& rect, bool rests)
 {
     const DeskScreen& screen = m_screens[card.screen];
+    const bar::DeskExtent extent{std::round(rect.width() / screen.scale),
+                                 std::round(rect.height() / screen.scale)};
+    const bool other = extent != card.extent;
+    if (other)
+    {
+        card.extent = extent;
+        card.fit = bar::deskFit(card.widget.kind, extent);
+        setFit(card.instance, card.fit);
+    }
     const std::weak_ptr<BuiltUi> weak = card.instance;
     card.window->placeAt(
-        rect, screen.scale, kCardRadius, card.widget.style == domain::DeskStyle::Clear, [weak](bool white) {
+        rect, screen.scale, kCardRadius, card.widget.style == domain::DeskStyle::Clear, card.fit.zoom,
+        [weak](bool white) {
             if (auto strong = weak.lock())
             {
                 strong->set_property("matte",
@@ -327,19 +354,31 @@ void Desk::place(Card& card, const bar::Rect& rect)
         });
     card.instance->set_property("card-x", Value((rect.left + rect.right) / 2.0));
     card.instance->set_property("card-y", Value((rect.top + rect.bottom) / 2.0));
+    if (card.feed)
+    {
+        card.feed->resize(extent, card.fit.layout, card.window->drawnScale(), rests);
+    }
 }
 
-void Desk::glaze(Card& card)
+void Desk::glaze(Card& card, bool rests)
 {
     if (!card.finish)
     {
         return;
     }
     const bar::Rect& rect = card.window->rect();
-    const double drawn = card.window->drawnScale() / card.window->scale();
+    // In the hand it is made for every frame, and has no more pixels than there is time for.
+    constexpr double kInAFrame = 300'000.0;
+    const double whole = card.window->density() / card.window->scale();
+    const double drawn =
+        rests ? whole
+              : std::min(1.0, std::sqrt(kInAFrame / (static_cast<double>(rect.width()) * rect.height())));
+    Finish finish = *card.finish;
+    finish.radius *= drawn / whole;
+    finish.scale *= drawn / whole;
     const slint::Image ground =
         Backdrop::instance().ground(rect, static_cast<int>(std::lround(rect.width() * drawn)),
-                                    static_cast<int>(std::lround(rect.height() * drawn)), *card.finish);
+                                    static_cast<int>(std::lround(rect.height() * drawn)), finish);
     card.instance->set_property("ground", Value(ground));
 }
 
@@ -347,7 +386,7 @@ void Desk::dress(Card& card)
 {
     const domain::Color behind =
         Backdrop::instance().colorBehind(card.window->rect()).value_or(domain::Color{0x2A, 0x2C, 0x38, 255});
-    const CardColors colors = cardColors(card.widget, behind, m_accent, card.window->drawnScale());
+    const CardColors colors = cardColors(card.widget, behind, m_accent, card.window->density());
     card.finish = colors.finish;
     setColors(card.instance, colors);
     // Its menu and its form: the same colors, on a ground that nothing shows through.
@@ -433,6 +472,51 @@ void Desk::moved(Card& card, const bar::Rect& rect)
     dress(card);
 }
 
+void Desk::stretching(Card& card, const bar::Rect& from, unsigned edges, std::int32_t dx, std::int32_t dy)
+{
+    const DeskScreen& screen = m_screens[card.screen];
+    const auto others = othersThan(&card);
+    const bar::Rect to =
+        bar::stretched(from, edges, dx, dy, card.widget.kind, others, screen.work, screen.scale);
+    if (to != card.window->rect())
+    {
+        place(card, to, false);
+        glaze(card, false);
+    }
+}
+
+void Desk::stretched(Card& card)
+{
+    const DeskScreen& screen = m_screens[card.screen];
+    const bar::Rect rect = card.window->rect();
+    const bar::DeskPlace at = bar::deskPlaceOf(rect, screen.work, screen.scale);
+    change(card, [&](domain::DeskWidget& widget) {
+        widget.anchor = at.anchor;
+        widget.x = at.x;
+        widget.y = at.y;
+        bar::setDeskExtent(widget, rect, screen.scale);
+    });
+    place(card, bar::deskRect(card.widget, screen.work, screen.scale));
+    dress(card);
+    log::info("desk: the {} is {}x{} now", card.widget.kind, card.extent.width, card.extent.height);
+}
+
+void Desk::resize(Card& card, domain::DeskSize size)
+{
+    if (size == card.widget.size && !card.widget.width && !card.widget.height)
+    {
+        return;
+    }
+    change(card, [&](domain::DeskWidget& widget) {
+        widget.size = size;
+        widget.width.reset();
+        widget.height.reset();
+    });
+    const DeskScreen& screen = m_screens[card.screen];
+    place(card, bar::deskRect(card.widget, screen.work, screen.scale));
+    dress(card);
+}
+
 void Desk::change(Card& card, const std::function<void(domain::DeskWidget&)>& how)
 {
     auto before = widgets();
@@ -451,6 +535,8 @@ void Desk::change(Card& card, const std::function<void(domain::DeskWidget&)>& ho
                 widget.x = now.x;
                 widget.y = now.y;
                 widget.size = now.size;
+                widget.width = now.width;
+                widget.height = now.height;
                 widget.style = now.style;
                 widget.settings = now.settings;
             }
@@ -576,7 +662,10 @@ void Desk::menu(Card& card)
         }
     }
     const auto size = [&](const char* id, const char* label, DeskSize which) {
-        rows.push_back({.id = id, .label = label, .icon = "corner", .checked = card.widget.size == which});
+        rows.push_back({.id = id,
+                        .label = label,
+                        .icon = "corner",
+                        .checked = card.widget.size == which && !card.widget.width && !card.widget.height});
     };
     size("size:small", pt ? "Pequeno" : "Small", DeskSize::Small);
     size("size:medium", pt ? "M\u00E9dio" : "Medium", DeskSize::Medium);
@@ -626,10 +715,9 @@ void Desk::chosen(const Card* raw, std::string_view id)
     }
     else if (id.starts_with("size:"))
     {
-        if (const auto size = domain::deskSizeFromName(id.substr(5)); size && *size != card.widget.size)
+        if (const auto size = domain::deskSizeFromName(id.substr(5)); size)
         {
-            change(card, [&](domain::DeskWidget& widget) { widget.size = *size; });
-            remake(card);
+            resize(card, *size);
         }
     }
     else if (id.starts_with("style:"))

@@ -76,7 +76,12 @@ bar::Rect panelRect(domain::BarPosition edge, const bar::Rect& barRect, const ba
                     std::int32_t atX, std::int32_t atY, std::int32_t width, std::int32_t height,
                     std::int32_t gap) noexcept
 {
-    // A panel larger than the screen starts at its first corner.
+    // Never larger than the room there is: what it has more of scrolls inside (RmwScroll).
+    if (!work.empty())
+    {
+        width = std::min(width, std::max(1, work.width() - (2 * gap)));
+        height = std::min(height, std::max(1, work.height() - (2 * gap)));
+    }
     const auto along = [](std::int32_t wanted, std::int32_t from, std::int32_t to, std::int32_t side) {
         return std::max(from, std::min(wanted, to - side));
     };
@@ -87,13 +92,13 @@ bar::Rect panelRect(domain::BarPosition edge, const bar::Rect& barRect, const ba
     case domain::BarPosition::Top:
         rect.left = along(atX - (width / 2), work.left + gap, work.right - gap, width);
         rect.top = edge == domain::BarPosition::Bottom ? barRect.top - gap - height : barRect.bottom + gap;
-        rect.top = along(rect.top, work.top, work.bottom, height);
+        rect.top = along(rect.top, work.top + gap, work.bottom - gap, height);
         break;
     case domain::BarPosition::Left:
     case domain::BarPosition::Right:
         rect.top = along(atY - (height / 2), work.top + gap, work.bottom - gap, height);
         rect.left = edge == domain::BarPosition::Right ? barRect.left - gap - width : barRect.right + gap;
-        rect.left = along(rect.left, work.left, work.right, width);
+        rect.left = along(rect.left, work.left + gap, work.right - gap, width);
         break;
     }
     rect.right = rect.left + width;

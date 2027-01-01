@@ -99,61 +99,67 @@ export component RmwPrompt inherits Window {
             }
             reject
         }
-        column := VerticalLayout {
-            x: 0px;
-            y: 0px;
-            width: root.want-width;
-            height: self.preferred-height;
-            padding: 18px;
-            spacing: 12px;
-            HorizontalLayout {
-                spacing: 10px;
-                height: 24px;
-                VerticalLayout { alignment: center; RmwIcon { name: root.sign; size: 19px; colorize: root.accent; } }
-                Text { text: root.heading; color: root.foreground; font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-            }
-            first := RmwPromptField {
-                label: root.label-1;
-                placeholder: root.placeholder-1;
-                value <=> root.value-1;
-                foreground: root.foreground;
-                accent: root.accent;
-                accepted => { if (root.label-2 != "") { second.take(); } else { root.accepted(); } }
-            }
-            for choice[i] in root.choices: Rectangle {
-                height: 34px;
-                border-radius: 9px;
-                background: root.foreground.with-alpha(pick.has-hover ? 12% : 5%);
-                Text { x: 12px; width: parent.width - 24px; text: choice; color: root.foreground; font-size: 13px; font-weight: 500; overflow: elide; vertical-alignment: center; }
-                pick := TouchArea { clicked => { root.chosen(i); } }
-            }
-            second := RmwPromptField {
-                visible: root.label-2 != "";
-                height: root.label-2 != "" ? 62px : 0px;
-                label: root.label-2;
-                placeholder: root.placeholder-2;
-                value <=> root.value-2;
-                foreground: root.foreground;
-                accent: root.accent;
-                accepted => { root.accepted(); }
-            }
-            if root.note != "": Text {
-                text: root.note;
-                color: root.trouble ? #ff7a87 : root.foreground.with-alpha(66%);
-                font-size: 12.5px;
-                font-weight: 500;
-                wrap: word-wrap;
-            }
-            Rectangle {
-                height: 40px;
-                border-radius: 11px;
-                background: root.accent.mix(done.pressed ? black : done.has-hover ? white : root.accent, 88%);
-                animate background { duration: 120ms; }
-                accessible-role: button;
-                accessible-label: root.save;
-                accessible-action-default => { root.accepted(); }
-                Text { text: root.save; color: root.on; font-size: 14px; font-weight: 700; }
-                done := TouchArea { clicked => { root.accepted(); } }
+        scroll := RmwScroll {
+            width: 100%;
+            height: 100%;
+            foreground: root.foreground;
+            content-height: column.preferred-height;
+            column := VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: root.want-width;
+                height: self.preferred-height;
+                padding: 18px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    height: 24px;
+                    VerticalLayout { alignment: center; RmwIcon { name: root.sign; size: 19px; colorize: root.accent; } }
+                    Text { text: root.heading; color: root.foreground; font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                }
+                first := RmwPromptField {
+                    label: root.label-1;
+                    placeholder: root.placeholder-1;
+                    value <=> root.value-1;
+                    foreground: root.foreground;
+                    accent: root.accent;
+                    accepted => { if (root.label-2 != "") { second.take(); } else { root.accepted(); } }
+                }
+                for choice[i] in root.choices: Rectangle {
+                    height: 34px;
+                    border-radius: 9px;
+                    background: root.foreground.with-alpha(pick.has-hover ? 12% : 5%);
+                    Text { x: 12px; width: parent.width - 24px; text: choice; color: root.foreground; font-size: 13px; font-weight: 500; overflow: elide; vertical-alignment: center; }
+                    pick := TouchArea { clicked => { root.chosen(i); } }
+                }
+                second := RmwPromptField {
+                    visible: root.label-2 != "";
+                    height: root.label-2 != "" ? 62px : 0px;
+                    label: root.label-2;
+                    placeholder: root.placeholder-2;
+                    value <=> root.value-2;
+                    foreground: root.foreground;
+                    accent: root.accent;
+                    accepted => { root.accepted(); }
+                }
+                if root.note != "": Text {
+                    text: root.note;
+                    color: root.trouble ? #ff7a87 : root.foreground.with-alpha(66%);
+                    font-size: 12.5px;
+                    font-weight: 500;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    height: 40px;
+                    border-radius: 11px;
+                    background: root.accent.mix(done.pressed ? black : done.has-hover ? white : root.accent, 88%);
+                    animate background { duration: 120ms; }
+                    accessible-role: button;
+                    accessible-label: root.save;
+                    accessible-action-default => { root.accepted(); }
+                    Text { text: root.save; color: root.on; font-size: 14px; font-weight: 700; }
+                    done := TouchArea { clicked => { root.accepted(); } }
+                }
             }
         }
     }

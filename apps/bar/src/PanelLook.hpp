@@ -27,7 +27,7 @@ struct PanelLook
 void wear(const BuiltUi& panel, const PanelLook& look, double radius);
 
 // Where a panel goes: on the bar's inner side, centered on `at` (the click) along the bar, inside the
-// monitor's work area. Physical pixels.
+// monitor's work area, and no larger than that. Physical pixels.
 [[nodiscard]] bar::Rect panelRect(domain::BarPosition edge, const bar::Rect& barRect, const bar::Rect& work,
                                   std::int32_t atX, std::int32_t atY, std::int32_t width, std::int32_t height,
                                   std::int32_t gap) noexcept;

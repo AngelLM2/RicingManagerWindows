@@ -95,6 +95,20 @@ component RmwDeskText inherits Text {
     overflow: elide;
 }
 
+// A picture drawn by hand for the size it is shown in, pixel for pixel. While its card is being stretched it is not
+// that size anymore: as large as its place, until the next one is made.
+component RmwDeskPicture inherits Image {
+    in property <length> across;
+    in property <length> down: root.across;
+    property <length> made: self.source.width * 1phx;
+    property <length> high: self.source.height * 1phx;
+    property <bool> fits: root.made > root.across - 2phx && root.made < root.across + 6phx
+        && root.high > root.down - 2phx && root.high < root.down + 6phx;
+    width: root.fits ? root.made : root.across;
+    height: root.fits ? root.high : root.down;
+    image-fit: root.fits ? fill : cover;
+}
+
 // A round button over the card.
 component RmwDeskButton inherits Rectangle {
     in property <string> icon;
@@ -514,11 +528,7 @@ component RmwDeskMusicSung inherits Rectangle {
         border-radius: root.size == 2 ? 16px : 12px;
         background: root.accent.mix(root.ink, 0.86);
         if !root.music.has-cover: RmwIcon { name: "music"; size: root.side * 0.46; colorize: root.on; }
-        if root.music.has-cover: Image {
-            width: self.source.width * 1phx;
-            height: self.source.height * 1phx;
-            source: root.music.cover;
-        }
+        if root.music.has-cover: RmwDeskPicture { across: root.side; source: root.music.cover; }
     }
     if root.size != 0: VerticalLayout {
         x: root.side + (root.size == 2 ? 16px : 12px);
@@ -598,12 +608,8 @@ component RmwDeskMusicPlain inherits Rectangle {
         border-radius: 18px;
         background: root.accent.mix(root.ink, 0.86);
         if !root.music.has-cover: RmwIcon { name: "music"; size: root.side * 0.42; colorize: root.on; }
-        if root.music.has-cover: Image {
-            // Round already, and made for this size (DeskFeeds.cpp).
-            width: self.source.width * 1phx;
-            height: self.source.height * 1phx;
-            source: root.music.cover;
-        }
+        // (Round already: DeskFeeds.cpp.)
+        if root.music.has-cover: RmwDeskPicture { across: root.side; source: root.music.cover; }
     }
     property <length> beside: root.size == 1 ? root.side + 16px : 0px;
     property <string> title: root.music.title != "" ? root.music.title : root.music.empty;
@@ -688,15 +694,15 @@ component RmwDeskPhotoFace inherits Rectangle {
     // (Read while it is away: what is not drawn in between would never have been there, and nothing would move.)
     changed turn => { root.here = false; if (root.part > 0) { root.here = false; } again.running = true; }
     again := Timer { interval: 1ms; running: false; triggered => { self.running = false; root.here = true; } }
-    if root.part < 1 && root.before.width > 0: Image {
-        width: self.source.width * 1phx;
-        height: self.source.height * 1phx;
+    if root.part < 1 && root.before.width > 0: RmwDeskPicture {
+        across: root.width;
+        down: root.height;
         source: root.before;
         opacity: root.prints ? 1 - root.part : 1;
     }
-    Image {
-        width: self.source.width * 1phx;
-        height: self.source.height * 1phx;
+    RmwDeskPicture {
+        across: root.width;
+        down: root.height;
         source: root.photo;
         opacity: root.part;
     }
@@ -928,16 +934,20 @@ component RmwDeskHabitsFace inherits Rectangle {
     in property <string> start;
     in property <color> ink;
     in property <color> accent;
-    in property <int> size;
     callback act(string);
     callback toggle(int); // ten times the habit, and the day
-    property <int> most: root.size == 2 ? 6 : 3;
-    property <length> cell: root.size == 2 ? 22.5px : 21px;
-    property <length> days: root.size == 0 ? 26px : 7 * root.cell;
+    in property <int> newest; // the row to have in view, each time `turn` is another number
+    in property <int> turn;
+    in-out property <bool> held; // the mouse is on its scroll bar
+    property <bool> narrow: root.width < 240px; // only today's heart
+    property <length> line: 31px;
+    property <length> cell: 21px;
+    property <length> days: root.narrow ? 26px : 7 * root.cell;
+    changed turn => { list.see(root.newest * root.line, root.line); }
     property <[float]> turns: [0, 34, -40, 74, -78, 112];
     title := RmwDeskText { x: 0px; y: 0px; width: self.preferred-width; height: 24px; ink: root.ink; text: root.heading; font-size: 15px; font-weight: 700; }
     RmwDeskButton {
-        x: root.size == 0 ? root.width - self.width : title.width + 8px;
+        x: root.narrow ? root.width - self.width : title.width + 8px;
         y: 0px;
         side: 24px;
         picture: 15px;
@@ -945,7 +955,7 @@ component RmwDeskHabitsFace inherits Rectangle {
         ink: root.ink;
         clicked => { root.act("add"); }
     }
-    if root.size != 0 && root.habits.length > 0: Rectangle {
+    if !root.narrow && root.habits.length > 0: Rectangle {
         x: root.width - root.days;
         width: root.days;
         height: 24px;
@@ -966,56 +976,62 @@ component RmwDeskHabitsFace inherits Rectangle {
         height: parent.height - 30px;
         alignment: center;
         spacing: 9px;
-        if root.size != 0: RmwDeskText { ink: root.ink.with-alpha(64%); text: root.empty; font-size: 13px; font-weight: 500; horizontal-alignment: center; wrap: word-wrap; }
+        if !root.narrow: RmwDeskText { ink: root.ink.with-alpha(64%); text: root.empty; font-size: 13px; font-weight: 500; horizontal-alignment: center; wrap: word-wrap; }
         HorizontalLayout { alignment: center; RmwDeskStart { text: root.start; ink: root.ink; accent: root.accent; clicked => { root.act("add"); } } }
     }
-    for habit[i] in root.habits: row := Rectangle {
-        visible: i < root.most;
-        property <length> line: (root.height - 30px) / root.most;
-        property <color> shade: hsv(mod(root.accent.to-hsv().hue + root.turns[mod(i, 6)] + 360, 360), root.accent.to-hsv().saturation, root.accent.to-hsv().value).mix(root.ink, i == 0 ? 1 : 0.74);
-        y: 30px + i * self.line;
-        height: self.line;
-        over := TouchArea { width: parent.width - root.days - 8px; x: 0px; mouse-cursor: default; }
-        RmwDeskText {
-            x: 0px;
-            width: parent.width - root.days - (over.has-hover || drop.near ? 34px : 8px);
-            ink: root.ink;
-            text: habit.name;
-            font-size: root.size == 2 ? 15px : 14px;
-            font-weight: 600;
-        }
-        drop := RmwDeskDrop {
-            x: parent.width - root.days - 32px;
-            near: over.has-hover;
-            ink: root.ink;
-            clicked => { root.act("drop:" + i); }
-        }
-        if root.size != 0: Rectangle {
-            x: root.width - root.days;
-            width: root.days;
-            for day[d] in habit.week: RmwDeskHeart {
-                x: d * root.cell;
-                width: root.cell;
+    list := ListView {
+        y: 30px;
+        width: 100%;
+        height: parent.height - self.y;
+        foreground: root.ink;
+        pans: false;
+        beside: 10px;
+        changed held => { root.held = self.held; }
+        for habit[i] in root.habits: row := Rectangle {
+            property <color> shade: hsv(mod(root.accent.to-hsv().hue + root.turns[mod(i, 6)] + 360, 360), root.accent.to-hsv().saturation, root.accent.to-hsv().value).mix(root.ink, i == 0 ? 1 : 0.74);
+            height: root.line;
+            over := TouchArea { width: parent.width - root.days - 8px; x: 0px; mouse-cursor: default; }
+            RmwDeskText {
+                x: 0px;
+                width: parent.width - root.days - (over.has-hover || drop.near ? 34px : 8px);
+                ink: root.ink;
+                text: habit.name;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            drop := RmwDeskDrop {
+                x: parent.width - root.days - 32px;
+                near: over.has-hover;
+                ink: root.ink;
+                clicked => { root.act("drop:" + i); }
+            }
+            if !root.narrow: Rectangle {
+                x: root.width - root.days;
+                width: root.days;
+                for day[d] in habit.week: RmwDeskHeart {
+                    x: d * root.cell;
+                    width: root.cell;
+                    height: 100%;
+                    side: 17.5px;
+                    full: day;
+                    coming: d > root.now;
+                    today: d == root.now;
+                    ink: root.ink;
+                    shade: row.shade;
+                    clicked => { root.toggle(i * 10 + d); }
+                }
+            }
+            if root.narrow: RmwDeskHeart {
+                x: parent.width - self.width;
+                width: 26px;
                 height: 100%;
-                side: root.size == 2 ? 19px : 17.5px;
-                full: day;
-                coming: d > root.now;
-                today: d == root.now;
+                side: 21px;
+                full: habit.done;
+                today: true;
                 ink: root.ink;
                 shade: row.shade;
-                clicked => { root.toggle(i * 10 + d); }
+                clicked => { root.toggle(i * 10 + root.now); }
             }
-        }
-        if root.size == 0: RmwDeskHeart {
-            x: parent.width - self.width;
-            width: 26px;
-            height: 100%;
-            side: 21px;
-            full: habit.done;
-            today: true;
-            ink: root.ink;
-            shade: row.shade;
-            clicked => { root.toggle(i * 10 + root.now); }
         }
     }
 }
@@ -1029,10 +1045,14 @@ component RmwDeskTasksFace inherits Rectangle {
     in property <color> ink;
     in property <color> accent;
     in property <color> on;
-    in property <int> size;
     callback act(string);
     callback toggle(int);
-    property <int> most: root.size == 2 ? 8 : 3;
+    in property <int> newest; // the row to have in view, each time `turn` is another number
+    in property <int> turn;
+    in-out property <bool> held; // the mouse is on its scroll bar
+    property <bool> narrow: root.width < 240px;
+    property <length> line: 30px;
+    changed turn => { list.see(root.newest * root.line, root.line); }
     HorizontalLayout {
         y: 0px;
         height: 24px;
@@ -1046,24 +1066,30 @@ component RmwDeskTasksFace inherits Rectangle {
         height: parent.height - 30px;
         alignment: center;
         spacing: 9px;
-        if root.size != 0: RmwDeskText { ink: root.ink.with-alpha(64%); text: root.empty; font-size: 13px; font-weight: 500; horizontal-alignment: center; wrap: word-wrap; }
+        if !root.narrow: RmwDeskText { ink: root.ink.with-alpha(64%); text: root.empty; font-size: 13px; font-weight: 500; horizontal-alignment: center; wrap: word-wrap; }
         HorizontalLayout { alignment: center; RmwDeskStart { text: root.start; ink: root.ink; accent: root.accent; clicked => { root.act("add"); } } }
     }
-    for task[i] in root.tasks: Rectangle {
-        visible: i < root.most;
-        property <length> line: (root.height - 34px) / root.most;
-        y: 34px + i * self.line;
-        height: self.line;
-        opacity: task.done ? 0.55 : 1;
-        animate opacity { duration: 200ms; easing: ease-out; }
-        RmwDeskCheck { x: 0px; side: 20px; done: task.done; ink: root.ink; accent: root.accent; on: root.on; }
-        RmwDeskText { x: 30px; width: parent.width - (over.has-hover ? 60px : 30px); ink: root.ink; text: task.text; font-size: 14px; font-weight: 500; }
-        over := TouchArea { clicked => { root.toggle(i); } }
-        RmwDeskDrop {
-            x: parent.width - self.width;
-            near: over.has-hover;
-            ink: root.ink;
-            clicked => { root.act("drop:" + i); }
+    list := ListView {
+        y: 34px;
+        width: 100%;
+        height: parent.height - self.y;
+        foreground: root.ink;
+        pans: false;
+        beside: 10px;
+        changed held => { root.held = self.held; }
+        for task[i] in root.tasks: Rectangle {
+            height: root.line;
+            opacity: task.done ? 0.55 : 1;
+            animate opacity { duration: 200ms; easing: ease-out; }
+            RmwDeskCheck { x: 0px; side: 20px; done: task.done; ink: root.ink; accent: root.accent; on: root.on; }
+            RmwDeskText { x: 30px; width: parent.width - (over.has-hover ? 60px : 30px); ink: root.ink; text: task.text; font-size: 14px; font-weight: 500; }
+            over := TouchArea { clicked => { root.toggle(i); } }
+            RmwDeskDrop {
+                x: parent.width - self.width;
+                near: over.has-hover;
+                ink: root.ink;
+                clicked => { root.act("drop:" + i); }
+            }
         }
     }
 }
@@ -1077,11 +1103,10 @@ component RmwDeskWaterFace inherits Rectangle {
     in property <color> ink;
     in property <int> size;
     callback act(string);
-    Image {
+    RmwDeskPicture {
+        across: root.size == 0 ? 130px : root.size == 1 ? 156px : 296px; // (WaterFeed's)
         x: root.size == 1 ? -14px : (parent.width - self.width) / 2;
         y: (root.size == 1 ? parent.height / 2 : root.size == 2 ? 124px : 48px) - self.height / 2;
-        width: self.source.width * 1phx;
-        height: self.source.height * 1phx;
         source: root.water;
     }
     if root.size != 1: RmwDeskText {
@@ -1123,11 +1148,10 @@ component RmwDeskMoonFace inherits Rectangle {
     in property <string> lit;  // "87% iluminada"
     in property <color> ink;
     in property <int> size;
-    Image {
+    RmwDeskPicture {
+        across: root.size == 0 ? 84px : root.size == 1 ? 112px : 220px; // (MoonFeed's)
         x: root.size == 1 ? 2px : (parent.width - self.width) / 2;
         y: root.size == 1 ? (parent.height - self.height) / 2 : 0px;
-        width: self.source.width * 1phx;
-        height: self.source.height * 1phx;
         source: root.moon;
     }
     VerticalLayout {
@@ -1184,24 +1208,41 @@ component RmwDeskNoteFace inherits Rectangle {
     in property <string> start;
     in property <color> ink;
     in property <color> accent;
-    in property <int> size;
     callback act(string);
-    touch := TouchArea { clicked => { root.act("write"); } }
+    in-out property <bool> held; // the mouse is on its scroll bar
     if root.text == "": VerticalLayout {
         alignment: center;
         HorizontalLayout { alignment: center; RmwDeskStart { icon: "edit"; text: root.start; ink: root.ink; accent: root.accent; clicked => { root.act("write"); } } }
     }
-    RmwIcon { x: root.width - 15px; y: root.height - 15px; name: "edit"; size: 15px; colorize: root.ink; opacity: touch.has-hover && root.text != "" ? 0.8 : 0; }
-    Text {
+    paper := RmwScroll {
+        visible: root.text != "";
         width: 100%;
         height: 100%;
-        text: root.text;
-        color: root.ink;
-        font-size: root.size == 2 ? 19px : root.text.character-count > 90 ? 13px : 16px;
-        font-weight: 600;
-        wrap: word-wrap;
-        overflow: elide;
+        foreground: root.ink;
+        pans: false;
+        beside: 10px;
+        content-height: max(self.height, words.preferred-height);
+        changed held => { root.held = self.held; }
+        touch := TouchArea {
+            x: 0px;
+            y: 0px;
+            width: paper.width;
+            height: paper.content-height;
+            clicked => { root.act("write"); }
+        }
+        words := Text {
+            x: 0px;
+            y: 0px;
+            width: paper.width;
+            height: self.preferred-height;
+            text: root.text;
+            color: root.ink;
+            font-size: 16px;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
     }
+    RmwIcon { x: root.width - 15px; y: root.height - 15px; name: "edit"; size: 15px; colorize: root.ink; opacity: touch.has-hover ? 0.8 : 0; }
 }
 
 // The app's face, awake: its eyes go where the mouse is.
@@ -1235,12 +1276,75 @@ component RmwDeskEyesFace inherits Rectangle {
 
 // ---- the card -------------------------------------------------------------------------------------------
 
+// Where the card can be stretched from, while the mouse is there: a short line on that edge, or round its corner.
+component RmwDeskGrip inherits Rectangle {
+    in property <int> edges; // 1 left, 2 top, 4 right, 8 bottom: as DeskEdge
+    in property <length> unit; // a pixel that the card's zoom does not make larger
+    in property <length> radius;
+    in property <color> ink;
+    in property <color> under;
+    property <bool> left: mod(root.edges, 2) == 1;
+    property <bool> top: mod(floor(root.edges / 2), 2) == 1;
+    property <bool> right: mod(floor(root.edges / 4), 2) == 1;
+    property <bool> bottom: floor(root.edges / 8) == 1;
+    property <bool> across: root.left || root.right;
+    property <bool> down: root.top || root.bottom;
+    property <length> off: 4 * root.unit;
+    property <length> thick: 4 * root.unit;
+    property <float> shown: root.edges > 0 ? 1 : 0;
+    animate shown { duration: root.edges > 0 ? 140ms : 0ms; easing: ease-out; }
+    if root.across != root.down: Rectangle {
+        property <length> long: min(44 * root.unit, (root.across ? root.height : root.width) * 0.34);
+        width: root.across ? root.thick : self.long;
+        height: root.across ? self.long : root.thick;
+        x: root.left ? root.off : root.right ? root.width - root.off - self.width : (root.width - self.width) / 2;
+        y: root.top ? root.off : root.bottom ? root.height - root.off - self.height : (root.height - self.height) / 2;
+        border-radius: root.thick / 2;
+        border-width: root.unit;
+        border-color: root.under.with-alpha(0.35 * root.shown);
+        background: root.ink.with-alpha(0.72 * root.shown);
+    }
+    if root.across && root.down: Rectangle {
+        // From a quarter of the corner's curve to three.
+        property <length> side: max(root.radius, 12 * root.unit) - root.off - root.thick / 2;
+        property <float> turned: root.left ? (root.top ? 180 : 90) : root.top ? 270 : 0;
+        width: self.side;
+        height: self.side;
+        x: root.left ? root.off + root.thick / 2 : root.width - root.off - root.thick / 2 - self.width;
+        y: root.top ? root.off + root.thick / 2 : root.height - root.off - root.thick / 2 - self.height;
+        for over in [false, true]: Path {
+            property <float> middle-x: root.left ? 100 : 0;
+            property <float> middle-y: root.top ? 100 : 0;
+            property <angle> from: (parent.turned + 8) * 1deg;
+            property <angle> to: (parent.turned + 82) * 1deg;
+            width: 100%;
+            height: 100%;
+            viewbox-width: 100;
+            viewbox-height: 100;
+            fill: transparent;
+            stroke: over ? root.ink.with-alpha(0.72 * root.shown) : root.under.with-alpha(0.3 * root.shown);
+            stroke-width: over ? root.thick * 0.8 : root.thick * 1.25;
+            stroke-line-cap: round;
+            MoveTo { x: middle-x + 100 * cos(from); y: middle-y + 100 * sin(from); }
+            ArcTo {
+                x: middle-x + 100 * cos(to);
+                y: middle-y + 100 * sin(to);
+                radius-x: 100;
+                radius-y: 100;
+                sweep: true;
+            }
+        }
+    }
+}
+
 export component RmwDesk inherits Window {
     background: root.clear ? root.matte : root.tint.with-alpha(1.0);
     no-frame: true;
     default-font-family: "Onest";
     in property <string> kind;
-    in property <int> size: 1; // 0 small, 1 medium, 2 large
+    in property <int> size: 1; // 0 small, 1 medium, 2 large: how it is laid out
+    in property <float> zoom: 1; // how many times larger everything in it is than in that size
+    in property <int> edges;     // the ones the mouse is on, to stretch it from (RmwDeskGrip)
     in property <bool> clear;
     in property <color> matte: #000000; // a clear one is drawn over black and over white (Surface.hpp)
     in property <image> ground;
@@ -1249,7 +1353,8 @@ export component RmwDesk inherits Window {
     in property <color> accent: #60cdff;
     in property <color> on: #000000;
     in property <length> radius: 26px;
-    in property <bool> held; // being moved
+    in property <bool> held; // being moved, or stretched
+    in-out property <bool> keeps; // the mouse is on something that is moved by itself: its scroll bar
     // Only its own is set.
     in property <RmwDeskClock> clock;
     in property <[string]> digits;
@@ -1265,6 +1370,8 @@ export component RmwDesk inherits Window {
     in property <[string]> names;
     in property <int> now;
     in property <[RmwDeskTask]> tasks;
+    in property <int> newest;
+    in property <int> newest-turn;
     in property <string> left;
     in property <image> water;
     in property <image> moon;
@@ -1282,9 +1389,9 @@ export component RmwDesk inherits Window {
     callback act(string);
     callback toggle(int);
 
-    if !root.clear: Image {
-        width: self.source.width * 1phx;
-        height: self.source.height * 1phx;
+    if !root.clear: RmwDeskPicture {
+        across: root.width;
+        down: root.height;
         source: root.ground;
     }
     if root.kind == "photos": RmwDeskPhotoFace {
@@ -1299,20 +1406,24 @@ export component RmwDesk inherits Window {
     }
     body := Rectangle {
         x: root.kind == "clock" && root.size == 0 ? 8px : 18px;
-        y: root.kind == "clock" && root.size == 0 ? 6px : 16px;
+        property <length> margin: root.kind == "clock" && root.size == 0 ? 6px : 16px;
+        y: (parent.height - self.height) / 2;
         width: parent.width - 2 * self.x;
-        height: parent.height - 2 * self.y;
+        // Higher than its size's proportions, there is room above and below: what is in it stays together. Lists and
+        // a month fill it.
+        property <bool> fills: root.kind == "tasks" || root.kind == "habits" || root.kind == "note" || root.kind == "calendar";
+        height: self.fills ? parent.height - 2 * self.margin : min(parent.height, root.size == 2 ? 328px : 156px) - 2 * self.margin;
         if root.kind == "clock": RmwDeskClockFace { clock: root.clock; digits: root.digits; ink: root.ink; accent: root.accent; size: root.size; }
         if root.kind == "calendar": RmwDeskCalendarFace { calendar: root.calendar; ink: root.ink; accent: root.accent; on: root.on; size: root.size; }
         if root.kind == "music": RmwDeskMusicFace { music: root.music; ink: root.ink; accent: root.accent; on: root.on; size: root.size; act(what) => { root.act(what); } }
         if root.kind == "weather": RmwDeskWeatherFace { weather: root.weather; start: root.start; ink: root.ink; accent: root.accent; size: root.size; act(what) => { root.act(what); } }
         if root.kind == "countdown": RmwDeskCountFace { count: root.count; digits: root.digits; ink: root.ink; accent: root.accent; size: root.size; act(what) => { root.act(what); } }
-        if root.kind == "habits": RmwDeskHabitsFace { habits: root.habits; names: root.names; now: root.now; heading: root.heading; empty: root.empty; start: root.start; ink: root.ink; accent: root.accent; size: root.size; act(what) => { root.act(what); } toggle(i) => { root.toggle(i); } }
-        if root.kind == "tasks": RmwDeskTasksFace { tasks: root.tasks; heading: root.heading; left: root.left; empty: root.empty; start: root.start; ink: root.ink; accent: root.accent; on: root.on; size: root.size; act(what) => { root.act(what); } toggle(i) => { root.toggle(i); } }
+        if root.kind == "habits": RmwDeskHabitsFace { habits: root.habits; names: root.names; now: root.now; heading: root.heading; empty: root.empty; start: root.start; ink: root.ink; accent: root.accent; newest: root.newest; turn: root.newest-turn; held <=> root.keeps; act(what) => { root.act(what); } toggle(i) => { root.toggle(i); } }
+        if root.kind == "tasks": RmwDeskTasksFace { tasks: root.tasks; heading: root.heading; left: root.left; empty: root.empty; start: root.start; ink: root.ink; accent: root.accent; on: root.on; newest: root.newest; turn: root.newest-turn; held <=> root.keeps; act(what) => { root.act(what); } toggle(i) => { root.toggle(i); } }
         if root.kind == "water": RmwDeskWaterFace { water: root.water; words: root.words; unit: root.heading; ink: root.ink; size: root.size; act(what) => { root.act(what); } }
         if root.kind == "moon": RmwDeskMoonFace { moon: root.moon; name: root.heading; lit: root.words; ink: root.ink; size: root.size; }
         if root.kind == "system": RmwDeskSystemFace { meters: root.meters; ink: root.ink; accent: root.accent; size: root.size; }
-        if root.kind == "note": RmwDeskNoteFace { text: root.text; start: root.start; ink: root.ink; accent: root.accent; size: root.size; act(what) => { root.act(what); } }
+        if root.kind == "note": RmwDeskNoteFace { text: root.text; start: root.start; ink: root.ink; accent: root.accent; held <=> root.keeps; act(what) => { root.act(what); } }
         if root.kind == "eyes": RmwDeskEyesFace { look-x: root.look-x; look-y: root.look-y; blink: root.blink; ink: root.ink; }
     }
     if !root.clear: Rectangle {
@@ -1320,5 +1431,15 @@ export component RmwDesk inherits Window {
         border-width: 1.5px;
         border-color: root.held ? root.accent : root.accent.with-alpha(0);
         animate border-color { duration: 140ms; }
+    }
+    RmwDeskGrip {
+        width: 100%;
+        height: 100%;
+        edges: root.edges;
+        unit: 1px / root.zoom;
+        radius: root.radius;
+        // (Over a photo nobody knows what is there: white, with a dark rim.)
+        ink: root.kind == "photos" ? white : root.ink;
+        under: root.kind == "photos" ? black : root.tint;
     }
 }

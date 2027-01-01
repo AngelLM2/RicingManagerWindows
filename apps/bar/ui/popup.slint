@@ -80,6 +80,9 @@ export component RmwPopup inherits Window {
     out property <length> want-width: clamp(rows.preferred-width, 190px, 320px);
     out property <length> want-height: rows.preferred-height;
     forward-focus: keys;
+    // Opened again: from its first row.
+    public function top() { scroll.content-y = 0px; }
+    property <bool> by-keys; // not the mouse: the row is brought into view
 
     // The next row that can be chosen, from `at` on.
     pure function after(at: int, by: int) -> int {
@@ -95,15 +98,27 @@ export component RmwPopup inherits Window {
         border-width: 1px;
         border-color: root.foreground.with-alpha(12%);
     }
-    rows := VerticalLayout {
-        padding: 6px;
-        for item[i] in root.items: RmwPopupRow {
-            item: item;
-            foreground: root.foreground;
-            accent: root.accent;
-            current: root.current == i;
-            chosen => { root.choose(item.id); }
-            pointed => { root.current = i; }
+    // (A menu longer than the screen is high: PanelLook.cpp makes the window as high as there is room for.)
+    scroll := RmwScroll {
+        width: 100%;
+        height: 100%;
+        foreground: root.foreground;
+        content-height: rows.preferred-height;
+        rows := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: scroll.width;
+            height: self.preferred-height;
+            padding: 6px;
+            for item[i] in root.items: RmwPopupRow {
+                item: item;
+                foreground: root.foreground;
+                accent: root.accent;
+                current: root.current == i;
+                chosen => { root.choose(item.id); }
+                pointed => { root.by-keys = false; root.current = i; }
+                changed current => { if (self.current && root.by-keys) { scroll.see(self.y - 6px, self.height + 12px); } }
+            }
         }
     }
     keys := FocusScope {
@@ -115,6 +130,7 @@ export component RmwPopup inherits Window {
                 root.dismiss();
                 return accept;
             }
+            root.by-keys = true;
             if (event.text == Key.DownArrow || event.text == Key.Tab) {
                 if (root.after(root.current + 1, 1) >= 0) { root.current = root.after(root.current + 1, 1); }
                 return accept;

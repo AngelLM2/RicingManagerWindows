@@ -138,3 +138,71 @@ export component RmwHighlight inherits Rectangle {
     background: root.foreground.with-alpha(root.pressed ? 18% : root.hovered ? 10% : 0%);
     animate background { duration: 120ms; easing: ease-out; }
 }
+
+// Where one is in something that is longer than its place: a thin bar to look at, and to take hold of. There only
+// while it is longer.
+export component RmwScrollBar inherits Rectangle {
+    in property <color> foreground;
+    in property <length> whole;  // how long it is
+    in-out property <length> at; // the Flickable's content-y
+    out property <bool> held: hold.pressed || hold.has-hover;
+    property <bool> longer: root.whole > root.height + 1px;
+    property <length> track: root.height - grip.height;
+    width: 12px;
+    visible: root.longer;
+    grip := Rectangle {
+        x: 6px;
+        y: root.longer ? clamp(-root.at / (root.whole - root.height), 0, 1) * root.track : 0px;
+        width: 4px;
+        height: root.longer ? max(min(28px, root.height), root.height * (root.height / root.whole)) : 0px;
+        border-radius: 2px;
+        background: root.foreground.with-alpha(hold.pressed ? 46% : hold.has-hover ? 36% : 20%);
+    }
+    hold := TouchArea {
+        y: grip.y;
+        height: grip.height;
+        moved => {
+            if (self.pressed && root.track > 0px) {
+                root.at = -clamp((grip.y + self.mouse-y - self.pressed-y) / root.track, 0, 1) * (root.whole - root.height);
+            }
+        }
+    }
+}
+
+// Everything of ours that may be longer than its place scrolls in this one. What is in it says how long it is
+// (`content-height`).
+export component RmwScroll inherits Rectangle {
+    in property <color> foreground;
+    in property <bool> pans: true;     // a finger moves it; no: what is pressed there is for the window (a card that is dragged)
+    in property <length> beside: 0px;  // how far out to its right the bar is
+    in-out property <length> content-width <=> view.content-width;
+    in-out property <length> content-height <=> view.content-height;
+    in-out property <length> content-x <=> view.content-x;
+    in-out property <length> content-y <=> view.content-y;
+    out property <length> visible-width: view.width;
+    out property <length> visible-height: view.height;
+    out property <bool> held: bar.held;
+    // Scrolls as little as it takes to have that part of it in view.
+    public function see(from: length, long: length) {
+        root.content-y = max(-from, min(root.content-y, root.height - from - long));
+    }
+    view := Flickable {
+        width: 100%;
+        height: 100%;
+        interactive: root.pans && root.content-height > root.height;
+        @children
+    }
+    bar := RmwScrollBar {
+        x: parent.width - self.width + root.beside;
+        height: parent.height;
+        foreground: root.foreground;
+        whole: root.content-height;
+        at <=> view.content-y;
+    }
+}
+
+// The same as a list of which only the rows in sight exist. By this name and with these properties Slint's compiler
+// does so for the `for` inside it; the one of std-widgets is the same with 14 MB of a widget library behind it.
+export component ListView inherits RmwScroll {
+    @children
+}
