@@ -1,0 +1,615 @@
+import { Api, StudySubjectRow } from "../api.slint";
+import {
+    Button, Card, Choice, Hint, Icon, IconButton, Icons, LabeledSlider, Metrics, Problem, ScrollView, Section, SettingRow,
+    Theme, ValueComboBox, ValueLineEdit, ValueSwitch,
+} from "../common.slint";
+
+// The ring of the timer, in the subject's color.
+component Ring inherits Rectangle {
+    in property <float> part;
+    in property <color> tone;
+    in property <string> left;
+    property <length> side: min(root.width, root.height);
+    property <length> stroke: 11px;
+    property <float> r: 50 - (root.stroke / root.side) * 50;
+    property <angle> turn: clamp(root.part, 0, 0.9999) * 360deg;
+    Rectangle {
+        width: root.side;
+        height: root.side;
+        border-radius: root.side / 2;
+        border-width: root.stroke;
+        border-color: Theme.line;
+    }
+
+    if root.part > 0.004: Path {
+        width: root.side;
+        height: root.side;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: root.tone;
+        stroke-width: root.stroke;
+        stroke-line-cap: round;
+        fill: transparent;
+        MoveTo {
+            x: 50;
+            y: 50 - root.r;
+        }
+
+        ArcTo {
+            x: 50 + root.r * sin(root.turn);
+            y: 50 - root.r * cos(root.turn);
+            radius-x: root.r;
+            radius-y: root.r;
+            large-arc: root.turn > 180deg;
+            sweep: true;
+        }
+    }
+
+    Text {
+        text: root.left;
+        color: Theme.ink;
+        font-family: Theme.title-font;
+        font-size: 38px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// As it will be seen under the person's name.
+component Preview inherits Rectangle {
+    in property <string> kind;
+    in property <string> first;
+    in property <string> second;
+    in property <bool> shown: true;
+    height: content.preferred-height;
+    border-radius: 14px;
+    background: Theme.panel;
+    content := HorizontalLayout {
+        padding: 16px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 12px;
+                background: Theme.accent;
+                Icon {
+                    size: 26px;
+                    source: root.shown ? Icons.timer : Icons.close;
+                    color: Theme.on;
+                }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.shown ? root.kind : @tr("Nothing is shown");
+                color: Theme.dim;
+                font-size: 12.5px;
+                font-weight: 700;
+                overflow: elide;
+            }
+
+            if root.shown: Text {
+                text: root.first;
+                color: Theme.ink;
+                font-size: 15px;
+                font-weight: 700;
+                overflow: elide;
+            }
+
+            if root.shown && root.second != "": Text {
+                text: root.second;
+                color: Theme.ink;
+                font-size: 14px;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+component SubjectLine inherits HorizontalLayout {
+    in property <StudySubjectRow> subject;
+    spacing: 12px;
+    VerticalLayout {
+        alignment: center;
+        // Another color, each click.
+        dot := Rectangle {
+            width: 30px;
+            height: 30px;
+            border-radius: 15px;
+            background: root.subject.color;
+            border-width: paint.has-hover ? 3px : 0px;
+            border-color: Theme.line;
+            accessible-role: button;
+            accessible-label: @tr("Change the color of {}", root.subject.name);
+            accessible-action-default => {
+                Api.study-paint(root.subject.id);
+            }
+            paint := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Api.study-paint(root.subject.id);
+                }
+            }
+        }
+    }
+
+    ValueLineEdit {
+        horizontal-stretch: 1;
+        min-width: 120px;
+        shown: root.subject.name;
+        accessible-label: @tr("The subject's name");
+        accepted(words) => {
+            Api.study-rename(root.subject.id, words);
+        }
+    }
+
+    if Api.toggl-state == "on" && Api.toggl-projects.length > 1: ValueComboBox {
+        preferred-width: Api.narrow ? 130px : 210px;
+        model: Api.toggl-projects;
+        shown: root.subject.project;
+        accessible-label: @tr("Toggl project of {}", root.subject.name);
+        selected => {
+            Api.study-link(root.subject.id, self.current-index);
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            source: Icons.trash;
+            label: @tr("Remove {}", root.subject.name);
+            clicked => {
+                Api.study-remove(root.subject.id);
+            }
+        }
+    }
+}
+
+export component StudyPage inherits ScrollView {
+    property <int> moment;      // of Discord: 0 studying, 1 on a break, 2 the rest of the day
+    property <bool> opened-key;
+    VerticalLayout {
+        padding: Api.narrow ? 20px : Metrics.page-padding;
+        spacing: 30px;
+        alignment: start;
+
+        // ---- now ----
+        Card {
+            HorizontalLayout {
+                spacing: 26px;
+                Ring {
+                    width: Api.narrow ? 148px : 176px;
+                    height: self.width;
+                    part: Api.study-part;
+                    tone: Api.study-tone;
+                    left: Api.study-left;
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 12px;
+                    Hint {
+                        text: Api.study-phase == "focus" ? @tr("Focus") : Api.study-phase == "rest" ? @tr("Break")
+                            : Api.study-phase == "held" ? @tr("On hold") : Api.study-phase == "next-rest" ? @tr("Time for a break") : @tr("Shall we study?");
+                        font-size: 15px;
+                    }
+
+                    ValueComboBox {
+                        max-width: 320px;
+                        model: Api.study-choices;
+                        shown: Api.study-chosen;
+                        accessible-label: @tr("What you will study");
+                        selected => {
+                            Api.study-choose(self.current-index);
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 10px;
+                        Button {
+                            primary: true;
+                            icon: Api.study-runs ? Icons.pause : Icons.play;
+                            text: Api.study-runs ? @tr("Pause") : Api.study-phase == "idle" ? @tr("Start") : @tr("Go on");
+                            clicked => {
+                                Api.study-do("toggle");
+                            }
+                        }
+
+                        if Api.study-phase != "idle": Button {
+                            text: @tr("Skip");
+                            clicked => {
+                                Api.study-do("skip");
+                            }
+                        }
+
+                        if Api.study-phase != "idle": Button {
+                            text: @tr("End it");
+                            clicked => {
+                                Api.study-do("stop");
+                            }
+                        }
+                    }
+                }
+            }
+
+            // The last seven days.
+            HorizontalLayout {
+                padding-top: 12px;
+                spacing: 26px;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: Api.study-today;
+                        color: Theme.ink;
+                        font-family: Theme.title-font;
+                        font-size: 24px;
+                        font-weight: 700;
+                    }
+
+                    Hint {
+                        text: Api.study-streak > 1 ? @tr("today, and {} days in a row", Api.study-streak) : @tr("today");
+                    }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 74px;
+                    for day[i] in Api.study-week: Rectangle {
+                        property <length> step: parent.width / 7;
+                        x: i * self.step + 5px;
+                        width: self.step - 10px;
+                        height: parent.height;
+                        Rectangle {
+                            height: max(6px, (parent.height - 20px) * clamp(day.part, 0, 1));
+                            y: parent.height - 20px - self.height;
+                            border-radius: min(8px, self.height / 2);
+                            background: i == 6 ? Api.study-tone : Theme.line;
+                        }
+
+                        Text {
+                            y: parent.height - 16px;
+                            width: parent.width;
+                            height: 16px;
+                            text: day.name;
+                            color: Theme.dim;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- subjects ----
+        Section {
+            title: @tr("Subjects");
+            subtitle: @tr("What you study, each with its color.");
+            for subject in Api.study-subjects: SubjectLine {
+                subject: subject;
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                fresh := ValueLineEdit {
+                    horizontal-stretch: 1;
+                    placeholder-text: @tr("A new subject");
+                    accessible-label: @tr("A new subject");
+                    accepted(words) => {
+                        if (words != "") {
+                            Api.study-add(words);
+                            self.text = "";
+                        }
+                    }
+                }
+
+                Button {
+                    icon: Icons.plus;
+                    text: @tr("Add");
+                    clicked => {
+                        if (fresh.text != "") {
+                            Api.study-add(fresh.text);
+                            fresh.text = "";
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- times ----
+        Section {
+            title: @tr("Times");
+            LabeledSlider {
+                label: @tr("Focus");
+                minimum: 5;
+                maximum: 120;
+                step: 5;
+                unit: " min";
+                shown: Api.study-focus;
+                edited(value) => {
+                    Api.study-length("focus", value);
+                }
+            }
+
+            LabeledSlider {
+                label: @tr("Break");
+                minimum: 1;
+                maximum: 30;
+                unit: " min";
+                shown: Api.study-rest;
+                edited(value) => {
+                    Api.study-length("rest", value);
+                }
+            }
+
+            LabeledSlider {
+                label: @tr("Long break");
+                description: @tr("After a few focuses in a row.");
+                minimum: 5;
+                maximum: 60;
+                step: 5;
+                unit: " min";
+                shown: Api.study-long-rest;
+                edited(value) => {
+                    Api.study-length("longRest", value);
+                }
+            }
+
+            LabeledSlider {
+                label: @tr("Goal of the day");
+                description: Api.study-goal == 0 ? @tr("None.") : "";
+                minimum: 0;
+                maximum: 600;
+                step: 30;
+                unit: " min";
+                shown: Api.study-goal;
+                edited(value) => {
+                    Api.study-length("goal", value);
+                }
+            }
+
+            SettingRow {
+                label: @tr("The break begins by itself");
+                ValueSwitch {
+                    shown: Api.study-rests;
+                    accessible-label: @tr("The break begins by itself");
+                    toggled => {
+                        Api.study-flag("restsByItself", self.checked);
+                    }
+                }
+            }
+
+            SettingRow {
+                label: @tr("The next focus begins by itself");
+                ValueSwitch {
+                    shown: Api.study-focuses;
+                    accessible-label: @tr("The next focus begins by itself");
+                    toggled => {
+                        Api.study-flag("focusesByItself", self.checked);
+                    }
+                }
+            }
+
+            SettingRow {
+                label: @tr("A sound when each one ends");
+                ValueSwitch {
+                    shown: Api.study-sound;
+                    accessible-label: @tr("A sound when each one ends");
+                    toggled => {
+                        Api.study-flag("sound", self.checked);
+                    }
+                }
+            }
+        }
+
+        // ---- Toggl ----
+        Section {
+            title: "Toggl Track";
+            subtitle: @tr("What you study here is counted there too, each subject with its name. It stops in the breaks, and without the internet it is sent later.");
+            if Api.toggl-state == "on": SettingRow {
+                label: Api.toggl-name == "" ? @tr("Connected") : @tr("Connected as {}", Api.toggl-name);
+                description: Api.toggl-trouble == "full" ? @tr("Toggl asked us to wait a little; nothing is lost.")
+                    : Api.toggl-trouble == "away" ? @tr("Toggl does not answer now; it is sent later.") : "";
+                Button {
+                    text: @tr("Look for projects");
+                    clicked => {
+                        Api.toggl-refresh();
+                    }
+                }
+
+                Button {
+                    text: @tr("Disconnect");
+                    clicked => {
+                        Api.toggl-disconnect();
+                    }
+                }
+            }
+
+            if Api.toggl-trouble == "key": Problem {
+                text: @tr("Toggl does not know this key. Copy it again from your profile.");
+            }
+
+            if Api.toggl-state != "on" && !root.opened-key: HorizontalLayout {
+                alignment: start;
+                Button {
+                    primary: true;
+                    text: @tr("Connect Toggl");
+                    clicked => {
+                        root.opened-key = true;
+                    }
+                }
+            }
+
+            if Api.toggl-state != "on" && root.opened-key: VerticalLayout {
+                spacing: 12px;
+                Hint {
+                    text: @tr("In Toggl, open your profile and go to the end of the page: there is your API token. Copy it and paste it here. It stays in Windows' vault, on this PC only.");
+                }
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    key := ValueLineEdit {
+                        horizontal-stretch: 1;
+                        password: true;
+                        placeholder-text: @tr("Your API token");
+                        accessible-label: @tr("Your API token");
+                        enabled: Api.toggl-state != "busy";
+                    }
+
+                    Button {
+                        text: @tr("Open my profile");
+                        clicked => {
+                            Api.toggl-profile();
+                        }
+                    }
+
+                    Button {
+                        primary: true;
+                        enabled: key.text != "" && Api.toggl-state != "busy";
+                        text: Api.toggl-state == "busy" ? @tr("Connecting…") : @tr("Connect");
+                        clicked => {
+                            Api.toggl-connect(key.text);
+                            key.text = "";
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- Discord ----
+        Section {
+            title: "Discord";
+            subtitle: @tr("What your friends see under your name. You write it.");
+            SettingRow {
+                label: @tr("Show my activity");
+                description: Api.discord-showing ? @tr("It is on your profile now.") : "";
+                ValueSwitch {
+                    shown: Api.discord-on;
+                    accessible-label: @tr("Show my activity");
+                    toggled => {
+                        Api.discord-switch(self.checked);
+                    }
+                }
+            }
+
+            if Api.discord-on: VerticalLayout {
+                spacing: 16px;
+                Choice {
+                    alignment: start;
+                    label: @tr("When");
+                    model: [@tr("Studying"), @tr("On a break"), @tr("The rest of the day")];
+                    shown: root.moment;
+                    selected(which) => {
+                        root.moment = which;
+                    }
+                }
+
+                Preview {
+                    kind: Api.discord-cards[root.moment].says;
+                    first: Api.discord-cards[root.moment].seen-first;
+                    second: Api.discord-cards[root.moment].seen-second;
+                    shown: Api.discord-cards[root.moment].shown;
+                }
+
+                SettingRow {
+                    label: @tr("Show something then");
+                    ValueSwitch {
+                        shown: Api.discord-cards[root.moment].shown;
+                        accessible-label: @tr("Show something then");
+                        toggled => {
+                            Api.discord-card-flag(root.moment, "shown", self.checked);
+                        }
+                    }
+                }
+
+                if Api.discord-cards[root.moment].shown: VerticalLayout {
+                    spacing: 16px;
+                    SettingRow {
+                        label: @tr("It begins with");
+                        ValueComboBox {
+                            preferred-width: 200px;
+                            model: [@tr("Playing"), @tr("Listening to"), @tr("Watching"), @tr("Competing in")];
+                            shown: Api.discord-cards[root.moment].kind;
+                            accessible-label: @tr("It begins with");
+                            selected => {
+                                Api.discord-card-kind(root.moment, self.current-index);
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 8px;
+                        ValueLineEdit {
+                            shown: Api.discord-cards[root.moment].first;
+                            placeholder-text: @tr("The first line");
+                            accessible-label: @tr("The first line");
+                            accepted(words) => {
+                                Api.discord-card-words(root.moment, "first", words);
+                            }
+                        }
+
+                        ValueLineEdit {
+                            shown: Api.discord-cards[root.moment].second;
+                            placeholder-text: @tr("The second line, if you want one");
+                            accessible-label: @tr("The second line, if you want one");
+                            accepted(words) => {
+                                Api.discord-card-words(root.moment, "second", words);
+                            }
+                        }
+
+                        Hint {
+                            text: @tr("Write {subject} for what you are studying and {today} for how much you did today.");
+                        }
+                    }
+
+                    SettingRow {
+                        label: @tr("Show the time");
+                        ValueSwitch {
+                            shown: Api.discord-cards[root.moment].clock;
+                            accessible-label: @tr("Show the time");
+                            toggled => {
+                                Api.discord-card-flag(root.moment, "clock", self.checked);
+                            }
+                        }
+                    }
+                }
+
+                if Api.discord-needs-app: VerticalLayout {
+                    spacing: 8px;
+                    SettingRow {
+                        label: @tr("Your application's number");
+                        description: @tr("Discord shows activities in the name of an application. Make a free one with the name you want to be seen, and paste its Application ID.");
+                        Button {
+                            text: @tr("Open Discord's page");
+                            clicked => {
+                                Api.discord-portal();
+                            }
+                        }
+                    }
+
+                    ValueLineEdit {
+                        shown: Api.discord-app;
+                        placeholder-text: "Application ID";
+                        accessible-label: @tr("Your application's number");
+                        accepted(words) => {
+                            Api.discord-app-edited(words);
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: Metrics.nav-room;
+        }
+    }
+}
