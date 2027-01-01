@@ -100,13 +100,14 @@ component RmwDeskText inherits Text {
 component RmwDeskPicture inherits Image {
     in property <length> across;
     in property <length> down: root.across;
+    in property <bool> whole; // all of it is seen meanwhile (prints on nothing); no: it fills its place
     property <length> made: self.source.width * 1phx;
     property <length> high: self.source.height * 1phx;
     property <bool> fits: root.made > root.across - 2phx && root.made < root.across + 6phx
         && root.high > root.down - 2phx && root.high < root.down + 6phx;
     width: root.fits ? root.made : root.across;
     height: root.fits ? root.high : root.down;
-    image-fit: root.fits ? fill : cover;
+    image-fit: root.fits ? fill : root.whole ? contain : cover;
 }
 
 // A round button over the card.
@@ -697,12 +698,14 @@ component RmwDeskPhotoFace inherits Rectangle {
     if root.part < 1 && root.before.width > 0: RmwDeskPicture {
         across: root.width;
         down: root.height;
+        whole: root.prints;
         source: root.before;
         opacity: root.prints ? 1 - root.part : 1;
     }
     RmwDeskPicture {
         across: root.width;
         down: root.height;
+        whole: root.prints;
         source: root.photo;
         opacity: root.part;
     }
