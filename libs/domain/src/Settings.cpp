@@ -839,7 +839,8 @@ std::optional<LookChange> lookChangeFromName(std::string_view name) noexcept
 
 std::span<const std::string_view> buddyKinds() noexcept
 {
-    static constexpr auto kKinds = std::to_array<std::string_view>({"cat", "dog", "rabbit", "hamster"});
+    static constexpr auto kKinds = std::to_array<std::string_view>(
+        {"cat", "dog", "rabbit", "hamster", "brasa", "mare", "broto", "faisca"});
     return kKinds;
 }
 

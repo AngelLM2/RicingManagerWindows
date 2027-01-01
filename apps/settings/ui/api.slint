@@ -216,6 +216,7 @@ export struct BuddyChoice {
     name: string,
     picture: image,
     there: bool,
+    family: int,    // 0 the friends, 1 the ones of the elements
 }
 
 // Pointers Ricing Manager draws, in the edited rice's colors: a few of them, to choose from.
@@ -712,6 +713,8 @@ export global Api {
     callback pet-color-chosen(string /* value */);
     // The animal of the mouse: the person's, for every look (settings.toml [buddy]).
     in property <[BuddyChoice]> buddies;        // the first: none
+    in property <[BuddyChoice]> buddy-elements; // the section beside `buddies`
+    in property <int> buddy-family;             // the one of the animal there is
     in property <[BuddyChoice]> buddy-coats;    // of the one there is
     in property <int> buddy-size: 1;            // 0 small, 1 medium, 2 large
     in property <int> buddy-sound: 2;           // 0 none, 1 soft, 2 as it is, 3 loud

@@ -902,6 +902,42 @@ msgstr "Canela"
 msgid "Smoke"
 msgstr "Fumê"
 
+msgid "Ember"
+msgstr "Brasa viva"
+
+msgid "Ash"
+msgstr "Cinza de fogueira"
+
+msgid "Blue flame"
+msgstr "Chama azul"
+
+msgid "River"
+msgstr "Rio"
+
+msgid "Sea"
+msgstr "Mar"
+
+msgid "Dusk"
+msgstr "Entardecer"
+
+msgid "Forest"
+msgstr "Mata"
+
+msgid "Autumn"
+msgstr "Outono"
+
+msgid "Pink blossom"
+msgstr "Ipê-rosa"
+
+msgid "Storm"
+msgstr "Tempestade"
+
+msgid "Aurora"
+msgstr "Aurora"
+
+msgid "Nightfall"
+msgstr "Crepúsculo"
+
 msgid "Clock with the date"
 msgstr "Relógio com a data"
 
@@ -1808,8 +1844,17 @@ msgstr "Este rice.toml foi escrito à mão: salvar daqui mantém todas as config
 msgid "A friend for the mouse"
 msgstr "Um amigo para o mouse"
 
-msgid "It is your pointer: its paw is the tip. It runs with your hand, taps with each click, rolls with the wheel and naps when you rest. In games and full-screen videos the arrow is back."
-msgstr "Ele é o seu ponteiro: a patinha é a ponta. Corre com a sua mão, bate a patinha a cada clique, rola com a rodinha e cochila quando você descansa. Em jogos e vídeos em tela cheia, a seta volta."
+msgid "It walks with your hand, jumps on what you click, rolls with the wheel and naps when you rest. In games and full-screen videos only the arrow is there."
+msgstr "Ele anda com a sua mão, pula no que você clica, rola com a rodinha e cochila quando você descansa. Em jogos e vídeos em tela cheia, fica só a seta."
+
+msgid "Friends"
+msgstr "Amigos"
+
+msgid "Elements"
+msgstr "Elementais"
+
+msgid "Which animals"
+msgstr "Quais bichinhos"
 
 msgid "Where it is"
 msgstr "Onde ele fica"
@@ -1817,8 +1862,8 @@ msgstr "Onde ele fica"
 msgid "It is the pointer"
 msgstr "Ele é o ponteiro"
 
-msgid "Beside the arrow"
-msgstr "Ao lado da seta"
+msgid "It follows the arrow"
+msgstr "Segue a seta"
 
 msgid "Its size"
 msgstr "Tamanho"
@@ -1835,8 +1880,8 @@ msgstr "Grande"
 msgid "Its sounds"
 msgstr "Os sons"
 
-msgid "Soft paws for each click, and a voice of its own."
-msgstr "Patinhas macias a cada clique, e uma voz só dele."
+msgid "One for each click, and a voice of its own."
+msgstr "Um para cada clique, e uma voz só dele."
 
 msgid "Loud"
 msgstr "Alto"

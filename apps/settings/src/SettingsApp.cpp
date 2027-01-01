@@ -2764,7 +2764,7 @@ slint::Image SettingsApp::buddyPicture(std::string_view kind, std::string_view c
     {
         // It sits and looks at us, a little to the side; the square of its room that it fills.
         using bar::buddy::Kind;
-        const float square = *which == Kind::Rabbit ? 80.0F : *which == Kind::Hamster ? 62.0F : 70.0F;
+        const float square = *which == Kind::Rabbit ? 80.0F : *which == Kind::Hamster ? 62.0F : *which == Kind::Mare ? 78.0F : 72.0F;
         const float fromLeft = bar::buddy::kFeetX - (square * 0.5F);
         const float fromTop = bar::buddy::kFeetY - square + 5.0F;
         bar::buddy::Look look;
@@ -2826,14 +2826,24 @@ void SettingsApp::showBuddy()
     const auto& api = m_ui->global<Api>();
     const auto& words = m_ui->global<Words>();
     const domain::BuddySettings& buddy = m_settings->buddy;
-    std::vector<BuddyChoice> kinds = {{{}, words.invoke_buddy({}), {}, !buddy.there()}};
+    const BuddyChoice none = {{}, words.invoke_buddy({}), {}, !buddy.there(), 0};
+    std::array<std::vector<BuddyChoice>, 2> families = {{{none}, {none}}};
     for (const std::string_view kind : domain::buddyKinds())
     {
         const bool there = buddy.kind == kind;
-        kinds.push_back({shared(kind), words.invoke_buddy(shared(kind)),
-                         buddyPicture(kind, there ? buddy.coat : std::string_view(), 92.0F), there});
+        const auto which = bar::buddy::kindOf(kind);
+        const int family =
+            which && bar::buddy::familyOf(*which) == bar::buddy::Family::Elements ? 1 : 0;
+        families[static_cast<std::size_t>(family)].push_back(
+            {shared(kind), words.invoke_buddy(shared(kind)),
+             buddyPicture(kind, there ? buddy.coat : std::string_view(), 92.0F), there, family});
+        if (there)
+        {
+            api.set_buddy_family(family);
+        }
     }
-    api.set_buddies(modelOf(std::move(kinds)));
+    api.set_buddies(modelOf(std::move(families[0])));
+    api.set_buddy_elements(modelOf(std::move(families[1])));
     std::vector<BuddyChoice> coats;
     if (const auto kind = bar::buddy::kindOf(buddy.kind))
     {
@@ -2844,7 +2854,7 @@ void SettingsApp::showBuddy()
             coats.push_back({shared(coat.id),
                              words.invoke_buddy(shared(std::format("{}:{}", buddy.kind, coat.id))),
                              buddyPicture(buddy.kind, coat.id, 68.0F),
-                             known ? coat.id == buddy.coat : &coat == &all.front()});
+                             known ? coat.id == buddy.coat : &coat == &all.front(), 0});
         }
     }
     api.set_buddy_coats(modelOf(std::move(coats)));
