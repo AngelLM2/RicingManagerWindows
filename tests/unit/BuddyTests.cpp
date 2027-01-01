@@ -262,6 +262,11 @@ TEST(Buddy, ItsSoundsAreSoftAndClean)
         for (std::size_t s = 0; s < kSounds; ++s)
         {
             const auto wave = soundOf(static_cast<Kind>(k), static_cast<Sound>(s));
+            if (static_cast<Sound>(s) == Sound::TapLeft || static_cast<Sound>(s) == Sound::Lift)
+            {
+                EXPECT_NE(wave, soundOf(static_cast<Kind>(k), static_cast<Sound>(s), 1))
+                    << "not the same click twice";
+            }
             ASSERT_GT(wave.size(), 2'000U);
             EXPECT_LT(wave.size(), static_cast<std::size_t>(kSoundRate) * 2U);
             EXPECT_TRUE(

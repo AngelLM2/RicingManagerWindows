@@ -89,7 +89,8 @@ void Mind::say(Sound sound, float pitch, float loud)
 {
     if (m_heard.size() < 8)
     {
-        m_heard.push_back({sound, pitch, loud});
+        m_take = (m_take + 1 + static_cast<int>(chance() * (kTakes - 1))) % kTakes;
+        m_heard.push_back({sound, pitch, loud, m_take});
     }
 }
 
@@ -253,6 +254,10 @@ void Mind::release(Button button)
         m_drags = false;
         m_toySpeed = 0.0F;
         say(Sound::Bounce, voicePitch());
+    }
+    else if (!m_drags)
+    {
+        say(Sound::Lift, (button == Button::Right ? 1.07F : 1.0F) * (0.97F + (chance() * 0.06F)), 0.9F);
     }
 }
 

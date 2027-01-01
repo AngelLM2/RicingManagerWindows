@@ -23,6 +23,7 @@ enum class Sound : std::uint8_t
     TapLeft,
     TapRight,
     TapBoth,
+    Lift,  // the button comes back up
     Voice, // a meow, a woof, a squeak
     Purr,  // glad, in its own way
     Whoosh,
@@ -30,14 +31,16 @@ enum class Sound : std::uint8_t
     Bounce,
     Munch,
 };
-inline constexpr std::size_t kSounds = 9;
+inline constexpr std::size_t kSounds = 10;
 
 struct Heard
 {
     Sound sound = Sound::TapLeft;
     float pitch = 1.0F;
     float loud = 1.0F;
+    int take = 0; // of kTakes: no two clicks in a row are the same
 };
+inline constexpr int kTakes = 4;
 
 // Where it is: it is the pointer itself, its paw the tip of it; or it stays beside the arrow and runs after
 // it.
@@ -170,6 +173,7 @@ private:
     float m_level = -1.0F;
     bool m_muted = false;
     bool m_waits = false;
+    int m_take = 0;
     float m_blink = 9.0F;
     float m_nextBlink = 2.0F;
     float m_nextWhim = 6.0F; // something it does by itself
