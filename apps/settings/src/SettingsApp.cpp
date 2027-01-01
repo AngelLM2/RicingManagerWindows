@@ -1572,7 +1572,6 @@ void SettingsApp::refreshPlugins()
         }
         m_plugins = std::move(*reply);
         const auto& api = m_ui->global<Api>();
-        const auto& words = m_ui->global<Words>();
         const domain::Rice* rice = edited();
         std::vector<PluginRow> rows;
         for (const auto& entry : m_plugins)
