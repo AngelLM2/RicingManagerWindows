@@ -38,9 +38,9 @@ class Updater
 public:
     struct Listener
     {
-        std::function<void()> changed;                           // the menu and the status follow
-        std::function<void(const std::string& version)> ready;   // to be told to the person ("ask")
-        std::function<void(const std::string& version)> arrived; // this version came by itself
+        std::function<void()> changed;                                      // the menu and the status follow
+        std::function<void(const std::string& version, bool itself)> ready; // to be told to the person
+        std::function<void(const std::string& version)> arrived;            // this version came by itself
     };
 
     Updater(CoreServer& core, platform::MessageWindow& window, Listener listener);
@@ -59,6 +59,7 @@ public:
     // The person asked.
     [[nodiscard]] Result<void> look();
     [[nodiscard]] Result<void> install();
+    void later(); // not now: told again another day
     // The setup that waits ("" when none does, or it is being installed).
     [[nodiscard]] std::string ready() const;
     [[nodiscard]] bool busy() const noexcept { return m_doing != Doing::Nothing; }
@@ -87,6 +88,7 @@ private:
     void saveOrSay() const;
     void removeOldSetups() const;
     void publish();
+    void tell();
 
     CoreServer* m_core;
     platform::MessageWindow* m_window;

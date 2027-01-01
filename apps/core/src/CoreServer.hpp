@@ -138,6 +138,9 @@ public:
     void setOwnFiles(bool ours);
     // The companion of the mouse (settings.toml [buddy]): there with any look, and with none.
     void setBuddy(domain::BuddySettings buddy);
+    // Said on the screen by rmw-bar, which comes for it when there is nothing else of ours; nothing takes it
+    // away.
+    void setUpdateNotice(std::optional<bar::UpdateNotice> notice);
     [[nodiscard]] bool barOff() const;
     // The user's switch (bar.off, the emergency hotkey): saved, and the resident follows.
     void setBarOff(bool off);
@@ -333,7 +336,9 @@ private:
     bool m_startWinKey = true;                            // settings.toml [start] win_key
     bool m_ownFiles = false;                              // settings.toml [files] use_ours
     std::string m_startLanguage = "en";                   // the words of our Start menu
-    domain::BuddySettings m_buddy;                        // settings.toml [buddy]
+    std::optional<bar::UpdateNotice> m_updateNotice;
+    bool m_noticeKnown = false;
+    domain::BuddySettings m_buddy; // settings.toml [buddy]
     bool m_buddyRead = false;
     bool m_buddyRests = false; // mirrors meta "buddy_rests": the original Windows came back, and it went too
     bool m_barOff = false;     // mirrors meta "bar_off"

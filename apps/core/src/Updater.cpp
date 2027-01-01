@@ -151,6 +151,10 @@ void Updater::start()
         return;
     }
     armInstall();
+    if (works() && m_mode != UpdateMode::Off && updates::worthTelling(m_state, now()))
+    {
+        tell();
+    }
 }
 
 void Updater::setMode(UpdateMode mode)
@@ -261,7 +265,7 @@ void Updater::looked(const Look& look, bool asked)
     m_doing = Doing::Nothing;
     m_downloading = false;
     m_failed = false;
-    bool tell = false;
+    bool worth = false;
     switch (look.result)
     {
     case LookResult::Newest:
@@ -276,11 +280,11 @@ void Updater::looked(const Look& look, bool asked)
         m_state.checkedAt = now();
         m_state.version = look.version;
         m_state.sha256 = look.sha256;
-        // Once for each version, and not to somebody who is looking at the answer.
-        tell = !asked && m_mode == UpdateMode::Ask && m_state.told != look.version;
-        if (tell || asked)
+        // Not to somebody who is looking at the answer.
+        worth = !asked && updates::worthTelling(m_state, now());
+        if (asked)
         {
-            m_state.told = look.version;
+            later();
         }
         break;
     case LookResult::Failed:
@@ -297,12 +301,26 @@ void Updater::looked(const Look& look, bool asked)
     saveOrSay();
     removeOldSetups();
     publish();
-    if (tell)
+    if (worth)
     {
-        m_listener.ready(m_state.version);
+        tell();
     }
     armCheck();
     armInstall();
+}
+
+// Whatever the person chose: what comes by itself is seen too, and may be wanted now.
+void Updater::tell()
+{
+    m_listener.ready(m_state.version, m_mode == UpdateMode::Auto && !updates::givenUp(m_state));
+    later();
+    saveOrSay();
+}
+
+void Updater::later()
+{
+    m_state.told = m_state.version;
+    m_state.toldAt = now();
 }
 
 // ---- installing it -----------------------------------------------------------------------------------

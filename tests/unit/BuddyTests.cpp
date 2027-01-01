@@ -277,6 +277,21 @@ TEST(Buddy, ItsSoundsAreSoftAndClean)
     }
 }
 
+TEST(UpdateNotice, GoesInThePlanByItself)
+{
+    rmw::bar::Plan plan;
+    plan.update = rmw::bar::UpdateNotice{.version = "3.3.1", .arrived = false, .itself = true};
+    EXPECT_FALSE(rmw::bar::isEmpty(plan)) << "somebody has to say it, look or no look";
+    EXPECT_FALSE(rmw::bar::hasLook(plan));
+    const auto read = rmw::bar::planFromJson(rmw::bar::toJson(plan));
+    ASSERT_TRUE(read.has_value());
+    EXPECT_EQ(read->update, plan.update);
+    EXPECT_EQ(rmw::bar::after(plan, {}, L"C:\\rices\\b").update, plan.update);
+    plan.update->version = "3.3.1/../../evil";
+    EXPECT_FALSE(rmw::bar::planFromJson(rmw::bar::toJson(plan))->update.has_value())
+        << "it goes in an address";
+}
+
 TEST(Buddy, GoesInThePlanByItself)
 {
     rmw::bar::Plan plan;

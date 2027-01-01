@@ -40,6 +40,7 @@ add_library(rmw_bar_ui STATIC
     src/MediaWidget.cpp
     src/MenuWindow.cpp
     src/MouseEar.cpp
+    src/Notice.cpp
     src/Offscreen.cpp
     src/PanelLook.cpp
     src/Personal.cpp
@@ -79,6 +80,7 @@ target_link_libraries(rmw_bar_ui PUBLIC
     rmw::providers
     rmw::settings_model
     rmw::tiling
+    rmw::updates
     Slint::Slint
     dwmapi
     gdi32
@@ -97,7 +99,7 @@ target_link_libraries(rmw_bar_ui PUBLIC
 )
 rmw_embed_bar_ui(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui" "${PROJECT_SOURCE_DIR}/apps/settings/ui/fonts/Onest.ttf")
 rmw_build_screens(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui"
-    desk island popup tip prompt start customize tray-panel icon bar bar-column)
+    desk island popup tip prompt start customize tray-panel icon notice bar bar-column)
 rmw_configure_target(rmw_bar_ui)
 rmw_add_pixels(rmw_bar_ui
     SOURCES

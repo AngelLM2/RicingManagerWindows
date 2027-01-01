@@ -9,6 +9,7 @@
 #include "rmw/client/CoreClient.hpp"
 #include "rmw/domain/CursorArt.hpp"
 #include "rmw/domain/IconArt.hpp"
+#include "rmw/domain/PluginManifest.hpp"
 #include "rmw/ipc/JsonRpc.hpp"
 #include "rmw/settings/Model.hpp"
 #include "rmw/settings/WallpaperEngine.hpp"

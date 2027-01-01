@@ -7,6 +7,7 @@
 #include "Desk.hpp"
 #include "Island.hpp"
 #include "LockWidgets.hpp"
+#include "Notice.hpp"
 #include "PetWindow.hpp"
 #include "PluginBridge.hpp"
 #include "PluginWidgets.hpp"
@@ -136,6 +137,7 @@ private:
     void wearPins(const Shown& shown) const; // its docks have the apps its config says
     void showPet();
     void showBuddy();
+    void showNotice();
     void petMenu();
     void changePet(std::optional<domain::PetConfig> pet);
     void showIsland();
@@ -177,6 +179,7 @@ private:
     std::unique_ptr<LockWidgets> m_lock;
     std::unique_ptr<PetWindow> m_pet;
     std::unique_ptr<BuddyWindow> m_buddy;
+    std::unique_ptr<Notice> m_notice;
     bool m_settled = false; // a plan was shown before: what comes now was asked for just now
     domain::PetConfig m_petShown;
     std::unique_ptr<Island> m_island;

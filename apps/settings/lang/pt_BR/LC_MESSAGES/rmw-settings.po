@@ -2315,8 +2315,8 @@ msgstr "Atualizar agora"
 msgid "Install them"
 msgstr "Instalar"
 
-msgid "By itself: while nobody is using the PC. Your look and your settings stay."
-msgstr "Sozinho: quando ninguém está usando o PC. Seu visual e suas configurações ficam."
+msgid "You are told on the screen when there is one. By itself: it goes in while nobody is using the PC. Your look and your settings stay."
+msgstr "Você é avisado na tela quando houver uma. Sozinhas: entram enquanto ninguém usa o PC. Seu visual e suas escolhas ficam."
 
 msgid "By itself"
 msgstr "Sozinho"
