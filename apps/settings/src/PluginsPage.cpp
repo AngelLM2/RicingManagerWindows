@@ -11,6 +11,7 @@
 #include "rmw/domain/PluginApi.hpp"
 #include "rmw/json/Json.hpp"
 #include "rmw/platform/FileSystem.hpp"
+#include "rmw/platform/Pipe.hpp"
 #include "rmw/plugins/HostPlan.hpp"
 #include "rmw/plugins/PluginFiles.hpp"
 #include "rmw/settings/PluginShelf.hpp"
