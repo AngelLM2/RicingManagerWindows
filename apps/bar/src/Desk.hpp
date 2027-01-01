@@ -80,6 +80,7 @@ private:
         PanelLook look;                 // its menu's and form's
         bar::DeskExtent extent;         // its room now, logical pixels
         bar::DeskFit fit;               // and how it is laid out there
+        std::optional<domain::DeskSize> before; // the size it was stretched from, to go back to
         std::unique_ptr<DeskFeed> feed; // last: it goes before what it feeds
     };
 

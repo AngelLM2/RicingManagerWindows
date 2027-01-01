@@ -284,7 +284,7 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
         .stretching = [this, self](const bar::Rect& from, unsigned edges, std::int32_t dx,
                                    std::int32_t dy) { stretching(*self, from, edges, dx, dy); },
         .stretched = [this, self] { stretched(*self); },
-        .classic = [this, self] { resize(*self, self->widget.size); },
+        .classic = [this, self] { resize(*self, self->before.value_or(self->widget.size)); },
         .keeps =
             [self] {
                 const auto keeps = self->instance->get_property("keeps");
@@ -490,6 +490,10 @@ void Desk::stretched(Card& card)
     const DeskScreen& screen = m_screens[card.screen];
     const bar::Rect rect = card.window->rect();
     const bar::DeskPlace at = bar::deskPlaceOf(rect, screen.work, screen.scale);
+    if (!card.widget.width && !card.widget.height)
+    {
+        card.before = card.widget.size;
+    }
     change(card, [&](domain::DeskWidget& widget) {
         widget.anchor = at.anchor;
         widget.x = at.x;

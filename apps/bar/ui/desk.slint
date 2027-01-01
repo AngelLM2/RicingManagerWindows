@@ -943,7 +943,20 @@ component RmwDeskHabitsFace inherits Rectangle {
     property <length> line: 31px;
     property <length> cell: 21px;
     property <length> days: root.narrow ? 26px : 7 * root.cell;
-    changed turn => { list.see(root.newest * root.line, root.line); }
+    changed turn => { late.left = 30; late.running = true; }
+    // The list is as long as its new row makes it only once it has been drawn: until then it would not scroll that far.
+    late := Timer {
+        property <int> left;
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.left -= 1;
+            if (self.left <= 0 || list.content-height > root.newest * root.line + 1px) {
+                self.running = false;
+                list.see(root.newest * root.line, root.line);
+            }
+        }
+    }
     property <[float]> turns: [0, 34, -40, 74, -78, 112];
     title := RmwDeskText { x: 0px; y: 0px; width: self.preferred-width; height: 24px; ink: root.ink; text: root.heading; font-size: 15px; font-weight: 700; }
     RmwDeskButton {
@@ -1052,7 +1065,20 @@ component RmwDeskTasksFace inherits Rectangle {
     in-out property <bool> held; // the mouse is on its scroll bar
     property <bool> narrow: root.width < 240px;
     property <length> line: 30px;
-    changed turn => { list.see(root.newest * root.line, root.line); }
+    changed turn => { late.left = 30; late.running = true; }
+    // The list is as long as its new row makes it only once it has been drawn: until then it would not scroll that far.
+    late := Timer {
+        property <int> left;
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.left -= 1;
+            if (self.left <= 0 || list.content-height > root.newest * root.line + 1px) {
+                self.running = false;
+                list.see(root.newest * root.line, root.line);
+            }
+        }
+    }
     HorizontalLayout {
         y: 0px;
         height: 24px;

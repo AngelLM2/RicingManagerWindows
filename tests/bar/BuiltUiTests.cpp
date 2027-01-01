@@ -180,14 +180,16 @@ TEST(BuiltUi, AListOfTheDesktopHasAllOfItsRows)
         // One that was just written is brought into view from wherever one is.
         scroll(window, low, 5'000.0F);
         EXPECT_EQ(press(), first) << kind;
-        card->set_property("newest", Value(29.0));
+        rows->push_back(*rows->row_data(0));
+        card->set_property("newest", Value(30.0));
         card->set_property("newest-turn", Value(1.0));
-        for (int i = 0; i < 4; ++i)
+        for (int i = 0; i < 8; ++i)
         {
+            std::this_thread::sleep_for(std::chrono::milliseconds(18));
             slint::platform::update_timers_and_animations();
             static_cast<void>(window->picture());
         }
-        EXPECT_EQ(press(), 29) << kind;
+        EXPECT_EQ(press(), 30) << kind;
         card->hide();
     }
 }
