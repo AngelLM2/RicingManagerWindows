@@ -58,8 +58,8 @@ slint::Image square(int side, std::uint32_t color)
 TEST(BuiltUi, EveryScreenIsThereAndSaysWhatItLacks)
 {
     rmw::test::ensureHeadless();
-    for (const char* name :
-         {"desk", "island", "popup", "tip", "prompt", "start", "customize", "tray-panel", "icon", "control", "calendar"})
+    for (const char* name : {"desk", "island", "popup", "tip", "prompt", "start", "customize", "tray-panel",
+                             "icon", "control", "calendar"})
     {
         EXPECT_NE(makeUi(name), nullptr) << name;
     }
@@ -75,6 +75,26 @@ TEST(BuiltUi, EveryScreenIsThereAndSaysWhatItLacks)
     EXPECT_TRUE(prompt->invoke("start"));
     EXPECT_FALSE(prompt->invoke("nothing"));
     EXPECT_FALSE(prompt->set_callback("nothing", [](std::span<const Value>) { return Value(); }));
+}
+
+TEST(BuiltUi, ACardIsAsHighAsItsWordsBeforeItHasASize)
+{
+    rmw::test::ensureHeadless();
+    const Ui card = makeUi("notice");
+    card->set_property("heading", text("Version 3.3.1 is ready"));
+    card->set_property(
+        "words", text("It goes in by itself when you are away for a while, or now: it takes a moment."));
+    card->set_property("does", text("Update now"));
+    card->set_property("later", text("Later"));
+    const auto height = [&card] { return card->get_property("want-height")->to_number().value_or(0.0); };
+    const double before = height();
+    EXPECT_GT(before, 100.0);
+    EXPECT_LT(before, 200.0) << "two lines of words, not one for each letter";
+    card->show();
+    rmw::test::HeadlessPlatform::last->resize(384, static_cast<std::uint32_t>(std::lround(before)));
+    static_cast<void>(rmw::test::HeadlessPlatform::last->picture());
+    EXPECT_NEAR(height(), before, 1.0);
+    card->hide();
 }
 
 TEST(BuiltUi, AListGoesOnWithWhatChangesInIt)

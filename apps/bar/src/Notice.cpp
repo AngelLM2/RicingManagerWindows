@@ -94,6 +94,7 @@ bool Notice::ensure()
     }
     m_instance = std::move(made.instance);
     m_window = made.window;
+    useBarFont(m_window->window()); // it may be all there is of ours on the screen
     m_instance->set_callback("act", [this](std::span<const Value> arguments) {
         const auto what = arguments.empty() ? std::nullopt : arguments[0].to_string();
         const std::string asked(what ? std::string_view(*what) : std::string_view());

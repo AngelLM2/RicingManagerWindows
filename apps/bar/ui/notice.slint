@@ -53,7 +53,7 @@ export component RmwNotice inherits Window {
         border-color: root.foreground.with-alpha(12%);
     }
     column := VerticalLayout {
-        width: root.width;
+        width: root.want-width; // (its height is asked for before the window has a size: the words would wrap at nothing)
         padding: 20px;
         spacing: 16px;
         HorizontalLayout {
