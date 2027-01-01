@@ -95,6 +95,9 @@ try {
             Copy-Item 'C:\rmw\build\bin' (Join-Path $work 'bin') -Recurse -Force
             for ($i = 0; $i -lt 60 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
             Start-Sleep -Seconds 5
+            # As the installer lays them: the plugins that come with the app.
+            New-Item -ItemType Directory -Force (Join-Path $work 'bin\plugins') | Out-Null
+            Copy-Item 'C:\rmw\plugins\examples' (Join-Path $work 'bin\plugins\examples') -Recurse -Force
             & (Join-Path $PSScriptRoot 'settings-tests.ps1') -Bin (Join-Path $work 'bin') -Work $work -Out $out *> $log
             $exitCode = $LASTEXITCODE
         }

@@ -227,6 +227,7 @@ component FieldEditor inherits SettingRow {
 // The plugin on show: what it is, what it may do, its settings in the edited rice.
 component Details inherits Rectangle {
     in property <PluginRow> plugin;
+    property <string> name: Words.plugin-name(root.plugin.id, root.plugin.name);
     background: Theme.panel;
     border-radius: 20px;
     vertical-stretch: 0;
@@ -239,7 +240,7 @@ component Details inherits Rectangle {
         VerticalLayout {
             spacing: 6px;
             Text {
-                text: Words.plugin-name(root.plugin.id, root.plugin.name);
+                text: root.name;
                 color: Theme.ink;
                 font-family: Theme.title-font;
                 font-size: 30px;
@@ -312,7 +313,7 @@ component Details inherits Rectangle {
             if root.plugin.state == "needs-approval": Button {
                 text: @tr("Approve");
                 primary: true;
-                accessible-label: @tr("Approve what {} asks for", root.plugin.name);
+                accessible-label: @tr("Approve what {} asks for", root.name);
                 clicked => {
                     Api.plugin-approve(root.plugin.id);
                 }
@@ -321,7 +322,7 @@ component Details inherits Rectangle {
             if root.plugin.can-enable && (root.plugin.state == "off" || root.plugin.state == "stopped"): Button {
                 text: @tr("Turn on");
                 primary: true;
-                accessible-label: @tr("Turn on {}", root.plugin.name);
+                accessible-label: @tr("Turn on {}", root.name);
                 clicked => {
                     Api.plugin-enable(root.plugin.id, true);
                 }
@@ -329,7 +330,7 @@ component Details inherits Rectangle {
 
             if root.plugin.can-enable && (root.plugin.state == "running" || root.plugin.state == "enabled"): Button {
                 text: @tr("Turn off");
-                accessible-label: @tr("Turn off {}", root.plugin.name);
+                accessible-label: @tr("Turn off {}", root.name);
                 clicked => {
                     Api.plugin-enable(root.plugin.id, false);
                 }
@@ -337,7 +338,7 @@ component Details inherits Rectangle {
 
             Button {
                 text: @tr("Uninstall");
-                accessible-label: @tr("Uninstall {}", root.plugin.name);
+                accessible-label: @tr("Uninstall {}", root.name);
                 clicked => {
                     Api.confirm-what = "remove-plugin";
                     Api.confirm-arg = root.plugin.id;
@@ -350,7 +351,7 @@ component Details inherits Rectangle {
             Button {
                 primary: !root.plugin.in-rice && root.plugin.state != "needs-approval" && !root.plugin.can-enable;
                 text: root.plugin.in-rice ? @tr("Remove from this rice") : @tr("Use in this rice");
-                accessible-label: root.plugin.in-rice ? @tr("Remove {} from this rice", root.plugin.name) : @tr("Use {} in this rice", root.plugin.name);
+                accessible-label: root.plugin.in-rice ? @tr("Remove {} from this rice", root.name) : @tr("Use {} in this rice", root.name);
                 clicked => {
                     Api.plugin-use(root.plugin.id, !root.plugin.in-rice);
                 }
