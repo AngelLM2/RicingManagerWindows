@@ -5,6 +5,7 @@
   "connected": true,
   "look": {
    "alert": "$#F7768E",
+   "sheet": "$#24283B",
    "dark": true,
    "bg": "$#1A1B26",
    "panel": "$#24283B",
@@ -18,6 +19,7 @@
   },
   "edit-look": {
    "alert": "$#F7768E",
+   "sheet": "$#24283B",
    "dark": true,
    "bg": "$#1A1B26",
    "panel": "$#24283B",
@@ -86,6 +88,7 @@
     "description": "A quiet night city: deep blue, one bright moon.",
     "look": {
      "alert": "$#F7768E",
+     "sheet": "$#24283B",
      "dark": true,
      "bg": "$#1A1B26",
      "panel": "$#24283B",
@@ -141,6 +144,7 @@
     "description": "A stage of teal and pink, with a dock that grows under the pointer.",
     "look": {
      "alert": "$#7B5CFF",
+     "sheet": "$#161D3D",
      "dark": true,
      "bg": "$#0B1026",
      "panel": "$#161D3D",
@@ -193,6 +197,7 @@
     "description": "Paper, petals and a small island at the top.",
     "look": {
      "alert": "$#D7827E",
+     "sheet": "$#FFFDF9",
      "dark": false,
      "bg": "$#FAF4ED",
      "panel": "$#FFFDF9",
@@ -244,6 +249,7 @@
     "description": "Warm dark chocolate with a bar standing at the side.",
     "look": {
      "alert": "$#FAB387",
+     "sheet": "$#2A2B40",
      "dark": true,
      "bg": "$#1E1E2E",
      "panel": "$#2A2B40",

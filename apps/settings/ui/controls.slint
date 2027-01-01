@@ -42,11 +42,13 @@ export component Pressable inherits Rectangle {
     }
     forward-focus: focus-scope;
     property <bool> rested: touch.has-hover && !touch.pressed && root.tip != "";
+    property <string> told;
     changed rested => {
         if (root.rested) {
+            root.told = root.tip;
             Tip.ask(root.tip, root.absolute-position.x + root.width / 2, root.absolute-position.y, root.absolute-position.y + root.height);
         } else {
-            Tip.leave(root.absolute-position.x + root.width / 2, root.absolute-position.y);
+            Tip.leave(root.told);
         }
     }
 
@@ -163,8 +165,8 @@ export global Tip {
         self.asked = name;
     }
     // The pointer went from one to the next: the next one's may be here already.
-    public function leave(x: length, top: length) {
-        if (self.x == x && self.top == top) {
+    public function leave(name: string) {
+        if (self.asked == name || self.text == name) {
             self.hide();
         }
     }

@@ -29,7 +29,7 @@ WIDGETS = {"start": "Start button", "workspaces": "Workspaces (tiling)", "window
 
 
 def look(name):
-    return {"alert": "$#" + LOOKS[name]["accent3"]} | {k: v if k == "dark" else "$#" + v for k, v in LOOKS[name].items()}
+    return {"alert": "$#" + LOOKS[name]["accent3"], "sheet": "$#" + LOOKS[name]["panel"]} | {k: v if k == "dark" else "$#" + v for k, v in LOOKS[name].items()}
 
 
 def bar(name):
