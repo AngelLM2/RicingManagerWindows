@@ -254,6 +254,7 @@ bool WallpaperApp::loadPlan()
     {
         m_plan = std::move(*plan); // only the sound: the picture goes on
         updateSound();
+        writeStatus();
     }
     else if (*plan != m_plan)
     {
@@ -276,6 +277,7 @@ void WallpaperApp::loadComputer()
     const bool otherCard = computer.graphics != m_computer.graphics;
     m_computer = computer;
     updateSound();
+    writeStatus();
     if (otherCard)
     {
         m_cardRefused = false;
