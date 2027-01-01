@@ -237,7 +237,16 @@ Check 'delete:is-in-the-bin' (@($recycled.Items() | Where-Object { $_.Name -like
 Keys '^z'
 Check 'delete:undone' (Wait-Until { (Test-Path "$pics\notes.txt") -and ([IO.File]::ReadAllText("$pics\notes.txt") -eq 'hello') } 10)
 # For good only with Windows' own question.
-function Question { $h = [IntPtr]::Zero; while (($h = [Rmw.Hand]::FindWindowExW([IntPtr]::Zero, $h, '#32770', [NullString]::Value)) -ne [IntPtr]::Zero) { $id = [uint32]0; [void][Rmw.Hand]::GetWindowThreadProcessId($h, [ref]$id); if ([Rmw.Hand]::IsWindowVisible($h) -and (Ours | Where-Object Id -eq $id)) { return $h } } ; return $null }
+function Question {
+    foreach ($type in '#32770', 'OperationStatusWindow') {
+        $h = [IntPtr]::Zero
+        while (($h = [Rmw.Hand]::FindWindowExW([IntPtr]::Zero, $h, $type, [NullString]::Value)) -ne [IntPtr]::Zero) {
+            $id = [uint32]0; [void][Rmw.Hand]::GetWindowThreadProcessId($h, [ref]$id)
+            if ([Rmw.Hand]::IsWindowVisible($h) -and (Ours | Where-Object Id -eq $id)) { return $h }
+        }
+    }
+    return $null
+}
 [void](Wait-Until { $null -ne (File-Item 'budget.csv') }); Click-File 'budget.csv'; Keys '+{DEL}'
 $asked = Wait-Until { $null -ne (Question) } 6; Shot 'for-good'
 Check 'delete:for-good-asks' $asked
@@ -255,8 +264,12 @@ Click-File 'Trip' -Twice
 Check 'open:folder' (Wait-Until { (Title-Of $window) -eq 'Trip' }) (Title-Of $window)
 Keys '^v'; Check 'paste:copied' (Wait-Until { (Test-Path "$trip\notes.txt") -and (Test-Path "$pics\notes.txt") })
 Start-Sleep -Milliseconds 500; Keys '^v'
-Check 'paste:beside-itself' (Wait-Until { @(Get-ChildItem $trip -Filter '*.txt').Count -eq 2 -or $null -ne (Question) } 8); Shot 'pasted'
-if (Question) { Keys '{ESC}'; Start-Sleep -Milliseconds 400 }
+Check 'paste:taken-name-asks' (Wait-Until { $null -ne (Question) } 8); Shot 'pasted'
+$ask = Question; if ($ask) { [void][Rmw.Hand]::PostMessageW($ask, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
+Check 'paste:the-question-closes' (Wait-Until { $null -eq (Question) } 6)
+[void][Rmw.Hand]::SetForegroundWindow($window); Click-File 'notes.txt'; Keys '^c'; Keys '^v'
+Check 'paste:beside-itself' (Wait-Until { @(Get-ChildItem $trip -Filter '*.txt').Count -eq 2 } 8) ((Get-ChildItem $trip).Name -join ',')
+Start-Sleep -Milliseconds 500; Keys '^z'; [void](Wait-Until { @(Get-ChildItem $trip -Filter '*.txt').Count -eq 1 } 8)
 [void][Rmw.Hand]::SetForegroundWindow($window)
 Click-File 'notes.txt'; Keys '^x'; Start-Sleep -Milliseconds 300; Shot 'cut'
 Keys '%{LEFT}'; Check 'back' (Wait-Until { (Title-Of $window) -eq 'Photos' })
