@@ -118,7 +118,16 @@ function Click-File([string] $Name, [switch] $Right, [switch] $Twice) {
     if (-not (Wait-Until { $null -ne (File-Item $Name) } 5)) { Note 'not-in-sight' $Name; return }
     $at = Middle (File-Item $Name); Click-At $at[0] $at[1] -Right:$Right -Twice:$Twice
 }
-function Keys([string] $Text) { [System.Windows.Forms.SendKeys]::SendWait($Text); Start-Sleep -Milliseconds 350 }
+# Written only to rmw-files and its dialogs: a console that came to the front would take a Ctrl+C for itself.
+function Ours-In-Front {
+    $id = [uint32]0; [void][Rmw.Hand]::GetWindowThreadProcessId([Rmw.Hand]::GetForegroundWindow(), [ref]$id)
+    return [bool](Ours | Where-Object Id -eq $id)
+}
+function Keys([string] $Text) {
+    if (-not (Ours-In-Front) -and $script:window) { [void][Rmw.Hand]::SetForegroundWindow($script:window); Start-Sleep -Milliseconds 250 }
+    if (-not (Ours-In-Front)) { Note 'keys-not-sent' $Text; return }
+    [System.Windows.Forms.SendKeys]::SendWait($Text); Start-Sleep -Milliseconds 350
+}
 function Key([byte] $Code, [switch] $Release) { [Rmw.Hand]::keybd_event($Code, 0, $(if ($Release) { 2 } else { 0 }), [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }
 function Drag([int] $X, [int] $Y, [int] $ToX, [int] $ToY, [string] $Picture = '') {
     Point $X $Y; Start-Sleep -Milliseconds 150; Down; Start-Sleep -Milliseconds 120
@@ -357,7 +366,7 @@ $explorers = @($shell.Windows()).Count
 Check 'choice:no-explorer-too' ($explorers -eq 0) "$explorers"
 $r = Invoke-Rmw @('shutdown', '--wait')
 Check 'shutdown:closes-the-window' (Wait-Until { (Ours).Count -eq 0 } 10) $r.output
-Write-Settings
+Write-Settings "[files]`nuse_ours = false`n"
 [void](Invoke-Rmw @('apply', $rice, '--wait')); Start-Sleep -Seconds 4
 Key 0x5B; Key 0x45; Key 0x45 -Release; Key 0x5B -Release
 Check 'choice:off-is-windows' ((Wait-Until { @($shell.Windows()).Count -gt $explorers } 10) -and (Ours).Count -eq 0)
