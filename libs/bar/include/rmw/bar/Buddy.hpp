@@ -166,5 +166,8 @@ struct Picture
 
 // Draws it `scale` pixels to the unit. `into` keeps its memory from one frame to the next.
 void draw(const Look& look, const Pose& pose, std::span<const Mark> marks, float scale, Picture& into);
+// Only what is around it, the marks and the small arrow, over a picture that is there already, of this same
+// scale: for a companion somebody else drew (rmw/model/Model.hpp).
+void drawAround(const Look& look, const Pose& pose, std::span<const Mark> marks, float scale, Picture& over);
 
 } // namespace rmw::bar::buddy

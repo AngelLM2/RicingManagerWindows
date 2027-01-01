@@ -6,12 +6,15 @@
 #include "rmw/bar/BuddyMind.hpp"
 #include "rmw/domain/Color.hpp"
 #include "rmw/domain/Settings.hpp"
+#include "rmw/model/Model.hpp"
 #include "rmw/providers/Volume.hpp"
 
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
+#include <thread>
 #include <utility>
 
 namespace rmw::barapp
@@ -45,6 +48,7 @@ private:
     void look(); // where the pointer is, and on which monitor
     void speak();
     void draw();
+    void bringModel(); // the person's own, on a thread of its own
     void put();                                                 // where the hand is now, as it is drawn
     [[nodiscard]] std::pair<long, long> place() const noexcept; // its window's corner
     void point();                                               // Windows' pointers, as they should be now
@@ -73,6 +77,13 @@ private:
     std::chrono::steady_clock::time_point m_last;
     std::chrono::steady_clock::time_point m_looked; // for a full-screen app
     std::chrono::steady_clock::time_point m_waited; // for the pointer that says something loads
+
+    // Their own model, when it is one: nothing until it is read.
+    std::optional<model::Model> m_model;
+    model::Life m_life;
+    model::Painter m_painter;
+    std::filesystem::path m_companions;
+    std::jthread m_reader;
 
     bar::buddy::Picture m_picture;
     void* m_dc = nullptr;     // HDC

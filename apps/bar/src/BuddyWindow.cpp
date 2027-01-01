@@ -1,10 +1,12 @@
 #include "BuddyWindow.hpp"
 
 #include "MouseEar.hpp"
+#include "OwnModel.hpp"
 #include "ScreenWatch.hpp"
 #include "SlintPlatform.hpp"
 
 #include "rmw/base/Log.hpp"
+#include "rmw/base/Utf.hpp"
 #include "rmw/platform/Veil.hpp"
 
 #include <windows.h>
@@ -104,6 +106,7 @@ BuddyWindow::BuddyWindow(domain::BuddySettings settings, domain::Color scarf, bo
     , m_scarf(scarf)
     , m_kind(buddy::kindOf(m_settings.kind).value_or(buddy::Kind::Cat))
     , m_mind(m_kind, static_cast<std::uint32_t>(GetTickCount64()))
+    , m_companions(companionFolder(folder.parent_path()))
     , m_dot(std::move(folder))
     , m_last(std::chrono::steady_clock::now())
     , m_self(std::make_shared<BuddyWindow*>(this))
@@ -127,6 +130,7 @@ BuddyWindow::BuddyWindow(domain::BuddySettings settings, domain::Color scarf, bo
     SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
     look();
     point();
+    bringModel();
     if (greets)
     {
         m_mind.become(m_kind);
@@ -210,7 +214,8 @@ void BuddyWindow::wear(const domain::BuddySettings& settings, domain::Color scar
     {
         return;
     }
-    const bool another = m_settings.kind != settings.kind || m_settings.coat != settings.coat;
+    const bool another = m_settings.kind != settings.kind || m_settings.coat != settings.coat ||
+                         m_settings.model != settings.model;
     const bool louder = m_settings.volume != settings.volume;
     const bool resized = m_settings.size != settings.size;
     m_settings = settings;
@@ -222,6 +227,7 @@ void BuddyWindow::wear(const domain::BuddySettings& settings, domain::Color scar
     }
     if (another)
     {
+        bringModel();
         m_mind.become(m_kind);
         speak();
     }
@@ -305,8 +311,15 @@ void BuddyWindow::look()
 
 void BuddyWindow::speak()
 {
+    const bool own = m_settings.kind == domain::kOwnBuddy;
     for (const buddy::Heard& heard : m_mind.heard())
     {
+        // (What the person's own model says nobody knows: it only clicks.)
+        if (own && (heard.sound == buddy::Sound::Voice || heard.sound == buddy::Sound::Purr ||
+                    heard.sound == buddy::Sound::Munch))
+        {
+            continue;
+        }
         m_voice.play(m_kind, heard, static_cast<float>(m_settings.volume) / 100.0F);
     }
 }
@@ -374,6 +387,10 @@ void BuddyWindow::tick()
         m_pointerHidden = m_settings.pointer && m_pointerSeen && is.known && !is.shows;
     }
     m_mind.step(passed);
+    if (m_model)
+    {
+        m_life.step(*m_model, {m_mind.pose(), m_mind.x(), m_mind.y(), m_mind.up(), m_mind.asleep()}, passed);
+    }
     speak();
     draw();
     const int pace = m_mind.pace();
@@ -385,6 +402,34 @@ void BuddyWindow::tick()
     SetTimer(hwnd, kTick, static_cast<UINT>(1000 / pace), nullptr);
 }
 
+void BuddyWindow::bringModel()
+{
+    m_reader = {}; // (one that is being read is waited for: a moment)
+    m_model.reset();
+    m_life = {};
+    if (m_settings.kind != domain::kOwnBuddy)
+    {
+        return;
+    }
+    m_reader = std::jthread([self = std::weak_ptr<BuddyWindow*>(m_self), name = m_settings.model,
+                             file = m_companions / utf8To16Lossy(m_settings.model)] {
+        auto read = readModel(file);
+        if (!read)
+        {
+            log::warn("buddy: {}: {}", name, read.error().toString());
+            return;
+        }
+        slint::invoke_from_event_loop([self, name, model = std::move(*read)] {
+            const auto alive = self.lock();
+            if (alive && (*alive)->m_settings.model == name)
+            {
+                (*alive)->m_model = model;
+                (*alive)->wake();
+            }
+        });
+    });
+}
+
 void BuddyWindow::draw()
 {
     const auto hwnd = static_cast<HWND>(m_window);
@@ -393,7 +438,19 @@ void BuddyWindow::draw()
     look.coat = m_settings.coat;
     look.scarf = m_scarf;
     look.wearsScarf = m_settings.scarf;
-    buddy::draw(look, m_mind.pose(), m_mind.marks(), m_zoom, m_picture);
+    if (m_settings.kind != domain::kOwnBuddy)
+    {
+        buddy::draw(look, m_mind.pose(), m_mind.marks(), m_zoom, m_picture);
+    }
+    else if (m_model)
+    {
+        m_painter.draw(*m_model, m_life.state(), fitOf(m_settings), m_zoom, m_picture);
+        buddy::drawAround(look, m_mind.pose(), m_mind.marks(), m_zoom, m_picture);
+    }
+    else
+    {
+        return; // it is being read
+    }
     if (m_picture.bgra.empty())
     {
         return;

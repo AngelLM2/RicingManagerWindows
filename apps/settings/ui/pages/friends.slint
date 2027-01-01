@@ -1,6 +1,6 @@
 import { Api, BuddyChoice, PetChoice } from "../api.slint";
 import {
-    Button, Choice, ColorRow, Grid, Hint, Icon, Icons, Metrics, Pressable, ScrollView, Section, SettingRow, Theme, ValueSwitch,
+    Button, Choice, ColorRow, Grid, Hint, Icon, Icons, LabeledSlider, Metrics, Pressable, Problem, ScrollView, Section, SettingRow, Theme, ValueSwitch,
 } from "../common.slint";
 import { EditingBanner } from "editing.slint";
 import { Words } from "../words.slint";
@@ -123,7 +123,7 @@ export component FriendsPage inherits ScrollView {
             HorizontalLayout {
                 alignment: start;
                 Choice {
-                    model: [@tr("Friends"), @tr("Elements")];
+                    model: [@tr("Friends"), @tr("Elements"), @tr("Yours")];
                     shown: root.family;
                     label: @tr("Which animals");
                     selected(i) => {
@@ -133,7 +133,7 @@ export component FriendsPage inherits ScrollView {
             }
 
             buddies := Grid {
-                property <[BuddyChoice]> shown: root.family == 1 ? Api.buddy-elements : Api.buddies;
+                property <[BuddyChoice]> shown: root.family == 2 ? Api.buddy-models : root.family == 1 ? Api.buddy-elements : Api.buddies;
                 item-min: 108px;
                 most: 5;
                 item-height: 142px;
@@ -146,6 +146,75 @@ export component FriendsPage inherits ScrollView {
                     buddy: buddy;
                     clicked => {
                         Api.buddy-chosen(buddy.id);
+                    }
+                }
+            }
+
+            if root.family == 2: VerticalLayout {
+                spacing: 12px;
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 10px;
+                    Button {
+                        primary: Api.buddy-models.length < 2;
+                        icon: Icons.plus;
+                        enabled: !Api.buddy-reading;
+                        text: Api.buddy-reading ? @tr("Opening…") : @tr("Choose a 3D model…");
+                        clicked => {
+                            Api.buddy-model-pick();
+                        }
+                    }
+
+                    if Api.buddy-own: Button {
+                        icon: Icons.trash;
+                        text: @tr("Take it away");
+                        clicked => {
+                            Api.buddy-model-remove("");
+                        }
+                    }
+                }
+
+                Hint {
+                    text: @tr("A .glb file, from Blender or from a site of 3D models. If it has its own walk, run or jump, it uses them.");
+                }
+
+                if Api.buddy-refused != "": Problem {
+                    text: Api.buddy-refused;
+                }
+            }
+
+            if Api.buddy-own && root.family == 2: VerticalLayout {
+                spacing: 14px;
+                SettingRow {
+                    label: @tr("Which way it looks");
+                    Button {
+                        icon: Icons.refresh;
+                        text: @tr("Turn it");
+                        clicked => {
+                            Api.buddy-model-turn();
+                        }
+                    }
+                }
+
+                LabeledSlider {
+                    label: @tr("How large it is");
+                    minimum: 50;
+                    maximum: 160;
+                    step: 5;
+                    unit: "%";
+                    shown: Api.buddy-grown;
+                    edited(value) => {
+                        Api.buddy-model-grown(value);
+                    }
+                }
+
+                LabeledSlider {
+                    label: @tr("How high it floats");
+                    minimum: 0;
+                    maximum: 40;
+                    shown: Api.buddy-high;
+                    edited(value) => {
+                        Api.buddy-model-high(value);
                     }
                 }
             }
@@ -168,7 +237,7 @@ export component FriendsPage inherits ScrollView {
                 }
             }
 
-            if Api.buddy-coats.length > 0: SettingRow {
+            if Api.buddy-coats.length > 0 || Api.buddy-own: SettingRow {
                 label: @tr("Where it is");
                 VerticalLayout {
                     alignment: center;
@@ -183,7 +252,7 @@ export component FriendsPage inherits ScrollView {
                 }
             }
 
-            if Api.buddy-coats.length > 0: SettingRow {
+            if Api.buddy-coats.length > 0 || Api.buddy-own: SettingRow {
                 label: @tr("Its size");
                 VerticalLayout {
                     alignment: center;
@@ -198,7 +267,7 @@ export component FriendsPage inherits ScrollView {
                 }
             }
 
-            if Api.buddy-coats.length > 0: SettingRow {
+            if Api.buddy-coats.length > 0 || Api.buddy-own: SettingRow {
                 label: @tr("Its sounds");
                 description: @tr("One for each click, and a voice of its own.");
                 VerticalLayout {

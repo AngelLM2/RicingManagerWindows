@@ -49,6 +49,7 @@ add_library(rmw_bar_ui STATIC
     src/PanelSamples.cpp
     src/PanelWords.cpp
     src/Panels.cpp
+    src/OwnModel.cpp
     src/Personal.cpp
     src/StudyLink.cpp
     src/PetWindow.cpp
@@ -82,6 +83,7 @@ target_link_libraries(rmw_bar_ui PUBLIC
     rmw::bar
     rmw::base
     rmw::domain
+    rmw::model
     rmw::platform
     rmw::plugins
     rmw::providers

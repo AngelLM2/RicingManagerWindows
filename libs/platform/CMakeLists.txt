@@ -13,6 +13,7 @@ rmw_add_library(platform
         src/Keyboard.cpp
         src/MessageWindow.cpp
         src/NativeTaskbar.cpp
+        src/Pictures.cpp
         src/Pipe.cpp
         src/Process.cpp
         src/Supervisor.cpp
@@ -45,6 +46,7 @@ rmw_add_library(platform
         shell32
         shlwapi
         user32
+        windowscodecs
         winhttp
         wtsapi32
 )

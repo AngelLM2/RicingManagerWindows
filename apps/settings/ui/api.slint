@@ -714,13 +714,24 @@ export global Api {
     // The animal of the mouse: the person's, for every look (settings.toml [buddy]).
     in property <[BuddyChoice]> buddies;        // the first: none
     in property <[BuddyChoice]> buddy-elements; // the section beside `buddies`
+    in property <[BuddyChoice]> buddy-models;   // the person's own 3D models
     in property <int> buddy-family;             // the one of the animal there is
+    in property <bool> buddy-own;               // it is one of the person's
+    in property <bool> buddy-reading;           // a file is being looked at
+    in property <string> buddy-refused;         // why the last file could not be used
+    in property <float> buddy-grown: 100;
+    in property <float> buddy-high;
     in property <[BuddyChoice]> buddy-coats;    // of the one there is
     in property <int> buddy-size: 1;            // 0 small, 1 medium, 2 large
     in property <int> buddy-sound: 2;           // 0 none, 1 soft, 2 as it is, 3 loud
     in property <bool> buddy-scarf: true;
     in property <bool> buddy-pointer: true;     // it is the pointer; else it runs after the arrow
     callback buddy-chosen(string /* id */);
+    callback buddy-model-pick();
+    callback buddy-model-remove(string /* id */);
+    callback buddy-model-turn();
+    callback buddy-model-grown(float);
+    callback buddy-model-high(float);
     callback buddy-coat-chosen(string /* id */);
     callback buddy-sized(int);
     callback buddy-sounded(int);

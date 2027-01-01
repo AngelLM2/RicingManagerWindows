@@ -19,6 +19,8 @@ find_package(wil CONFIG REQUIRED)
 add_executable(rmw_settings WIN32
     src/main.cpp
     src/Frame.cpp
+    src/OwnBuddy.cpp
+    "${PROJECT_SOURCE_DIR}/apps/bar/src/OwnModel.cpp"
     src/Painted.cpp
     src/SettingsApp.cpp
     src/Shell.cpp
@@ -45,6 +47,7 @@ target_link_libraries(rmw_settings PRIVATE
     rmw::domain
     rmw::ipc
     rmw::json
+    rmw::model
     rmw::package
     rmw::platform
     rmw::plugins

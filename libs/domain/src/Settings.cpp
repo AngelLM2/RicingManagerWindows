@@ -301,9 +301,19 @@ public:
             if (to.there() && std::ranges::find(buddyKinds(), to.kind) == buddyKinds().end())
             {
                 b.error("kind",
-                        std::format("unknown animal '{}' (known: cat, dog, rabbit, hamster)", to.kind));
+                        std::format("unknown animal '{}' (known: cat, dog, rabbit, hamster, brasa, mare, broto, faisca, own)", to.kind));
                 to.kind.clear();
             }
+            to.model = b.string("model").value_or("");
+            if ((to.kind == kOwnBuddy || !to.model.empty()) && !isModelName(to.model))
+            {
+                b.error("model", "a model is the name of a .glb file in the companion folder");
+                to.model.clear();
+                to.kind = to.kind == kOwnBuddy ? std::string() : to.kind;
+            }
+            to.turn = static_cast<int>(b.integer("turn", 0, 3).value_or(0));
+            to.grown = static_cast<int>(b.integer("grown", 50, 160).value_or(100));
+            to.high = static_cast<int>(b.integer("high", 0, 40).value_or(0));
             to.coat = b.string("coat").value_or("");
             const auto plain = [](char c) { return (c >= 'a' && c <= 'z') || c == '-'; };
             if (to.coat.size() > 24 || !std::ranges::all_of(to.coat, plain))
@@ -840,8 +850,18 @@ std::optional<LookChange> lookChangeFromName(std::string_view name) noexcept
 std::span<const std::string_view> buddyKinds() noexcept
 {
     static constexpr auto kKinds = std::to_array<std::string_view>(
-        {"cat", "dog", "rabbit", "hamster", "brasa", "mare", "broto", "faisca"});
+        {"cat", "dog", "rabbit", "hamster", "brasa", "mare", "broto", "faisca", kOwnBuddy});
     return kKinds;
+}
+
+bool isModelName(std::string_view name) noexcept
+{
+    constexpr std::size_t kLongest = 120;
+    constexpr std::string_view kEnd = ".glb";
+    return name.size() > kEnd.size() && name.size() <= kLongest && name.ends_with(kEnd) && name.front() != '.' &&
+           name.front() != ' ' && std::ranges::none_of(name, [](char c) {
+               return static_cast<unsigned char>(c) < 0x20 || std::string_view(R"(\/:*?"<>|)").contains(c);
+           });
 }
 
 std::string_view toString(UpdateMode mode) noexcept
@@ -960,6 +980,11 @@ std::string writeSettings(const Settings& settings)
         if (buddy.there())
         {
             text += "kind = " + tomlQuote(buddy.kind) + "\n";
+        }
+        if (!buddy.model.empty())
+        {
+            text += std::format("model = {}\nturn = {}\ngrown = {}\nhigh = {}\n", tomlQuote(buddy.model), buddy.turn,
+                                buddy.grown, buddy.high);
         }
         if (!buddy.coat.empty())
         {

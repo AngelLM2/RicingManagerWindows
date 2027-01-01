@@ -230,6 +230,11 @@ enum class UpdateMode : std::uint8_t
 struct BuddySettings
 {
     std::string kind; // one of buddyKinds(); "": none
+    // kind "own": a 3D model of the person's, <data>\companion\<model>, and how it stands.
+    std::string model;
+    int turn = 0;    // in quarters
+    int grown = 100; // per cent of the size it has by itself, 50 to 160
+    int high = 0;    // off the ground, 0 to 40
     std::string coat; // "": its first
     DeskSize size = DeskSize::Medium;
     int volume = 60;     // of its sounds, 0 (none) to 100
@@ -240,6 +245,9 @@ struct BuddySettings
     friend bool operator==(const BuddySettings&, const BuddySettings&) = default;
 };
 [[nodiscard]] std::span<const std::string_view> buddyKinds() noexcept;
+inline constexpr std::string_view kOwnBuddy = "own";
+// The name of a file in the companion's folder, and of nothing else.
+[[nodiscard]] bool isModelName(std::string_view name) noexcept;
 
 struct Settings
 {

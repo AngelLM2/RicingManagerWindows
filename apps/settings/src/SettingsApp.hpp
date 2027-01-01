@@ -5,6 +5,7 @@
 #include "Shell.hpp"
 #include "Thumbnails.hpp"
 
+#include "rmw/model/Model.hpp"
 #include "rmw/base/Error.hpp"
 #include "rmw/client/CoreClient.hpp"
 #include "rmw/domain/CursorArt.hpp"
@@ -102,6 +103,17 @@ private:
     void bindTiling();                         // the tiling page (M13)
     void bindUpdates();                        // new versions of the app
     void showUpdates(const ipc::Json& update); // what the core says of them
+    // The person's own models for the companion (OwnBuddy.cpp).
+    struct OwnBuddy
+    {
+        std::string name; // of its file
+        std::optional<model::Model> model;
+    };
+    void bindOwnBuddy();
+    void readOwnBuddies();
+    void showOwnBuddies();
+    void takeModel(const std::filesystem::path& file);
+    std::vector<OwnBuddy> m_ownBuddies;
     // The study page (StudyPage.cpp).
     void bindStudy();
     void followStudy(bool shown);

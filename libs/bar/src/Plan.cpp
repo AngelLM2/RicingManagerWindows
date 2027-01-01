@@ -844,6 +844,14 @@ Result<Plan> planFromJson(std::string_view text)
         domain::BuddySettings read;
         read.kind = json::stringOr(buddy, "kind", "");
         read.coat = json::stringOr(buddy, "coat", "");
+        read.model = json::stringOr(buddy, "model", "");
+        read.turn = static_cast<int>(std::clamp<std::int64_t>(json::intOr(buddy, "turn", 0), 0, 3));
+        read.grown = static_cast<int>(std::clamp<std::int64_t>(json::intOr(buddy, "grown", 100), 50, 160));
+        read.high = static_cast<int>(std::clamp<std::int64_t>(json::intOr(buddy, "high", 0), 0, 40));
+        if (read.kind == domain::kOwnBuddy && !domain::isModelName(read.model))
+        {
+            read.kind.clear();
+        }
         read.size = domain::deskSizeFromName(json::stringOr(buddy, "size", "")).value_or(read.size);
         read.volume =
             static_cast<int>(std::clamp<std::int64_t>(json::intOr(buddy, "volume", read.volume), 0, 100));
@@ -954,7 +962,9 @@ Json noticeToJson(const UpdateNotice& notice)
 Json buddyToJson(const domain::BuddySettings& buddy)
 {
     return {{"kind", buddy.kind},     {"coat", buddy.coat},   {"size", domain::toString(buddy.size)},
-            {"volume", buddy.volume}, {"scarf", buddy.scarf}, {"pointer", buddy.pointer}};
+            {"volume", buddy.volume}, {"scarf", buddy.scarf}, {"pointer", buddy.pointer},
+            {"model", buddy.model},   {"turn", buddy.turn},   {"grown", buddy.grown},
+            {"high", buddy.high}};
 }
 
 Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)

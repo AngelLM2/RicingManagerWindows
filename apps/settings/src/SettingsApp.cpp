@@ -2830,6 +2830,10 @@ void SettingsApp::showBuddy()
     std::array<std::vector<BuddyChoice>, 2> families = {{{none}, {none}}};
     for (const std::string_view kind : domain::buddyKinds())
     {
+        if (kind == domain::kOwnBuddy)
+        {
+            continue; // a section of its own (OwnBuddy.cpp)
+        }
         const bool there = buddy.kind == kind;
         const auto which = bar::buddy::kindOf(kind);
         const int family =
@@ -2844,6 +2848,7 @@ void SettingsApp::showBuddy()
     }
     api.set_buddies(modelOf(std::move(families[0])));
     api.set_buddy_elements(modelOf(std::move(families[1])));
+    showOwnBuddies();
     std::vector<BuddyChoice> coats;
     if (const auto kind = bar::buddy::kindOf(buddy.kind))
     {
@@ -3984,6 +3989,10 @@ void SettingsApp::bind()
             break;
         case Page::Desk:
         case Page::Friends:
+            if (page == Page::Friends)
+            {
+                readOwnBuddies();
+            }
             refreshStatus();
             ensureEditing(page);
             break;
@@ -5172,7 +5181,19 @@ void SettingsApp::bind()
     });
     api.on_buddy_chosen([this](const slint::SharedString& id) {
         changeBuddy([&](domain::BuddySettings& buddy) {
-            if (buddy.kind != text(id))
+            if (const std::string one = text(id); one.starts_with("own:"))
+            {
+                const std::string file = one.substr(4);
+                if (buddy.kind != domain::kOwnBuddy || buddy.model != file)
+                {
+                    buddy.turn = buddy.high = 0;
+                    buddy.grown = 100;
+                }
+                buddy.kind = domain::kOwnBuddy;
+                buddy.model = file;
+                buddy.coat.clear();
+            }
+            else if (buddy.kind != text(id))
             {
                 buddy.kind = text(id);
                 buddy.coat.clear();
@@ -6800,6 +6821,7 @@ void SettingsApp::bind()
     bindTiling();
     bindUpdates();
     bindStudy();
+    bindOwnBuddy();
     api.on_settings_edited([this] {
         const auto& api = m_ui->global<Api>();
         applyLanguage();

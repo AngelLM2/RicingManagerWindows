@@ -1378,6 +1378,7 @@ public:
     void arrow();
     void mark(const Mark& mark);
     void into(Picture& picture) const;
+    void over(Picture& picture) const;
 
 private:
     [[nodiscard]] float unitX(int x) const noexcept
@@ -2173,6 +2174,28 @@ void Canvas::into(Picture& picture) const
     }
 }
 
+void Canvas::over(Picture& picture) const
+{
+    Picture mine;
+    into(mine);
+    for (std::size_t i = 0; i < mine.bgra.size() && i < picture.bgra.size(); ++i)
+    {
+        const std::uint32_t top = mine.bgra[i];
+        const std::uint32_t left = 255U - (top >> 24U);
+        if (left == 255U)
+        {
+            continue;
+        }
+        std::uint32_t both = 0;
+        for (std::uint32_t shift = 0; shift < 32U; shift += 8U)
+        {
+            const std::uint32_t under = (((picture.bgra[i] >> shift) & 0xFFU) * left + 127U) / 255U;
+            both |= std::min(255U, ((top >> shift) & 0xFFU) + under) << shift;
+        }
+        picture.bgra[i] = both;
+    }
+}
+
 } // namespace
 
 void draw(const Look& look, const Pose& pose, std::span<const Mark> marks, float scale, Picture& into)
@@ -2210,6 +2233,21 @@ void draw(const Look& look, const Pose& pose, std::span<const Mark> marks, float
     }
     canvas.arrow();
     canvas.into(into);
+}
+
+void drawAround(const Look& look, const Pose& pose, std::span<const Mark> marks, float scale, Picture& over)
+{
+    if (over.bgra.empty() || (marks.empty() && pose.arrow <= 0.02F))
+    {
+        return;
+    }
+    Canvas canvas(look, pose, scale, over.width, over.height);
+    for (const Mark& mark : marks)
+    {
+        canvas.mark(mark);
+    }
+    canvas.arrow();
+    canvas.over(over);
 }
 
 } // namespace rmw::bar::buddy

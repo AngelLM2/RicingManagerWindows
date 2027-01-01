@@ -1856,8 +1856,35 @@ msgstr "Amigos"
 msgid "Elements"
 msgstr "Elementais"
 
+msgid "Yours"
+msgstr "Seus"
+
 msgid "Which animals"
 msgstr "Quais bichinhos"
+
+msgid "Opening…"
+msgstr "Abrindo…"
+
+msgid "Choose a 3D model…"
+msgstr "Escolher um modelo 3D…"
+
+msgid "Take it away"
+msgstr "Tirar"
+
+msgid "A .glb file, from Blender or from a site of 3D models. If it has its own walk, run or jump, it uses them."
+msgstr "Um arquivo .glb, do Blender ou de um site de modelos 3D. Se ele já souber andar, correr ou pular, usa os movimentos dele."
+
+msgid "Which way it looks"
+msgstr "Para onde ele olha"
+
+msgid "Turn it"
+msgstr "Girar"
+
+msgid "How large it is"
+msgstr "O tamanho dele"
+
+msgid "How high it floats"
+msgstr "Quanto ele flutua"
 
 msgid "Where it is"
 msgstr "Onde ele fica"
