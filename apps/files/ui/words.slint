@@ -1,0 +1,102 @@
+// What C++ names with a word of its own, in the person's language.
+export global Words {
+    public pure function place(what: string) -> string {
+        return what == "home" ? @tr("Home")
+            : what == "desktop" ? @tr("Desktop")
+            : what == "downloads" ? @tr("Downloads")
+            : what == "documents" ? @tr("Documents")
+            : what == "pictures" ? @tr("Pictures")
+            : what == "music" ? @tr("Music")
+            : what == "videos" ? @tr("Videos")
+            : what == "bin" ? @tr("Recycle Bin")
+            : what == "drive" ? @tr("Disk")
+            : "";
+    }
+
+    public pure function act(id: string) -> string {
+        return id == "open" ? @tr("Open")
+            : id == "open-window" ? @tr("Open in a new window")
+            : id == "open-with" ? @tr("Open with…")
+            : id == "open-folder" ? @tr("Open the folder it is in")
+            : id == "cut" ? @tr("Cut")
+            : id == "copy" ? @tr("Copy")
+            : id == "paste" ? @tr("Paste")
+            : id == "copy-path" ? @tr("Copy as path")
+            : id == "rename" ? @tr("Rename")
+            : id == "delete" ? @tr("Delete")
+            : id == "new-folder" ? @tr("New folder")
+            : id == "select-all" ? @tr("Select all")
+            : id == "undo" ? @tr("Undo")
+            : id == "refresh" ? @tr("Refresh")
+            : id == "explorer" ? @tr("Show in Windows' Explorer")
+            : id == "properties" ? @tr("Properties")
+            : id == "sort-0" ? @tr("Name")
+            : id == "sort-1" ? @tr("Date")
+            : id == "sort-2" ? @tr("Size")
+            : id == "sort-3" ? @tr("Kind")
+            : id == "sort-up" ? @tr("From first to last")
+            : id == "sort-down" ? @tr("From last to first")
+            : "";
+    }
+
+    public pure function keys(id: string) -> string {
+        return id == "open" ? "Enter"
+            : id == "cut" ? "Ctrl X"
+            : id == "copy" ? "Ctrl C"
+            : id == "paste" ? "Ctrl V"
+            : id == "rename" ? "F2"
+            : id == "delete" ? "Del"
+            : id == "new-folder" ? "Ctrl Shift N"
+            : id == "select-all" ? "Ctrl A"
+            : id == "undo" ? "Ctrl Z"
+            : id == "refresh" ? "F5"
+            : id == "properties" ? "Alt Enter"
+            : "";
+    }
+
+    public pure function problem(what: string) -> string {
+        return what == "denied" ? @tr("Windows does not let this folder be opened")
+            : what == "gone" ? @tr("This folder is not here anymore")
+            : what == "no-disk" ? @tr("There is no disk in this drive")
+            : what == "no-network" ? @tr("The network does not answer")
+            : what == "path" ? @tr("This is not the path of a folder")
+            : @tr("This folder could not be read");
+    }
+
+    public pure function name-problem(what: string) -> string {
+        return what == "empty" ? @tr("A name is needed")
+            : what == "character" ? @tr("A name cannot have \\ / : * ? \" < > |")
+            : what == "reserved" ? @tr("Windows keeps this name for itself")
+            : what == "ending" ? @tr("A name cannot end in a dot or a space")
+            : what == "long" ? @tr("This name is too long")
+            : what == "there" ? @tr("There is already something with this name here")
+            : "";
+    }
+
+    public pure function notice(what: string, detail: string) -> string {
+        return what == "deleted" ? @tr("In the Recycle Bin: {}", detail)
+            : what == "erased" ? @tr("Deleted: {}", detail)
+            : what == "moved" ? @tr("Moved: {}", detail)
+            : what == "copied" ? @tr("Copied: {}", detail)
+            : what == "renamed" ? @tr("Renamed: {}", detail)
+            : what == "undone" ? @tr("Undone")
+            : what == "path-copied" ? @tr("The path is copied")
+            : what == "not-opened" ? @tr("Could not open {}", detail)
+            : what == "not-deleted" ? @tr("Could not delete {}", detail)
+            : what == "not-moved" ? @tr("Could not move {}", detail)
+            : what == "not-copied" ? @tr("Could not copy {}", detail)
+            : what == "not-renamed" ? @tr("Could not rename {}", detail)
+            : what == "not-made" ? @tr("Could not make a folder here")
+            : what == "not-undone" ? @tr("That could not be undone")
+            : what == "not-a-path" ? @tr("There is no folder at {}", detail)
+            : "";
+    }
+
+    // "3 items": what a notice is about, when it is more than one.
+    public pure function items(count: int) -> string {
+        return count == 1 ? @tr("1 item") : @tr("{} items", count);
+    }
+    public pure function new-folder-name() -> string {
+        return @tr("New folder");
+    }
+}

@@ -57,7 +57,7 @@ function Wait-Until([scriptblock] $Condition, [double] $Seconds) {
     }
     return [bool](& $Condition)
 }
-function Ours { @(Get-Process rmw-core, rmw-bar, rmw-wallpaper, rmw-plugin-host, rmw-settings, rmw-tiler -ErrorAction SilentlyContinue) }
+function Ours { @(Get-Process rmw-core, rmw-bar, rmw-wallpaper, rmw-plugin-host, rmw-settings, rmw-files, rmw-tiler -ErrorAction SilentlyContinue) }
 # Windows' own taskbar: Explorer's Shell_TrayWnd (the bar has a window of that class too, for the tray).
 function Taskbar-Visible {
     $explorer = @(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object Id)
@@ -132,7 +132,7 @@ function Ours-Detail {
 # left in the build folder by an older build: every window closed itself at once).
 $version = if ((Split-Path $Setup -Leaf) -match 'RicingManager-(\d+\.\d+\.\d+)-setup') { $Matches[1] } else { '?' }
 function Wrong-Versions {
-    @('rmw-core.exe', 'rmw.exe', 'rmw-settings.exe', 'rmw-bar.exe', 'rmw-plugin-host.exe', 'rmw-wallpaper.exe', 'rmw-tiler.exe', 'rmw-elevated.exe') |
+    @('rmw-core.exe', 'rmw.exe', 'rmw-settings.exe', 'rmw-files.exe', 'rmw-bar.exe', 'rmw-plugin-host.exe', 'rmw-wallpaper.exe', 'rmw-tiler.exe', 'rmw-elevated.exe') |
         ForEach-Object { $stamped = (Get-Item (Join-Path $app $_) -ErrorAction SilentlyContinue).VersionInfo.ProductVersion; if ($stamped -ne $version) { "$_ $stamped" } }
 }
 # The settings window opens, finds the core and stays (a window that shows and closes 0.2 s later passed before).
@@ -186,7 +186,7 @@ $r = Install 'setup-1.log'
 Check 'installer:installs' ($r.code -eq 0) "exit $($r.code) in $($r.seconds) s"
 $said = Complaints 'setup-1.log'
 Check 'installer:says-nothing-is-wrong' (-not $said) "$said"
-$programs = 'rmw-core.exe', 'rmw.exe', 'rmw-settings.exe', 'rmw-bar.exe', 'rmw-plugin-host.exe', 'rmw-wallpaper.exe', 'rmw-tiler.exe', 'rmw-elevated.exe', 'slint_cpp.dll', 'vcruntime140.dll'
+$programs = 'rmw-core.exe', 'rmw.exe', 'rmw-settings.exe', 'rmw-files.exe', 'rmw-bar.exe', 'rmw-plugin-host.exe', 'rmw-wallpaper.exe', 'rmw-tiler.exe', 'rmw-elevated.exe', 'slint_cpp.dll', 'vcruntime140.dll'
 $missing = @($programs | Where-Object { -not (Test-Path (Join-Path $app $_)) })
 Check 'installer:programs-per-user' ($missing.Count -eq 0) ("in $app" + $(if ($missing) { '; missing ' + ($missing -join ', ') } else { '' }))
 $wrong = @(Wrong-Versions)

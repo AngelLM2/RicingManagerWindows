@@ -32,7 +32,7 @@ $rices = Join-Path $build 'rices'
 $out = Join-Path $root "build\package\$version"
 Write-Host "Ricing Manager $version"
 
-$programs = 'rmw-core.exe', 'rmw.exe', 'rmw-settings.exe', 'rmw-bar.exe', 'rmw-plugin-host.exe', 'rmw-wallpaper.exe', 'rmw-tiler.exe', 'rmw-elevated.exe'
+$programs = 'rmw-core.exe', 'rmw.exe', 'rmw-settings.exe', 'rmw-files.exe', 'rmw-bar.exe', 'rmw-plugin-host.exe', 'rmw-wallpaper.exe', 'rmw-tiler.exe', 'rmw-elevated.exe'
 if (-not $NoBuild) {
     # Every program is made by this build: one a build left out (v1.8.0: no Slint SDK, no bar and no
     # settings window) must not ship as the copy an older build left in bin\.

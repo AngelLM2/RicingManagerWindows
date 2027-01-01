@@ -116,6 +116,8 @@ struct Plan
     bool ourPanels = true; // what the network, the volume, the battery and the clock open (settings.toml)
     std::vector<PlanPlugin> plugins;
     std::vector<PlanAppIcon> appIcons;
+    bool ownFiles =
+        false; // folders open in rmw-files (the person's choice, put in by the core; no rice has it)
 
     [[nodiscard]] bool isOff(std::string_view part) const noexcept;
 };

@@ -1,0 +1,48 @@
+// The window's line icons: the settings window's, and a few it does not have.
+import { Icon, Icons } from "../../settings/ui/icons.slint";
+export { Icon, Icons }
+
+export global Marks {
+    out property <image> grid: @image-url("icons/grid.svg");
+    out property <image> list: @image-url("icons/list.svg");
+    out property <image> sort: @image-url("icons/sort.svg");
+    out property <image> cut: @image-url("icons/cut.svg");
+    out property <image> paste: @image-url("icons/paste.svg");
+    out property <image> folder-plus: @image-url("icons/folder-plus.svg");
+    out property <image> out-of-here: @image-url("icons/out.svg");
+    out property <image> pictures: @image-url("icons/pictures.svg");
+    out property <image> document: @image-url("icons/document.svg");
+    out property <image> clock: @image-url("icons/clock.svg");
+    out property <image> open: @image-url("icons/open.svg");
+
+    public pure function place(what: string) -> image {
+        return what == "home" ? Icons.home
+            : what == "desktop" ? Icons.monitor
+            : what == "downloads" ? Icons.download
+            : what == "documents" ? self.document
+            : what == "pictures" ? self.pictures
+            : what == "music" ? Icons.music
+            : what == "videos" ? Icons.video
+            : what == "bin" ? Icons.trash
+            : Icons.drive;
+    }
+
+    public pure function act(id: string) -> image {
+        return id == "open" ? self.open
+            : id == "open-window" ? Icons.window
+            : id == "open-with" ? Icons.icons
+            : id == "open-folder" ? Icons.files
+            : id == "cut" ? self.cut
+            : id == "copy" ? Icons.copy
+            : id == "paste" ? self.paste
+            : id == "copy-path" ? Icons.term
+            : id == "rename" ? Icons.edit
+            : id == "delete" ? Icons.trash
+            : id == "new-folder" ? self.folder-plus
+            : id == "select-all" ? Icons.check
+            : id == "undo" ? Icons.undo
+            : id == "refresh" ? Icons.refresh
+            : id == "explorer" ? self.out-of-here
+            : Icons.info;
+    }
+}

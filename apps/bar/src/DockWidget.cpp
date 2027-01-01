@@ -2,6 +2,7 @@
 
 #include "AppFaces.hpp"
 #include "BarWindow.hpp"
+#include "Folders.hpp"
 #include "PopupMenu.hpp"
 #include "Tooltip.hpp"
 #include "WindowList.hpp"
@@ -379,7 +380,7 @@ private:
     {
         if (group.windows.empty())
         {
-            platform::launchAppInBackground(group.pinnedId, "bar: dock");
+            folders::launch(group.pinnedId, "bar: dock");
             return;
         }
         const auto at = std::ranges::find(group.windows, m_tracker->foreground());
@@ -406,7 +407,7 @@ private:
     {
         if (!group.pinnedId.empty())
         {
-            platform::launchAppInBackground(group.pinnedId, "bar: dock");
+            folders::launch(group.pinnedId, "bar: dock");
         }
         else
         {

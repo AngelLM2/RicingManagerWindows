@@ -1,5 +1,6 @@
 #include "StartMenu.hpp"
 
+#include "Folders.hpp"
 #include "PopupMenu.hpp"
 #include "Trim.hpp"
 #include "Widgets.hpp"
@@ -159,7 +160,7 @@ void openKnownFolder(const KNOWNFOLDERID& folder)
     PWSTR path = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(folder, KF_FLAG_DEFAULT, nullptr, &path)))
     {
-        platform::openInBackground(path, "start menu");
+        folders::open(path, "start menu");
     }
     CoTaskMemFree(path);
 }
@@ -724,7 +725,7 @@ void StartMenu::more(std::string_view id)
 void StartMenu::launch(std::string_view id)
 {
     hide();
-    platform::launchAppInBackground(std::string(id), "start menu");
+    folders::launch(std::string(id), "start menu");
 }
 
 void StartMenu::place(std::string_view name)

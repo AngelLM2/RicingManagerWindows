@@ -73,6 +73,22 @@ TEST(SettingsFile, SaysWhosePanelsTheBarOpens)
         rmw::domain::parseSettings("schema = 1\n[panels]\nours = \"maybe\"\n", diagnostics, {}).has_value());
 }
 
+TEST(SettingsFile, SaysWhoOpensFolders)
+{
+    EXPECT_TRUE(rmw::domain::Settings{}.ownFiles);
+    EXPECT_EQ(rmw::domain::writeSettings({}).find("[files]"), std::string::npos);
+    rmw::domain::Diagnostics diagnostics;
+    const auto settings =
+        rmw::domain::parseSettings("schema = 1\n[files]\nuse_ours = false\n", diagnostics, {});
+    ASSERT_TRUE(settings.has_value());
+    EXPECT_FALSE(settings->ownFiles);
+    const auto again = rmw::domain::parseSettings(rmw::domain::writeSettings(*settings), diagnostics, {});
+    ASSERT_TRUE(again.has_value());
+    EXPECT_FALSE(again->ownFiles);
+    EXPECT_FALSE(
+        rmw::domain::parseSettings("schema = 1\n[files]\nuse_ours = \"yes\"\n", diagnostics, {}).has_value());
+}
+
 TEST(KeyChord, ParsesModifiersAndKeys)
 {
     const auto chord = KeyChord::parse("Ctrl+Win+Alt+D");

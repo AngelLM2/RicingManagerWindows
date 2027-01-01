@@ -2261,6 +2261,12 @@ msgstr "Painéis do próprio Ricing Manager"
 msgid "A click on the network, the volume, the battery or the clock of the bar. Turned off, Windows' own open."
 msgstr "Um clique na rede, no volume, na bateria ou no relógio da barra. Desligado, abrem os do Windows."
 
+msgid "Open folders in our own window"
+msgstr "Abrir pastas na nossa janela"
+
+msgid "From our bar and our Start, and with Win+E while the Win key is ours. Windows' Explorer stays for everything else."
+msgstr "Pela nossa barra e pelo nosso Iniciar, e com Win+E enquanto a tecla Win for nossa. O Explorador do Windows continua para todo o resto."
+
 msgid "Keep the icon in the tray"
 msgstr "Manter o ícone na bandeja"
 

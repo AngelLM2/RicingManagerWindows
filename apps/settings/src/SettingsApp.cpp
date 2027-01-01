@@ -1905,6 +1905,7 @@ void SettingsApp::refreshSettings()
     api.set_our_panels(m_settings->ourPanels);
     api.set_look_change(static_cast<int>(m_settings->lookChange));
     api.set_machine_icons(m_settings->machineIcons);
+    api.set_own_files(m_settings->ownFiles);
     api.set_update_mode(static_cast<int>(m_settings->updates));
     showBuddy();
     const domain::TilingSettings& tiling = m_settings->tiling;
@@ -6795,6 +6796,7 @@ void SettingsApp::bind()
         m_settings->ourPanels = api.get_our_panels();
         m_settings->lookChange = static_cast<domain::LookChange>(std::clamp(api.get_look_change(), 0, 3));
         m_settings->machineIcons = api.get_machine_icons();
+        m_settings->ownFiles = api.get_own_files();
         const int language = api.get_language();
         m_settings->language = language == 1   ? std::string(domain::kLanguageEnglish)
                                : language == 2 ? std::string(domain::kLanguagePortuguese)

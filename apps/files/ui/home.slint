@@ -1,0 +1,206 @@
+// Where the window opens: the person's folders, the disks and the last files, in large cards.
+import { Theme, Metrics } from "../../settings/ui/theme.slint";
+import { Pressable, ScrollView } from "../../settings/ui/controls.slint";
+import { Icon, Icons, Marks } from "marks.slint";
+import { Files, Place, Recent } from "api.slint";
+import { Words } from "words.slint";
+import { Fullness } from "pieces.slint";
+
+component Title inherits Text {
+    color: Theme.ink;
+    font-family: Theme.title-font;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+component HomeCard inherits Pressable {
+    border-radius: 20px;
+    ring-radius: 20px;
+    background: root.has-hover ? Theme.panel.mix(Theme.accent.with-alpha(100%), 80%) : Theme.panel;
+    animate background { duration: Theme.quick; }
+}
+
+// Cards side by side, as many as fit, all as wide.
+component Cards inherits Rectangle {
+    in property <int> count;
+    in property <length> least;
+    in property <length> tall;
+    in property <length> gap: 14px;
+    in property <int> most: 99;
+    out property <int> columns: max(1, min(root.most, floor((self.width + self.gap) / (self.least + self.gap))));
+    out property <length> wide: (self.width - (self.columns - 1) * self.gap) / self.columns;
+    height: max(0, ceil(root.count / root.columns)) * (root.tall + root.gap) - root.gap;
+    vertical-stretch: 0;
+
+    public pure function at-x(index: int) -> length {
+        return mod(index, root.columns) * (root.wide + root.gap);
+    }
+    public pure function at-y(index: int) -> length {
+        return floor(index / root.columns) * (root.tall + root.gap);
+    }
+}
+
+export component HomeView inherits ScrollView {
+    room: 20px;
+
+    VerticalLayout {
+        padding: 24px;
+        padding-top: 6px;
+        spacing: 16px;
+        alignment: start;
+
+        folders := Cards {
+            count: Files.places.length - 2;     // the start page itself and the Recycle Bin are at the side
+            least: 130px;
+            most: max(1, self.count);           // one row, where there is room for it
+            tall: 124px;
+
+            for place[i] in Files.places: HomeCard {
+                property <int> spot: i - 1;
+                visible: i > 0 && i < Files.places.length - 1;
+                x: folders.at-x(max(0, self.spot));
+                y: folders.at-y(max(0, self.spot));
+                width: folders.wide;
+                height: folders.tall;
+                label: Words.place(place.what);
+                clicked => {
+                    Files.go(place.path);
+                }
+
+                if place.icon.width > 0: Image {
+                    x: 18px;
+                    y: 18px;
+                    width: self.source.width * 1phx;
+                    height: self.source.height * 1phx;
+                    source: place.icon;
+                    accessible-role: AccessibleRole.none;
+                }
+
+                Text {
+                    x: 20px;
+                    y: parent.height - self.height - 16px;
+                    width: parent.width - 40px;
+                    text: parent.label;
+                    color: Theme.ink;
+                    font-size: 15px;
+                    font-weight: 600;
+                    overflow: elide;
+                    accessible-role: AccessibleRole.none;
+                }
+            }
+        }
+
+        if Files.drives.length > 0: Title {
+            text: @tr("Disks");
+        }
+
+        disks := Cards {
+            count: Files.drives.length;
+            least: 270px;
+            tall: 92px;
+
+            for drive[i] in Files.drives: HomeCard {
+                x: disks.at-x(i);
+                y: disks.at-y(i);
+                width: disks.wide;
+                height: disks.tall;
+                label: drive.name;
+                clicked => {
+                    Files.go(drive.path);
+                }
+
+                if drive.icon.width > 0: Image {
+                    x: 18px;
+                    width: self.source.width * 1phx;
+                    height: self.source.height * 1phx;
+                    source: drive.icon;
+                    accessible-role: AccessibleRole.none;
+                }
+
+                VerticalLayout {
+                    x: 82px;
+                    width: parent.width - 102px;
+                    alignment: center;
+                    spacing: 7px;
+
+                    Text {
+                        text: drive.name;
+                        color: Theme.ink;
+                        font-size: 15px;
+                        font-weight: 600;
+                        overflow: elide;
+                        accessible-role: AccessibleRole.none;
+                    }
+
+                    if drive.used >= 0: Fullness {
+                        height: 6px;
+                        used: drive.used;
+                    }
+
+                    if drive.used >= 0: Text {
+                        text: @tr("{} free of {}", drive.room, drive.whole);
+                        color: Theme.dim;
+                        font-size: 12.5px;
+                        overflow: elide;
+                        accessible-role: AccessibleRole.none;
+                    }
+                }
+            }
+        }
+
+        if Files.recent.length > 0: Title {
+            text: @tr("Last files");
+        }
+
+        files := Cards {
+            count: Files.recent.length;
+            least: 168px;
+            tall: 176px;
+
+            for file[i] in Files.recent: HomeCard {
+                x: files.at-x(i);
+                y: files.at-y(i);
+                width: files.wide;
+                height: files.tall;
+                label: file.name;
+                clicked => {
+                    Files.open-recent(file.path);
+                }
+
+                Rectangle {
+                    y: 14px;
+                    height: 100px;
+                    if file.has-icon: Image {
+                        width: self.source.width * 1phx;
+                        height: self.source.height * 1phx;
+                        source: file.icon;
+                        accessible-role: AccessibleRole.none;
+                    }
+                }
+
+                Text {
+                    x: 16px;
+                    y: 124px;
+                    width: parent.width - 32px;
+                    text: file.name;
+                    color: Theme.ink;
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    overflow: elide;
+                    accessible-role: AccessibleRole.none;
+                }
+
+                Text {
+                    x: 16px;
+                    y: 145px;
+                    width: parent.width - 32px;
+                    text: file.when;
+                    color: Theme.dim;
+                    font-size: 12.5px;
+                    overflow: elide;
+                    accessible-role: AccessibleRole.none;
+                }
+            }
+        }
+    }
+}

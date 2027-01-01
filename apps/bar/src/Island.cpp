@@ -2,6 +2,7 @@
 
 #include "AppFaces.hpp"
 #include "Backdrop.hpp"
+#include "Folders.hpp"
 #include "Glass.hpp"
 #include "Personal.hpp"
 #include "Pictures.hpp"
@@ -498,7 +499,7 @@ bool Island::ensure()
         const auto index = static_cast<std::size_t>(std::max(0.0, number(arguments, 0)));
         if (index < shelf.size())
         {
-            platform::openInBackground(utf8To16Lossy(shelf[index]), "island");
+            folders::open(utf8To16Lossy(shelf[index]), "island");
         }
     });
     on("remove-file", [number](auto arguments) {

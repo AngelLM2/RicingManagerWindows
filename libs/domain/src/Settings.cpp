@@ -287,6 +287,12 @@ public:
             settings.ourPanels = s.boolean("ours").value_or(true);
             s.reportUnknownKeys();
         }
+        if (const auto* files = t.table("files"))
+        {
+            TableReader s(*files, "files", m_diagnostics);
+            settings.ownFiles = s.boolean("use_ours").value_or(true);
+            s.reportUnknownKeys();
+        }
         if (const auto* buddy = t.table("buddy"))
         {
             TableReader b(*buddy, "buddy", m_diagnostics);
@@ -941,6 +947,10 @@ std::string writeSettings(const Settings& settings)
     if (!settings.ourPanels)
     {
         text += "\n[panels]\nours = false\n";
+    }
+    if (!settings.ownFiles)
+    {
+        text += "\n[files]\nuse_ours = false\n";
     }
     if (settings.buddy != BuddySettings{})
     {

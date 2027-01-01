@@ -56,6 +56,15 @@ export component SettingsPage inherits ScrollView {
         }
 
         Toggle {
+            label: @tr("Open folders in our own window");
+            description: @tr("From our bar and our Start, and with Win+E while the Win key is ours. Windows' Explorer stays for everything else.");
+            on <=> Api.own-files;
+            toggled => {
+                Api.settings-edited();
+            }
+        }
+
+        Toggle {
             label: @tr("Keep the icon in the tray");
             description: @tr("Ricing Manager stays running even when nothing needs it.");
             on <=> Api.keep-in-tray;

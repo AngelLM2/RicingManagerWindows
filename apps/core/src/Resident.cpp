@@ -900,6 +900,7 @@ void Resident::applySettings(LoadedSettings loaded)
     m_core->setStartOptions(m_loaded.settings.startWinKey,
                             std::string(portuguese ? domain::kLanguagePortuguese : domain::kLanguageEnglish));
     m_core->setPanels(m_loaded.settings.ourPanels);
+    m_core->setOwnFiles(m_loaded.settings.ownFiles);
     m_core->setBuddy(m_loaded.settings.buddy);
     m_core->setTiling(m_loaded.settings.tiling);
     m_core->setMachineIcons(m_loaded.settings.machineIcons);

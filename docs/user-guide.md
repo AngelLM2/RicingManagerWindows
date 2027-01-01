@@ -242,6 +242,30 @@ bar stops the Win key is Windows' again by itself. Prefer Windows' own? **On the
 for that rice, and **Settings** gives Windows the key alone. With **Windows'** Start, a rice can choose its layout
 (more pins or more recommendations) and hide the recent files and tips; restoring brings back what you had.
 
+## Files: a window of your own for your files
+
+`rmw-files.exe` (**Files** in the Start menu) shows your folders in the colors of the look you applied, light or
+dark. Windows' Explorer stays where it was: nothing in it is changed.
+
+- **The side** has your folders, the disks with how full they are, and the Recycle Bin (Windows' own window of it).
+  **Home** shows them as cards, with the files you opened last.
+- **The path** at the top is made of buttons; a click beside them (or Ctrl+L) turns it into a box to write in.
+- **Search:** writing filters the folder; Enter looks in the folders inside it too, up to 2,000 results, with *Stop*.
+- **Large icons or a list**, in the order you choose. Pictures and videos show what is in them; everything else has the
+  icon Windows gives it, so a look's icon pack shows here too.
+- **The mouse and the keys** are the usual ones: Ctrl and Shift, a band around many, F2 to rename, Del to the Recycle Bin,
+  Ctrl+C, X and V (with Explorer and other apps too), Ctrl+Z to undo what was done in this window, Ctrl+Shift+N for a
+  folder, F5, Alt and the arrows to go back, forward and up, letters to jump to a file. Files can be dragged in and
+  out: to the same disk they move, to another they are copied; Ctrl copies, Shift moves.
+- **Shift+Del** deletes for good, and Windows asks first, always. What to do about a name that is taken, a folder that
+  needs an administrator, and the progress of a large copy are Windows' own windows too.
+- **Settings → Open folders in our own window** (on; off is `[files] use_ours = false` in `settings.toml`): folders opened from our
+  bar and our Start open here, and Win+E too while the Win key opens our Start. It is off until you choose it, and Windows' own
+  choice of who opens folders is never touched.
+
+It is one process for all its windows, and it ends with the last of them. What you copied stays to be pasted.
+**Not in it yet:** tabs, the inside of a `.zip`, tags, and the shared desktop's shortcuts (the Desktop folder shows yours).
+
 ## Tiling: windows side by side
 
 In **Windows**, turn on **Organize the windows**. Every app window then takes a place beside the

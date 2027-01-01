@@ -377,7 +377,7 @@ bool isOurs(Window window) noexcept
         std::wstring name = image.filename().native();
         std::ranges::transform(name, name.begin(),
                                [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
-        return name.starts_with(L"rmw-") && name != L"rmw-settings.exe";
+        return name.starts_with(L"rmw-") && name != L"rmw-settings.exe" && name != L"rmw-files.exe";
     }
     catch (...)
     {

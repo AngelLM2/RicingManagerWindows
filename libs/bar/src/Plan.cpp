@@ -672,6 +672,7 @@ std::string toJson(const Plan& plan)
                              {"update", plan.update ? noticeToJson(*plan.update) : Json(nullptr)},
                              {"palette", std::move(palette)},
                              {"off", plan.off},
+                             {"ownFiles", plan.ownFiles},
                              {"sources",
                               {{"bars", plan.sources.bars},
                                {"widgets", plan.sources.widgets},
@@ -706,6 +707,7 @@ Result<Plan> planFromJson(std::string_view text)
     }
     Plan plan;
     plan.riceName = json::stringOr(root, "rice", "");
+    plan.ownFiles = json::boolOr(root, "ownFiles", false);
     const Json start = json::memberOr(root, "start", Json::object());
     plan.start.ours = json::boolOr(start, "ours", false);
     plan.start.winKey = json::boolOr(start, "winKey", false);

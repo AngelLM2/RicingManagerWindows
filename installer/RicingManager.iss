@@ -64,6 +64,10 @@ en.StoreKept=Your rice is still on: its pictures, pointers and sounds stay in %1
 ptbr.StoreKept=O seu rice continua aplicado: as imagens, ponteiros e sons dele ficam em %1 (o Windows usa esses arquivos), com o que o Ricing Manager precisa para trazer o seu Windows de volta. O resto foi removido. Para remover essa pasta também, instale o Ricing Manager de novo e restaure o Windows original antes.
 en.OpenSettings=Open Ricing Manager
 ptbr.OpenSettings=Abrir o Ricing Manager
+en.FilesName=Files
+ptbr.FilesName=Arquivos
+en.FilesNote=Your files, in the look you applied
+ptbr.FilesNote=Os seus arquivos, no visual que você aplicou
 en.OfficialRices=Add the official rices to your library
 ptbr.OfficialRices=Adicionar os rices oficiais à sua biblioteca
 
@@ -75,6 +79,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#BinDir}\rmw-core.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\rmw.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\rmw-settings.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#BinDir}\rmw-files.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\rmw-bar.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\rmw-plugin-host.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\rmw-wallpaper.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -108,6 +113,7 @@ Type: files; Name: "{#DataFolder}\rices\cmake_install.cmake"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\rmw-settings.exe"; Comment: "Customize Windows: rices, wallpapers, bars, plugins"
+Name: "{autoprograms}\{cm:FilesName}"; Filename: "{app}\rmw-files.exe"; Comment: "{cm:FilesNote}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\rmw-settings.exe"; Tasks: desktopicon
 
 [Run]

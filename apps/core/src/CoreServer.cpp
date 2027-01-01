@@ -1021,11 +1021,27 @@ void CoreServer::setPanels(bool ours)
     std::optional<std::string> plan;
     {
         const std::scoped_lock lock(m_scheduleMutex);
-        if (m_ourPanels == ours)
+        if (std::exchange(m_ourPanels, ours) == ours)
         {
             return;
         }
-        m_ourPanels = ours;
+        plan = m_barPlan;
+    }
+    if (plan)
+    {
+        writeBarPlan(plan, false);
+    }
+}
+
+void CoreServer::setOwnFiles(bool ours)
+{
+    std::optional<std::string> plan;
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        if (std::exchange(m_ownFiles, ours) == ours)
+        {
+            return;
+        }
         plan = m_barPlan;
     }
     if (plan)
@@ -1122,6 +1138,7 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
             (*parsed)["start"]["winKey"] = m_startWinKey;
             (*parsed)["start"]["language"] = m_startLanguage;
             (*parsed)["panels"]["ours"] = m_ourPanels;
+            (*parsed)["ownFiles"] = m_ownFiles;
             (*parsed)["buddy"] = buddy ? bar::buddyToJson(*buddy) : Json(nullptr);
             (*parsed)["update"] = m_updateNotice ? bar::noticeToJson(*m_updateNotice) : Json(nullptr);
             // Switched off, the bars go and the widgets stay. New bars are meant to be seen.

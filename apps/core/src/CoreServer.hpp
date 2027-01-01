@@ -134,6 +134,8 @@ public:
     // The user's choices (settings.toml [start] win_key; the language its words are in): into the
     // bar plan, now and from now on.
     void setStartOptions(bool winKey, std::string language);
+    // settings.toml [files] use_ours: into the bar's plan too.
+    void setOwnFiles(bool ours);
     // The companion of the mouse (settings.toml [buddy]): there with any look, and with none.
     void setBuddy(domain::BuddySettings buddy);
     // Whose panels the bar's widgets open (settings.toml [panels] ours).
@@ -334,6 +336,7 @@ private:
     std::mt19937 m_random{std::random_device{}()};        // shuffled slideshows (operation lock)
     std::optional<std::string> m_barPlan;                 // mirrors meta "bar_plan"
     bool m_startWinKey = true;                            // settings.toml [start] win_key
+    bool m_ownFiles = true;                               // settings.toml [files] use_ours
     std::string m_startLanguage = "en";                   // the words of our Start menu
     bool m_ourPanels = true;                              // settings.toml [panels] ours
     std::optional<bar::UpdateNotice> m_updateNotice;

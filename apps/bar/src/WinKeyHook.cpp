@@ -1,5 +1,7 @@
 #include "WinKeyHook.hpp"
 
+#include "Folders.hpp"
+
 #include "rmw/base/Log.hpp"
 
 #include <windows.h>
@@ -18,6 +20,7 @@ constexpr WORD kMaskKey = 0xE8;
 // count like the user's own).
 constexpr ULONG_PTR kOurs = 0x524D5753; // "RMWS"
 constexpr UINT kSendMask = WM_APP + 1;  // to the hook's thread: wParam = the Win key
+constexpr UINT kOpenFiles = WM_APP + 2;
 
 WinKeyHook* g_hook = nullptr; // the one hook of this process
 
@@ -28,7 +31,8 @@ bool isWin(std::uint32_t virtualKey) noexcept
 
 } // namespace
 
-WinKeyTracker::Verdict WinKeyTracker::key(std::uint32_t virtualKey, bool down, bool wasUp) noexcept
+WinKeyTracker::Verdict WinKeyTracker::key(std::uint32_t virtualKey, bool down, bool wasUp, bool files,
+                                          bool others) noexcept
 {
     if (isWin(virtualKey))
     {
@@ -45,9 +49,20 @@ WinKeyTracker::Verdict WinKeyTracker::key(std::uint32_t virtualKey, bool down, b
         m_winDown = false;
         return alone ? Verdict::OpenOurs : Verdict::Pass;
     }
+    const bool again = virtualKey == 'E' && m_filesDown;
+    if (again)
+    {
+        m_filesDown = down;
+        return Verdict::Swallow; // (let go after Win, too: nobody saw it go down)
+    }
     if (m_winDown && down)
     {
         m_combined = true;
+        if (files && !others && virtualKey == 'E')
+        {
+            m_filesDown = true;
+            return Verdict::OpenFiles;
+        }
     }
     return Verdict::Pass;
 }
@@ -65,11 +80,21 @@ struct WinKeyHook::Access
                 const bool down = wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN;
                 // (The hook runs before Windows takes note of this event.)
                 const bool wasUp = GetAsyncKeyState(static_cast<int>(event->vkCode)) >= 0;
-                if (g_hook->m_tracker.key(event->vkCode, down, wasUp) == WinKeyTracker::Verdict::OpenOurs)
+                const auto held = [](int key) { return GetAsyncKeyState(key) < 0; };
+                switch (g_hook->m_tracker.key(event->vkCode, down, wasUp, folders::ours(),
+                                              held(VK_CONTROL) || held(VK_MENU) || held(VK_SHIFT)))
                 {
+                case WinKeyTracker::Verdict::OpenOurs:
                     // The release waits: the mask goes first, then it (from the loop, just after).
                     PostThreadMessageW(GetCurrentThreadId(), kSendMask, event->vkCode, 0);
                     return 1;
+                case WinKeyTracker::Verdict::OpenFiles:
+                    PostThreadMessageW(GetCurrentThreadId(), kOpenFiles, 0, 0);
+                    return 1;
+                case WinKeyTracker::Verdict::Swallow:
+                    return 1;
+                case WinKeyTracker::Verdict::Pass:
+                    break;
                 }
             }
         }
@@ -77,8 +102,9 @@ struct WinKeyHook::Access
     }
 };
 
-WinKeyHook::WinKeyHook(std::function<void()> open)
+WinKeyHook::WinKeyHook(std::function<void()> open, std::function<void()> files)
     : m_open(std::move(open))
+    , m_files(std::move(files))
 {
     if (g_hook != nullptr)
     {
@@ -145,6 +171,22 @@ void WinKeyHook::run()
             if (m_open)
             {
                 m_open();
+            }
+            continue;
+        }
+        if (message.message == kOpenFiles)
+        {
+            // Windows never saw the E: with the mask, Win alone is not what it sees when that goes up.
+            std::array<INPUT, 2> inputs{};
+            inputs[0].type = INPUT_KEYBOARD;
+            inputs[0].ki.wVk = kMaskKey;
+            inputs[0].ki.dwExtraInfo = kOurs;
+            inputs[1] = inputs[0];
+            inputs[1].ki.dwFlags = KEYEVENTF_KEYUP;
+            SendInput(static_cast<UINT>(inputs.size()), inputs.data(), sizeof(INPUT));
+            if (m_files)
+            {
+                m_files();
             }
             continue;
         }

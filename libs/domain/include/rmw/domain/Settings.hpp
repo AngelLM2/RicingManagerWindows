@@ -253,7 +253,8 @@ struct Settings
     // user of the PC (the UAC asks each time).
     bool machineIcons = false;
     UpdateMode updates = UpdateMode::Auto; // [updates] mode
-    BuddySettings buddy;                   // [buddy]
+    bool ownFiles = true; // [files] use_ours: our bar and our Start open folders in rmw-files
+    BuddySettings buddy;  // [buddy]
     // [panels] ours: the network, the volume, the battery and the clock of a bar open our panels; off:
     // Windows' own.
     bool ourPanels = true;
