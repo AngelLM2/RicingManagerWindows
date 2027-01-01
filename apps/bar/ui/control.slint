@@ -1,0 +1,799 @@
+// The control panel: the internet, Bluetooth, the sound, the screen's light and the battery, in the bar's colors
+// (ControlPanel.cpp). Compiled after base.slint. One section is open at a time: the one of what was clicked.
+
+export struct RmwNetwork {
+    name: string,
+    note: string,      // "Connected", "Saved": words, under the name
+    bars: int,         // 0 far .. 2 near
+    locked: bool,
+    saved: bool,
+    joined: bool,
+    busy: bool,        // on its way in
+    asks: bool,        // it wants a password
+}
+export struct RmwOutput {
+    name: string,
+    sign: string,
+    current: bool,
+}
+export struct RmwAppSound {
+    name: string,
+    picture: image,
+    has-picture: bool,
+    level: float,
+    muted: bool,
+}
+// What the panel says, in the person's language.
+export struct RmwControlWords {
+    connect: string,
+    disconnect: string,
+    forget: string,
+    cancel: string,
+    password: string,
+    show: string,
+    hide: string,
+    bluetooth: string,
+    devices: string,
+    airplane: string,
+    sound: string,
+    light: string,
+    battery: string,
+    outputs: string,
+    apps: string,
+    mute: string,
+    network-page: string,
+    sound-page: string,
+    power-page: string,
+    notifications: string,
+}
+
+// What the whole panel is drawn with: set once, by the panel.
+global RmwCentralInk {
+    in-out property <color> ink: #ffffff;
+    in-out property <color> accent: #60cdff;
+    in-out property <color> on: #000000;
+    // Dark words mean a light ground: a pale red was not to be read there.
+    out property <color> trouble: root.ink.to-hsv().value < 0.6 ? #b3261e : #ff8f9a;
+}
+
+component RmwCentralText inherits Text {
+    font-size: 13px;
+    color: RmwCentralInk.ink;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+// Words of more than one line. Their width is given: a layout asks how high they are before it knows how wide, and the
+// card was then too short for what is under them.
+component RmwCentralWords inherits Rectangle {
+    in property <string> text;
+    in property <color> tone: RmwCentralInk.ink.with-alpha(78%);
+    in property <length> wide;
+    in property <int> weight: 400;
+    height: words.preferred-height;
+    words := Text {
+        x: 0px;
+        y: 0px;
+        width: root.wide;
+        text: root.text;
+        color: root.tone;
+        font-size: 12.5px;
+        font-weight: root.weight;
+        wrap: word-wrap;
+    }
+}
+
+component RmwCentralSwitch inherits Rectangle {
+    in property <bool> on;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback toggled();
+    width: 40px;
+    height: 24px;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        border-radius: self.height / 2;
+        background: root.on ? RmwCentralInk.accent : RmwCentralInk.ink.with-alpha(touch.has-hover ? 26% : 18%);
+        animate background { duration: 140ms; }
+        opacity: root.enabled ? 1.0 : 0.5;
+        Rectangle {
+            x: root.on ? parent.width - self.width - 3px : 3px;
+            animate x { duration: 160ms; easing: ease-out; }
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: root.on ? RmwCentralInk.on : RmwCentralInk.ink;
+        }
+    }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.toggled(); } }
+}
+
+component RmwCentralSlider inherits Rectangle {
+    in property <float> value;
+    in property <bool> off;
+    in property <float> least: 0;
+    in property <string> label;
+    callback moved(float);
+    property <float> held;
+    property <float> shown: clamp(touch.pressed ? root.held : root.value, 0, 1);
+    height: 24px;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: round(root.shown * 100);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-action-set-value(v) => { root.moved(clamp(v.to-float() / 100, root.least, 1)); }
+    function follow(at: length) {
+        root.held = clamp((at - 9px) / (root.width - 18px), root.least, 1);
+        root.moved(root.held);
+    }
+    Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: RmwCentralInk.ink.with-alpha(15%);
+        Rectangle {
+            x: 0px;
+            width: knob.x + knob.width / 2;
+            border-radius: 3px;
+            background: root.off ? RmwCentralInk.ink.with-alpha(32%) : RmwCentralInk.accent;
+        }
+    }
+    knob := Rectangle {
+        x: (root.width - self.width) * root.shown;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.off ? RmwCentralInk.ink.mix(RmwCentralInk.on, 62%) : RmwCentralInk.accent;
+        Rectangle {
+            width: touch.has-hover || touch.pressed ? 8px : 6px;
+            animate width { duration: 120ms; }
+            height: self.width;
+            border-radius: self.width / 2;
+            background: RmwCentralInk.on;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => { if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { root.follow(self.mouse-x); } }
+        moved => { if (self.pressed) { root.follow(self.mouse-x); } }
+        scroll-event(event) => {
+            root.moved(clamp(root.value + (event.delta-y > 0px ? 0.04 : -0.04), root.least, 1));
+            return accept;
+        }
+    }
+}
+
+// The round sign in front of a section: lit when the thing is on. With `acts`, a click on it does something.
+component RmwCentralSign inherits Rectangle {
+    in property <string> sign;
+    in property <bool> lit;
+    in property <bool> acts;
+    in property <string> label;
+    in property <image> own; // another drawing than the line icons of base.slint
+    callback clicked();
+    width: 34px;
+    height: 34px;
+    Rectangle {
+        border-radius: 17px;
+        background: root.lit ? RmwCentralInk.accent.mix(RmwCentralInk.ink, touch.has-hover ? 88% : 100%)
+            : RmwCentralInk.ink.with-alpha(touch.has-hover ? 20% : 12%);
+        animate background { duration: 140ms; }
+        Image {
+            width: 19px;
+            height: 19px;
+            source: root.own.width > 0 ? root.own : RmwIcons.named(root.sign);
+            colorize: root.lit ? RmwCentralInk.on : RmwCentralInk.ink;
+        }
+    }
+    touch := TouchArea { enabled: root.acts; mouse-cursor: root.acts ? pointer : default; clicked => { root.clicked(); } }
+    if root.acts: Rectangle {
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-action-default => { root.clicked(); }
+    }
+}
+
+component RmwCentralButton inherits Rectangle {
+    in property <string> words;
+    in property <bool> main;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 34px;
+    min-width: inside.preferred-width + 28px;
+    border-radius: 10px;
+    opacity: root.enabled ? 1.0 : 0.5;
+    background: root.main ? RmwCentralInk.accent.mix(RmwCentralInk.ink, touch.pressed ? 78% : touch.has-hover ? 88% : 100%)
+        : RmwCentralInk.ink.with-alpha(touch.pressed ? 22% : touch.has-hover ? 16% : 10%);
+    animate background { duration: 120ms; }
+    accessible-role: button;
+    accessible-label: root.words;
+    accessible-action-default => { root.clicked(); }
+    inside := RmwCentralText {
+        text: root.words;
+        color: root.main ? RmwCentralInk.on : RmwCentralInk.ink;
+        font-weight: 600;
+        horizontal-alignment: center;
+    }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// A line that leads to a page of Windows': quiet, with an arrow.
+component RmwCentralLink inherits Rectangle {
+    in property <string> words;
+    in property <string> sign;
+    callback clicked();
+    height: 36px;
+    border-radius: 10px;
+    background: RmwCentralInk.ink.with-alpha(touch.pressed ? 14% : touch.has-hover ? 9% : 0%);
+    animate background { duration: 120ms; }
+    accessible-role: button;
+    accessible-label: root.words;
+    accessible-action-default => { root.clicked(); }
+    if root.sign != "": RmwIcon { x: 11px; name: root.sign; size: 17px; colorize: RmwCentralInk.ink.with-alpha(62%); }
+    RmwCentralText {
+        x: root.sign != "" ? 38px : 12px;
+        width: parent.width - self.x - 34px;
+        height: 100%;
+        text: root.words;
+        color: RmwCentralInk.ink.with-alpha(touch.has-hover ? 92% : 70%);
+        font-weight: 500;
+    }
+    RmwIcon { x: parent.width - 27px; name: "right"; size: 15px; colorize: RmwCentralInk.ink.with-alpha(touch.has-hover ? 80% : 42%); }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component RmwCentralArrow inherits Rectangle {
+    in property <bool> open;
+    width: 24px;
+    height: 24px;
+    RmwIcon { name: root.open ? "up" : "down"; size: 17px; colorize: RmwCentralInk.ink.with-alpha(56%); }
+}
+
+component RmwCentralCard inherits Rectangle {
+    border-radius: 14px;
+    background: RmwCentralInk.ink.with-alpha(6%);
+    clip: true;
+}
+
+// How near a network is: its waves, the ones that do not reach it faint.
+component RmwWaves inherits Rectangle {
+    in property <int> bars;
+    width: 20px;
+    height: 20px;
+    Image { width: 20px; height: 20px; source: @image-url("icons/wifi.svg"); colorize: RmwCentralInk.ink.with-alpha(root.bars >= 2 ? 92% : 24%); }
+    if root.bars == 1: Image { width: 20px; height: 20px; source: @image-url("icons/wifi-near.svg"); colorize: RmwCentralInk.ink.with-alpha(92%); }
+    if root.bars <= 0: Image { width: 20px; height: 20px; source: @image-url("icons/wifi-far.svg"); colorize: RmwCentralInk.ink.with-alpha(92%); }
+}
+
+// Something is on its way: a dot goes round.
+component RmwTurning inherits Rectangle {
+    property <angle> at: 360deg * mod(animation-tick(), 1100ms) / 1100ms;
+    width: 18px;
+    height: 18px;
+    for i in 5: Rectangle {
+        property <angle> mine: root.at - i * 34deg;
+        x: root.width / 2 - self.width / 2 + 7px * cos(self.mine);
+        y: root.height / 2 - self.height / 2 + 7px * sin(self.mine);
+        width: 3.5px;
+        height: 3.5px;
+        border-radius: 1.75px;
+        background: RmwCentralInk.accent.with-alpha(1.0 - i * 0.19);
+    }
+}
+
+component RmwSecretField inherits Rectangle {
+    in-out property <string> secret <=> input.text;
+    in property <RmwControlWords> words;
+    property <bool> seen;
+    callback accepted();
+    callback edited();
+    height: 38px;
+    border-radius: 10px;
+    background: RmwCentralInk.ink.with-alpha(8%);
+    border-width: 1.5px;
+    border-color: input.has-focus ? RmwCentralInk.accent : RmwCentralInk.ink.with-alpha(14%);
+    clip: true;
+    init => { input.focus(); }
+    RmwCentralText {
+        visible: input.text == "";
+        x: 12px;
+        width: parent.width - 52px;
+        height: 100%;
+        text: root.words.password;
+        color: RmwCentralInk.ink.with-alpha(48%);
+    }
+    input := TextInput {
+        x: 12px;
+        width: parent.width - 52px;
+        height: 100%;
+        input-type: root.seen ? InputType.text : InputType.password;
+        color: RmwCentralInk.ink;
+        selection-background-color: RmwCentralInk.accent;
+        selection-foreground-color: RmwCentralInk.on;
+        text-cursor-width: 1.5px;
+        font-size: 14px;
+        single-line: true;
+        vertical-alignment: center;
+        accessible-role: text-input;
+        accessible-label: root.words.password;
+        accepted => { root.accepted(); }
+        edited => { root.edited(); }
+    }
+    Rectangle {
+        x: parent.width - 36px;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: RmwCentralInk.ink.with-alpha(look.has-hover ? 12% : 0%);
+        RmwIcon { name: "eye"; size: 18px; colorize: root.seen ? RmwCentralInk.accent : RmwCentralInk.ink.with-alpha(60%); }
+        look := TouchArea { mouse-cursor: pointer; clicked => { root.seen = !root.seen; } }
+        accessible-role: button;
+        accessible-label: root.seen ? root.words.hide : root.words.show;
+        accessible-action-default => { root.seen = !root.seen; }
+    }
+}
+
+component RmwNetworkRow inherits Rectangle {
+    in property <RmwNetwork> network;
+    in property <RmwControlWords> words;
+    in property <bool> open;
+    in property <string> trouble;
+    in-out property <string> secret;
+    callback pressed();
+    callback join();
+    callback leave();
+    callback forget();
+    callback cancel();
+    callback typed();
+    callback grown(); // its buttons are out: they have to be seen
+    changed height => { if (root.open) { root.grown(); } }
+    property <length> line: 44px;
+    border-radius: 11px;
+    background: RmwCentralInk.ink.with-alpha(root.open ? 8% : touch.has-hover ? 7% : 0%);
+    animate background { duration: 120ms; }
+    clip: true;
+    height: column.preferred-height;
+    column := VerticalLayout {
+        width: 100%;
+        alignment: start;
+        Rectangle {
+            height: root.line;
+            RmwWaves { x: 11px; bars: root.network.bars; }
+            VerticalLayout {
+                x: 42px;
+                width: parent.width - self.x - 42px;
+                alignment: center;
+                RmwCentralText { text: root.network.name; font-weight: root.network.joined ? 700 : 500; font-size: 13.5px; }
+                if root.network.note != "": RmwCentralText { text: root.network.note; font-size: 11.5px; color: RmwCentralInk.ink.with-alpha(62%); }
+            }
+            if root.network.busy: RmwTurning { x: parent.width - 30px; }
+            if !root.network.busy && root.network.joined: RmwIcon { x: parent.width - 30px; name: "check"; size: 18px; colorize: RmwCentralInk.accent; }
+            if !root.network.busy && !root.network.joined && root.network.locked: RmwIcon { x: parent.width - 29px; name: "lock"; size: 16px; colorize: RmwCentralInk.ink.with-alpha(50%); }
+            touch := TouchArea { mouse-cursor: pointer; clicked => { root.pressed(); } }
+            accessible-role: button;
+            accessible-label: root.network.name;
+            accessible-description: root.network.note;
+            accessible-action-default => { root.pressed(); }
+        }
+        if root.open: VerticalLayout {
+            padding-left: 11px;
+            padding-right: 11px;
+            padding-bottom: 11px;
+            spacing: 9px;
+            if root.network.asks: RmwSecretField {
+                words: root.words;
+                secret <=> root.secret;
+                accepted => { root.join(); }
+                edited => { root.typed(); }
+            }
+            if root.trouble != "": RmwCentralWords { text: root.trouble; wide: root.width - 22px; weight: 500; tone: RmwCentralInk.trouble; }
+            HorizontalLayout {
+                spacing: 8px;
+                if root.network.saved && !root.network.asks: RmwCentralButton { horizontal-stretch: 1; words: root.words.forget; clicked => { root.forget(); } }
+                if root.network.asks: RmwCentralButton { horizontal-stretch: 1; words: root.words.cancel; clicked => { root.cancel(); } }
+                if root.network.joined: RmwCentralButton { horizontal-stretch: 1; words: root.words.disconnect; clicked => { root.leave(); } }
+                if !root.network.joined: RmwCentralButton { horizontal-stretch: 1; main: true; enabled: !root.network.busy; words: root.words.connect; clicked => { root.join(); } }
+            }
+        }
+    }
+}
+
+// A half of a row: Bluetooth, airplane mode. A click anywhere on it turns it.
+component RmwCentralTile inherits RmwCentralCard {
+    in property <image> picture;
+    in property <string> words;
+    in property <string> note;
+    in property <bool> on;
+    in property <string> more; // the page of Windows' it leads to, for who cannot see the arrow
+    callback toggled();
+    callback opened();
+    height: 54px;
+    background: RmwCentralInk.ink.with-alpha(touch.has-hover ? 10% : 6%);
+    animate background { duration: 120ms; }
+    accessible-role: switch;
+    accessible-label: root.words;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(); }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
+    RmwCentralSign { x: 10px; lit: root.on; own: root.picture; }
+    VerticalLayout {
+        x: 53px;
+        width: parent.width - self.x - (root.more != "" ? 32px : 8px);
+        alignment: center;
+        RmwCentralText { text: root.words; font-weight: 600; font-size: 13.5px; }
+        RmwCentralText { text: root.note; font-size: 11.5px; color: RmwCentralInk.ink.with-alpha(62%); }
+    }
+    if root.more != "": Rectangle {
+        x: parent.width - 32px;
+        width: 28px;
+        height: 38px;
+        border-radius: 9px;
+        background: RmwCentralInk.ink.with-alpha(go.has-hover ? 12% : 0%);
+        RmwIcon { name: "right"; size: 16px; colorize: RmwCentralInk.ink.with-alpha(go.has-hover ? 90% : 50%); }
+        go := TouchArea { mouse-cursor: pointer; clicked => { root.opened(); } }
+        accessible-role: button;
+        accessible-label: root.more;
+        accessible-action-default => { root.opened(); }
+    }
+}
+
+// What a section of the panel is, closed: its sign, its name and how it is, in words.
+component RmwCentralHead inherits Rectangle {
+    in property <string> words;
+    in property <string> note;
+    in property <bool> open;
+    in property <length> taken: 40px; // on the right, by a switch and the arrow
+    callback pressed();
+    height: 54px;
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.pressed(); } }
+    VerticalLayout {
+        x: 53px;
+        width: parent.width - self.x - root.taken;
+        alignment: center;
+        RmwCentralText { text: root.words; font-weight: 600; font-size: 13.5px; }
+        if root.note != "": RmwCentralText { text: root.note; font-size: 11.5px; color: RmwCentralInk.ink.with-alpha(62%); }
+    }
+    RmwCentralArrow { x: parent.width - 34px; open: root.open; }
+    @children
+    accessible-role: button;
+    accessible-label: root.words;
+    accessible-description: root.note;
+    accessible-action-default => { root.pressed(); }
+}
+
+component RmwCentralBattery inherits Rectangle {
+    in property <float> level;
+    in property <bool> charging;
+    width: 30px;
+    height: 16px;
+    Rectangle {
+        x: 0px;
+        width: 27px;
+        border-radius: 5px;
+        border-width: 1.5px;
+        border-color: RmwCentralInk.ink.with-alpha(56%);
+        Rectangle {
+            x: 3px;
+            y: 3px;
+            width: max(3px, (parent.width - 6px) * clamp(root.level, 0, 1));
+            height: parent.height - 6px;
+            border-radius: 2.5px;
+            background: root.level <= 0.2 && !root.charging ? RmwCentralInk.trouble : RmwCentralInk.accent;
+        }
+    }
+    Rectangle { x: 28px; width: 2px; height: 6px; border-radius: 1px; background: RmwCentralInk.ink.with-alpha(56%); }
+}
+
+component RmwCentralCaption inherits RmwCentralText {
+    height: 22px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: RmwCentralInk.ink.with-alpha(58%);
+}
+
+export component RmwControl inherits Window {
+    background: root.tint; // opaque to the corners: MenuWindow rounds it
+    no-frame: true;
+    default-font-family: "Onest";
+    in property <color> tint: #202020;
+    in-out property <color> foreground <=> RmwCentralInk.ink;
+    in-out property <color> accent <=> RmwCentralInk.accent;
+    in-out property <color> on <=> RmwCentralInk.on;
+    out property <color> trouble-ink: RmwCentralInk.trouble;
+    in property <length> radius: 16px;
+    in property <length> room: 2000px; // how high it may be
+    in property <RmwControlWords> words;
+
+    in-out property <string> section; // the open one: "internet", "sound", "battery"; "": none
+
+    // ---- the internet
+    in property <string> net-title;
+    in property <string> net-note;
+    in property <string> net-sign: "wifi";
+    in property <bool> net-lit;
+    in property <bool> has-wifi;
+    in property <bool> wifi-on;
+    in property <string> net-words;  // what there is to say in place of the list
+    in property <string> net-button; // and what can be done about it
+    in property <[RmwNetwork]> networks;
+    in-out property <string> chosen; // the network whose buttons are out, by its name
+    in property <string> trouble;
+    in-out property <string> secret;
+    callback wifi-toggled();
+    callback net-acted();
+    callback pick(int);
+    callback join(int);
+    callback leave(int);
+    callback forget-network(int);
+
+    // ---- the radios
+    in property <bool> has-bluetooth;
+    in property <bool> bluetooth-on;
+    in property <string> bluetooth-note;
+    in property <bool> has-airplane;
+    in property <bool> airplane-on;
+    in property <string> airplane-note;
+    callback bluetooth-toggled();
+    callback airplane-toggled();
+
+    // ---- the sound
+    in property <bool> has-sound: true;
+    in property <string> sound-note; // no output: in words
+    in property <float> level;
+    in property <bool> muted;
+    in property <[RmwOutput]> outputs;
+    in property <[RmwAppSound]> apps;
+    callback level-moved(float);
+    callback mute-toggled();
+    callback output-picked(int);
+    callback app-moved(int, float);
+    callback app-muted(int);
+
+    // ---- the light of the screen
+    in property <bool> has-light;
+    in property <float> brightness;
+    callback light-moved(float);
+
+    // ---- the battery
+    in property <bool> has-battery;
+    in property <float> charge;
+    in property <bool> charging;
+    in property <string> battery-note;
+    in property <string> battery-words;
+
+    callback open-page(string); // a page of Windows', by our name for it
+    callback put-away(); // the password is not wanted after all
+    callback typed(); // what was wrong with the last one is of no use any more
+    callback dismiss();
+    callback resized();
+    changed want-height => { root.resized(); }
+    out property <length> want-width: 364px;
+    out property <length> want-height: min(root.room, column.preferred-height);
+    public function listen() { keys.focus(); } // (called `start`, it took the place of a layout's `alignment: start`)
+    forward-focus: keys;
+
+    // What is asked went away with the field that had the keyboard.
+    changed chosen => { if (root.chosen == "") { keys.focus(); } }
+    // The list takes what the rest leaves it, and is never less than three networks long. (The rest is added up: asked
+    // of the column, which has the list in it, it would go round.)
+    property <length> rest: 12px + 54px + 2px + 36px + 6px + 8px + (root.has-bluetooth || root.has-airplane ? 62px : 0px)
+        + 62px + (root.has-light ? 62px : 0px) + (root.has-battery ? 62px : 0px) + 36px + 12px;
+    property <length> list-room: max(3 * 44px, min(6.5 * 44px, root.room - root.rest));
+
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(12%);
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (root.chosen != "") {
+                    root.put-away();
+                } else {
+                    root.dismiss();
+                }
+                return accept;
+            }
+            reject
+        }
+        page := Flickable {
+            width: 100%;
+            height: 100%;
+            content-height: column.preferred-height;
+            interactive: column.preferred-height > root.height;
+            column := VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: root.want-width;
+                height: self.preferred-height;
+                padding: 12px;
+                spacing: 8px;
+
+                RmwCentralCard {
+                    VerticalLayout {
+                        RmwCentralHead {
+                            words: root.net-title;
+                            note: root.net-note;
+                            open: root.section == "internet";
+                            taken: root.has-wifi ? 88px : 40px;
+                            pressed => { root.section = root.section == "internet" ? "" : "internet"; }
+                            RmwCentralSign { x: 10px; sign: root.net-sign; lit: root.net-lit; }
+                            if root.has-wifi: RmwCentralSwitch { x: parent.width - 80px; label: "Wi-Fi"; on: root.wifi-on; toggled => { root.wifi-toggled(); } }
+                        }
+                        if root.section == "internet": VerticalLayout {
+                            padding-left: 6px;
+                            padding-right: 6px;
+                            padding-bottom: 6px;
+                            spacing: 2px;
+                            if root.net-words != "": VerticalLayout {
+                                padding: 8px;
+                                padding-top: 0px;
+                                spacing: 10px;
+                                RmwCentralWords { text: root.net-words; wide: root.want-width - 24px - 12px - 16px; }
+                                if root.net-button != "": HorizontalLayout {
+                                    alignment: start;
+                                    RmwCentralButton { words: root.net-button; main: true; clicked => { root.net-acted(); } }
+                                }
+                            }
+                            if root.networks.length > 0: Rectangle {
+                                height: min(root.list-room, rows.preferred-height);
+                                list := Flickable {
+                                    content-height: rows.preferred-height;
+                                    interactive: rows.preferred-height > self.height;
+                                    rows := VerticalLayout {
+                                        alignment: start;
+                                        spacing: 2px;
+                                        for network[i] in root.networks: RmwNetworkRow {
+                                            network: network;
+                                            words: root.words;
+                                            open: root.chosen != "" && root.chosen == network.name;
+                                            trouble: root.trouble;
+                                            secret <=> root.secret;
+                                            pressed => { root.pick(i); }
+                                            join => { root.join(i); }
+                                            leave => { root.leave(i); }
+                                            forget => { root.forget-network(i); }
+                                            cancel => { root.put-away(); }
+                                            typed => { root.typed(); }
+                                            grown => { list.content-y = max(-self.y, min(list.content-y, list.height - self.y - self.height)); }
+                                        }
+                                    }
+                                }
+                                // Where one is in it.
+                                if rows.preferred-height > self.height + 1px: Rectangle {
+                                    x: parent.width + 1.5px;
+                                    width: 3px;
+                                    height: max(24px, list.height * (list.height / list.content-height));
+                                    y: clamp(-list.content-y / (list.content-height - list.height), 0, 1) * (list.height - self.height);
+                                    border-radius: 1.5px;
+                                    background: root.foreground.with-alpha(28%);
+                                }
+                            }
+                            RmwCentralLink { words: root.words.network-page; clicked => { root.open-page("network"); } }
+                        }
+                    }
+                }
+
+                if root.has-bluetooth || root.has-airplane: HorizontalLayout {
+                    spacing: 8px;
+                    if root.has-bluetooth: RmwCentralTile {
+                        horizontal-stretch: 1;
+                        picture: @image-url("icons/bluetooth.svg");
+                        words: root.words.bluetooth;
+                        note: root.bluetooth-note;
+                        on: root.bluetooth-on;
+                        more: root.words.devices;
+                        toggled => { root.bluetooth-toggled(); }
+                        opened => { root.open-page("bluetooth"); }
+                    }
+                    if root.has-airplane: RmwCentralTile {
+                        horizontal-stretch: 1;
+                        picture: @image-url("icons/plane.svg");
+                        words: root.words.airplane;
+                        note: root.airplane-note;
+                        on: root.airplane-on;
+                        toggled => { root.airplane-toggled(); }
+                    }
+                }
+
+                RmwCentralCard {
+                    VerticalLayout {
+                        RmwCentralHead {
+                            words: root.has-sound ? "" : root.words.sound;
+                            note: root.has-sound ? "" : root.sound-note;
+                            open: root.section == "sound";
+                            pressed => { root.section = root.section == "sound" ? "" : "sound"; }
+                            RmwCentralSign { x: 10px; sign: root.muted || !root.has-sound ? "volume-off" : root.level < 0.5 ? "volume-low" : "volume"; lit: root.has-sound && !root.muted; acts: root.has-sound; label: root.words.mute; clicked => { root.mute-toggled(); } }
+                            if root.has-sound: RmwCentralSlider { x: 55px; width: parent.width - 55px - 46px; label: root.words.sound; value: root.level; off: root.muted; moved(v) => { root.level-moved(v); } }
+                        }
+                        if root.section == "sound": VerticalLayout {
+                            padding-left: 6px;
+                            padding-right: 6px;
+                            padding-bottom: 6px;
+                            if root.outputs.length > 0: RmwCentralCaption { x: 12px; text: "  " + root.words.outputs; }
+                            for output[i] in root.outputs: Rectangle {
+                                height: 38px;
+                                border-radius: 10px;
+                                background: root.foreground.with-alpha(take.has-hover ? 8% : 0%);
+                                Image {
+                                    x: 11px;
+                                    width: 19px;
+                                    height: 19px;
+                                    source: output.sign == "headphones" ? @image-url("icons/headphones.svg") : RmwIcons.named(output.sign);
+                                    colorize: root.foreground.with-alpha(output.current ? 95% : 62%);
+                                }
+                                RmwCentralText { x: 42px; width: parent.width - 42px - 40px; height: 100%; text: output.name; font-weight: output.current ? 700 : 500; }
+                                if output.current: RmwIcon { x: parent.width - 30px; name: "check"; size: 18px; colorize: root.accent; }
+                                take := TouchArea { mouse-cursor: pointer; clicked => { root.output-picked(i); } }
+                                accessible-role: radio-button;
+                                accessible-label: output.name;
+                                accessible-checked: output.current;
+                                accessible-action-default => { root.output-picked(i); }
+                            }
+                            if root.apps.length > 0: RmwCentralCaption { text: "  " + root.words.apps; }
+                            for app[i] in root.apps: Rectangle {
+                                height: 38px;
+                                Rectangle {
+                                    x: 5px;
+                                    width: 30px;
+                                    height: 30px;
+                                    border-radius: 9px;
+                                    background: root.foreground.with-alpha(hush.has-hover ? 12% : 0%);
+                                    if app.has-picture: Image { width: app.picture.width * 1phx; height: app.picture.height * 1phx; source: app.picture; opacity: app.muted ? 0.4 : 1.0; }
+                                    if !app.has-picture: RmwIcon { name: app.muted ? "volume-off" : "window"; size: 19px; colorize: root.foreground.with-alpha(app.muted ? 50% : 85%); }
+                                    hush := TouchArea { mouse-cursor: pointer; clicked => { root.app-muted(i); } }
+                                    accessible-role: button;
+                                    accessible-label: root.words.mute + " " + app.name;
+                                    accessible-action-default => { root.app-muted(i); }
+                                }
+                                RmwCentralText { x: 42px; width: 104px; height: 100%; text: app.name; font-weight: 500; color: root.foreground.with-alpha(app.muted ? 50% : 95%); }
+                                RmwCentralSlider { x: 152px; width: parent.width - 152px - 10px; label: app.name; value: app.level; off: app.muted; moved(v) => { root.app-moved(i, v); } }
+                            }
+                            RmwCentralLink { words: root.words.sound-page; clicked => { root.open-page("sound"); } }
+                        }
+                    }
+                }
+
+                if root.has-light: RmwCentralCard {
+                    height: 54px;
+                    RmwCentralSign { x: 10px; sign: "sun"; lit: true; }
+                    RmwCentralSlider { x: 55px; width: parent.width - 55px - 46px; label: root.words.light; value: root.brightness; least: 0.02; moved(v) => { root.light-moved(v); } }
+                }
+
+                if root.has-battery: RmwCentralCard {
+                    VerticalLayout {
+                        RmwCentralHead {
+                            words: root.words.battery;
+                            note: root.battery-note;
+                            open: root.section == "battery";
+                            pressed => { root.section = root.section == "battery" ? "" : "battery"; }
+                            RmwCentralSign { x: 10px; sign: root.charging ? "bolt" : ""; lit: root.charging; visible: root.charging; }
+                            if !root.charging: RmwCentralBattery { x: 13px; level: root.charge; }
+                        }
+                        if root.section == "battery": VerticalLayout {
+                            padding-left: 6px;
+                            padding-right: 6px;
+                            padding-bottom: 6px;
+                            spacing: 8px;
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                RmwCentralWords { text: root.battery-words; wide: root.want-width - 24px - 12px - 20px; }
+                            }
+                            RmwCentralLink { words: root.words.power-page; clicked => { root.open-page("power"); } }
+                        }
+                    }
+                }
+
+                RmwCentralLink { words: root.words.notifications; sign: "bell"; clicked => { root.open-page("notifications"); } }
+            }
+        }
+    }
+}

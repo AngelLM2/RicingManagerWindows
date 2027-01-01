@@ -2255,6 +2255,12 @@ msgstr "A tecla Win abre o Iniciar do Ricing Manager"
 msgid "When the applied rice uses it. Win with any other key stays Windows' (Win+E, Win+L...)."
 msgstr "Quando o look aplicado usa ele. Win com qualquer outra tecla continua do Windows (Win+E, Win+L...)."
 
+msgid "Ricing Manager's own panels"
+msgstr "Painéis do próprio Ricing Manager"
+
+msgid "A click on the network, the volume, the battery or the clock of the bar. Turned off, Windows' own open."
+msgstr "Um clique na rede, no volume, na bateria ou no relógio da barra. Desligado, abrem os do Windows."
+
 msgid "Keep the icon in the tray"
 msgstr "Manter o ícone na bandeja"
 

@@ -136,6 +136,8 @@ public:
     void setStartOptions(bool winKey, std::string language);
     // The companion of the mouse (settings.toml [buddy]): there with any look, and with none.
     void setBuddy(domain::BuddySettings buddy);
+    // Whose panels the bar's widgets open (settings.toml [panels] ours).
+    void setPanels(bool ours);
     // Said on the screen by rmw-bar, which comes for it when there is nothing else of ours; nothing takes it
     // away.
     void setUpdateNotice(std::optional<bar::UpdateNotice> notice);
@@ -333,6 +335,7 @@ private:
     std::optional<std::string> m_barPlan;                 // mirrors meta "bar_plan"
     bool m_startWinKey = true;                            // settings.toml [start] win_key
     std::string m_startLanguage = "en";                   // the words of our Start menu
+    bool m_ourPanels = true;                              // settings.toml [panels] ours
     std::optional<bar::UpdateNotice> m_updateNotice;
     bool m_noticeKnown = false;
     domain::BuddySettings m_buddy; // settings.toml [buddy]

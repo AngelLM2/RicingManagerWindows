@@ -18,10 +18,13 @@ add_library(rmw_bar_ui STATIC
     src/AskCore.cpp
     src/Backdrop.cpp
     src/BarApp.cpp
+    src/BarPanel.cpp
     src/BarWindow.cpp
     src/BuddyVoice.cpp
     src/BuddyWindow.cpp
     src/BuiltUi.cpp
+    src/CalendarPanel.cpp
+    src/ControlPanel.cpp
     src/Customizer.cpp
     src/Desk.cpp
     src/DeskCard.cpp
@@ -42,6 +45,9 @@ add_library(rmw_bar_ui STATIC
     src/Notice.cpp
     src/Offscreen.cpp
     src/PanelLook.cpp
+    src/PanelSamples.cpp
+    src/PanelWords.cpp
+    src/Panels.cpp
     src/Personal.cpp
     src/PetWindow.cpp
     src/PictureFile.cpp
@@ -98,7 +104,7 @@ target_link_libraries(rmw_bar_ui PUBLIC
 )
 rmw_embed_bar_ui(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui" "${PROJECT_SOURCE_DIR}/apps/settings/ui/fonts/Onest.ttf")
 rmw_build_screens(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui"
-    desk island popup tip prompt start customize tray-panel icon notice bar bar-column)
+    desk island popup tip prompt start customize tray-panel icon notice bar bar-column control calendar)
 rmw_configure_target(rmw_bar_ui)
 rmw_add_pixels(rmw_bar_ui
     SOURCES

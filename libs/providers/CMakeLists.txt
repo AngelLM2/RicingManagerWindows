@@ -6,13 +6,21 @@ find_package(wil CONFIG REQUIRED)
 
 rmw_add_library(providers
     SOURCES
+        src/Brightness.cpp
+        src/BrightnessRules.cpp
         src/Loudness.cpp
         src/Media.cpp
         src/MediaTime.cpp
         src/Mixer.cpp
+        src/Outputs.cpp
+        src/RadioRules.cpp
+        src/Radios.cpp
         src/System.cpp
         src/Volume.cpp
+        src/Wifi.cpp
+        src/WifiRules.cpp
         src/Windows.cpp
+        src/Workbench.cpp
     PUBLIC_DEPS
         rmw::base
     PRIVATE_DEPS
@@ -20,10 +28,12 @@ rmw_add_library(providers
         dwmapi
         iphlpapi
         ole32
+        oleaut32
         shell32
         gdi32
         runtimeobject
         shcore
         user32
+        wbemuuid
 )
 rmw_add_pixels(rmw_providers SOURCES src/Pixels.cpp DEPS rmw::base)

@@ -59,7 +59,7 @@ TEST(BuiltUi, EveryScreenIsThereAndSaysWhatItLacks)
 {
     rmw::test::ensureHeadless();
     for (const char* name :
-         {"desk", "island", "popup", "tip", "prompt", "start", "customize", "tray-panel", "icon"})
+         {"desk", "island", "popup", "tip", "prompt", "start", "customize", "tray-panel", "icon", "control", "calendar"})
     {
         EXPECT_NE(makeUi(name), nullptr) << name;
     }

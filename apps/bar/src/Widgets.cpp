@@ -3,6 +3,7 @@
 #include "DockWidget.hpp"
 #include "EmbeddedUi.hpp"
 #include "MediaWidget.hpp"
+#include "Panels.hpp"
 #include "SystemWidgets.hpp"
 #include "Tooltip.hpp"
 #include "TrayWidget.hpp"
@@ -213,8 +214,12 @@ public:
                                                             : thick    ? "%a, %d %b"
                                                                        : "%d %b"),
                                               kMaxClockFormat));
-        instance->set_callback(slot.prefix + "-clicked", [](std::span<const Value>) {
+        instance->set_callback(slot.prefix + "-clicked", [this](std::span<const Value>) {
             Tooltip::instance().hide();
+            if (const auto there = m_instance.lock(); there && openPanel(PanelPage::Calendar, there))
+            {
+                return Value();
+            }
             // Calendar and notifications.
             platform::openInBackground(L"ms-actioncenter:", "bar: clock");
             return Value();

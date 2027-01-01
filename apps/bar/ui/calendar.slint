@@ -1,0 +1,261 @@
+// The calendar a click on the clock opens: the day, its month, and what the person has written down for it
+// (CalendarPanel.cpp). Compiled after base.slint.
+
+export struct RmwDay {
+    day: int,
+    today: bool,
+    faint: bool,       // of the month before or after
+    rest: bool,        // a Saturday or a Sunday
+    marked: bool,      // something is counted down to it
+}
+export struct RmwAgendaRow {
+    words: string,
+    note: string,      // "tomorrow", "in a week"; "": a task
+    task: bool,
+    done: bool,
+}
+
+component RmwDayText inherits Text {
+    in property <color> ink;
+    color: root.ink;
+    font-size: 13px;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+component RmwRoundButton inherits Rectangle {
+    in property <color> ink;
+    in property <string> sign;
+    in property <string> label;
+    callback clicked();
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    background: root.ink.with-alpha(touch.pressed ? 20% : touch.has-hover ? 12% : 0%);
+    animate background { duration: 120ms; }
+    RmwIcon { name: root.sign; size: 17px; colorize: root.ink.with-alpha(78%); }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+}
+
+export component RmwCalendar inherits Window {
+    background: root.tint; // opaque to the corners: MenuWindow rounds it
+    no-frame: true;
+    default-font-family: "Onest";
+    in property <color> tint: #202020;
+    in property <color> foreground: #ffffff;
+    in property <color> accent: #60cdff;
+    in property <color> on: #000000;
+    in property <length> radius: 16px;
+    in property <length> room: 2000px; // how high it may be
+
+    in property <string> number;  // of today
+    in property <string> weekday;
+    in property <string> date;    // "December 2026"
+    in property <string> month;   // the one that is shown
+    in property <bool> away;      // ... is not today's
+    in property <[string]> letters;
+    in property <[RmwDay]> days;
+    in property <string> agenda-title;
+    in property <[RmwAgendaRow]> agenda;
+    in property <string> today-words;
+    in property <string> before-words;
+    in property <string> after-words;
+    in property <string> notifications;
+    callback turn(int); // months; 0: to today
+    callback toggled(int);
+    callback open-page(string);
+    callback dismiss();
+    callback resized();
+    changed want-height => { root.resized(); }
+    out property <length> want-width: 320px;
+    out property <length> want-height: min(root.room, column.preferred-height);
+    property <length> cell: (root.want-width - 32px) / 7;
+    property <length> wheel;
+    public function listen() { keys.focus(); }
+    forward-focus: keys;
+
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.foreground.with-alpha(12%);
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.dismiss();
+                return accept;
+            }
+            if (event.text == Key.LeftArrow) {
+                root.turn(-1);
+                return accept;
+            }
+            if (event.text == Key.RightArrow) {
+                root.turn(1);
+                return accept;
+            }
+            if (event.text == Key.Home) {
+                root.turn(0);
+                return accept;
+            }
+            reject
+        }
+        Flickable {
+            width: 100%;
+            height: 100%;
+            content-height: column.preferred-height;
+            interactive: column.preferred-height > root.height;
+            column := VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: root.want-width;
+                height: self.preferred-height;
+                padding: 16px;
+                padding-bottom: 10px;
+                spacing: 12px;
+
+                // Today
+                HorizontalLayout {
+                    height: 62px;
+                    spacing: 14px;
+                    Rectangle {
+                        width: 62px;
+                        border-radius: 17px;
+                        background: root.accent;
+                        Text { text: root.number; color: root.on; font-size: 34px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        spacing: 1px;
+                        RmwDayText { ink: root.foreground; text: root.weekday; font-size: 19px; font-weight: 700; }
+                        RmwDayText { ink: root.foreground.with-alpha(66%); text: root.date; font-size: 13.5px; font-weight: 500; }
+                    }
+                }
+
+                // The month
+                VerticalLayout {
+                    spacing: 4px;
+                    HorizontalLayout {
+                        height: 32px;
+                        spacing: 2px;
+                        RmwDayText { ink: root.foreground; text: root.month; font-size: 14.5px; font-weight: 700; horizontal-stretch: 1; }
+                        if root.away: Rectangle {
+                            width: back.preferred-width + 22px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    height: 26px;
+                                    border-radius: 13px;
+                                    background: root.foreground.with-alpha(home.has-hover ? 18% : 10%);
+                                    back := RmwDayText { ink: root.foreground; text: root.today-words; font-size: 12px; font-weight: 600; horizontal-alignment: center; }
+                                    home := TouchArea { mouse-cursor: pointer; clicked => { root.turn(0); } }
+                                    accessible-role: button;
+                                    accessible-label: root.today-words;
+                                    accessible-action-default => { root.turn(0); }
+                                }
+                            }
+                        }
+                        RmwRoundButton { ink: root.foreground; sign: "left"; label: root.before-words; clicked => { root.turn(-1); } }
+                        RmwRoundButton { ink: root.foreground; sign: "right"; label: root.after-words; clicked => { root.turn(1); } }
+                    }
+                    Rectangle {
+                        height: 24px + 6 * 34px;
+                        for letter[i] in root.letters: RmwDayText {
+                            x: i * root.cell;
+                            y: 0px;
+                            width: root.cell;
+                            height: 24px;
+                            ink: root.foreground.with-alpha(50%);
+                            text: letter;
+                            font-size: 11.5px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                        }
+                        for day[i] in root.days: Rectangle {
+                            x: mod(i, 7) * root.cell;
+                            y: 24px + floor(i / 7) * 34px;
+                            width: root.cell;
+                            height: 34px;
+                            Rectangle {
+                                width: 31px;
+                                height: 31px;
+                                border-radius: 15.5px;
+                                background: day.today ? root.accent : transparent;
+                            }
+                            RmwDayText {
+                                width: 100%;
+                                height: 100%;
+                                ink: day.today ? root.on : root.foreground.with-alpha(day.faint ? 28% : day.rest ? 64% : 94%);
+                                text: day.day;
+                                font-weight: day.today ? 700 : 500;
+                                horizontal-alignment: center;
+                            }
+                            if day.marked: Rectangle {
+                                y: 26px;
+                                width: 4px;
+                                height: 4px;
+                                border-radius: 2px;
+                                background: day.today ? root.on : root.accent;
+                            }
+                        }
+                        TouchArea {
+                            scroll-event(event) => {
+                                root.turn(event.delta-y > 0px ? -1 : 1);
+                                return accept;
+                            }
+                        }
+                    }
+                }
+
+                // What is coming
+                if root.agenda.length > 0: VerticalLayout {
+                    spacing: 2px;
+                    Rectangle { height: 1px; background: root.foreground.with-alpha(10%); }
+                    RmwDayText { height: 28px; ink: root.foreground.with-alpha(58%); text: root.agenda-title; font-size: 11.5px; font-weight: 600; }
+                    for row[i] in root.agenda: Rectangle {
+                        height: 32px;
+                        border-radius: 9px;
+                        background: root.foreground.with-alpha(row.task && tick.has-hover ? 7% : 0%);
+                        if !row.task: RmwIcon { x: 4px; name: "countdown"; size: 18px; colorize: root.accent; }
+                        if row.task: Rectangle {
+                            x: 4px;
+                            width: 18px;
+                            height: 18px;
+                            border-radius: 6px;
+                            border-width: row.done ? 0px : 1.5px;
+                            border-color: root.foreground.with-alpha(42%);
+                            background: row.done ? root.accent : transparent;
+                            if row.done: RmwIcon { name: "check"; size: 14px; colorize: root.on; }
+                        }
+                        HorizontalLayout {
+                            x: 32px;
+                            width: parent.width - 36px;
+                            spacing: 8px;
+                            RmwDayText { horizontal-stretch: 1; min-width: 40px; ink: root.foreground.with-alpha(row.done ? 48% : 94%); text: row.words; font-weight: 500; }
+                            if row.note != "": RmwDayText { ink: root.foreground.with-alpha(60%); text: row.note; font-size: 12px; horizontal-alignment: right; }
+                        }
+                        tick := TouchArea { enabled: row.task; mouse-cursor: row.task ? pointer : default; clicked => { root.toggled(i); } }
+                    }
+                }
+
+                Rectangle {
+                    height: 36px;
+                    border-radius: 10px;
+                    background: root.foreground.with-alpha(go.pressed ? 14% : go.has-hover ? 9% : 0%);
+                    animate background { duration: 120ms; }
+                    RmwIcon { x: 5px; name: "bell"; size: 17px; colorize: root.foreground.with-alpha(62%); }
+                    RmwDayText { x: 32px; width: parent.width - 60px; height: 100%; ink: root.foreground.with-alpha(go.has-hover ? 92% : 70%); text: root.notifications; font-weight: 500; }
+                    RmwIcon { x: parent.width - 21px; name: "right"; size: 15px; colorize: root.foreground.with-alpha(42%); }
+                    go := TouchArea { mouse-cursor: pointer; clicked => { root.open-page("notifications"); } }
+                    accessible-role: button;
+                    accessible-label: root.notifications;
+                    accessible-action-default => { root.open-page("notifications"); }
+                }
+            }
+        }
+    }
+}

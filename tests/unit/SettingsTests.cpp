@@ -58,6 +58,21 @@ TEST(SettingsFile, SaysHowANewVersionArrives)
                      .has_value());
 }
 
+TEST(SettingsFile, SaysWhosePanelsTheBarOpens)
+{
+    EXPECT_TRUE(rmw::domain::Settings{}.ourPanels);
+    EXPECT_EQ(rmw::domain::writeSettings({}).find("[panels]"), std::string::npos);
+    rmw::domain::Diagnostics diagnostics;
+    const auto settings = rmw::domain::parseSettings("schema = 1\n[panels]\nours = false\n", diagnostics, {});
+    ASSERT_TRUE(settings.has_value());
+    EXPECT_FALSE(settings->ourPanels);
+    const auto again = rmw::domain::parseSettings(rmw::domain::writeSettings(*settings), diagnostics, {});
+    ASSERT_TRUE(again.has_value());
+    EXPECT_FALSE(again->ourPanels);
+    EXPECT_FALSE(
+        rmw::domain::parseSettings("schema = 1\n[panels]\nours = \"maybe\"\n", diagnostics, {}).has_value());
+}
+
 TEST(KeyChord, ParsesModifiersAndKeys)
 {
     const auto chord = KeyChord::parse("Ctrl+Win+Alt+D");

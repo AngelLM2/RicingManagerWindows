@@ -7,6 +7,7 @@
 #include "Material.hpp"
 #include "MenuWindow.hpp"
 #include "Offscreen.hpp"
+#include "Panels.hpp"
 #include "Personal.hpp"
 #include "PopupMenu.hpp"
 #include "Prompt.hpp"
@@ -540,6 +541,7 @@ BarApp::~BarApp()
     clear(); // every app bar removed, every strip given back
     setBarWindowLookup({});
     forgetSpace();
+    shutdownPanels();
     PopupMenu::instance().shutdown();
     Prompt::instance().shutdown();
     Backdrop::instance().shutdown();
@@ -1227,6 +1229,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     }
     const bool iconsChanged = useAppIcons(plan.appIcons);
     setPortuguese(plan.start.language == "pt-BR");
+    setOurPanels(plan.ourPanels);
     setCharacter(!plan.isOff("character"));
     Backdrop::instance().refresh(); // a look's wallpaper is on before its plan is written
 
