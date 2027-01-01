@@ -338,6 +338,24 @@ TEST(Prints, LieOnNothing)
     }
 }
 
+TEST(Prints, GrowWithTheirWidgetAndStayInIt)
+{
+    using rmw::domain::DeskSize;
+    const auto own = rmw::barapp::printPlaces(DeskSize::Medium);
+    const auto same = rmw::barapp::printPlaces(DeskSize::Medium, 328.0, 156.0);
+    ASSERT_EQ(same.size(), own.size());
+    EXPECT_DOUBLE_EQ(same[0].x, own[0].x);
+    EXPECT_DOUBLE_EQ(same[0].width, own[0].width);
+    const auto wide = rmw::barapp::printPlaces(DeskSize::Medium, 656.0, 234.0);
+    EXPECT_NEAR(wide[0].width, own[0].width * 1.5, 1e-9);
+    EXPECT_NEAR(wide[0].x, 82.0 + (own[0].x * 1.5), 1e-9) << "in the middle";
+    for (const auto& place : wide)
+    {
+        EXPECT_GT(place.y - (place.height / 2.0), 0.0);
+        EXPECT_LT(place.y + (place.height / 2.0), 234.0);
+    }
+}
+
 TEST(Water, RisesInItsHeart)
 {
     using rmw::barapp::WaterVessel;

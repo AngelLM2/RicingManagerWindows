@@ -17,6 +17,7 @@ add_executable(rmw_unit_tests
     unit/CursorArtTests.cpp
     unit/CursorsModuleTests.cpp
     unit/DatabaseTests.cpp
+    unit/DeskStretchTests.cpp
     unit/DeskTests.cpp
     unit/DomainValueTests.cpp
     unit/ErrorTests.cpp

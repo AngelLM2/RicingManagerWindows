@@ -4,6 +4,7 @@
 #include "Material.hpp"
 #include "Widgets.hpp"
 
+#include "rmw/bar/Desk.hpp"
 #include "rmw/domain/Color.hpp"
 #include "rmw/domain/Rice.hpp"
 
@@ -37,6 +38,8 @@ struct CardColors
 
 // Tells a new card what it is; its colors.
 void setKind(const Ui& card, const domain::DeskWidget& widget);
+// How it is laid out in the room it has.
+void setFit(const Ui& card, const bar::DeskFit& fit);
 void setColors(const Ui& card, const CardColors& colors);
 
 } // namespace rmw::barapp

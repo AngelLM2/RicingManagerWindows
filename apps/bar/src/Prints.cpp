@@ -1,5 +1,7 @@
 #include "Prints.hpp"
 
+#include "rmw/bar/Desk.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -77,6 +79,25 @@ std::span<const PrintPlace> printPlaces(domain::DeskSize size) noexcept
         break;
     }
     return kMedium;
+}
+
+std::vector<PrintPlace> printPlaces(domain::DeskSize size, double width, double height)
+{
+    const bar::DeskExtent own = bar::deskExtent(size);
+    const double times = std::min(width / own.width, height / own.height);
+    const double left = (width - (own.width * times)) / 2.0;
+    const double top = (height - (own.height * times)) / 2.0;
+    const auto places = printPlaces(size);
+    std::vector<PrintPlace> out(places.begin(), places.end());
+    for (PrintPlace& place : out)
+    {
+        place.x = left + (place.x * times);
+        place.y = top + (place.y * times);
+        place.width *= times;
+        place.height *= times;
+        place.border *= times;
+    }
+    return out;
 }
 
 providers::IconPixels layPrints(int width, int height, double scale, std::span<const PrintPlace> places,

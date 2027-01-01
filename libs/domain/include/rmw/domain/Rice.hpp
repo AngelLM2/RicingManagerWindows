@@ -702,6 +702,10 @@ struct DeskWidget
     std::int32_t x = 32; // logical px from the anchor inward; from the middle, to the right and down
     std::int32_t y = 32;
     DeskSize size = DeskSize::Medium;
+    // As far as the person stretched it, logical px: the size above is then the nearest one, for what knows
+    // only those. None: that size's own.
+    std::optional<std::int32_t> width;
+    std::optional<std::int32_t> height;
     DeskStyle style = DeskStyle::Glass;
     std::optional<ColorRef> tint;
     std::optional<ColorRef> foreground;

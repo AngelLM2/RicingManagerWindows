@@ -1093,6 +1093,11 @@ TEST(BarTray, ThePanelOpensOverTheBarNextToTheClick)
               (Rect{60, 800, 360, 1000}));
     EXPECT_EQ(panelRect(Right, {1868, 0, 1920, 1080}, {0, 0, 1868, 1080}, 1900, 20, 300, 200, 8),
               (Rect{1560, 8, 1860, 208}));
+    // A menu of many rows on a small screen (1366x768 at 150%): all of it is on the screen, and scrolls.
+    const Rect small{0, 0, 1366, 696};
+    const Rect menu = panelRect(Bottom, {400, 500, 401, 501}, small, 400, 500, 330, 900, 12);
+    EXPECT_EQ(menu, (Rect{235, 12, 565, 684}));
+    EXPECT_EQ(panelRect(Right, {1290, 0, 1366, 696}, {0, 0, 1290, 696}, 1300, 300, 330, 900, 12).height(), 672);
 }
 
 // What starts over with each line of a song (or each photo) moves even when the screen is drawn some turns of

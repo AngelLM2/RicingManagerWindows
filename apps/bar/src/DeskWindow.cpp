@@ -2,8 +2,10 @@
 
 #include "DeskCard.hpp"
 #include "MenuWindow.hpp"
+#include "MouseEar.hpp"
 #include "SlintPlatform.hpp"
 
+#include "rmw/bar/Desk.hpp"
 #include "rmw/base/Log.hpp"
 
 #include <windows.h>
@@ -27,6 +29,7 @@ namespace
 constexpr const wchar_t* kClassName = L"RicingManagerWindows.Widget";
 constexpr double kFadeMs = 260.0;
 constexpr int kDragFrom = 6; // logical pixels the mouse moves before a click becomes a drag
+constexpr int kPullFrom = 3; // ... and before an edge that was clicked is being pulled
 
 // The window the desktop's icons are in: the shell's own, or one of Explorer's over it (a WorkerW, once
 // something is drawn behind the icons).
@@ -53,6 +56,30 @@ bool isWidget(HWND window) noexcept
     std::array<wchar_t, 64> name{};
     GetClassNameW(window, name.data(), static_cast<int>(name.size()));
     return lstrcmpW(name.data(), kClassName) == 0;
+}
+
+const wchar_t* cursorOf(unsigned edges) noexcept
+{
+    using namespace bar;
+    const bool left = (edges & DeskEdgeLeft) != 0;
+    const bool right = (edges & DeskEdgeRight) != 0;
+    const bool top = (edges & DeskEdgeTop) != 0;
+    const bool bottom = (edges & DeskEdgeBottom) != 0;
+    return (left && top) || (right && bottom)   ? IDC_SIZENWSE
+           : (left && bottom) || (right && top) ? IDC_SIZENESW
+           : left || right                      ? IDC_SIZEWE
+           : top || bottom                      ? IDC_SIZENS
+                                                : IDC_ARROW;
+}
+
+// Whether Windows sends the wheel to the window under the mouse ("scroll inactive windows when I hover over
+// them"). Without it, it goes to the one with the keyboard, which a widget never is.
+bool wheelFollowsTheMouse() noexcept
+{
+    constexpr UINT kGetWheelRouting = 0x201C; // SPI_GETMOUSEWHEELROUTING
+    constexpr DWORD kMousePosition = 2;       // MOUSEWHEEL_ROUTING_MOUSE_POS
+    DWORD routing = kMousePosition;
+    return SystemParametersInfoW(kGetWheelRouting, 0, &routing, 0) == FALSE || routing == kMousePosition;
 }
 
 } // namespace
@@ -158,6 +185,7 @@ void DeskWindow::settle()
 DeskWindow::~DeskWindow()
 {
     m_events = {};
+    hear(false);
     if (auto* loop = Win32Platform::current())
     {
         loop->cancelFrame(this);
@@ -206,7 +234,8 @@ void DeskWindow::wantFrame()
     }
 }
 
-void DeskWindow::placeAt(const bar::Rect& rect, double scale, double radius, bool clear, Surface::Matte matte)
+void DeskWindow::placeAt(const bar::Rect& rect, double scale, double radius, bool clear, double zoom,
+                         Surface::Matte matte)
 {
     if (m_window == nullptr || rect.empty())
     {
@@ -219,9 +248,10 @@ void DeskWindow::placeAt(const bar::Rect& rect, double scale, double radius, boo
     shape.radius = radius * scale;
     shape.shadow = kCardShadowDepth;
     const bool same = m_dc != nullptr && rect.width() == m_rect.width() && rect.height() == m_rect.height() &&
-                      scale == m_scale && clear == m_clear && shape == m_shape;
+                      scale == m_scale && zoom == m_zoom && clear == m_clear && shape == m_shape;
     m_rect = rect;
     m_scale = scale;
+    m_zoom = zoom;
     m_factor = factor;
     m_clear = clear;
     m_shape = shape;
@@ -272,9 +302,9 @@ void DeskWindow::placeAt(const bar::Rect& rect, double scale, double radius, boo
     m_old = SelectObject(dc, section);
     m_dc = dc;
     m_bitmap = section;
-    window().dispatch_scale_factor_change_event(static_cast<float>(scale * factor));
+    window().dispatch_scale_factor_change_event(static_cast<float>(drawnScale()));
     window().dispatch_resize_event(slint::LogicalSize(
-        {static_cast<float>(rect.width() / scale), static_cast<float>(rect.height() / scale)}));
+        {static_cast<float>(rect.width() / scale / zoom), static_cast<float>(rect.height() / scale / zoom)}));
     request_redraw();
 }
 
@@ -367,6 +397,10 @@ void DeskWindow::frame()
     {
         return;
     }
+    if (m_pulling)
+    {
+        pull();
+    }
     const auto now = std::chrono::steady_clock::now();
     const double passed = std::chrono::duration<double, std::milli>(now - m_moved).count();
     m_moved = now;
@@ -412,8 +446,140 @@ void DeskWindow::frame()
 
 slint::LogicalPosition DeskWindow::logical(std::intptr_t parameter) const
 {
-    return slint::LogicalPosition({static_cast<float>((GET_X_LPARAM(parameter) - m_shape.margin) / m_scale),
-                                   static_cast<float>((GET_Y_LPARAM(parameter) - m_shape.margin) / m_scale)});
+    const double scale = m_scale * m_zoom;
+    return slint::LogicalPosition({static_cast<float>((GET_X_LPARAM(parameter) - m_shape.margin) / scale),
+                                   static_cast<float>((GET_Y_LPARAM(parameter) - m_shape.margin) / scale)});
+}
+
+void DeskWindow::touch(unsigned edges)
+{
+    if (edges == m_edges)
+    {
+        return;
+    }
+    if (m_edges == 0)
+    {
+        window().dispatch_pointer_exit_event(); // the edge is ours: nothing in the card is under the mouse
+    }
+    m_edges = edges;
+    if (m_events.touched)
+    {
+        m_events.touched(edges);
+    }
+}
+
+void DeskWindow::pulledTo(std::int32_t x, std::int32_t y)
+{
+    const auto least = static_cast<std::int32_t>(std::lround(kPullFrom * m_scale));
+    m_pullX = x;
+    m_pullY = y;
+    if (!m_pulled && (std::abs(x - m_pressX) >= least || std::abs(y - m_pressY) >= least))
+    {
+        m_pulled = true;
+        if (m_events.held)
+        {
+            m_events.held(true);
+        }
+    }
+    m_pulling = m_pulled;
+}
+
+void DeskWindow::pull()
+{
+    m_pulling = false;
+    if (m_events.stretching)
+    {
+        m_events.stretching(m_from, m_edges, m_pullX - m_pressX, m_pullY - m_pressY);
+    }
+}
+
+void DeskWindow::hear(bool on)
+{
+    if (!on)
+    {
+        if (const std::size_t ear = std::exchange(m_ear, 0); ear != 0)
+        {
+            MouseEar::instance().unsubscribe(ear);
+        }
+        return;
+    }
+    if (m_ear != 0 || !m_scrolls || wheelFollowsTheMouse())
+    {
+        return;
+    }
+    m_ear = MouseEar::instance().subscribe(
+        [this](const MouseNews& news) {
+            POINT at{};
+            if (news.wheel != 0.0F && GetCursorPos(&at) != FALSE &&
+                WindowFromPoint(at) == static_cast<HWND>(m_window))
+            {
+                wheel(at.x, at.y, news.wheel);
+            }
+        },
+        false);
+}
+
+void DeskWindow::wheel(std::int32_t x, std::int32_t y, float notches)
+{
+    if (m_pressed)
+    {
+        return;
+    }
+    POINT at{x, y};
+    ScreenToClient(static_cast<HWND>(m_window), &at);
+    window().dispatch_pointer_scroll_event(logical(MAKELPARAM(at.x, at.y)), 0.0F, notches * 60.0F);
+}
+
+// The button went up, or Windows took the mouse away.
+void DeskWindow::letGo(bool released, std::intptr_t parameter)
+{
+    if (!std::exchange(m_pressed, false))
+    {
+        return;
+    }
+    const unsigned edges = m_edges;
+    const bool dragged = std::exchange(m_dragging, false);
+    const bool kept = std::exchange(m_keeps, false);
+    const bool pulled = std::exchange(m_pulled, false);
+    if (pulled && m_pulling)
+    {
+        pull(); // the last of it
+    }
+    if (released)
+    {
+        ReleaseCapture();
+    }
+    if (dragged || pulled)
+    {
+        if (m_events.held)
+        {
+            m_events.held(false);
+        }
+        if (dragged && m_events.moved)
+        {
+            m_events.moved(m_rect);
+        }
+        if (pulled && m_events.stretched)
+        {
+            m_events.stretched();
+        }
+        // It may have stopped before the mouse did.
+        POINT at{};
+        GetCursorPos(&at);
+        touch(m_locked ? 0U : bar::deskEdgesAt(m_rect, at.x, at.y, m_scale));
+    }
+    else if (edges != 0 && !kept)
+    {
+        return; // an edge, clicked
+    }
+    else if (released)
+    {
+        window().dispatch_pointer_release_event(logical(parameter), slint::PointerEventButton::Left);
+    }
+    else
+    {
+        window().dispatch_pointer_exit_event();
+    }
 }
 
 void DeskWindow::drag(std::int32_t x, std::int32_t y)
@@ -478,76 +644,109 @@ std::intptr_t DeskWindow::handle(unsigned message, std::uintptr_t wParam, std::i
     }
     case WM_MOUSEACTIVATE:
         return MA_NOACTIVATE;
-    case WM_MOUSEMOVE:
+    case WM_SETCURSOR:
+        if (LOWORD(lParam) == HTCLIENT && m_edges != 0)
+        {
+            SetCursor(LoadCursorW(nullptr, cursorOf(m_edges)));
+            return TRUE;
+        }
+        break;
+    case WM_MOUSEMOVE: {
         if (!m_trackingMouse)
         {
             TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, hwnd, 0};
             m_trackingMouse = TrackMouseEvent(&track) != FALSE;
+            hear(true);
         }
-        if (m_pressed)
+        const POINT at = onScreen();
+        if (!m_pressed)
         {
-            const POINT at = onScreen();
+            const unsigned edges = m_locked ? 0U : bar::deskEdgesAt(m_rect, at.x, at.y, m_scale);
+            if (edges != m_edges)
+            {
+                touch(edges);
+                // Windows asked for the pointer before it told us where it is.
+                SetCursor(LoadCursorW(nullptr, cursorOf(edges)));
+            }
+        }
+        else if (m_edges != 0)
+        {
+            pulledTo(at.x, at.y);
+            wantFrame(); // however many of these come: as often as the screen is drawn
+        }
+        else if (!m_keeps)
+        {
             drag(at.x, at.y);
         }
-        if (!m_dragging)
+        if (!m_dragging && m_edges == 0)
         {
             window().dispatch_pointer_move_event(logical(lParam));
         }
         return 0;
+    }
     case WM_MOUSELEAVE:
         m_trackingMouse = false;
+        hear(false);
+        if (!m_pressed)
+        {
+            touch(0);
+        }
         window().dispatch_pointer_exit_event();
         return 0;
     case WM_LBUTTONDOWN: {
         const POINT at = onScreen();
         MenuWindow::pressed(at.x, at.y);
+        touch(m_locked ? 0U : bar::deskEdgesAt(m_rect, at.x, at.y, m_scale));
+        if (m_edges != 0)
+        {
+            const auto now = static_cast<std::uint32_t>(GetMessageTime());
+            const bool twice = m_edgePressed != 0 && now - m_edgePressed <= GetDoubleClickTime() &&
+                               std::abs(at.x - m_pressX) <= GetSystemMetrics(SM_CXDOUBLECLK) &&
+                               std::abs(at.y - m_pressY) <= GetSystemMetrics(SM_CYDOUBLECLK);
+            m_edgePressed = twice ? 0 : std::max<std::uint32_t>(now, 1);
+            if (twice)
+            {
+                if (m_events.classic)
+                {
+                    m_events.classic();
+                }
+                return 0;
+            }
+        }
         m_pressed = true;
         m_dragging = false;
+        m_pulled = false;
+        m_pulling = false;
+        m_keeps = m_edges == 0 && m_events.keeps && m_events.keeps();
         m_pressX = at.x;
         m_pressY = at.y;
         m_from = m_rect;
         SetCapture(hwnd);
-        window().dispatch_pointer_press_event(logical(lParam), slint::PointerEventButton::Left);
+        if (m_edges == 0)
+        {
+            window().dispatch_pointer_press_event(logical(lParam), slint::PointerEventButton::Left);
+        }
         return 0;
     }
     case WM_LBUTTONUP:
-    case WM_CAPTURECHANGED: {
-        if (m_pressed && message == WM_LBUTTONUP)
+        if (m_pressed)
         {
             // Where the hand let go: after a quick move the button comes before the last of it is told.
             const DWORD at = GetMessagePos();
-            drag(GET_X_LPARAM(at), GET_Y_LPARAM(at));
-        }
-        if (!std::exchange(m_pressed, false))
-        {
-            return 0;
-        }
-        const bool dragged = std::exchange(m_dragging, false);
-        if (message == WM_LBUTTONUP)
-        {
-            ReleaseCapture();
-        }
-        if (dragged)
-        {
-            if (m_events.held)
+            if (m_edges != 0)
             {
-                m_events.held(false);
+                pulledTo(GET_X_LPARAM(at), GET_Y_LPARAM(at));
             }
-            if (m_events.moved)
+            else if (!m_keeps)
             {
-                m_events.moved(m_rect);
+                drag(GET_X_LPARAM(at), GET_Y_LPARAM(at));
             }
         }
-        else if (message == WM_LBUTTONUP)
-        {
-            window().dispatch_pointer_release_event(logical(lParam), slint::PointerEventButton::Left);
-        }
-        else
-        {
-            window().dispatch_pointer_exit_event();
-        }
+        letGo(true, lParam);
         return 0;
-    }
+    case WM_CAPTURECHANGED:
+        letGo(false, lParam);
+        return 0;
     case WM_RBUTTONUP: {
         const POINT at = onScreen();
         MenuWindow::pressed(at.x, at.y);
@@ -558,6 +757,11 @@ std::intptr_t DeskWindow::handle(unsigned message, std::uintptr_t wParam, std::i
         return 0;
     }
     case WM_MOUSEWHEEL:
+        if (m_ear == 0)
+        {
+            wheel(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam),
+                  static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / WHEEL_DELTA);
+        }
         return 0;
     default:
         break;

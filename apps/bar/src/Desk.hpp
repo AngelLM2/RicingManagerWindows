@@ -31,8 +31,8 @@ struct DeskScreen
 };
 
 // The widgets of the desktop: a card each (apps/bar/ui/desk.slint), over glass, where the rice puts them.
-// They are changed right there: dragged to another place, resized and restyled by a right click; each change
-// goes to the rice's file.
+// They are changed right there: dragged to another place, stretched by their edges, restyled by a right click;
+// each change goes to the rice's file.
 class Desk
 {
 public:
@@ -78,16 +78,23 @@ private:
         DeskWindow* window = nullptr;   // Slint owns it
         std::optional<Finish> finish;   // what its ground is made of; none: it has none
         PanelLook look;                 // its menu's and form's
+        bar::DeskExtent extent;         // its room now, logical pixels
+        bar::DeskFit fit;               // and how it is laid out there
+        std::optional<domain::DeskSize> before; // the size it was stretched from, to go back to
         std::unique_ptr<DeskFeed> feed; // last: it goes before what it feeds
     };
 
     [[nodiscard]] std::unique_ptr<Card> make(const domain::DeskWidget& widget, std::size_t screen,
                                              int number);
-    void place(Card& card, const bar::Rect& rect);
+    // `rests`: no; it is in the hand, and what takes its time to draw waits until it is let go of.
+    void place(Card& card, const bar::Rect& rect, bool rests = true);
     void dress(Card& card); // its colors, by what is behind it
-    void glaze(Card& card); // the glass alone
+    void glaze(Card& card, bool rests = true); // the glass alone
     void moved(Card& card, const bar::Rect& rect);
     [[nodiscard]] bar::Rect moving(const Card& card, const bar::Rect& rect) const;
+    void stretching(Card& card, const bar::Rect& from, unsigned edges, std::int32_t dx, std::int32_t dy);
+    void stretched(Card& card);
+    void resize(Card& card, domain::DeskSize size); // one of the three
     void menu(Card& card);
     void chosen(const Card* card, std::string_view id);
     void ask(Card& card, int what);

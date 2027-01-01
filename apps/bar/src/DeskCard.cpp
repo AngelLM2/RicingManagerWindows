@@ -69,9 +69,15 @@ CardColors cardColors(const domain::DeskWidget& widget, const domain::Color& beh
 void setKind(const Ui& card, const domain::DeskWidget& widget)
 {
     card->set_property("kind", Value(slint::SharedString(widget.kind)));
-    card->set_property("size", Value(static_cast<double>(sizeNumber(widget.size))));
     card->set_property("clear", Value(widget.style == domain::DeskStyle::Clear));
-    card->set_property("radius", Value(kCardRadius));
+    setFit(card, {widget.size, 1.0});
+}
+
+void setFit(const Ui& card, const bar::DeskFit& fit)
+{
+    card->set_property("size", Value(static_cast<double>(sizeNumber(fit.layout))));
+    card->set_property("zoom", Value(fit.zoom));
+    card->set_property("radius", Value(kCardRadius / fit.zoom)); // its corners are not zoomed
 }
 
 void setColors(const Ui& card, const CardColors& colors)

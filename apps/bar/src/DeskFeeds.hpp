@@ -4,12 +4,14 @@
 #include "PopupMenu.hpp"
 #include "Widgets.hpp"
 
+#include "rmw/bar/Desk.hpp"
 #include "rmw/domain/Rice.hpp"
 
 #include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace rmw::barapp
@@ -33,7 +35,8 @@ class DeskFeed
 public:
     struct Context
     {
-        domain::DeskWidget widget;
+        domain::DeskWidget widget; // its size is the one it is laid out as
+        bar::DeskExtent extent{};  // its room, logical pixels; none: that size's
         int number = 0;     // among the widgets of its kind: whose note it is
         Ui instance;        // "desk"
         double scale = 1.0; // pixels Slint draws for a logical one
@@ -51,6 +54,9 @@ public:
 
     virtual void act(std::string_view /*what*/) {} // RmwDesk's act()
     virtual void toggle(int /*index*/) {}
+    // Its card has another size. `rests`: no; it is still in the hand, and what is drawn by hand for its size
+    // is shown larger or smaller meanwhile (RmwDeskPicture).
+    void resize(const bar::DeskExtent& extent, domain::DeskSize layout, double scale, bool rests);
     // The colors it is written in, for what is drawn by hand.
     virtual void dressed(const domain::Color& /*ink*/, const domain::Color& /*accent*/) {}
     // Its own rows in the card's menu, and one of them chosen.
@@ -73,7 +79,12 @@ protected:
     explicit DeskFeed(Context context)
         : m_context(std::move(context))
     {
+        if (m_context.extent == bar::DeskExtent{})
+        {
+            m_context.extent = bar::deskExtent(m_context.widget.size);
+        }
     }
+    virtual void resized() {} // it rests, as large as m_context says
     void set(const char* property, const slint::interpreter::Value& value) const
     {
         m_context.instance->set_property(property, value);
@@ -83,14 +94,19 @@ protected:
         set(property, slint::interpreter::Value(slint::SharedString(words)));
     }
     // What its first button says: in a small card, a word.
-    void setStart(std::string_view whole, std::string_view word) const
+    void setStart(std::string_view whole, std::string_view word)
     {
+        m_start = {std::string(whole), std::string(word)};
         setText("start", m_context.widget.size == domain::DeskSize::Small ? word : whole);
     }
     [[nodiscard]] std::string setting(std::string_view key, std::string_view otherwise) const;
     void changeSetting(std::string_view key, domain::Value value);
 
     Context m_context;
+
+private:
+    std::pair<std::string, std::string> m_start;
+    bool m_waits = false; // another size than what is drawn
 };
 
 [[nodiscard]] std::unique_ptr<DeskFeed> makeDeskFeed(DeskFeed::Context context);

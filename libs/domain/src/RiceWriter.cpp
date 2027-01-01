@@ -686,6 +686,14 @@ void writeDeskWidget(Writer& w, const DeskWidget& widget)
     w.integer("x", widget.x);
     w.integer("y", widget.y);
     w.string("size", enumToName<DeskSize>(kDeskSizeNames, widget.size));
+    if (widget.width)
+    {
+        w.integer("width", *widget.width);
+    }
+    if (widget.height)
+    {
+        w.integer("height", *widget.height);
+    }
     w.string("style", enumToName<DeskStyle>(kDeskStyleNames, widget.style));
     writeColor(w, "tint", widget.tint);
     writeColor(w, "foreground", widget.foreground);

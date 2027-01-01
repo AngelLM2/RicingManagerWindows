@@ -1,50 +1,5 @@
 // Ricing Manager's Start menu (M11), drawn by rmw-bar (StartMenu.cpp gives it the apps and the words).
 
-// A list of which only the rows in sight exist. By this name and with these properties Slint's compiler does so
-// for the `for` inside it; the one of std-widgets is the same with 14 MB of a widget library behind it.
-component ListView inherits Rectangle {
-    in property <color> foreground;
-    in-out property <length> content-width <=> view.content-width;
-    in-out property <length> content-height <=> view.content-height;
-    in-out property <length> content-x <=> view.content-x;
-    in-out property <length> content-y <=> view.content-y;
-    out property <length> visible-width: view.width;
-    out property <length> visible-height: view.height;
-    property <bool> longer: root.content-height > root.height + 1px;
-    property <length> track: root.height - grip.height;
-    clip: true;
-
-    view := Flickable {
-        width: 100%;
-        height: 100%;
-        @children
-    }
-
-    // Where one is in it: a bar to look at, and to take hold of.
-    grip := Rectangle {
-        visible: root.longer;
-        x: parent.width - 6px;
-        y: root.longer ? clamp(-root.content-y / (root.content-height - root.height), 0, 1) * root.track : 0px;
-        width: 4px;
-        height: root.longer ? max(28px, root.height * (root.height / root.content-height)) : 0px;
-        border-radius: 2px;
-        background: root.foreground.with-alpha(hold.pressed ? 46% : hold.has-hover ? 36% : 20%);
-    }
-    hold := TouchArea {
-        property <length> from;
-        visible: root.longer;
-        x: parent.width - 12px;
-        y: grip.y;
-        width: 12px;
-        height: grip.height;
-        moved => {
-            if (self.pressed && root.track > 0px) {
-                root.content-y = -clamp((grip.y + self.mouse-y - self.pressed-y) / root.track, 0, 1) * (root.content-height - root.height);
-            }
-        }
-    }
-}
-
 export struct RmwStartWords {
     search: string,
     search-label: string,

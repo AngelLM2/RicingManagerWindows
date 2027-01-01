@@ -96,6 +96,7 @@ void PopupMenu::show(const PanelLook& look, const PanelAnchor& anchor, void* bar
     wear(*instance, look, radius);
     instance->set_property("current", Value(-1.0));
     instance->set_property("items", Value(std::shared_ptr<slint::Model<Value>>(model)));
+    instance->invoke("top");
     m_window->settle();
     MenuPlace place;
     place.rect = panelRect(look.edge, anchor.bar, anchor.work, anchor.x, anchor.y,

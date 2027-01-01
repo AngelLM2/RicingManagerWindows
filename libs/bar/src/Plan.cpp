@@ -47,17 +47,26 @@ Json widgetsJson(std::span<const domain::DeskWidget> list)
     Json widgets = Json::array();
     for (const auto& widget : list)
     {
-        widgets.push_back({{"kind", widget.kind},
-                           {"monitor", widget.monitor.toString()},
-                           {"anchor", domain::toString(widget.anchor)},
-                           {"x", widget.x},
-                           {"y", widget.y},
-                           {"size", domain::toString(widget.size)},
-                           {"style", domain::toString(widget.style)},
-                           {"tint", colorJson(widget.tint)},
-                           {"foreground", colorJson(widget.foreground)},
-                           {"accent", colorJson(widget.accent)},
-                           {"settings", json::fromValue(widget.settings)}});
+        Json one = {{"kind", widget.kind},
+                    {"monitor", widget.monitor.toString()},
+                    {"anchor", domain::toString(widget.anchor)},
+                    {"x", widget.x},
+                    {"y", widget.y},
+                    {"size", domain::toString(widget.size)},
+                    {"style", domain::toString(widget.style)},
+                    {"tint", colorJson(widget.tint)},
+                    {"foreground", colorJson(widget.foreground)},
+                    {"accent", colorJson(widget.accent)},
+                    {"settings", json::fromValue(widget.settings)}};
+        if (widget.width)
+        {
+            one["width"] = *widget.width;
+        }
+        if (widget.height)
+        {
+            one["height"] = *widget.height;
+        }
+        widgets.push_back(std::move(one));
     }
     return widgets;
 }
@@ -203,6 +212,13 @@ public:
         constexpr std::int64_t kFar = 10'000;
         out.x = static_cast<std::int32_t>(std::clamp<std::int64_t>(json::intOr(json, "x", 0), -kFar, kFar));
         out.y = static_cast<std::int32_t>(std::clamp<std::int64_t>(json::intOr(json, "y", 0), -kFar, kFar));
+        const auto side = [&](const char* key) -> std::optional<std::int32_t> {
+            const std::int64_t length = json::intOr(json, key, 0);
+            return length > 0 ? std::optional(static_cast<std::int32_t>(std::min(length, kFar)))
+                              : std::nullopt;
+        };
+        out.width = side("width");
+        out.height = side("height");
         if (auto done = colors(
                 json, path, {{"tint", &out.tint}, {"foreground", &out.foreground}, {"accent", &out.accent}});
             !done)

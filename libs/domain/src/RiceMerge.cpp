@@ -58,7 +58,11 @@ DeskWidget merged(const DeskWidget& base, const DeskWidget& ours, const DeskWidg
         to.x = from.x;
         to.y = from.y;
     });
-    take(base, ours, theirs, out, member(&DeskWidget::size));
+    take(base, ours, theirs, out, [](DeskWidget& to, const DeskWidget& from) {
+        to.size = from.size;
+        to.width = from.width;
+        to.height = from.height;
+    });
     take(base, ours, theirs, out, [](DeskWidget& to, const DeskWidget& from) {
         to.style = from.style;
         to.tint = from.tint;
