@@ -54,6 +54,9 @@ TEST(VideoPlan, RoundTripsAndChecksItsInput)
     plan.entries.push_back(entry("all", video::Source::None));
     plan.policy.fpsLimit = 24;
     plan.policy.pauseOnBattery = false;
+    plan.policy.mute = false;
+    plan.policy.volume = 35;
+    plan.policy.quietForOthers = false;
     plan.background = {0x1A, 0x1B, 0x26};
     const auto parsed = video::planFromJson(video::toJson(plan));
     ASSERT_TRUE(parsed.has_value()) << parsed.error().message();
@@ -89,6 +92,41 @@ TEST(VideoPlan, RoundTripsAndChecksItsInput)
     const auto clamped = video::planFromJson(R"({"version":2,"entries":[],"policy":{"fps_limit":100000}})");
     ASSERT_TRUE(clamped.has_value());
     EXPECT_EQ(clamped->policy.fpsLimit, 240u);
+}
+
+TEST(VideoPlan, IsHeardOnlyWhenTheLookSaysSo)
+{
+    video::Plan plan;
+    plan.entries.push_back(entry("all", video::Source::Video, LR"(C:\v.mp4)"));
+    EXPECT_FALSE(plan.sounds()) << "silent until somebody wants it";
+    // What a plan of 3.3 says: nothing of a volume.
+    const auto old = video::planFromJson(R"({"version":2,"entries":[],"policy":{"mute":true}})");
+    ASSERT_TRUE(old.has_value());
+    EXPECT_EQ(old->policy.volume, video::kDefaultVolume);
+    EXPECT_TRUE(old->policy.quietForOthers);
+
+    video::Plan loud = plan;
+    loud.policy.mute = false;
+    EXPECT_TRUE(loud.sounds());
+    EXPECT_TRUE(loud.looksLike(plan)) << "the picture goes on";
+    loud.policy.volume = 0;
+    EXPECT_FALSE(loud.sounds());
+    loud.policy.fpsLimit = 12;
+    EXPECT_FALSE(loud.looksLike(plan));
+    video::Plan picture = plan;
+    picture.policy.mute = false;
+    picture.entries.front().source = video::Source::Image;
+    EXPECT_FALSE(picture.sounds());
+}
+
+TEST(VideoPlan, TheFileOfThePcReadsBack)
+{
+    video::Computer computer;
+    computer.muted = true;
+    computer.graphics = {domain::GraphicsUse::Card, "A \"card\"", 0xFFFFFFFF, 2, 3, 1};
+    EXPECT_EQ(video::computerFromJson(video::toJson(computer)), computer);
+    EXPECT_EQ(video::computerFromJson("{"), video::Computer{});
+    EXPECT_EQ(video::computerFromJson(R"({"muted":1,"graphics":{"use":"best","twin":900}})").graphics.twin, 15);
 }
 
 TEST(VideoPlan, ReadsThePlansOfVersionOne)

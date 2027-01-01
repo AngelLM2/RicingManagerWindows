@@ -1227,7 +1227,8 @@ void Island::tellApps()
         if (!app.identity.empty())
         {
             const auto face = AppFaces::instance().of(app.identity, nullptr);
-            name = face->name;
+            // (Ours is called like all of ours: what it plays is the video of the wallpaper.)
+            name = app.identity.ends_with(L"\\rmw-wallpaper.exe") ? "Wallpaper" : face->name;
             picture = face->picture ? face->picture->at(side, false) : slint::Image();
         }
         rows.emplace_back(Struct{{"name", text(name)},

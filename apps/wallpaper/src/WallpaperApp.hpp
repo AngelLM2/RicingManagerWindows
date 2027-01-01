@@ -3,6 +3,7 @@
 #include "Desktop.hpp"
 #include "Renderer.hpp"
 
+#include "rmw/audio/SoundPlayer.hpp"
 #include "rmw/platform/Supervisor.hpp"
 #include "rmw/video/Plan.hpp"
 #include "rmw/video/Playback.hpp"
@@ -52,6 +53,7 @@ private:
         int top = 0;
         int width = 0;
         int height = 0;
+        bool primary = false;
         void* window = nullptr; // HWND
         Attachment attachment;
         std::unique_ptr<Renderer> renderer;
@@ -66,6 +68,11 @@ private:
     };
 
     [[nodiscard]] bool loadPlan();
+    void loadComputer(); // pc.json: the quick mute, the graphics card
+    // The same picture on another graphics card: the new one plays over the old one, which leaves then.
+    void changeCard();
+    void dropLeaving();
+    void updateSound(); // who is heard now
     void rebuild();
     void clear();
     void startGraphics(); // the device, on another thread; rebuild() again when it is there
@@ -91,6 +98,13 @@ private:
     video::Plan m_plan;
     std::shared_ptr<Graphics> m_graphics;
     std::vector<Screen> m_screens;
+    std::vector<Screen> m_leaving; // on the card of before, until what comes in its place is seen
+    video::Clock::time_point m_leavingSince;
+    video::Computer m_computer;
+    domain::GraphicsSettings m_graphicsFor; // what the device, or the one on its way, was asked for
+    bool m_cardRefused = false;             // the chosen card cannot show anything here: Windows decides
+    bool m_fullscreen = false;              // an app or a game is, on any monitor
+    audio::SoundPlayer m_sound;
     std::string m_error; // why nothing plays at all (no GPU, no desktop)
     std::string m_lastStatus;
     video::SessionState m_session;

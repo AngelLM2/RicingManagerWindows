@@ -8,6 +8,7 @@ rmw_add_library(video
         src/Particles.cpp
         src/Plan.cpp
         src/Playback.cpp
+        src/Sound.cpp
     PUBLIC_DEPS
         rmw::base
         rmw::domain

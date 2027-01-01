@@ -9,6 +9,7 @@ rmw_add_library(domain
         src/Color.cpp
         src/CursorFiles.cpp
         src/Diagnostics.cpp
+        src/GraphicsCards.cpp
         src/Identifiers.cpp
         src/Images.cpp
         src/MonitorSelector.cpp

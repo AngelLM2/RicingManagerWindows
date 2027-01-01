@@ -122,7 +122,9 @@ struct WallpaperPolicy
     std::optional<bool> pauseOnBattery;
     std::optional<bool> pauseWhenCovered;
     std::optional<std::uint32_t> fpsLimit;
-    std::optional<bool> mute;
+    std::optional<bool> mute;            // false: a video plays its own sound (3.4; before, always mute)
+    std::optional<std::uint32_t> volume; // of that sound, 0..100
+    std::optional<bool> quietForOthers;  // silent while another app plays sound
 };
 
 // What rmw-wallpaper does to a picture, a video or a color (M12): colors, motion. Every value is

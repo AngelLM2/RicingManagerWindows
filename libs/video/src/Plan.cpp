@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <format>
+#include <limits>
 
 namespace rmw::video
 {
@@ -182,12 +183,67 @@ Policy policyOf(const domain::WallpaperPolicy& policy)
     out.pauseWhenCovered = policy.pauseWhenCovered.value_or(true);
     out.fpsLimit = policy.fpsLimit.value_or(30);
     out.mute = policy.mute.value_or(true);
+    out.volume = policy.volume.value_or(kDefaultVolume);
+    out.quietForOthers = policy.quietForOthers.value_or(true);
     return out;
 }
 
 bool Plan::hasLive() const noexcept
 {
     return std::ranges::any_of(entries, &Entry::isLive);
+}
+
+bool Plan::sounds() const noexcept
+{
+    return !policy.mute && policy.volume > 0 &&
+           std::ranges::any_of(entries, [](const Entry& entry) { return entry.source == Source::Video; });
+}
+
+bool Plan::looksLike(const Plan& other) const
+{
+    Plan same = other;
+    same.policy.mute = policy.mute;
+    same.policy.volume = policy.volume;
+    same.policy.quietForOthers = policy.quietForOthers;
+    return *this == same;
+}
+
+std::string toJson(const Computer& computer)
+{
+    const domain::GraphicsSettings& card = computer.graphics;
+    return json::dump(Json{{"version", 1},
+                           {"muted", computer.muted},
+                           {"graphics",
+                            {{"use", std::string(domain::toString(card.use))},
+                             {"name", card.name},
+                             {"vendor", card.vendor},
+                             {"device", card.device},
+                             {"subsystem", card.subsystem},
+                             {"twin", card.twin}}}});
+}
+
+Computer computerFromJson(std::string_view text)
+{
+    Computer computer;
+    const auto root = json::parse(text);
+    if (!root || !root->is_object())
+    {
+        return computer;
+    }
+    computer.muted = json::boolOr(*root, "muted", false);
+    const Json card = json::memberOr(*root, "graphics", Json::object());
+    const auto number = [&](std::string_view key) {
+        return static_cast<std::uint32_t>(
+            std::clamp<std::int64_t>(json::intOr(card, key, 0), 0, std::numeric_limits<std::uint32_t>::max()));
+    };
+    computer.graphics = {
+        domain::graphicsUseFromName(json::stringOr(card, "use", "auto")).value_or(domain::GraphicsUse::Auto),
+        json::stringOr(card, "name", ""),
+        number("vendor"),
+        number("device"),
+        number("subsystem"),
+        static_cast<int>(std::clamp<std::int64_t>(json::intOr(card, "twin", 0), 0, 15))};
+    return computer;
 }
 
 std::vector<int> liveFor(const Plan& plan, std::span<const domain::MonitorFacts> monitors)
@@ -245,7 +301,9 @@ std::string toJson(const Plan& plan)
                              {"pause_on_battery", plan.policy.pauseOnBattery},
                              {"pause_when_covered", plan.policy.pauseWhenCovered},
                              {"fps_limit", plan.policy.fpsLimit},
-                             {"mute", plan.policy.mute}}}});
+                             {"mute", plan.policy.mute},
+                             {"volume", plan.policy.volume},
+                             {"quiet_for_others", plan.policy.quietForOthers}}}});
 }
 
 Result<Plan> planFromJson(std::string_view text)
@@ -345,6 +403,9 @@ Result<Plan> planFromJson(std::string_view text)
     plan.policy.fpsLimit = static_cast<std::uint32_t>(
         std::clamp<std::int64_t>(json::intOr(policy, "fps_limit", 30), 0, kMaxFps));
     plan.policy.mute = json::boolOr(policy, "mute", true);
+    plan.policy.volume = static_cast<std::uint32_t>(
+        std::clamp<std::int64_t>(json::intOr(policy, "volume", kDefaultVolume), 0, 100));
+    plan.policy.quietForOthers = json::boolOr(policy, "quiet_for_others", true);
     return plan;
 }
 

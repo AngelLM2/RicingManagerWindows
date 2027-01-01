@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rmw/base/Error.hpp"
+#include "rmw/domain/GraphicsCards.hpp"
 #include "rmw/domain/MonitorSelector.hpp"
 #include "rmw/domain/Rice.hpp"
 #include "rmw/video/Effects.hpp"
@@ -20,6 +21,7 @@ namespace rmw::video
 
 inline constexpr int kPlanVersion = 2; // 1: videos only (still read)
 inline constexpr std::size_t kMaxEntries = 16;
+inline constexpr std::uint32_t kDefaultVolume = 60;
 
 // What a monitor shows.
 enum class Source : std::uint8_t
@@ -52,7 +54,9 @@ struct Policy
     bool pauseOnBattery = true;
     bool pauseWhenCovered = true;
     std::uint32_t fpsLimit = 30; // 0: the video's own rate (and 60 for what we draw)
-    bool mute = true;            // always muted for now: no audio path
+    bool mute = true;            // false: the videos play their own sound
+    std::uint32_t volume = kDefaultVolume; // of it, 0..100
+    bool quietForOthers = true;            // silent while another app plays
 
     friend bool operator==(const Policy&, const Policy&) = default;
 };
@@ -64,6 +68,10 @@ struct Plan
     domain::Color background; // around a picture or video that does not cover its monitor
 
     [[nodiscard]] bool hasLive() const noexcept;
+    // A video of it is to be heard.
+    [[nodiscard]] bool sounds() const noexcept;
+    // The same but for the sound: the picture goes on as it is.
+    [[nodiscard]] bool looksLike(const Plan& other) const;
     friend bool operator==(const Plan&, const Plan&) = default;
 };
 
@@ -76,6 +84,20 @@ struct Plan
 [[nodiscard]] std::string toJson(const Plan& plan);
 // Read like any input (the file is in the user's folder): sizes, kinds and ranges checked.
 [[nodiscard]] Result<Plan> planFromJson(std::string_view text);
+
+// What is the PC's and not the look's, beside the plan (<data>\wallpaper\pc.json): written by the core, followed
+// by rmw-wallpaper.
+struct Computer
+{
+    bool muted = false; // no wallpaper is heard, whatever its look says
+    domain::GraphicsSettings graphics;
+
+    friend bool operator==(const Computer&, const Computer&) = default;
+};
+inline constexpr std::wstring_view kComputerFile = L"pc.json";
+[[nodiscard]] std::string toJson(const Computer& computer);
+// What does not read is as if it was not said.
+[[nodiscard]] Computer computerFromJson(std::string_view text);
 
 [[nodiscard]] std::string_view toString(Source source) noexcept;
 

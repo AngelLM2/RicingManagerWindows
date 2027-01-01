@@ -1,0 +1,82 @@
+import { Api } from "../api.slint";
+import { Button, Hint, LabeledSlider, Section, SettingRow, ValueSwitch } from "../common.slint";
+
+// The sound track of the look's videos: shown while it has a video.
+export component VideoSound inherits Section {
+    title: @tr("The video's sound");
+
+    if Api.video-has-sound == 0: Hint {
+        text: @tr("There is no sound in this video.");
+        font-size: 15px;
+    }
+
+    if Api.video-has-sound == 1: SettingRow {
+        label: @tr("Play the video's sound");
+        description: @tr("It stops with the picture, and while a game or a full-screen app is in front, the screen is locked or the energy saver is on.");
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: Api.video-heard ? @tr("Stop") : @tr("Hear it");
+                accessible-label: Api.video-heard ? @tr("Stop the video's sound") : @tr("Hear the video's sound");
+                clicked => {
+                    Api.video-hear();
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            ValueSwitch {
+                shown: Api.video-sound;
+                accessible-label: @tr("Play the video's sound");
+                toggled => {
+                    Api.video-sound = self.checked;
+                    Api.policy-edited();
+                }
+            }
+        }
+    }
+
+    if Api.video-has-sound == 1 && Api.video-sound: LabeledSlider {
+        label: @tr("Volume of the video");
+        unit: "%";
+        shown: Api.video-volume;
+        moved(value) => {
+            Api.video-volume-moved(value);
+        }
+        edited(value) => {
+            Api.video-volume = Math.round(value);
+            Api.policy-edited();
+        }
+    }
+
+    if Api.video-has-sound == 1 && Api.video-sound: SettingRow {
+        label: @tr("Quiet while another app plays sound");
+        VerticalLayout {
+            alignment: center;
+            ValueSwitch {
+                shown: Api.video-gives-way;
+                accessible-label: @tr("Quiet while another app plays sound");
+                toggled => {
+                    Api.video-gives-way = self.checked;
+                    Api.policy-edited();
+                }
+            }
+        }
+    }
+
+    if Api.video-has-sound == 1 && Api.video-sound && Api.wallpaper-muted: SettingRow {
+        label: @tr("Wallpapers are muted on this PC");
+        description: @tr("You turned their sound off in the menu of the icon next to the clock.");
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Turn it on");
+                accessible-label: @tr("Turn the wallpaper's sound on");
+                clicked => {
+                    Api.wallpaper-unmute();
+                }
+            }
+        }
+    }
+}
