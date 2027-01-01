@@ -24,6 +24,8 @@
 #include <format>
 #include <fstream>
 #include <functional>
+#include <map>
+#include <memory>
 #include <regex>
 #include <thread>
 
@@ -824,7 +826,7 @@ TEST(PluginWidgetSource, EveryExampleWidgetCompilesInABar)
         plugins.push_back({manifest->id, std::filesystem::absolute(entry.path()), false});
         config.right.push_back({manifest->id, {}});
     }
-    ASSERT_GE(plugins.size(), 6u);
+    ASSERT_GE(plugins.size(), 14u);
     rmw::barapp::PluginWidgets widgets;
     widgets.load(plugins);
     ASSERT_EQ(widgets.all().size(), plugins.size()) << "some example widget did not load (see the log)";
@@ -880,6 +882,85 @@ TEST(PluginWidgetSource, EveryExampleWidgetCompilesInABar)
     }
     Surface surface;
     HeadlessPlatform::last->draw(surface, false, matteOf(instance));
+
+    // At the side of the screen each one that is not an icon has a drawing of its own.
+    config.position = rmw::domain::BarPosition::Left;
+    const auto column =
+        rmw::bar::generateBarSource(config, kinds, widgets.sources(rmw::barapp::builtinSources()));
+    auto side = compile(rmw::bar::onlyUsed(column.source));
+    HeadlessPlatform::last->resize(48, 1000);
+    HeadlessPlatform::last->draw(surface, false, matteOf(side));
+
+    // What they open.
+    int panels = 0;
+    for (const auto& widget : widgets.all())
+    {
+        if (!widget->panel)
+        {
+            continue;
+        }
+        const auto panel = rmw::barapp::PluginWidgets::panelOf(*widget);
+        ASSERT_TRUE(panel.has_value()) << widget->id << ": " << panel.error().message();
+        compile(rmw::bar::generatePanelSource((*panel)->kind, (*panel)->manifest.width,
+                                              rmw::barapp::PluginWidgets::sourcesWith(**panel, {})));
+        ++panels;
+    }
+    EXPECT_GE(panels, 3);
+}
+
+// A battery on a PC without one took no width, and left the gap beside it.
+TEST(PluginWidgetSource, WhatDoesNotShowLeavesNoGap)
+{
+    const std::filesystem::path examples = std::filesystem::path(RMW_SOURCE_DIR) / "plugins" / "examples";
+    rmw::barapp::PluginWidgets widgets;
+    widgets.load({{"io.github.angellm2.clipboard", std::filesystem::absolute(examples / "clipboard"), false},
+                  {"io.github.angellm2.battery", std::filesystem::absolute(examples / "battery"), false},
+                  {"io.github.angellm2.volume-mixer", std::filesystem::absolute(examples / "volume-mixer"), false}});
+    ASSERT_EQ(widgets.all().size(), 3u);
+    rmw::domain::BarConfig config;
+    config.left = {{"io.github.angellm2.clipboard", {}},
+                   {"io.github.angellm2.battery", {}},
+                   {"io.github.angellm2.volume-mixer", {}}};
+    const auto kinds = widgets.kinds();
+    const auto generated =
+        rmw::bar::generateBarSource(config, kinds, widgets.sources(rmw::barapp::builtinSources()));
+    auto instance = compile(rmw::bar::onlyUsed(generated.source));
+    HeadlessPlatform::last->resize(600, 44);
+    const auto number = [&](std::string_view name) { return instance->get_property(name)->to_number().value_or(-1.0); };
+    EXPECT_NEAR(number("w2-at") - number("w0-at"), number("w0-long") + 5.0, 0.6);
+}
+
+// Each update made its lists again, and a click between two of them was lost.
+TEST(PluginWidgetSource, RowsChangeWhereTheyAre)
+{
+    const std::filesystem::path examples = std::filesystem::path(RMW_SOURCE_DIR) / "plugins" / "examples";
+    rmw::barapp::PluginWidgets widgets;
+    widgets.load({{"io.github.angellm2.window-list", std::filesystem::absolute(examples / "window-list"), false}});
+    ASSERT_EQ(widgets.all().size(), 1u);
+    const auto& widget = *widgets.all().front();
+    rmw::domain::BarConfig config;
+    config.left = {{widget.id, {}}};
+    const auto kinds = widgets.kinds();
+    const auto ui = rmw::barapp::interpretedUi(compile(rmw::bar::onlyUsed(
+        rmw::bar::generateBarSource(config, kinds, widgets.sources(rmw::barapp::builtinSources())).source)));
+    using rmw::domain::Value;
+    const auto windows = [](std::vector<std::string> titles) {
+        Value::Array list;
+        for (std::size_t i = 0; i < titles.size(); ++i)
+        {
+            list.push_back(Value{Value::Table{{"active", Value{false}},
+                                              {"id", Value{static_cast<std::int64_t>(i)}},
+                                              {"title", Value{titles[i]}}}});
+        }
+        return Value::Table{{"windows", Value{std::move(list)}}};
+    };
+    std::map<std::string, rmw::barapp::PluginRows, std::less<>> rows;
+    widgets.apply(*ui, widget, "w0", windows({"a", "b", "c"}), rows);
+    const auto model = rows.at("windows").model;
+    ASSERT_EQ(model->row_count(), 3u);
+    widgets.apply(*ui, widget, "w0", windows({"a", "other"}), rows);
+    EXPECT_EQ(rows.at("windows").model, model);
+    EXPECT_EQ(model->row_count(), 2u);
 }
 
 TEST(PluginWidgetSource, SlintErrorsPointAtThePluginsOwnLine)
@@ -939,7 +1020,8 @@ export component Broken inherits Rectangle {
     }
     EXPECT_GE(errors, 1u);
 
-    widgets.remove(widget.id);
+    widgets.remove(widget.id, "the drawing does not compile");
+    EXPECT_TRUE(widgets.problems().contains("io.github.test.broken")); // the window says so
     EXPECT_TRUE(widgets.all().empty());
     std::filesystem::remove_all(folder);
 }

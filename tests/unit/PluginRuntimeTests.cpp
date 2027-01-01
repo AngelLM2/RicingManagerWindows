@@ -48,6 +48,21 @@ struct FakeHost final : scripting::IPluginHost
     {
         widgets.emplace_back(instance, properties);
     }
+    void openPanel(const std::string& instance, const domain::Value& properties) override
+    {
+        panels.emplace_back("open " + instance, properties);
+    }
+    void setPanel(const std::string& instance, const domain::Value& properties) override
+    {
+        panels.emplace_back("set " + instance, properties);
+    }
+    void closePanel(const std::string& instance) override { panels.emplace_back("close " + instance, domain::Value{}); }
+    void showSettings(const std::string& plugin) override { panels.emplace_back("settings " + plugin, domain::Value{}); }
+    [[nodiscard]] std::chrono::nanoseconds threadTime() const override
+    {
+        // A busy PC: the wall moves on, this thread does not.
+        return starved ? std::chrono::nanoseconds(0) : IPluginHost::threadTime();
+    }
     void http(scripting::HttpRequest request) override { requests.push_back(std::move(request)); }
     void log(const std::string& plugin, LogLevel level, std::string_view text) override
     {
@@ -78,6 +93,8 @@ struct FakeHost final : scripting::IPluginHost
     std::vector<std::string> watched;
     std::vector<Action> actions;
     std::vector<std::pair<std::string, domain::Value>> widgets;
+    std::vector<std::pair<std::string, domain::Value>> panels;
+    bool starved = false;
     std::vector<scripting::HttpRequest> requests;
     std::vector<std::string> logs;
     std::vector<std::string> failures;
@@ -115,6 +132,13 @@ icon = "image"
 [widget.callbacks]
 clicked = []
 picked = ["int"]
+[panel]
+ui = "panel.slint"
+component = "P"
+[panel.properties]
+text = "string"
+[panel.callbacks]
+pick = ["int"]
 )toml";
 
 scripting::PluginSpec spec(std::string_view name, std::string source, bool grantAll = true)
@@ -387,14 +411,14 @@ TEST_F(PluginRuntime, HttpGoesThroughTheHostToDeclaredDomainsOnly)
     load("net", R"lua(
 rmw.http.get("https://API.example.com/v1/weather?city=Lisboa#frag", { headers = { Accept = "application/json" } },
     function(r) rmw.log("first " .. r.status .. " " .. tostring(r.ok) .. " " .. r.body) end)
-rmw.http.get("https://api.example.com/again", function(r) rmw.log("second " .. tostring(r.error)) end)
+for i = 1, 3 do rmw.http.get("https://api.example.com/more", function() end) end
 local blocked = pcall(function() rmw.http.get("https://evil.example.org/", function() end) end)
 local plain = pcall(function() rmw.http.get("http://api.example.com/", function() end) end)
 local header = pcall(function() rmw.http.get("https://api.example.com/", { headers = { Cookie = "a" } }, function() end) end)
 rmw.log(string.format("blocked %s %s %s", tostring(blocked), tostring(plain), tostring(header)))
 )lua");
     EXPECT_TRUE(host.logged("blocked false false false")) << host.allLogs();
-    ASSERT_EQ(host.requests.size(), 1u);
+    ASSERT_EQ(host.requests.size(), 4u); // a few at once: a second widget, another setting
     EXPECT_EQ(host.requests[0].host, "api.example.com");
     EXPECT_EQ(host.requests[0].target, "/v1/weather?city=Lisboa");
     ASSERT_EQ(host.requests[0].headers.size(), 1u);
@@ -404,8 +428,104 @@ rmw.log(string.format("blocked %s %s %s", tostring(blocked), tostring(plain), to
     response.body = R"({"temp": 21})";
     runtime.httpDone("io.github.test.net", host.requests[0].id, response, now);
     EXPECT_TRUE(host.logged(R"(first 200 true {"temp": 21})")) << host.allLogs();
-    advance(10ms); // the second one is answered on the next turn: too soon after the first
-    EXPECT_TRUE(host.logged("second too many requests")) << host.allLogs();
+}
+
+TEST_F(PluginRuntime, RequestsComeAFewAtOnceAndThenOneEveryTenSeconds)
+{
+    load("net", R"lua(
+rmw.every(1000, function()
+    rmw.http.get("https://api.example.com/", function(r) rmw.log("answer " .. tostring(r.error)) end)
+end)
+)lua");
+    const auto answerAll = [&] {
+        for (const auto& request : std::exchange(host.requests, {}))
+        {
+            runtime.httpDone(request.plugin, request.id, {200, "", "", ""}, now);
+        }
+    };
+    std::size_t sent = 0;
+    for (int second = 0; second < 30; ++second)
+    {
+        advance(1s);
+        sent += host.requests.size();
+        answerAll();
+    }
+    EXPECT_GE(sent, 4u);
+    EXPECT_LE(sent, 7u); // four at once and one for each ten seconds
+    EXPECT_TRUE(host.logged("too many requests")) << host.allLogs();
+    EXPECT_TRUE(host.failures.empty());
+}
+
+// Up to 3.3 the clock on the wall was what counted: on a busy PC healthy plugins were stopped.
+TEST_F(PluginRuntime, WaitingForTheProcessorIsNotAFault)
+{
+    constexpr std::string_view kSlow = R"lua(
+local from = os.clock()
+while os.clock() - from < 0.3 do end
+rmw.every(250, function()
+    local start = os.clock()
+    while os.clock() - start < 0.08 do end
+    rmw.log("done")
+end)
+)lua";
+    host.starved = true;
+    load("patient", std::string(kSlow));
+    for (int i = 0; i < 4; ++i)
+    {
+        advance(250ms);
+    }
+    EXPECT_TRUE(host.logged("done")) << host.allLogs();
+    EXPECT_TRUE(host.failures.empty()) << host.allLogs();
+    host.starved = false;
+    EXPECT_FALSE(runtime.load(spec("greedy", std::string(kSlow)), now).has_value());
+}
+
+TEST_F(PluginRuntime, APanelOpensOnAClickAndHearsWhatIsNew)
+{
+    load("panel", R"lua(
+rmw.widget(function(w)
+    w.panel:set({ text = "first" })
+    rmw.log("by itself " .. tostring(pcall(function() w.panel:open() end)))
+    w:on("clicked", function() w.panel:open() end)
+    w.panel:on("pick", function(i) w.panel:set("text", "picked " .. i) end)
+    w.panel:onclose(function() rmw.log("closed") end)
+    rmw.every(1000, function() w.panel:set("text", "later") end)
+end)
+)lua");
+    const std::vector<scripting::InstanceSpec> instances{{"k", "io.github.test.panel", {}}};
+    runtime.setInstances(instances, now);
+    EXPECT_TRUE(host.logged("by itself false")) << host.allLogs();
+    advance(1s);
+    EXPECT_TRUE(host.panels.empty()); // closed: nobody is told
+    runtime.widgetEvent("k", "clicked", {}, now);
+    ASSERT_EQ(host.panels.size(), 1u) << host.allLogs();
+    EXPECT_EQ(host.panels[0].first, "open k");
+    EXPECT_EQ(*member(host.panels[0].second, "text"), domain::Value{std::string("later")});
+    runtime.panelEvent("k", "pick", {domain::Value{std::int64_t{3}}}, now);
+    ASSERT_EQ(host.panels.size(), 2u);
+    EXPECT_EQ(*member(host.panels[1].second, "text"), domain::Value{std::string("picked 3")});
+    runtime.panelClosed("k", now);
+    EXPECT_TRUE(host.logged("closed"));
+    advance(1s);
+    EXPECT_EQ(host.panels.size(), 2u);
+    // A plugin that goes takes its panel along.
+    runtime.widgetEvent("k", "clicked", {}, now);
+    runtime.unload("io.github.test.panel");
+    EXPECT_EQ(host.panels.back().first, "close k");
+}
+
+TEST_F(PluginRuntime, AProviderCanBeLetGoOf)
+{
+    load("off", R"lua(
+rmw.on("system.cpu", function() rmw.log("heard"); rmw.off("system.cpu") end)
+rmw.on("system.cpu", function() rmw.log("never") end)
+rmw.log(rmw.language .. " " .. tostring(rmw.allowed("system.cpu")) .. " " .. tostring(rmw.allowed("media")))
+)lua");
+    EXPECT_TRUE(host.logged("en true false")) << host.allLogs();
+    runtime.providerChanged("system.cpu", domain::Value{domain::Value::Table{}}, now);
+    EXPECT_TRUE(host.logged("heard"));
+    EXPECT_FALSE(host.logged("never"));
+    EXPECT_TRUE(host.watched.empty());
 }
 
 TEST_F(PluginRuntime, JsonAndProviders)

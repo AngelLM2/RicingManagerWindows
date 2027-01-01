@@ -210,7 +210,7 @@ requires = [
 ]
 
 [plugins."io.github.angellm2.weather"]
-place = "Sandbox"
+city = { name = "Lisboa", latitude = 38.72, longitude = -9.14 }
 
 [[bar]]
 position = "bottom"
@@ -250,6 +250,54 @@ $asked = Wait-Until { (Log-Has $pluginLog 'weather:') -or @(Log-Lines $barLog 'f
 Check 'plugins:weather-asked-the-network' $asked (((Log-Lines $barLog 'first values for') | Select-Object -Last 6) -join ' | ')
 Start-Sleep -Seconds 3
 Shot 'plugins-1-bar'
+
+# ---- 2b. a bar that changes keeps its plugins -----------------------------------------------------------
+# Up to 3.3 the bar made in place of another took its number, and the host was told its widgets were gone: a
+# drag, a setting, another look left dead plugins on the bar. Each change: the host still has them, the ones
+# nothing was said about were not even started again, and new values keep coming.
+function Widget-Count { $json = Host-Status; if ($null -eq $json) { 0 } else { @($json.plugins | Where-Object { $_.widgets -ge 1 }).Count } }
+$riceFile = Join-Path $rice 'rice.toml'
+$original = Get-Content $riceFile -Raw
+$changes = @(
+    @{ name = 'setting'; from = 'thickness = 44'; to = 'thickness = 50' },
+    @{ name = 'color'; from = 'foreground = "palette.ink"'; to = 'foreground = "#ffffff"' },
+    @{ name = 'moved'; from = 'center = ["io.github.angellm2.clock"]'; to = 'center = ["io.github.angellm2.clock", "clock"]' },
+    @{ name = 'edge'; from = 'position = "bottom"'; to = 'position = "top"' }
+)
+$text = $original
+foreach ($change in $changes) {
+    $made = (Log-Lines $barLog 'of them new').Count
+    $text = $text.Replace($change.from, $change.to)
+    [System.IO.File]::WriteAllText($riceFile, $text, [System.Text.UTF8Encoding]::new($false))
+    $again = Wait-Until { (Log-Lines $barLog 'of them new').Count -gt $made } 15
+    Start-Sleep -Seconds 2
+    $count = Widget-Count
+    Check "plugins:bar-changed-$($change.name)-keeps-them" ($again -and $count -ge 6) "rebuilt=$again, $count with widgets"
+}
+Shot 'plugins-1b-bar-changed'
+[System.IO.File]::WriteAllText($riceFile, $original, [System.Text.UTF8Encoding]::new($false))
+[void](Wait-Until { (Widget-Count) -ge 6 } 10)
+Start-Sleep -Seconds 3
+$settingsFile = Join-Path $data 'config\settings.toml'
+$settingsBefore = if (Test-Path $settingsFile) { Get-Content $settingsFile -Raw } else { '' }
+New-Item -ItemType Directory -Force (Split-Path $settingsFile) | Out-Null
+[System.IO.File]::WriteAllText($settingsFile, "schema = 1`n[ui]`nlanguage = `"pt-BR`"`n", [System.Text.UTF8Encoding]::new($false))
+Invoke-Rmw @('settings', 'reload') | Out-Null
+Start-Sleep -Seconds 5
+Check 'plugins:another-language-keeps-them' ((Widget-Count) -ge 6) "$(Widget-Count) with widgets"
+[System.IO.File]::WriteAllText($settingsFile, $(if ($settingsBefore) { $settingsBefore } else { "schema = 1`n" }), [System.Text.UTF8Encoding]::new($false))
+Invoke-Rmw @('settings', 'reload') | Out-Null
+Start-Sleep -Seconds 5
+
+# ---- 2c. an installed plugin that is installed again is loaded again -------------------------------------
+$twice = Rule-Plugin 'twice' 'rmw.log("first version ran")'
+$r = Invoke-Rmw @('plugin', 'install', $twice, '--yes')
+$r = Invoke-Rmw @('plugin', 'enable', 'io.github.test.twice')
+[void](Wait-Until { Log-Has $pluginLog 'first version ran' } 15)
+Rule-Plugin 'twice' 'rmw.log("second version ran")' | Out-Null
+$r = Invoke-Rmw @('plugin', 'install', $twice, '--yes')
+Check 'plugins:update-is-loaded-at-once' (Wait-Until { Log-Has $pluginLog 'second version ran' } 15) ''
+$r = Invoke-Rmw @('plugin', 'remove', 'io.github.test.twice')
 
 # The window list chips: the first one is the oldest window; click brings it forward, again minimizes.
 # A probe plugin logs which window the host sees in front.

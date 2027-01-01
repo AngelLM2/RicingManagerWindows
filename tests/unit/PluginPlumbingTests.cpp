@@ -4,10 +4,13 @@
 #include "rmw/domain/PluginApi.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/plugins/HostPlan.hpp"
+#include "rmw/plugins/PluginFiles.hpp"
 
 #include <gtest/gtest.h>
 
 #include <array>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -38,6 +41,16 @@ TEST(PluginBridge, MessagesRoundTrip)
     ASSERT_TRUE(event.has_value());
     EXPECT_EQ(std::get<bridge::Event>(*event).arguments.size(), 2u);
 
+    const auto inPanel = bridge::decode(bridge::encode(bridge::Event{"0/w3", "pick", {}, true}));
+    ASSERT_TRUE(inPanel.has_value());
+    EXPECT_TRUE(std::get<bridge::Event>(*inPanel).panel);
+    const auto panel =
+        bridge::decode(bridge::encode(bridge::Panel{"0/w3", bridge::Panel::What::Set, config}));
+    ASSERT_TRUE(panel.has_value()) << panel.error().message();
+    EXPECT_EQ(std::get<bridge::Panel>(*panel).what, bridge::Panel::What::Set);
+    EXPECT_EQ(std::get<bridge::Panel>(*panel).properties, config);
+    EXPECT_TRUE(bridge::decode(bridge::encode(bridge::Panel{"0/w3", bridge::Panel::What::Close, {}})));
+
     const auto noArgs = bridge::decode(bridge::encode(bridge::Event{"0/w3", "clicked", {}}));
     ASSERT_TRUE(noArgs.has_value()) << noArgs.error().message();
 }
@@ -50,6 +63,8 @@ TEST(PluginBridge, BadMessagesAreRefused)
              R"({"t":"set","props":{}})",
              R"({"t":"instances","list":[{"key":"k","plugin":"not an id","config":{}}]})",
              R"({"t":"event","key":"k","callback":"c","args":[1,2,3,4,5,6,7,8,9]})",
+             R"({"t":"panel","key":"k","what":"jump","props":{}})",
+             R"({"t":"panel","key":"k","what":"open","props":[1]})",
              R"([1,2,3])",
              R"({"t":"set","key":"k","props":)",
          })
@@ -67,6 +82,8 @@ TEST(PluginHostPlan, RoundTripAndChecks)
     plugin.granted = {{"time"}, {"bar.toggle"}, {"api.open-meteo.com"}, true};
     plugin.config = domain::Value{domain::Value::Table{{"city", domain::Value{std::string("Lisboa")}}}};
     plugin.dev = true;
+    plugin.stamp = "00ff"; // new files with the same name and place: another plan
+    plugin.language = "pt-BR";
     plan.plugins.push_back(plugin);
     const auto parsed = plugins::hostPlanFromJson(plugins::toJson(plan));
     ASSERT_TRUE(parsed.has_value()) << parsed.error().message();
@@ -104,10 +121,11 @@ left = ["start"]
     auto plan = bar::planFromRice(*rice);
     ASSERT_TRUE(plan.has_value()) << plan.error().message();
     EXPECT_FALSE(plan->bars[0].background.tint.has_value());
-    plan->plugins.push_back({"io.github.x.weather", LR"(C:\plugins\weather)", true});
+    plan->plugins.push_back({"io.github.x.weather", LR"(C:\plugins\weather)", true, "00ff"});
     const auto back = bar::planFromJson(bar::toJson(*plan));
     ASSERT_TRUE(back.has_value()) << back.error().message();
     ASSERT_EQ(back->plugins.size(), 1u);
+    EXPECT_EQ(back->plugins[0], plan->plugins[0]);
     EXPECT_EQ(back->plugins[0], plan->plugins[0]);
 }
 
@@ -132,6 +150,31 @@ TEST(PluginImages, HeaderSizeWithoutDecoding)
 
     const std::array<unsigned char, 4> junk = {'G', 'I', 'F', '8'};
     EXPECT_FALSE(domain::rasterImageSize(std::as_bytes(std::span(junk))).has_value());
+}
+
+// What tells an installed plugin somebody changed from one that can update itself.
+TEST(PluginFolders, TheHashIsOfWhatTheFilesSay)
+{
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / L"rmw-plugin-hash-test";
+    fs::remove_all(root);
+    const auto write = [&](const fs::path& file, std::string_view text) {
+        fs::create_directories((root / file).parent_path());
+        std::ofstream(root / file, std::ios::binary) << text;
+    };
+    write(L"a/plugin.toml", "one\ntwo\n");
+    write(L"a/icons/x.svg", "<svg/>");
+    write(L"b/plugin.toml", "one\r\ntwo\r\n"); // the same text, as another editor ends its lines
+    write(L"b/icons/x.svg", "<svg/>");
+    const auto a = plugins::folderHash(root / L"a");
+    const auto b = plugins::folderHash(root / L"b");
+    ASSERT_TRUE(a && b);
+    EXPECT_EQ(*a, *b);
+    const std::string stamp = plugins::folderStamp(root / L"b");
+    write(L"b/plugin.toml", "one\r\nthree\r\n");
+    EXPECT_NE(*a, plugins::folderHash(root / L"b").value_or(""));
+    EXPECT_NE(stamp, plugins::folderStamp(root / L"b"));
+    fs::remove_all(root);
 }
 
 TEST(PluginActions, NamesSplit)
