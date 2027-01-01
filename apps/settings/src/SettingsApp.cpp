@@ -1497,6 +1497,71 @@ void SettingsApp::showEditedLook()
     }
 }
 
+std::vector<Permission> SettingsApp::permissionRows(const domain::PluginPermissions& asked) const
+{
+    const auto& words = m_ui->global<Words>();
+    std::vector<Permission> permissions;
+    for (const auto& provider : asked.providers)
+    {
+        const auto* info = domain::findPluginProvider(provider);
+        permissions.push_back({shared(provider), words.invoke_permission(shared(provider)),
+                               info != nullptr && info->sensitive});
+    }
+    for (const auto& action : asked.actions)
+    {
+        const auto* info = domain::findPluginAction(action);
+        permissions.push_back(
+            {shared(action), words.invoke_permission(shared(action)), info != nullptr && info->sensitive});
+    }
+    for (const auto& domain : asked.network)
+    {
+        permissions.push_back({shared("network:" + domain), words.invoke_network(shared(domain)), true});
+    }
+    if (asked.storage)
+    {
+        permissions.push_back({shared("storage"), words.invoke_permission(shared("storage")), false});
+    }
+    return permissions;
+}
+
+// The plugins that come with the app and are not installed: a card each, ready to be used.
+void SettingsApp::showSamples()
+{
+    if (!m_samplesRead)
+    {
+        m_samplesRead = true;
+        std::error_code ec;
+        const auto self = platform::currentExecutable();
+        const fs::path folder = self ? self->parent_path() / L"plugins" / L"examples" : fs::path();
+        for (const auto& entry : fs::directory_iterator(folder, ec))
+        {
+            if (auto manifest = plugins::readPluginManifest(entry.path()))
+            {
+                m_samples.push_back({entry.path(), std::move(manifest->manifest)});
+            }
+        }
+    }
+    std::vector<PluginRow> rows;
+    for (const auto& sample : m_samples)
+    {
+        if (std::ranges::any_of(m_plugins, [&](const Json& entry) {
+                return json::stringOr(entry, "id", "") == sample.manifest.id;
+            }))
+        {
+            continue;
+        }
+        PluginRow row{};
+        row.id = shared(sample.manifest.id);
+        row.name = shared(sample.manifest.name);
+        row.description = shared(sample.manifest.description);
+        row.can_enable = sample.manifest.hasKind(domain::PluginKind::Action) ||
+                         sample.manifest.hasKind(domain::PluginKind::Rule);
+        row.permissions = modelOf(permissionRows(sample.manifest.permissions));
+        rows.push_back(std::move(row));
+    }
+    m_ui->global<Api>().set_plugin_samples(modelOf(std::move(rows)));
+}
+
 void SettingsApp::refreshPlugins()
 {
     call("plugin.list", Json::object(), [this](Reply reply) {
@@ -1569,28 +1634,7 @@ void SettingsApp::refreshPlugins()
             }
             else
             {
-                for (const auto& provider : asked->providers)
-                {
-                    const auto* info = domain::findPluginProvider(provider);
-                    permissions.push_back({shared(provider), words.invoke_permission(shared(provider)),
-                                           info != nullptr && info->sensitive});
-                }
-                for (const auto& action : asked->actions)
-                {
-                    const auto* info = domain::findPluginAction(action);
-                    permissions.push_back({shared(action), words.invoke_permission(shared(action)),
-                                           info != nullptr && info->sensitive});
-                }
-                for (const auto& domain : asked->network)
-                {
-                    permissions.push_back(
-                        {shared("network:" + domain), words.invoke_network(shared(domain)), true});
-                }
-                if (asked->storage)
-                {
-                    permissions.push_back(
-                        {shared("storage"), words.invoke_permission(shared("storage")), false});
-                }
+                permissions = permissionRows(*asked);
             }
             row.permissions = modelOf(std::move(permissions));
             const fs::path folder(utf8To16Lossy(json::stringOr(entry, "folder", "")));
@@ -1617,6 +1661,7 @@ void SettingsApp::refreshPlugins()
         }
         api.set_selected_plugin(selected == rows.end() ? -1 : static_cast<int>(selected - rows.begin()));
         api.set_plugins(modelOf(std::move(rows)));
+        showSamples();
         widgetChoices();
         refreshSettings(); // plugins' actions
         pluginConfig();
@@ -1718,6 +1763,58 @@ void SettingsApp::widgetChoices()
     const auto& api = m_ui->global<Api>();
     api.set_widget_choices(modelOf(std::move(choices)));
     api.set_widget_labels(modelOf(std::move(labels)));
+}
+
+void SettingsApp::usePlugin(const std::string& plugin, bool use)
+{
+    domain::Rice* rice = edited();
+    if (rice == nullptr)
+    {
+        return;
+    }
+    auto& requirements = rice->pluginRequirements;
+    std::erase_if(requirements, [&](const auto& r) { return r.id == plugin; });
+    // A widget is used by being on the bar: next to the clock, from where it can be dragged anywhere; no
+    // longer used, it leaves it (the rice would warn of a widget nobody has).
+    const auto isIt = [&](const domain::BarItem& item) { return item.id == plugin; };
+    const bool widget = std::ranges::any_of(m_plugins, [&](const Json& entry) {
+        const auto kinds = json::memberOr(entry, "kinds", Json::array());
+        return json::stringOr(entry, "id", "") == plugin &&
+               std::ranges::find(kinds, Json("bar.widget")) != kinds.end();
+    });
+    if (use)
+    {
+        requirements.push_back({plugin, {}});
+        const bool there = std::ranges::any_of(rice->bars, [&](const domain::BarConfig& bar) {
+            const domain::BarConfig shown = domain::withStyle(bar);
+            return std::ranges::any_of(shown.left, isIt) || std::ranges::any_of(shown.center, isIt) ||
+                   std::ranges::any_of(shown.right, isIt);
+        });
+        if (widget && !there && !rice->bars.empty())
+        {
+            domain::BarConfig& bar = rice->bars.front();
+            const bool ends = !domain::withStyle(bar).right.empty();
+            settings::addItem(bar, ends ? settings::Zone::Right : settings::Zone::Center, plugin);
+            auto& items = ends ? bar.right : bar.center;
+            if (const auto hour = std::ranges::find(items, "clock", &domain::BarItem::id);
+                hour != items.end())
+            {
+                std::rotate(hour, std::prev(items.end()),
+                            items.end()); // from the end to before the clock
+            }
+        }
+    }
+    else if (widget)
+    {
+        for (domain::BarConfig& bar : rice->bars)
+        {
+            std::erase_if(bar.left, isIt);
+            std::erase_if(bar.center, isIt);
+            std::erase_if(bar.right, isIt);
+        }
+    }
+    saveEdited();
+    refreshPlugins();
 }
 
 std::string SettingsApp::pluginName(std::string_view id) const
@@ -6140,56 +6237,43 @@ void SettingsApp::bind()
         m_ui->global<Api>().set_confirm_what("remove-plugin");
         m_ui->global<Api>().set_confirm_arg(id);
     });
-    api.on_plugin_use([this](const slint::SharedString& id, bool use) {
-        domain::Rice* rice = edited();
-        if (rice == nullptr)
+    api.on_plugin_use([this](const slint::SharedString& id, bool use) { usePlugin(text(id), use); });
+    api.on_plugin_add([this](const slint::SharedString& id) {
+        const auto sample =
+            std::ranges::find_if(m_samples, [&](const Sample& one) { return one.manifest.id == text(id); });
+        if (sample == m_samples.end())
         {
             return;
         }
-        const std::string plugin = text(id);
-        auto& requirements = rice->pluginRequirements;
-        std::erase_if(requirements, [&](const auto& r) { return r.id == plugin; });
-        // A widget is used by being on the bar: next to the clock, from where it can be dragged anywhere; no
-        // longer used, it leaves it (the rice would warn of a widget nobody has).
-        const auto isIt = [&](const domain::BarItem& item) { return item.id == plugin; };
-        const bool widget = std::ranges::any_of(m_plugins, [&](const Json& entry) {
-            const auto kinds = json::memberOr(entry, "kinds", Json::array());
-            return json::stringOr(entry, "id", "") == plugin &&
-                   std::ranges::find(kinds, Json("bar.widget")) != kinds.end();
-        });
-        if (use)
-        {
-            requirements.push_back({plugin, {}});
-            const bool there = std::ranges::any_of(rice->bars, [&](const domain::BarConfig& bar) {
-                const domain::BarConfig shown = domain::withStyle(bar);
-                return std::ranges::any_of(shown.left, isIt) || std::ranges::any_of(shown.center, isIt) ||
-                       std::ranges::any_of(shown.right, isIt);
-            });
-            if (widget && !there && !rice->bars.empty())
-            {
-                domain::BarConfig& bar = rice->bars.front();
-                const bool ends = !domain::withStyle(bar).right.empty();
-                settings::addItem(bar, ends ? settings::Zone::Right : settings::Zone::Center, plugin);
-                auto& items = ends ? bar.right : bar.center;
-                if (const auto hour = std::ranges::find(items, "clock", &domain::BarItem::id);
-                    hour != items.end())
+        // Its card says what it uses, and it is ours: the click is the approval.
+        const bool acts = sample->manifest.hasKind(domain::PluginKind::Action) ||
+                          sample->manifest.hasKind(domain::PluginKind::Rule);
+        call(
+            "plugin.install", Json{{"path", utf8(sample->folder)}, {"approve", true}},
+            [this, plugin = sample->manifest.id, acts](Reply reply) {
+                if (!reply)
                 {
-                    std::rotate(hour, std::prev(items.end()),
-                                items.end()); // from the end to before the clock
+                    failed(reply.error());
+                    refreshPlugins();
+                    return;
                 }
-            }
-        }
-        else if (widget)
-        {
-            for (domain::BarConfig& bar : rice->bars)
-            {
-                std::erase_if(bar.left, isIt);
-                std::erase_if(bar.center, isIt);
-                std::erase_if(bar.right, isIt);
-            }
-        }
-        saveEdited();
-        refreshPlugins();
+                m_selectedPlugin = plugin;
+                m_plugins.push_back(*reply); // what it is, until the list is read again
+                if (acts)
+                {
+                    m_ui->global<Api>().invoke_plugin_enable(shared(plugin), true);
+                }
+                else if (m_edit)
+                {
+                    usePlugin(plugin, true);
+                }
+                else
+                {
+                    notice(NoticeKind::Installed, pluginName(plugin));
+                    refreshPlugins();
+                }
+            },
+            true);
     });
     api.on_plugin_config_edited([this](const slint::SharedString& key, const slint::SharedString& value) {
         domain::Rice* rice = edited();

@@ -707,6 +707,8 @@ export global Api {
     in property <[PluginRow]> plugins;
     in property <int> selected-plugin: -1;      // where the selected plugin sits in `plugins` now
     in property <[ConfigField]> plugin-config;  // the selected plugin's settings in the edited rice
+    in property <[PluginRow]> plugin-samples;   // the ones that come with the app and are not installed
+    callback plugin-add(string /* id */);       // one of those: installed, with what its card says it uses, and used
     callback plugin-selected(string /* id; empty: none */);
     callback plugin-install();
     callback plugin-install-file();     // a .rmwp

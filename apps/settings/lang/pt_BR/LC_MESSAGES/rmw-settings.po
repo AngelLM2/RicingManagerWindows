@@ -899,6 +899,48 @@ msgstr "Canela"
 msgid "Smoke"
 msgstr "Fumê"
 
+msgid "Clock with the date"
+msgstr "Relógio com a data"
+
+msgid "Processor graph"
+msgstr "Gráfico do processador"
+
+msgid "Focus mode"
+msgstr "Modo foco"
+
+msgid "Little tray"
+msgstr "Bandeja pequena"
+
+msgid "Weather on the bar"
+msgstr "Clima na barra"
+
+msgid "Open windows"
+msgstr "Janelas abertas"
+
+msgid "How full the battery is, in a color that warns when it is low."
+msgstr "A carga da bateria, com uma cor que avisa quando está baixa."
+
+msgid "The time and the date, written the way you choose."
+msgstr "A hora e a data, escritas do jeito que você escolher."
+
+msgid "How busy the processor was in the last seconds, as little columns."
+msgstr "O quanto o processador trabalhou nos últimos segundos, em coluninhas."
+
+msgid "One shortcut hides the bar and calms the desktop; again, and all is back. Choose its keys in Shortcuts."
+msgstr "Um atalho esconde a barra e acalma a área de trabalho; de novo, e tudo volta. Escolha as teclas em Atalhos."
+
+msgid "The icons by Windows' clock, in a small pill."
+msgstr "Os ícones que ficam perto do relógio do Windows, numa pílula pequena."
+
+msgid "The song that is playing, with its buttons."
+msgstr "A música que está tocando, com os botões."
+
+msgid "The temperature and the sky of your city."
+msgstr "A temperatura e o céu da sua cidade."
+
+msgid "Your open windows as small buttons: a click brings one to the front."
+msgstr "Suas janelas abertas como botõezinhos: um clique traz uma para a frente."
+
 msgid "read the local time"
 msgstr "ler a hora local"
 
@@ -2072,17 +2114,26 @@ msgstr "Widgets na foto"
 msgid "Drag each one above to where you want it. They are part of the photo: nothing runs on the lock screen, and whoever turns the PC on sees what is there."
 msgstr "Arraste cada um ali em cima para onde quiser. São parte da foto: nada roda na tela de bloqueio, e quem ligar o PC vê o que estiver ali."
 
-msgid "Where the widgets are"
-msgstr "Onde ficam os widgets"
-
 msgid "Where I put them"
 msgstr "Onde eu colocar"
+
+msgid "Where the widgets are"
+msgstr "Onde ficam os widgets"
 
 msgid "{} on the lock screen"
 msgstr "{} na tela de bloqueio"
 
 msgid "A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight."
 msgstr "Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows."
+
+msgid "Put on the bar"
+msgstr "Colocar na barra"
+
+msgid "Install"
+msgstr "Instalar"
+
+msgid "Use {}"
+msgstr "Usar {}"
 
 msgid "from its folder"
 msgstr "da pasta dele"
@@ -2144,8 +2195,17 @@ msgstr "Instalar de um arquivo…"
 msgid "No plugins installed"
 msgstr "Nenhum plugin instalado"
 
-msgid "Widgets, skins, tweaks, actions and rules made by the community. Examples come in the plugins folder of Ricing Manager."
-msgstr "Widgets, skins, ajustes, ações e regras feitos pela comunidade. Há exemplos na pasta plugins do Ricing Manager."
+msgid "A plugin adds something new to the bar. Install one somebody made from its file."
+msgstr "Um plugin acrescenta algo novo à barra. Instale um que alguém fez a partir do arquivo dele."
+
+msgid "A plugin adds something new to the bar: another clock, the song that plays, a graph. Pick one below; it runs apart, with only what its card says."
+msgstr "Um plugin acrescenta algo novo à barra: outro relógio, a música que toca, um gráfico. Escolha um abaixo; ele roda separado, só com o que o cartão diz."
+
+msgid "Ready to use"
+msgstr "Prontos para usar"
+
+msgid "They come with Ricing Manager. One click puts it on the bar of the look you are editing; drag it from there to where you like."
+msgstr "Já vêm com o Ricing Manager. Um clique coloca na barra do look que você está editando; de lá, arraste para onde quiser."
 
 msgid "Forget this folder"
 msgstr "Esquecer esta pasta"
@@ -2734,9 +2794,6 @@ msgstr "Ordem aleatória"
 
 msgid "Use"
 msgstr "Usar"
-
-msgid "Use {}"
-msgstr "Usar {}"
 
 msgid "The wallpapers Wallpaper Engine has on this computer. Videos play as they are; scenes and web wallpapers only play inside it, so their picture is used, with a slow zoom."
 msgstr "Os wallpapers que o Wallpaper Engine tem neste computador. Vídeos tocam como são; cenas e wallpapers web só tocam dentro dele, então a imagem deles é usada, com um zoom lento."
