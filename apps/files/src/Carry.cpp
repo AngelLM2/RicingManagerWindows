@@ -208,7 +208,9 @@ wil::com_ptr_nothrow<IDataObject> dataOf(const std::vector<std::wstring>& files)
     for (const std::wstring& file : files)
     {
         wil::unique_cotaskmem_ptr<ITEMIDLIST> id;
-        if (SUCCEEDED(SHParseDisplayName(file.c_str(), nullptr, wil::out_param(id), 0, nullptr)) && id)
+        // (`id` holds it only once the whole of this is over: asked about in the same breath, it is empty.)
+        const HRESULT found = SHParseDisplayName(file.c_str(), nullptr, wil::out_param(id), 0, nullptr);
+        if (SUCCEEDED(found) && id)
         {
             ids.push_back(id.get());
             owned.push_back(std::move(id));
