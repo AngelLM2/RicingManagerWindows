@@ -96,6 +96,7 @@ private:
     void shine(); // the colors of what plays, or of the wallpaper
     [[nodiscard]] bool covered() const;
     [[nodiscard]] std::vector<std::string_view> tabs() const;
+    [[nodiscard]] std::string_view resting() const; // what it shows closed: "drop", "timer", "music" or nothing
     void menu();
 
     static void tellFrom(const std::shared_ptr<Owner>& owner, std::function<void(Island&)> what);
@@ -132,6 +133,7 @@ private:
     bool m_filesOver = false;
     bool m_dragging = false; // a file of the shelf, away from it
     std::string m_tab;
+    std::string m_rested; // what it showed closed when it last opened
     std::chrono::steady_clock::time_point m_news; // it shows itself until then
     slint::Timer m_beat;
     slint::Timer m_restless;

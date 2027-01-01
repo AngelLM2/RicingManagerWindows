@@ -838,6 +838,19 @@ void Island::raise()
     }
 }
 
+std::string_view Island::resting() const
+{
+    if (m_filesOver)
+    {
+        return "drop";
+    }
+    if (!StudyLink::instance().idle() && !StudyLink::instance().now().waits)
+    {
+        return "timer";
+    }
+    return m_music.session && m_music.playing ? "music" : "";
+}
+
 void Island::settle()
 {
     if (m_place.monitor == nullptr)
@@ -846,10 +859,7 @@ void Island::settle()
     }
     const Ui& instance = m_instance;
     const bool plays = m_music.session && m_music.playing;
-    const std::string_view rest = m_filesOver                                           ? "drop"
-                                  : !StudyLink::instance().idle() && !StudyLink::instance().now().waits ? "timer"
-                                  : plays                                               ? "music"
-                                                                                        : "";
+    const std::string_view rest = resting();
     instance->set_property("rest", text(rest));
     const auto length = [&](const char* property) {
         const auto value = instance->get_property(property);
@@ -917,6 +927,16 @@ void Island::open(std::string_view tab)
     if (!m_instance || m_place.monitor == nullptr)
     {
         return;
+    }
+    if (!m_open)
+    {
+        // What it shows closed is what it opens on, the first time; then on what the person chose.
+        const std::string_view rest = resting();
+        if (std::exchange(m_rested, std::string(rest)) != rest && tab.empty())
+        {
+            const auto known = tabs();
+            tab = std::ranges::find(known, rest) != known.end() ? rest : tab;
+        }
     }
     if (!tab.empty())
     {
