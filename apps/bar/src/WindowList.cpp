@@ -389,6 +389,8 @@ void WindowTracker::refresh(bool facesToo)
         changed || std::ranges::any_of(m_windows, [](const Entry& entry) { return entry.window != nullptr; });
     std::erase_if(m_places,
                   [&](const auto& place) { return IsWindow(static_cast<HWND>(place.first)) == FALSE; });
+    // (One may have closed since it was listed, a moment ago: it has no place any more, and is not shown.)
+    std::erase_if(next, [&](const Entry& entry) { return !m_places.contains(entry.window); });
     std::ranges::sort(next, {}, [this](const Entry& entry) { return m_places.at(entry.window); });
     m_windows = std::move(next);
 
