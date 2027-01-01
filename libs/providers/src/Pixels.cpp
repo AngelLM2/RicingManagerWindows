@@ -314,28 +314,63 @@ IconInk inkOf(const IconPixels& given)
                              static_cast<std::size_t>(x)) *
                             4];
     };
-    // In color, or a gray with more color around it than gray: the white cross of a red mark goes with the
-    // mark.
-    const auto colored = [&](int x, int y) {
-        if (!isGray(at(x, y)))
-        {
-            return true;
-        }
-        int around = 0;
-        for (int dy = -2; dy <= 2; ++dy)
-        {
-            for (int dx = -2; dx <= 2; ++dx)
-            {
-                if (x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height &&
-                    at(x + dx, y + dy)[3] >= kSeen)
-                {
-                    around += isGray(at(x + dx, y + dy)) ? -1 : 1;
-                }
-            }
-        }
-        return around > 0;
+    // In color; and what is gray inside of color, whole: the white cross of a red mark, the number in it.
+    // What counts is what a gray part of the drawing touches, more color or more of nothing.
+    const auto index = [width](int x, int y) {
+        return (static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) + static_cast<std::size_t>(x);
     };
     std::vector<bool> inColor(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+    std::vector<bool> known(inColor.size());
+    std::vector<std::pair<int, int>> part;
+    for (int startY = 0; startY < height; ++startY)
+    {
+        for (int startX = 0; startX < width; ++startX)
+        {
+            if (known[index(startX, startY)] || at(startX, startY)[3] < kSeen)
+            {
+                continue;
+            }
+            known[index(startX, startY)] = true;
+            if (!isGray(at(startX, startY)))
+            {
+                inColor[index(startX, startY)] = true;
+                continue;
+            }
+            part.assign(1, {startX, startY});
+            int color = 0;
+            int nothing = 0;
+            for (std::size_t next = 0; next < part.size(); ++next)
+            {
+                const auto [x, y] = part[next];
+                for (int dy = -1; dy <= 1; ++dy)
+                {
+                    for (int dx = -1; dx <= 1; ++dx)
+                    {
+                        const int toX = x + dx;
+                        const int toY = y + dy;
+                        if (toX < 0 || toY < 0 || toX >= width || toY >= height || at(toX, toY)[3] < kSeen)
+                        {
+                            ++nothing;
+                        }
+                        else if (!isGray(at(toX, toY)))
+                        {
+                            ++color;
+                        }
+                        else if (!known[index(toX, toY)])
+                        {
+                            known[index(toX, toY)] = true;
+                            part.emplace_back(toX, toY);
+                        }
+                    }
+                }
+            }
+            for (const auto& [x, y] : part)
+            {
+                // (Or a pale edge of the color: a pixel or two at its border.)
+                inColor[index(x, y)] = color > nothing || (color > 0 && part.size() <= 3);
+            }
+        }
+    }
     double all = 0.0;
     double light = 0.0;
     double dark = 0.0;
@@ -359,10 +394,8 @@ IconInk inkOf(const IconPixels& given)
             bottom = std::max(bottom, y);
             const double seen = pixel[3] / 255.0;
             all += seen;
-            if (colored(x, y))
+            if (inColor[index(x, y)])
             {
-                inColor[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) +
-                        static_cast<std::size_t>(x)] = true;
                 beside += seen;
                 continue;
             }

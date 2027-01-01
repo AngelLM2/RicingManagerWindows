@@ -198,6 +198,30 @@ TEST(IconPixels, AWhiteIconWithARedMarkIsSeenOnALightBarToo)
     const auto fine = inkOf(thin);
     EXPECT_EQ(fine.tone, IconTone::Light);
     EXPECT_FALSE(fine.rest.empty());
+    // The white cross in the mark stays white, all of it: wider than what is red between its arms.
+    IconPixels crossed = speaker(255, true, false);
+    for (int step = -2; step <= 2; ++step)
+    {
+        for (const int arm : {-step, step})
+        {
+            for (std::size_t c = 0; c < 3; ++c)
+            {
+                crossed.rgba[(static_cast<std::size_t>(((17 + step) * 24) + 17 + arm) * 4) + c] = 255;
+                crossed.rgba[(static_cast<std::size_t>(((17 + step) * 24) + 16 + arm) * 4) + c] = 255;
+            }
+        }
+    }
+    const auto cross = inkOf(crossed);
+    ASSERT_EQ(cross.tone, IconTone::Light);
+    for (int y = 13; y < 22; ++y)
+    {
+        for (int x = 13; x < 22; ++x)
+        {
+            const std::size_t place = (static_cast<std::size_t>((y * 24) + x) * 4) + 3;
+            EXPECT_EQ(cross.shape.rgba[place], 0);
+            EXPECT_EQ(cross.rest.rgba[place], crossed.rgba[place]);
+        }
+    }
     // All in color, with a glint: as it is.
     IconPixels ball = solid(24, 24, 40, 120, 230, 255);
     ball.rgba[((7 * 24) + 7) * 4] = ball.rgba[(((7 * 24) + 7) * 4) + 1] = 255;
