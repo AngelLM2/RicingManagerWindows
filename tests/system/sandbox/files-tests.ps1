@@ -357,6 +357,37 @@ Check 'close:however-it-is-asked' (Wait-Until { (Ours).Count -eq 0 } 8)
 Close-All
 
 # ---- the person's choice: our bar and our Start, and Win+E ---------------------------------------------------------------------------------------------------
+# The ground of the window, where nothing else is drawn, beside the color a look asks for.
+function Ground { # the last of our windows, at its bottom right corner
+    $h = @(Our-Windows)[0]; if (-not $h) { return $null }
+    $b = $UIA::FromHandle($h).Current.BoundingRectangle
+    $dot = New-Object System.Drawing.Bitmap 1, 1; $g = [System.Drawing.Graphics]::FromImage($dot)
+    $g.CopyFromScreen([int]($b.X + $b.Width - 30), [int]($b.Y + $b.Height - 14), 0, 0, $dot.Size); $g.Dispose()
+    $c = $dot.GetPixel(0, 0); $dot.Dispose(); return $c
+}
+function Is-Color($Color, [int] $R, [int] $G, [int] $B) { $Color -and [math]::Abs($Color.R - $R) -le 5 -and [math]::Abs($Color.G - $G) -le 5 -and [math]::Abs($Color.B - $B) -le 5 }
+function Write-Look([string] $Name, [string] $Mode, [string] $Base, [string] $Text) {
+    $folder = Join-Path $Work $Name; New-Item -ItemType Directory -Force $folder | Out-Null
+    [IO.File]::WriteAllText((Join-Path $folder 'rice.toml'), "schema = 1`n`n[meta]`nname = `"$Name`"`n`n[palette]`nbase = `"$Base`"`ntext = `"$Text`"`n`n[appearance]`nmode = `"$Mode`"`naccent = `"#B4637A`"`n", (New-Object Text.UTF8Encoding $false))
+    return $folder
+}
+$honey = Write-Look 'honey' 'light' '#FFE9B0' '#3A2A10'; $deep = Write-Look 'deep' 'dark' '#0B2A3C' '#E0F0FF'
+Remove-Item (Join-Path $data 'files.json') -Force -ErrorAction SilentlyContinue # no look known yet
+$r = Invoke-Rmw @('apply', $honey, '--wait'); if ($r.code -ne 0) { Note 'apply-honey' $r.output }
+Start-Process $filesExe -ArgumentList '--data-dir', "`"$data`"" | Out-Null
+[void](Wait-Until { @(Our-Windows).Count -eq 1 } 15); Start-Sleep -Milliseconds 300
+$first = Ground; Shot 'look-honey'
+Check 'look:born-in-it' (Is-Color $first 255 233 176) "$first"
+$r = Invoke-Rmw @('apply', $deep, '--wait'); if ($r.code -ne 0) { Note 'apply-deep' $r.output }
+$script:window = @(Our-Windows)[0]; [void][Rmw.Hand]::SetForegroundWindow($script:window)
+$follows = Wait-Until { Is-Color (Ground) 11 42 60 } 12; Shot 'look-deep'
+Check 'look:follows-while-open' $follows "$(Ground)"
+Close-All
+Start-Process $filesExe -ArgumentList '--data-dir', "`"$data`"" | Out-Null
+[void](Wait-Until { @(Our-Windows).Count -eq 1 } 15); Start-Sleep -Milliseconds 200
+Check 'look:the-last-one-at-once' (Is-Color (Ground) 11 42 60) "$(Ground)"
+Close-All
+
 $rice = Join-Path $Work 'with-start'; New-Item -ItemType Directory -Force $rice | Out-Null
 [IO.File]::WriteAllText((Join-Path $rice 'rice.toml'), "schema = 1`n`n[meta]`nname = `"With Start`"`n`n[start]`nmenu = `"ours`"`n`n[[bar]]`nposition = `"bottom`"`nthickness = 48`nleft = [`"start`"]`nright = [`"clock`"]`n", (New-Object Text.UTF8Encoding $false))
 Write-Settings "[files]`nuse_ours = true`n"

@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <future>
 #include <span>
 #include <utility>
 
@@ -78,6 +79,40 @@ Json readHabits(const fs::path& dataDirectory)
     auto parsed = json::parse(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()),
                               {.maxBytes = kHabitsMaxBytes});
     return parsed && parsed->is_object() ? std::move(*parsed) : Json::object();
+}
+
+// The look that is on, as the core says it ("": none). Nothing when it does not run, or does not answer: it
+// is not started for this.
+Result<std::wstring> askedLook(const fs::path& dataDirectory, std::chrono::milliseconds patience)
+{
+    client::CoreClient core(dataDirectory);
+    if (auto connected = core.connect(false); !connected)
+    {
+        return std::unexpected(std::move(connected.error()));
+    }
+    const auto status = core.call("status.get", Json::object(), patience);
+    if (!status)
+    {
+        return std::unexpected(status.error());
+    }
+    return utf8To16Lossy(json::stringOr(json::memberOr(*status, "rice", Json::object()), "current", ""));
+}
+
+settings::Theme themeIn(const std::wstring& rice, bool dark)
+{
+    if (!rice.empty())
+    {
+        if (const auto loaded = settings::loadRice(rice))
+        {
+            return settings::themeOf(loaded->rice, dark);
+        }
+        else
+        {
+            log::warn("files: the look {} does not read: {}",
+                      utf16To8Lossy(fs::path(rice).filename().native()), loaded.error().toString());
+        }
+    }
+    return settings::themeOf({}, dark);
 }
 
 // The winit window its loop listens on counts as visible, and who asks a program to close may ask that one:
@@ -279,6 +314,10 @@ void FilesApp::open(const std::wstring& folder)
             log::warn("files: asked for something that is not a folder's path");
         }
     }
+    if (!m_lookThread.joinable())
+    {
+        firstLook();
+    }
     auto window = FilesWindow::create(*this);
     if (m_windows.empty())
     {
@@ -380,15 +419,43 @@ void FilesApp::wear(const settings::Theme& theme)
     eachWindow([&](FilesWindow& window) { window.wear(m_look); });
 }
 
+void FilesApp::firstLook()
+{
+    std::wstring rice;
+    {
+        const std::scoped_lock lock(m_lookMutex);
+        rice = m_lastRice;
+    }
+    const bool known = !rice.empty();
+    if (!known)
+    {
+        // Never told yet: the core says, if it does so soon. On a thread that is not waited for after that.
+        auto answer = std::make_shared<std::promise<std::wstring>>();
+        auto told = answer->get_future();
+        std::thread([answer, folder = m_dataDirectory] {
+            answer->set_value(askedLook(folder, 600ms).value_or(std::wstring()));
+        }).detach();
+        if (told.wait_for(700ms) == std::future_status::ready)
+        {
+            rice = told.get();
+        }
+    }
+    m_look = lookOf(themeIn(rice, settingsapp::windowsUsesDarkApps()));
+    log::info("files: born in the look {} ({})",
+              rice.empty() ? "of none" : utf16To8Lossy(fs::path(rice).filename().native()),
+              known ? "the last one known" : "as the core says");
+}
+
 void FilesApp::watchLook(const std::stop_token& stop)
 {
     std::optional<settings::Theme> worn;
     std::wstring rice;
     fs::file_time_type written{};
-    settings::Theme theme;
-    bool read = false;
+    std::string silence; // why the core does not say, once
+    bool dark = false;
     while (!stop.stop_requested())
     {
+        std::wstring current;
         {
             std::unique_lock lock(m_lookMutex);
             if (!m_lookWake.wait(lock, stop, [this] { return m_lookAsked > 0; }))
@@ -396,43 +463,32 @@ void FilesApp::watchLook(const std::stop_token& stop)
                 return;
             }
             --m_lookAsked;
-        }
-        // The core says which look is on. Not running, it is not started for this: the last one known.
-        client::CoreClient core(m_dataDirectory);
-        std::wstring current;
-        {
-            const std::scoped_lock lock(m_lookMutex);
             current = m_lastRice;
         }
-        if (core.connect(false))
+        if (auto asked = askedLook(m_dataDirectory, 5s))
         {
-            if (const auto status = core.call("status", Json::object(), 5s))
-            {
-                current = utf8To16Lossy(
-                    json::stringOr(json::memberOr(*status, "rice", Json::object()), "current", ""));
-            }
+            current = std::move(*asked);
+            silence.clear();
+        }
+        else if (std::string why = asked.error().toString(); why != silence)
+        {
+            log::info("files: the core does not say which look is on, so the last one known stays: {}", why);
+            silence = std::move(why);
         }
         std::error_code ec;
         const auto changed = current.empty() ? fs::file_time_type{}
                                              : fs::last_write_time(fs::path(current) / L"rice.toml", ec);
-        const bool dark = settingsapp::windowsUsesDarkApps();
-        if (!read || current != rice || changed != written || theme.dark != dark)
+        const bool darkNow = settingsapp::windowsUsesDarkApps();
+        if (!worn || current != rice || changed != written || dark != darkNow)
         {
-            domain::Rice on;
-            if (!current.empty())
-            {
-                if (auto loaded = settings::loadRice(current))
-                {
-                    on = std::move(loaded->rice);
-                }
-            }
-            theme = settings::themeOf(on, dark);
-            read = true;
             rice = current;
             written = changed;
-            if (worn != theme)
+            dark = darkNow;
+            if (const settings::Theme theme = themeIn(rice, dark); worn != theme)
             {
                 worn = theme;
+                log::info("files: wears the look {}",
+                          rice.empty() ? "of none" : utf16To8Lossy(fs::path(rice).filename().native()));
                 slint::invoke_from_event_loop([this, theme] { wear(theme); });
             }
             const std::scoped_lock lock(m_lookMutex);

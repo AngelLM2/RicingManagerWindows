@@ -102,6 +102,7 @@ private:
     void finished(const Order& order, Outcome outcome, const std::weak_ptr<FilesWindow>& who);
     void leaveIfDone();
     void watchLook(const std::stop_token& stop);
+    void firstLook(); // before the first window: it is born in the look, never in another for a moment
     void wear(const settings::Theme& theme);
     void clipboardChanged();
     [[nodiscard]] bool speaksPortuguese() const;
