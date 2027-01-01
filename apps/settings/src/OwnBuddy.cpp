@@ -39,18 +39,54 @@ std::string nameOf(const fs::path& file)
     return utf16To8Lossy(file.filename().native());
 }
 
+// Where something is drawn, its right and bottom not of it.
+struct Box
+{
+    int left = 0;
+    int top = 0;
+    int right = 0;
+    int bottom = 0;
+};
+
+Box boxOf(const buddy::Picture& drawn)
+{
+    Box box{drawn.width, drawn.height, 0, 0};
+    for (int y = 0; y < drawn.height; ++y)
+    {
+        for (int x = 0; x < drawn.width; ++x)
+        {
+            const std::size_t at = (static_cast<std::size_t>(y) * static_cast<std::size_t>(drawn.width)) +
+                                   static_cast<std::size_t>(x);
+            if ((drawn.bgra[at] >> 24U) > 8U)
+            {
+                box = {std::min(box.left, x), std::min(box.top, y), std::max(box.right, x + 1), y + 1};
+            }
+        }
+    }
+    return box.right == 0 ? Box{0, 0, drawn.width, drawn.height} : box;
+}
+
 // It stands and looks at us, a little to the side, as the animals on the other cards.
 slint::Image cardOf(const model::Model& own, const model::Fit& fit, float length, float scaleFactor)
 {
     const int side = static_cast<int>(std::lround(length * scaleFactor));
-    const float scale = static_cast<float>(side) / kSquare;
+    float scale = static_cast<float>(side) / kSquare;
     model::State state;
     state.pose.yaw = 0.42F;
     buddy::Picture drawn;
     model::Painter painter;
     painter.draw(own, state, fit, scale, drawn);
-    const int left = static_cast<int>(std::lround((buddy::kFeetX - (kSquare * 0.5F)) * scale));
-    const int top = static_cast<int>(std::lround((buddy::kFeetY - kSquare + 5.0F) * scale));
+    Box box = boxOf(drawn);
+    // (A model may be wider than an animal: all of it is on the card.)
+    const int longest = std::max(box.right - box.left, box.bottom - box.top);
+    if (longest > side - 2)
+    {
+        scale *= static_cast<float>(side - 2) / static_cast<float>(longest + 1);
+        painter.draw(own, state, fit, scale, drawn);
+        box = boxOf(drawn);
+    }
+    const int left = ((box.left + box.right) - side) / 2;
+    const int top = box.bottom - side + 1;
     slint::SharedPixelBuffer<slint::Rgba8Pixel> pixels(static_cast<std::uint32_t>(side), static_cast<std::uint32_t>(side));
     slint::Rgba8Pixel* to = pixels.begin();
     for (int y = 0; y < side; ++y)

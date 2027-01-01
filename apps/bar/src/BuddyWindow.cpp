@@ -248,7 +248,7 @@ void BuddyWindow::wear(const domain::BuddySettings& settings, domain::Color scar
 
 void BuddyWindow::point()
 {
-    if (!m_settings.pointer || m_away || m_window == nullptr)
+    if (!m_settings.pointer || m_away || m_unread || m_window == nullptr)
     {
         m_dot.leave();
         m_dotZoom = 0.0F;
@@ -273,7 +273,7 @@ void BuddyWindow::leave()
 
 void BuddyWindow::wake()
 {
-    if (m_window != nullptr && !m_framed && !m_away)
+    if (m_window != nullptr && !m_framed && !m_away && !m_unread)
     {
         SetTimer(static_cast<HWND>(m_window), kTick, USER_TIMER_MINIMUM, nullptr);
     }
@@ -370,7 +370,7 @@ void BuddyWindow::tick()
             }
         }
     }
-    if (m_away)
+    if (m_away || m_unread)
     {
         leave();
         return;
@@ -406,6 +406,7 @@ void BuddyWindow::bringModel()
 {
     m_reader = {}; // (one that is being read is waited for: a moment)
     m_model.reset();
+    m_unread = false;
     m_life = {};
     if (m_settings.kind != domain::kOwnBuddy)
     {
@@ -417,6 +418,14 @@ void BuddyWindow::bringModel()
         if (!read)
         {
             log::warn("buddy: {}: {}", name, read.error().toString());
+            slint::invoke_from_event_loop([self, name] {
+                const auto alive = self.lock();
+                if (alive && (*alive)->m_settings.model == name)
+                {
+                    (*alive)->m_unread = true;
+                    (*alive)->leave();
+                }
+            });
             return;
         }
         slint::invoke_from_event_loop([self, name, model = std::move(*read)] {

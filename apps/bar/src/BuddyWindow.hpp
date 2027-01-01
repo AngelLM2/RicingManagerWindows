@@ -73,6 +73,7 @@ private:
     float m_dotZoom = 0.0F;       // what the dot was made for; 0: it is to be made
     long m_drawnX = 0;            // the pointer, when it was drawn last
     long m_drawnY = 0;
+    std::filesystem::path m_companions; // before the dot, which takes the folder
     DotPointer m_dot;
     std::chrono::steady_clock::time_point m_last;
     std::chrono::steady_clock::time_point m_looked; // for a full-screen app
@@ -82,8 +83,8 @@ private:
     std::optional<model::Model> m_model;
     model::Life m_life;
     model::Painter m_painter;
-    std::filesystem::path m_companions;
     std::jthread m_reader;
+    bool m_unread = false; // it could not be read: the plain arrow stays
 
     bar::buddy::Picture m_picture;
     void* m_dc = nullptr;     // HDC
