@@ -27,6 +27,24 @@ inline constexpr std::uint32_t kImageMaxSide = 16'384;
 inline constexpr std::uint64_t kImageMaxPixels = 64ull * 1000 * 1000;
 inline constexpr std::uint32_t kAnimatedImageMaxSide = 4'096;
 
+// 3D models (.glb), for a companion of one's own. Counted as drawn: a shape used twice counts twice.
+inline constexpr std::uint64_t kModelMaxBytes = 64ull << 20;
+inline constexpr std::size_t kModelJsonMaxBytes = 8u << 20;
+inline constexpr std::size_t kModelJsonMaxElements = 500'000;
+inline constexpr std::size_t kModelMaxVertices = 500'000;
+inline constexpr std::size_t kModelMaxTriangles = 500'000;
+inline constexpr std::size_t kModelMaxPieces = 1'024;
+inline constexpr std::size_t kModelMaxNodes = 4'096;
+inline constexpr std::size_t kModelMaxDepth = 128; // of the tree of nodes
+inline constexpr std::size_t kModelMaxSkins = 64;
+inline constexpr std::size_t kModelMaxJoints = 512; // per skin
+inline constexpr std::size_t kModelMaxMaterials = 1'024;
+inline constexpr std::size_t kModelMaxTextures = 32;
+inline constexpr std::uint32_t kModelMaxTextureSide = 8'192; // in the file; kept much smaller
+inline constexpr std::size_t kModelMaxClips = 256;
+inline constexpr std::size_t kModelMaxKeys = 1'000'000; // in the clips that are used, all together
+inline constexpr float kModelMaxClipSeconds = 600.0F;
+
 // rice.toml / plugin.toml contents
 inline constexpr std::size_t kShortTextMaxBytes = 128;  // names, authors, licenses, ids
 inline constexpr std::size_t kLongTextMaxBytes = 2'048; // descriptions
