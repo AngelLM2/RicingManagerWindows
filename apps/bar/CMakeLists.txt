@@ -118,6 +118,7 @@ rmw_add_pixels(rmw_bar_ui
         src/Surface.cpp
         src/Water.cpp
     DEPS
+        rmw::bar
         rmw::base
         rmw::domain
         rmw::providers
