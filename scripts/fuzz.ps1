@@ -167,13 +167,13 @@ function Seed-Model([string] $File, [string] $Json) {
     [byte[]] $numbers = $bin.ToArray()
     [byte[]] $text = $utf8.GetBytes($Json.Replace('SIZE', "$($numbers.Length)"))
     while ($text.Length % 4) { $text += [byte]0x20 }
-    $file = New-Object IO.MemoryStream
-    $out = New-Object IO.BinaryWriter($file)
+    $whole = New-Object IO.MemoryStream
+    $out = New-Object IO.BinaryWriter($whole)
     foreach ($v in 0x46546C67, 2, (28 + $text.Length + $numbers.Length), $text.Length, 0x4E4F534A) { $out.Write([uint32]$v) }
     $out.Write($text)
     foreach ($v in $numbers.Length, 0x004E4942) { $out.Write([uint32]$v) }
     $out.Write($numbers)
-    Seed 'model' $File $file.ToArray()
+    Seed 'model' $File $whole.ToArray()
 }
 Seed-Model 'bone.glb' '{"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0,1]}],"nodes":[{"name":"Head"},{"mesh":0,"skin":0}],"skins":[{"joints":[0]}],"materials":[{"doubleSided":true,"alphaMode":"BLEND","pbrMetallicRoughness":{"baseColorFactor":[1,0.5,0,0.6]}}],"meshes":[{"primitives":[{"attributes":{"POSITION":0,"JOINTS_0":1,"WEIGHTS_0":2},"indices":5,"material":0}]}],"animations":[{"name":"Walk","channels":[{"sampler":0,"target":{"node":0,"path":"rotation"}}],"samplers":[{"input":3,"output":4,"interpolation":"LINEAR"}]}],"buffers":[{"byteLength":SIZE}],"bufferViews":[{"buffer":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":12},{"buffer":0,"byteOffset":48,"byteLength":48},{"buffer":0,"byteOffset":96,"byteLength":8},{"buffer":0,"byteOffset":104,"byteLength":32},{"buffer":0,"byteOffset":136,"byteLength":6}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"},{"bufferView":1,"componentType":5121,"count":3,"type":"VEC4"},{"bufferView":2,"componentType":5126,"count":3,"type":"VEC4"},{"bufferView":3,"componentType":5126,"count":2,"type":"SCALAR"},{"bufferView":4,"componentType":5126,"count":2,"type":"VEC4"},{"bufferView":5,"componentType":5123,"count":3,"type":"SCALAR"}]}'
 foreach ($message in '{"jsonrpc":"2.0","id":1,"method":"status.get","params":{}}',
