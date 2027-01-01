@@ -27,6 +27,8 @@ namespace
 constexpr DWORD kSoundStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM);
 constexpr double kTicks = 1e7; // of Media Foundation, a second
 constexpr UINT32 kMostChannels = 8;
+// A piece of AAC or MP3 needs the one before it to sound right: a seek starts this much early, unheard.
+constexpr LONGLONG kRunUp = 1'000'000; // 100 ms
 
 // Any number of channels to two. Six and eight in Windows' order: front left and right, center, bass,
 // back left and right, sides.
@@ -66,7 +68,7 @@ public:
         m_reader->SetStreamSelection(static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS), FALSE);
         if (FAILED(m_reader->SetStreamSelection(kSoundStream, TRUE)))
         {
-            return fail(ErrorCode::NotFound, "the video has no sound");
+            return fail(ErrorCode::Unsupported, "the video has no sound");
         }
         if (HRESULT hr = ask(MFAudioFormat_Float); FAILED(hr))
         {
@@ -108,7 +110,7 @@ public:
         m_from = static_cast<LONGLONG>(std::llround(std::max(seconds, 0.0) * kTicks));
         PROPVARIANT to{};
         to.vt = VT_I8;
-        to.hVal.QuadPart = m_from;
+        to.hVal.QuadPart = std::max<LONGLONG>(0, m_from - kRunUp);
         if (const HRESULT hr = m_reader->SetCurrentPosition(GUID_NULL, to); FAILED(hr))
         {
             // Past the end of the sound (the picture may be longer): there is nothing there.
@@ -255,7 +257,7 @@ Result<bool> videoHasSound(const std::filesystem::path& file)
     {
         return true;
     }
-    if (sound.error().code() == ErrorCode::NotFound)
+    if (sound.error().code() == ErrorCode::Unsupported)
     {
         return false;
     }

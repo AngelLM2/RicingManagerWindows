@@ -11,7 +11,7 @@
 namespace rmw::audio
 {
 
-// NotFound: the video has none.
+// Unsupported: the video has none.
 [[nodiscard]] Result<std::unique_ptr<video::SoundSource>> openVideoSound(const std::filesystem::path& file);
 
 // Whether it has one that Windows can play. Starts Media Foundation and COM by itself: for a worker

@@ -242,7 +242,7 @@ void SoundPlayer::run(const std::stop_token& stop)
                 if (!source)
                 {
                     broken.insert(wish.file);
-                    if (source.error().code() != ErrorCode::NotFound) // a video without sound is no news
+                    if (source.error().code() != ErrorCode::Unsupported) // a video without sound is no news
                     {
                         log::warn("sound: {}: {}", utf16To8Lossy(wish.file.filename().native()),
                                   source.error().toString());
