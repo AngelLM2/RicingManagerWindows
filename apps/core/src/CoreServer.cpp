@@ -91,6 +91,7 @@ constexpr std::string_view kMachineIconsMeta = "machine_icons"; // rmw-elevated 
 // "Restore the original" began and the core's own part (bars, video, schedule...) has not ended yet.
 constexpr std::string_view kRestorePendingMeta = "restore_pending";
 constexpr std::string_view kBarOffMeta = "bar_off";
+constexpr std::string_view kWallpaperMutedMeta = "wallpaper_muted";
 constexpr std::string_view kBuddyRestsMeta = "buddy_rests";
 constexpr std::string_view kPartsOffMeta = "parts_off"; // "bar,sounds": what the user left out of every look
 // The last lock screen picture with widgets (its place in the store): tells it from any other that is on.
@@ -610,6 +611,10 @@ Result<void> CoreServer::initialize()
     if (auto saved = m_state->meta(kVideoPlanMeta); saved && *saved)
     {
         m_videoPlan = **saved;
+    }
+    if (auto saved = m_state->meta(kWallpaperMutedMeta); saved && *saved)
+    {
+        m_computer.muted = true;
     }
     if (auto saved = m_state->meta(kBuddyRestsMeta); saved && *saved)
     {
@@ -1955,6 +1960,71 @@ Result<std::optional<std::string>> CoreServer::videoPlanFor(const domain::Rice& 
     return std::optional<std::string>(video::toJson(plan));
 }
 
+void CoreServer::writeComputer() const
+{
+    std::string text;
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        text = video::toJson(m_computer);
+    }
+    const auto file = m_options.dataDirectory / L"wallpaper" / video::kComputerFile;
+    if (const auto now = platform::readFileLimited(file, kVideoStatusMaxBytes);
+        now && std::string_view(reinterpret_cast<const char*>(now->data()), now->size()) == text)
+    {
+        return;
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(file.parent_path(), ec);
+    if (auto written =
+            platform::writeFileAtomic(file, std::as_bytes(std::span(text.data(), text.size())));
+        !written)
+    {
+        log::warn("cannot write what the PC says of wallpapers: {}", written.error().toString());
+    }
+}
+
+void CoreServer::setGraphics(const domain::GraphicsSettings& graphics)
+{
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        m_computer.graphics = graphics;
+    }
+    writeComputer();
+}
+
+void CoreServer::setWallpaperMuted(bool muted)
+{
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        if (std::exchange(m_computer.muted, muted) == muted)
+        {
+            return;
+        }
+    }
+    if (auto saved = m_state->setMeta(kWallpaperMutedMeta,
+                                      muted ? std::optional<std::string_view>("1") : std::nullopt);
+        !saved)
+    {
+        log::warn("cannot save the wallpaper's mute: {}", saved.error().toString());
+    }
+    writeComputer();
+    log::info("the wallpaper's sound: {}", muted ? "off on this PC" : "as the look says");
+    notifyResident();
+}
+
+bool CoreServer::wallpaperMuted() const
+{
+    const std::scoped_lock lock(m_scheduleMutex);
+    return m_computer.muted;
+}
+
+bool CoreServer::wallpaperSounds() const
+{
+    const auto text = videoPlan();
+    const auto plan = text ? video::planFromJson(*text) : fail(ErrorCode::NotFound, "no plan");
+    return plan && plan->sounds();
+}
+
 Result<void> CoreServer::startVideo()
 {
     if (!m_supervisor)
@@ -1991,7 +2061,7 @@ void CoreServer::stopVideo()
 
 Json CoreServer::videoStatus() const
 {
-    Json status{{"configured", videoPlan().has_value()}, {"running", false}};
+    Json status{{"configured", videoPlan().has_value()}, {"running", false}, {"muted", wallpaperMuted()}};
     if (!m_supervisor)
     {
         return status;
@@ -2022,7 +2092,7 @@ Json CoreServer::videoStatus() const
             json::parse(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()));
         if (played && played->is_object())
         {
-            for (const char* key : {"adapter", "error", "monitors"})
+            for (const char* key : {"adapter", "error", "monitors", "sound", "instead"})
             {
                 if (played->contains(key))
                 {
@@ -3230,6 +3300,12 @@ Result<Json> CoreServer::runAction(std::string_view name, const Json& params, Or
         }
         log::info("opened app {}", app);
         return Json{{"launched", app}};
+    }
+    if (name == "wallpaper.sound")
+    {
+        const bool muted = !wallpaperMuted();
+        setWallpaperMuted(muted);
+        return Json{{"muted", muted}};
     }
     if (name == "wallpaper.next")
     {

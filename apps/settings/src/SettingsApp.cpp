@@ -81,7 +81,8 @@ constexpr auto kSelectors =
     std::to_array<std::string_view>({"all", "primary", "left", "right", "top", "bottom"});
 constexpr auto kBuiltinActions = std::to_array<std::string_view>(
     {"rice.apply", "rice.undo", "restore.original", "appearance.toggle", "appearance.dark",
-     "appearance.light", "bar.toggle", "bar.on", "bar.off", "wallpaper.next", "launch.app"});
+     "appearance.light", "bar.toggle", "bar.on", "bar.off", "wallpaper.next",
+     "wallpaper.sound", "launch.app"});
 constexpr auto kCursorSizes = std::to_array<std::uint32_t>({0, 16, 24, 32, 48, 64, 96, 128});
 
 std::string utf8(const fs::path& path)
@@ -849,6 +850,7 @@ void SettingsApp::applyLanguage()
     // What C++ wrote with the old language.
     matchChoices();
     widgetChoices();
+    showGraphics(true);
     if (m_edit)
     {
         showEdited();
@@ -1037,6 +1039,7 @@ void SettingsApp::refreshStatus()
             notice(NoticeKind::None);
         }
         m_status = std::move(*reply);
+        showGraphics(false);
 
         const Json rice = json::memberOr(m_status, "rice", Json::object());
         const std::string current = json::stringOr(rice, "current", "");
@@ -3007,6 +3010,7 @@ void SettingsApp::showWallpapers()
     api.set_pause_fullscreen(policy.pauseOnFullscreen.value_or(true));
     api.set_pause_battery(policy.pauseOnBattery.value_or(true));
     api.set_pause_covered(policy.pauseWhenCovered.value_or(true));
+    showVideoSound(rice);
     api.set_fps_limit(static_cast<int>(policy.fpsLimit.value_or(30)));
     if (api.get_selected_rule() >= static_cast<int>(rules.size()))
     {
@@ -3967,10 +3971,17 @@ void SettingsApp::bind()
         case Page::Tiling:
             refreshSettings();
             break;
+        case Page::Settings:
+            refreshGraphics();
+            break;
         case Page::Wallpapers:
         case Page::Bar:
             refreshMonitors();
             ensureEditing(page);
+            if (page == Page::Wallpapers)
+            {
+                refreshStatus(); // whether wallpapers are muted
+            }
             if (page == Page::Bar)
             {
                 refreshStatus(); // whether it is on
@@ -5003,6 +5014,7 @@ void SettingsApp::bind()
         policy.pauseOnFullscreen = api.get_pause_fullscreen();
         policy.pauseOnBattery = api.get_pause_battery();
         policy.pauseWhenCovered = api.get_pause_covered();
+        keepVideoSound(policy);
         policy.fpsLimit = static_cast<std::uint32_t>(std::clamp(api.get_fps_limit(), 1, 240));
         saveEdited(false);
     });
@@ -6822,6 +6834,7 @@ void SettingsApp::bind()
     bindUpdates();
     bindStudy();
     bindOwnBuddy();
+    bindExtras();
     api.on_settings_edited([this] {
         const auto& api = m_ui->global<Api>();
         applyLanguage();

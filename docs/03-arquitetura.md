@@ -229,7 +229,9 @@ pause_on_fullscreen = true
 pause_on_battery    = true
 pause_when_covered  = true
 fps_limit           = 30
-mute                = true
+mute                = true              # false: os vídeos tocam o próprio som (3.4)
+volume              = 60                # 0..100
+quiet_for_others    = true              # silêncio enquanto outro app toca
 
 [[wallpaper.monitor]]
 match          = "primary"          # primary | all | left | right | top | bottom | edid:<id>

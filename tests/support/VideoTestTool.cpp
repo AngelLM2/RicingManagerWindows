@@ -2,9 +2,12 @@
 //   encode <file.mp4> [seconds]   writes a 1920x1080, 30 fps H.264 video with Windows' own encoder:
 //                                 a moving gradient and a fixed magenta block in the bottom-right
 //                                 corner (the test looks for it on screen)
+//   tone <file.mp4> [seconds] [hertz]  a small gray video with a tone in its sound track (0: without one)
 //   fullscreen                    a borderless window over the whole primary monitor, in front
 //   cover                         a normal window, maximized on the primary monitor
 // The windows stay until the process is ended.
+
+#include "ToneVideo.hpp"
 
 #include <windows.h>
 
@@ -156,6 +159,19 @@ int wmain(int argc, wchar_t** argv) // NOLINT(misc-use-internal-linkage): the en
         const HRESULT hr = encode(argv[2], seconds == 0 ? 10 : seconds);
         MFShutdown();
         std::fwprintf(stdout, L"encode 0x%08X\n", static_cast<unsigned>(hr));
+        return SUCCEEDED(hr) ? 0 : 1;
+    }
+    if (mode == L"tone" && argc > 2)
+    {
+        const double seconds = argc > 3 ? std::wcstod(argv[3], nullptr) : 5.0;
+        const double hertz = argc > 4 ? std::wcstod(argv[4], nullptr) : 440.0;
+        if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED)) || FAILED(MFStartup(MF_VERSION)))
+        {
+            return 1;
+        }
+        const HRESULT hr = rmw::test::writeToneVideo(argv[2], seconds, hertz);
+        MFShutdown();
+        std::fwprintf(stdout, L"tone 0x%08X\n", static_cast<unsigned>(hr));
         return SUCCEEDED(hr) ? 0 : 1;
     }
     if (mode == L"fullscreen" || mode == L"cover")

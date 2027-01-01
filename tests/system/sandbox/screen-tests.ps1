@@ -662,7 +662,9 @@ function Choose-Buddy([string] $Lines) {
 function Buddy-Is-The-Pointer([int] $X, [int] $Y) {
     $it = @(Ours 'Buddy')[0]
     $zoom = if ($it) { $it.Width / 136.0 } else { 1 }
-    $it -and [Math]::Abs($it.Left + (68 - 27) * $zoom - $X) -le 2 -and [Math]::Abs($it.Top + (104 - 33) * $zoom - $Y) -le 2
+    # It stands at one side of the point of its own small arrow, or at the other: behind the hand that goes.
+    $aside = if ($it) { [Math]::Abs([Math]::Abs($X - $it.Left - 68 * $zoom) - 33 * $zoom) } else { 99 }
+    $it -and $aside -le 2 -and [Math]::Abs($it.Top + (104 - 46.6) * $zoom - $Y) -le 2
 }
 # Where Windows' arrow points, in its own picture: the corner of an arrow, the middle of our dot.
 Add-Type -Namespace Rmw -Name Cursor -MemberDefinition @'

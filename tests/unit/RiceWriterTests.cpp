@@ -51,7 +51,9 @@ pause_on_fullscreen = true
 pause_on_battery    = false
 pause_when_covered  = true
 fps_limit           = 24
-mute                = true
+mute                = false
+volume              = 45
+quiet_for_others    = false
 
 [[wallpaper.monitor]]
 match          = "primary"
@@ -170,6 +172,9 @@ TEST(RiceWriter, WritesWhatReadsBackTheSame)
     EXPECT_EQ(again.wallpaper->monitors[0].fallbackImage, "assets/city.jpg");
     EXPECT_EQ(again.wallpaper->monitors[1].intervalSeconds, 600u);
     EXPECT_EQ(again.wallpaper->policy.fpsLimit, 24u);
+    EXPECT_EQ(again.wallpaper->policy.mute, false);
+    EXPECT_EQ(again.wallpaper->policy.volume, 45u);
+    EXPECT_EQ(again.wallpaper->policy.quietForOthers, false);
     EXPECT_EQ(again.wallpaper->monitors[0].effects, original.wallpaper->monitors[0].effects);
     EXPECT_EQ(again.wallpaper->monitors[0].effects.hue, -15.0);
     ASSERT_EQ(again.wallpaper->monitors[0].particles.size(), 2u);

@@ -556,6 +556,17 @@ export global Api {
     in-out property <bool> pause-covered: true;
     in-out property <int> fps-limit: 30;
     callback policy-edited();
+    // The sound of the look's videos (3.4).
+    in property <bool> has-video;
+    in property <int> video-has-sound: -1;      // 1 yes, 0 no, -1 not known yet
+    in-out property <bool> video-sound;         // off until the person wants it
+    in-out property <int> video-volume: 60;     // 0..100
+    in-out property <bool> video-gives-way: true;
+    in property <bool> video-heard;             // the page plays it now
+    in property <bool> wallpaper-muted;         // on this PC, whatever the look says
+    callback video-hear();                      // and, pressed again, stop
+    callback video-volume-moved(float);
+    callback wallpaper-unmute();
 
     // ---- what the window is made of ---------------------------------------------------------
     // The wallpaper of the look on show through dark (or light) glass, `width` x `height` pixels; another one with
@@ -837,6 +848,14 @@ export global Api {
     in-out property <int> language;             // 0 Windows' own, 1 English, 2 Português (Brasil)
     callback settings-edited();
     callback autostart-edited();
+    // The graphics cards of this PC (3.4): 0 none but Windows' own drawing.
+    in property <int> graphics-count: 1;
+    in property <string> graphics-only;         // the single one
+    in property <[string]> graphics-labels;     // automatic, saves energy, the fastest, then each by its name
+    in property <int> graphics-choice;
+    in property <string> graphics-in-use;       // "" while nothing uses one
+    in property <string> graphics-note;         // "gone", "instead" or ""
+    callback graphics-chosen(int);
     // New versions of the app (ADR-0031): "unknown", "looking", "downloading", "newest", "ready", "available" (it
     // did not go on by itself), "installing", "failed" or "unavailable" (this copy was not installed by the setup).
     // ---- the study timer, Toggl Track and Discord ------------------------------------------

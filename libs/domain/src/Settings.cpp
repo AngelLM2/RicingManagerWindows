@@ -287,6 +287,12 @@ public:
             settings.ourPanels = s.boolean("ours").value_or(true);
             s.reportUnknownKeys();
         }
+        if (const auto* graphics = t.table("graphics"))
+        {
+            TableReader g(*graphics, "graphics", m_diagnostics);
+            readGraphics(g, settings.graphics);
+            g.reportUnknownKeys();
+        }
         if (const auto* files = t.table("files"))
         {
             TableReader s(*files, "files", m_diagnostics);
@@ -344,6 +350,40 @@ public:
     }
 
 private:
+    void readGraphics(TableReader& t, GraphicsSettings& graphics)
+    {
+        const std::string use = t.string("use").value_or("auto");
+        const auto known = graphicsUseFromName(use);
+        if (!known)
+        {
+            t.error("use", std::format("unknown choice '{}' (known: auto, saving, fastest, card)", use));
+            return;
+        }
+        constexpr std::int64_t kMost = 0xFFFF'FFFF;
+        constexpr std::size_t kLongestName = 256;
+        const auto number = [&](std::string_view key) {
+            return static_cast<std::uint32_t>(t.integer(key, 0, kMost).value_or(0));
+        };
+        GraphicsSettings read;
+        read.use = *known;
+        read.name = t.string("name").value_or("");
+        read.vendor = number("vendor");
+        read.device = number("device");
+        read.subsystem = number("subsystem");
+        read.twin = static_cast<int>(t.integer("twin", 0, 15).value_or(0));
+        if (read.name.size() > kLongestName || (read.use == GraphicsUse::Card && read.name.empty()))
+        {
+            t.error("name", "the name of the graphics card, as Windows gives it");
+            return;
+        }
+        graphics = GraphicsSettings{};
+        graphics.use = read.use;
+        if (read.use == GraphicsUse::Card)
+        {
+            graphics = std::move(read);
+        }
+    }
+
     void readTiling(TableReader& t, Settings& settings)
     {
         TilingSettings& tiling = settings.tiling;
@@ -968,6 +1008,16 @@ std::string writeSettings(const Settings& settings)
     if (!settings.ourPanels)
     {
         text += "\n[panels]\nours = false\n";
+    }
+    if (const GraphicsSettings& graphics = settings.graphics; graphics != GraphicsSettings{})
+    {
+        text += "\n[graphics]\nuse = " + tomlQuote(toString(graphics.use)) + "\n";
+        if (graphics.use == GraphicsUse::Card)
+        {
+            text += std::format("name = {}\nvendor = {}\ndevice = {}\nsubsystem = {}\ntwin = {}\n",
+                                tomlQuote(graphics.name), graphics.vendor, graphics.device,
+                                graphics.subsystem, graphics.twin);
+        }
     }
     if (!settings.ownFiles)
     {

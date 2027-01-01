@@ -226,6 +226,7 @@ export global Words {
             : name == "bar.on" ? @tr("Show the bar")
             : name == "bar.off" ? @tr("Hide the bar")
             : name == "wallpaper.next" ? @tr("Next wallpaper (slideshow)")
+            : name == "wallpaper.sound" ? @tr("Wallpaper sound on or off")
             : name == "launch.app" ? @tr("Open an app")
             : name;
     }
@@ -475,6 +476,7 @@ export global Words {
             : key == "value" ? @tr("That value does not fit this setting.")
             : key == "no-rice-toml" ? @tr("That folder has no rice.toml.")
             : key == "no-sound" ? @tr("Windows could not play this sound.")
+            : key == "no-output" ? @tr("This PC has nowhere to play sound now.")
             : key == "no-cursors" ? @tr("No install.inf and no file named like a cursor role (normal.cur, link.cur…).")
             : key == "permissions-unreadable" ? @tr("What it asks for cannot be read, so it cannot be approved.")
             : key == "name-empty" ? @tr("A rice needs a name.")
@@ -487,6 +489,13 @@ export global Words {
 
     public pure function taken(keys: string) -> string {
         return @tr("{} is already a hotkey", keys);
+    }
+
+    // How the graphics card is chosen, before the cards by their names.
+    public pure function graphics(choice: int) -> string {
+        return choice == 0 ? @tr("Automatic (Windows decides)")
+            : choice == 1 ? @tr("The one that saves energy")
+            : @tr("The fastest");
     }
 
     public pure function match(selector: string) -> string {

@@ -78,8 +78,8 @@ Commands:
   action <name> [--path <folder>] [--app <id>]
                                         Run an action: rice.apply, rice.undo, restore.original,
                                         appearance.toggle, appearance.dark, appearance.light,
-                                        bar.on, bar.off, bar.toggle, wallpaper.next, launch.app, or a
-                                        plugin's own: <plugin id>:<action>
+                                        bar.on, bar.off, bar.toggle, wallpaper.next,
+                                        wallpaper.sound, launch.app, or a plugin's own: <plugin id>:<action>
   settings reload                       Re-read config\settings.toml (hotkeys, rules, tray)
   autostart on|off|status               Start with Windows (a per-user Run entry; off until
                                         you turn it on)
@@ -1405,6 +1405,10 @@ int run(std::span<const std::string> args)
             if (const auto error = json::stringOr(videoStatus, "error", ""); !error.empty())
             {
                 out("  " + error + " (the rice's fallback image shows)");
+            }
+            if (const auto sound = json::stringOr(videoStatus, "sound", ""); !sound.empty())
+            {
+                out("  sound: " + sound);
             }
             for (const auto& monitor : json::memberOr(videoStatus, "monitors", Json::array()))
             {

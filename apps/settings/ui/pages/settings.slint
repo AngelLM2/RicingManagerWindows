@@ -2,6 +2,7 @@ import { Api } from "../api.slint";
 import {
     Button, Card, Choice, Heading, Hint, Metrics, Problem, ScrollView, SettingRow, Switch,
 } from "../common.slint";
+import { GraphicsSection } from "graphics.slint";
 
 component Toggle inherits SettingRow {
     in-out property <bool> on;
@@ -81,6 +82,8 @@ export component SettingsPage inherits ScrollView {
                 Api.settings-edited();
             }
         }
+
+        GraphicsSection { }
 
         SettingRow {
             label: @tr("Language");

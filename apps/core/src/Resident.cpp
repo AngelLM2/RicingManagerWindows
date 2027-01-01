@@ -64,6 +64,7 @@ enum TrayId : std::uint32_t
     kTrayOpen,
     kTrayAutostart,
     kTrayUpdate,
+    kTraySound,
 };
 
 // Always the same, documented chord: brings Windows' taskbar back whatever the bar does.
@@ -472,6 +473,9 @@ void Resident::onTray(std::uint32_t id)
         log::info("exit from the tray");
         platform::closeSettingsWindow(); // or an open window starts the core again
         m_window->quit(0);
+        return;
+    case kTraySound:
+        m_work->push([this] { m_core->setWallpaperMuted(!m_core->wallpaperMuted()); });
         return;
     case kTrayOpen:
         openSettings();
@@ -944,6 +948,7 @@ void Resident::applySettings(LoadedSettings loaded)
     m_core->setStartOptions(m_loaded.settings.startWinKey,
                             std::string(portuguese ? domain::kLanguagePortuguese : domain::kLanguageEnglish));
     m_core->setPanels(m_loaded.settings.ourPanels);
+    m_core->setGraphics(m_loaded.settings.graphics);
     m_core->setOwnFiles(m_loaded.settings.ownFiles);
     m_core->setBuddy(m_loaded.settings.buddy);
     m_core->setTiling(m_loaded.settings.tiling);
@@ -1240,6 +1245,12 @@ void Resident::showTray()
         {
             menu.push_back(
                 {.id = kTrayBar, .label = std::wstring(m_core->barOff() ? text.barOn : text.barOff)});
+        }
+        if (m_core->wallpaperSounds())
+        {
+            menu.push_back({.id = kTraySound,
+                            .label = std::wstring(text.wallpaperSound),
+                            .checked = !m_core->wallpaperMuted()});
         }
         menu.push_back({});
         menu.push_back({.id = kTrayReload, .label = std::wstring(text.reloadSettings)});

@@ -1037,3 +1037,30 @@ Which way it looks	Para onde ele olha
 Turn it	Girar
 How large it is	O tamanho dele
 How high it floats	Quanto ele flutua
+The video's sound	O som do vídeo
+There is no sound in this video.	Este vídeo não tem som.
+Play the video's sound	Tocar o som do vídeo
+It stops with the picture, and while a game or a full-screen app is in front, the screen is locked or the energy saver is on.	Ele para junto com a imagem, e também com um jogo ou app em tela cheia na frente, com a tela bloqueada ou na economia de energia.
+Stop	Parar
+Hear it	Ouvir
+Stop the video's sound	Parar o som do vídeo
+Hear the video's sound	Ouvir o som do vídeo
+Volume of the video	Volume do vídeo
+Quiet while another app plays sound	Silêncio enquanto outro app toca som
+Wallpapers are muted on this PC	Os wallpapers estão sem som neste PC
+You turned their sound off in the menu of the icon next to the clock.	Você desligou o som deles no menu do ícone perto do relógio.
+Turn it on	Ligar
+Turn the wallpaper's sound on	Ligar o som do wallpaper
+Graphics card	Placa de vídeo
+This PC has one: {}.	Este PC tem uma só: {}.
+This PC has none of its own: Windows draws by itself.	Este PC não tem uma própria: o Windows desenha sozinho.
+The one that draws the live wallpapers. Everything else here is drawn without it.	A que desenha os wallpapers vivos. Todo o resto aqui é desenhado sem ela.
+The one you chose is not in this PC now. Windows decides until it is back.	A que você escolheu não está neste PC agora. O Windows decide até ela voltar.
+The one you chose cannot show the wallpaper, so it is on this one: {}.	A que você escolheu não consegue mostrar o wallpaper, então ele está nesta: {}.
+In use now: {}.	Em uso agora: {}.
+None is in use now: the wallpaper is a still picture.	Nenhuma está em uso agora: o wallpaper é uma imagem parada.
+Wallpaper sound on or off	Ligar ou desligar o som do wallpaper
+This PC has nowhere to play sound now.	Este PC não tem por onde tocar som agora.
+Automatic (Windows decides)	Automática (o Windows decide)
+The one that saves energy	A que economiza energia
+The fastest	A mais rápida

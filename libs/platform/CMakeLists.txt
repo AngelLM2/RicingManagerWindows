@@ -10,6 +10,7 @@ rmw_add_library(platform
         src/Console.cpp
         src/Customizers.cpp
         src/FileSystem.cpp
+        src/GraphicsAdapters.cpp
         src/Keyboard.cpp
         src/MessageWindow.cpp
         src/NativeTaskbar.cpp
@@ -32,6 +33,7 @@ rmw_add_library(platform
         src/WindowsVersion.cpp
     PUBLIC_DEPS
         rmw::base
+        rmw::domain
         rmw::ipc
         rmw::ports
     PRIVATE_DEPS
@@ -39,6 +41,7 @@ rmw_add_library(platform
         advapi32
         bcrypt
         dwmapi
+        dxgi
         gdi32
         ole32
         oleaut32

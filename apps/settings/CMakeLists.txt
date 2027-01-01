@@ -18,6 +18,7 @@ find_package(wil CONFIG REQUIRED)
 
 add_executable(rmw_settings WIN32
     src/main.cpp
+    src/Extras.cpp
     src/Frame.cpp
     src/OwnBuddy.cpp
     "${PROJECT_SOURCE_DIR}/apps/bar/src/OwnModel.cpp"
@@ -41,6 +42,7 @@ set_target_properties(rmw_settings PROPERTIES
 slint_target_sources(rmw_settings ui/app.slint COMPILATION_UNITS 4)
 target_include_directories(rmw_settings PRIVATE "${PROJECT_SOURCE_DIR}/apps/bar/src")
 target_link_libraries(rmw_settings PRIVATE
+    rmw::audio
     rmw::bar
     rmw::base
     rmw::client
@@ -61,6 +63,7 @@ target_link_libraries(rmw_settings PRIVATE
     WIL::WIL
     comdlg32
     dwmapi
+    mfplat
     ole32
     oleaut32
     psapi

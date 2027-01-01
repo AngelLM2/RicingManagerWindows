@@ -686,6 +686,9 @@ msgstr "Esconder a barra"
 msgid "Next wallpaper (slideshow)"
 msgstr "Próximo wallpaper (apresentação)"
 
+msgid "Wallpaper sound on or off"
+msgstr "Ligar ou desligar o som do wallpaper"
+
 msgid "Open an app"
 msgstr "Abrir um app"
 
@@ -1178,6 +1181,9 @@ msgstr "Essa pasta não tem rice.toml."
 msgid "Windows could not play this sound."
 msgstr "O Windows não conseguiu tocar este som."
 
+msgid "This PC has nowhere to play sound now."
+msgstr "Este PC não tem por onde tocar som agora."
+
 msgid "No install.inf and no file named like a cursor role (normal.cur, link.cur…)."
 msgstr "Sem install.inf e sem arquivo com nome de um papel de cursor (normal.cur, link.cur…)."
 
@@ -1201,6 +1207,15 @@ msgstr "O Windows reserva esse nome para si (CON, NUL, COM1…)."
 
 msgid "{} is already a hotkey"
 msgstr "{} já é um atalho"
+
+msgid "Automatic (Windows decides)"
+msgstr "Automática (o Windows decide)"
+
+msgid "The one that saves energy"
+msgstr "A que economiza energia"
+
+msgid "The fastest"
+msgstr "A mais rápida"
 
 msgid "Every monitor"
 msgstr "Todos os monitores"
@@ -1966,6 +1981,30 @@ msgstr "Os dois olhinhos no botão Iniciar e no topo da tela. Sem eles, um botã
 
 msgid "Show the character"
 msgstr "Mostrar o personagem"
+
+msgid "Graphics card"
+msgstr "Placa de vídeo"
+
+msgid "This PC has one: {}."
+msgstr "Este PC tem uma só: {}."
+
+msgid "This PC has none of its own: Windows draws by itself."
+msgstr "Este PC não tem uma própria: o Windows desenha sozinho."
+
+msgid "The one that draws the live wallpapers. Everything else here is drawn without it."
+msgstr "A que desenha os wallpapers vivos. Todo o resto aqui é desenhado sem ela."
+
+msgid "The one you chose is not in this PC now. Windows decides until it is back."
+msgstr "A que você escolheu não está neste PC agora. O Windows decide até ela voltar."
+
+msgid "The one you chose cannot show the wallpaper, so it is on this one: {}."
+msgstr "A que você escolheu não consegue mostrar o wallpaper, então ele está nesta: {}."
+
+msgid "In use now: {}."
+msgstr "Em uso agora: {}."
+
+msgid "None is in use now: the wallpaper is a still picture."
+msgstr "Nenhuma está em uso agora: o wallpaper é uma imagem parada."
 
 msgid "The desktop with {}"
 msgstr "A área de trabalho com {}"
@@ -2887,6 +2926,48 @@ msgstr "Voltar aos atalhos de fábrica"
 
 msgid "On some keyboards (ABNT2's included) Ctrl+Alt is AltGr: AltGr never counts as Ctrl+Alt, and the keys it came with leave out Ctrl+Alt with numbers. Win+L and Ctrl+Alt+Del stay Windows'."
 msgstr "Em alguns teclados (inclusive o ABNT2) Ctrl+Alt é o AltGr: o AltGr nunca conta como Ctrl+Alt, e os atalhos de fábrica não usam Ctrl+Alt com números. Win+L e Ctrl+Alt+Del continuam do Windows."
+
+msgid "The video's sound"
+msgstr "O som do vídeo"
+
+msgid "There is no sound in this video."
+msgstr "Este vídeo não tem som."
+
+msgid "Play the video's sound"
+msgstr "Tocar o som do vídeo"
+
+msgid "It stops with the picture, and while a game or a full-screen app is in front, the screen is locked or the energy saver is on."
+msgstr "Ele para junto com a imagem, e também com um jogo ou app em tela cheia na frente, com a tela bloqueada ou na economia de energia."
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Hear it"
+msgstr "Ouvir"
+
+msgid "Stop the video's sound"
+msgstr "Parar o som do vídeo"
+
+msgid "Hear the video's sound"
+msgstr "Ouvir o som do vídeo"
+
+msgid "Volume of the video"
+msgstr "Volume do vídeo"
+
+msgid "Quiet while another app plays sound"
+msgstr "Silêncio enquanto outro app toca som"
+
+msgid "Wallpapers are muted on this PC"
+msgstr "Os wallpapers estão sem som neste PC"
+
+msgid "You turned their sound off in the menu of the icon next to the clock."
+msgstr "Você desligou o som deles no menu do ícone perto do relógio."
+
+msgid "Turn it on"
+msgstr "Ligar"
+
+msgid "Turn the wallpaper's sound on"
+msgstr "Ligar o som do wallpaper"
 
 msgid "{} (main)"
 msgstr "{} (principal)"

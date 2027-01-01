@@ -13,6 +13,7 @@ add_executable(rmw_wallpaper
 )
 set_target_properties(rmw_wallpaper PROPERTIES OUTPUT_NAME "rmw-wallpaper")
 target_link_libraries(rmw_wallpaper PRIVATE
+    rmw::audio
     rmw::base
     rmw::domain
     rmw::platform

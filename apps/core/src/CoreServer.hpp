@@ -14,6 +14,7 @@
 #include "rmw/platform/Supervisor.hpp"
 #include "rmw/platform/Veil.hpp"
 #include "rmw/tiling/Plan.hpp"
+#include "rmw/video/Plan.hpp"
 
 #include <array>
 #include <atomic>
@@ -58,9 +59,10 @@ struct CoreOptions
 
 // Actions are what hotkeys, rules, the tray, the CLI and plugins call (docs/12). A plugin's own
 // actions are "<plugin id>:<action>" and run in the plugin host.
-inline constexpr std::array<std::string_view, 11> kActions = {
+inline constexpr std::array<std::string_view, 12> kActions = {
     "rice.apply", "rice.undo", "restore.original", "appearance.toggle", "appearance.dark", "appearance.light",
     "bar.on",     "bar.off",   "bar.toggle",       "wallpaper.next",    "launch.app",
+    "wallpaper.sound",
 };
 
 // Who asked: hotkeys, the tray and clients are the user (a history entry the user can go back
@@ -182,6 +184,12 @@ public:
     // The rmw-wallpaper worker (window thread).
     [[nodiscard]] Result<void> startVideo();
     void stopVideo();
+    // Of the PC, whatever the look: the graphics card that draws the live wallpapers (settings.toml), and the
+    // quick mute of their sound (the tray, the action wallpaper.sound). Written for the worker, which follows.
+    void setGraphics(const domain::GraphicsSettings& graphics);
+    void setWallpaperMuted(bool muted);
+    [[nodiscard]] bool wallpaperMuted() const;
+    [[nodiscard]] bool wallpaperSounds() const; // the applied look has a video that is to be heard
     [[nodiscard]] ipc::Json videoStatus() const;
     // The tiler (M13): the plan rmw-tiler follows (JSON, also in <data>\tiler\plan.json), from
     // settings.toml [tiling] and the accent; none while tiling is off.
@@ -352,6 +360,8 @@ private:
     std::atomic<bool> m_barRetry{false};                        // see takeBarRetry()
     std::optional<std::filesystem::path> m_barSource;           // mirrors meta "bar_source"
     std::optional<std::string> m_videoPlan;                     // mirrors meta "video_plan"
+    video::Computer m_computer;                                 // what pc.json says; muted: meta
+    void writeComputer() const;
     domain::TilingSettings m_tiling;                            // settings.toml [tiling]
     std::optional<std::string> m_tilerPlan;                     // what <data>\tiler\plan.json holds
     std::optional<tiling::WindowLook> m_windowLook;             // the applied rice's [windows]

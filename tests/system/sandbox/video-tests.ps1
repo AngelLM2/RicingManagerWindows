@@ -364,6 +364,59 @@ $r = Invoke-Rmw @('restore', '--original', '--wait')
 Check 'live:restore' ($r.code -eq 0) $r.output
 Check 'live:worker-gone' (Wait-Until { $null -eq (Video-Process) } 10) ''
 
+# ---- 3.4: the video's own sound --------------------------------------------------------------------------
+# (With a sound card it plays; without one the worker says so, once, and goes on.)
+$loud = Join-Path $Work 'rice-sound'
+New-Item -ItemType Directory -Force (Join-Path $loud 'assets') | Out-Null
+$encoded = & $tool tone (Join-Path $loud 'assets\tone.mp4') 6 440 2>&1 | Out-String
+Check 'sound:test-video-encoded' (Test-Path (Join-Path $loud 'assets\tone.mp4')) $encoded.Trim()
+Copy-Item (Join-Path $assets 'still.png') (Join-Path $loud 'assets\still.png')
+function Write-LoudRice([string] $Mute) {
+    @"
+schema = 1
+
+[meta]
+name = "Sound test"
+
+[wallpaper]
+mode = "per-monitor"
+
+[wallpaper.policy]
+mute   = $Mute
+volume = 40
+
+[[wallpaper.monitor]]
+match          = "all"
+kind           = "video"
+source         = "assets/tone.mp4"
+fallback_image = "assets/still.png"
+"@ | Out-File (Join-Path $loud 'rice.toml') -Encoding ascii
+}
+Write-LoudRice 'true'
+$r = Invoke-Rmw @('apply', $loud, '--wait')
+Check 'sound:apply-mute' ($r.code -eq 0) $r.output
+[void](Wait-Until { (Invoke-Rmw @('status')).output -match ': playing: 320x180' } 15)
+Start-Sleep -Seconds 3
+$p = Video-Process; $p.Refresh(); $mutePid = $p.Id; $muteMemory = $p.PrivateMemorySize64 / 1MB; $muteCpu = Cpu-Percent $p 6
+Check 'sound:silent-unless-asked' ((Log-Text $videoLog) -notmatch 'sound: ') ''
+Write-LoudRice 'false'
+$rebuilds = Log-Count $videoLog 'a live wallpaper on '
+$r = Invoke-Rmw @('apply', $loud, '--wait')
+$said = Wait-Until { (Invoke-Rmw @('status')).output -match 'sound: (playing|no output|another app plays)' } 10
+Check 'sound:the-worker-says-how-it-goes' $said (Invoke-Rmw @('status')).output
+Start-Sleep -Seconds 3
+$p = Video-Process; $p.Refresh()
+Check 'sound:the-picture-went-on' ($p.Id -eq $mutePid -and (Log-Count $videoLog 'a live wallpaper on ') -eq $rebuilds) ''
+Note 'sound-cost' ('{0:N2}% and {1:N1} MB without, {2:N2}% and {3:N1} MB with' -f $muteCpu, $muteMemory, (Cpu-Percent $p 6), ($p.PrivateMemorySize64 / 1MB))
+$lines = Log-Count $videoLog 'sound: '
+Start-Sleep -Seconds 8
+Check 'sound:says-it-once' ((Log-Count $videoLog 'sound: ') -le $lines + 1) ''
+$r = Invoke-Rmw @('action', 'wallpaper.sound')
+Check 'sound:quick-mute' (Wait-Until { (Invoke-Rmw @('status')).output -match 'sound: muted' } 5) $r.output
+[void](Invoke-Rmw @('action', 'wallpaper.sound'))
+$r = Invoke-Rmw @('restore', '--original', '--wait')
+Check 'sound:restore' ($r.code -eq 0) $r.output
+
 Invoke-Rmw @('shutdown') | Out-Null
 Start-Sleep -Seconds 2
 if (Test-Path (Join-Path $data 'logs')) { Copy-Item (Join-Path $data 'logs') (Join-Path $Out 'logs') -Recurse -Force }

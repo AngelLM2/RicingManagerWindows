@@ -1,8 +1,10 @@
 #pragma once
 
 #include "rmw/base/Error.hpp"
+#include "rmw/domain/GraphicsCards.hpp"
 #include "rmw/domain/Rice.hpp"
 #include "rmw/video/Plan.hpp"
+#include "rmw/video/Sound.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -11,6 +13,7 @@
 #include <filesystem>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -25,7 +28,9 @@ namespace rmw::wallpaper
 class Graphics
 {
 public:
-    static Result<std::shared_ptr<Graphics>> create();
+    // On the card the person chose ([graphics] of settings.toml); when that is gone or cannot do it, on the
+    // one Windows decides.
+    static Result<std::shared_ptr<Graphics>> create(const domain::GraphicsSettings& wanted);
     ~Graphics();
     Graphics(const Graphics&) = delete;
     Graphics& operator=(const Graphics&) = delete;
@@ -35,10 +40,17 @@ public:
     struct Parts; // the COM objects (Renderer.cpp)
     [[nodiscard]] Parts& parts() const noexcept { return *m_parts; }
     [[nodiscard]] std::string adapter() const;
+    // It is not the card the person chose: why.
+    [[nodiscard]] const std::string& instead() const noexcept { return m_instead; }
+    // Made on a card the person chose, not by Windows' choice.
+    [[nodiscard]] bool chosen() const noexcept { return m_chosen; }
 
 private:
     Graphics();
+    static Result<std::shared_ptr<Graphics>> createOn(const std::optional<domain::GraphicsCard>& card);
     std::unique_ptr<Parts> m_parts;
+    std::string m_instead;
+    bool m_chosen = false;
 };
 
 struct RendererOptions
@@ -99,6 +111,10 @@ public:
     // Set by the render thread when it cannot go on (the GPU went away, the file broke).
     [[nodiscard]] bool failed() const noexcept { return m_failed.load(); }
     [[nodiscard]] bool deviceLost() const noexcept { return m_deviceLost.load(); }
+    // Its card could not show anything in the window (the monitor is on another one): not the file's fault.
+    [[nodiscard]] bool surfaceFailed() const noexcept { return m_surfaceFailed.load(); }
+    // Where the video is, for its sound.
+    [[nodiscard]] std::shared_ptr<const video::PictureClock> clock() const noexcept { return m_clock; }
     [[nodiscard]] std::string failure() const; // why, once failed()
     [[nodiscard]] std::uint64_t framesPresented() const noexcept { return m_presented.load(); }
     // "1920x1080 at 30 fps, hardware decoding, into 2560x1440", once ready().
@@ -108,6 +124,7 @@ public:
 
 private:
     [[nodiscard]] Result<void> build();
+    [[nodiscard]] Result<void> buildSurface();
     [[nodiscard]] Result<void> buildVideo();
     void run(const std::stop_token& stop);
     void runVideo(const std::stop_token& stop);
@@ -125,6 +142,8 @@ private:
     std::atomic<bool> m_ready{false};
     std::atomic<bool> m_failed{false};
     std::atomic<bool> m_deviceLost{false};
+    std::atomic<bool> m_surfaceFailed{false};
+    std::shared_ptr<video::PictureClock> m_clock = std::make_shared<video::PictureClock>();
     std::atomic<std::uint64_t> m_presented{0};
     std::jthread m_thread; // last: stops before the rest goes
 };

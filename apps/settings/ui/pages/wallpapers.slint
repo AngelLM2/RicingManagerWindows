@@ -5,6 +5,7 @@ import {
 } from "../common.slint";
 import { EditingBanner } from "editing.slint";
 import { Words } from "../words.slint";
+import { VideoSound } from "videosound.slint";
 
 // The monitors as they sit, each with what it shows; clicking one picks its rule.
 component MonitorMap inherits Rectangle {
@@ -790,6 +791,8 @@ export component WallpapersPage inherits ScrollView {
                 rule: Api.rules[Api.selected-rule];
             }
         }
+
+        if Api.editing && Api.has-video && Api.video-has-sound >= 0: VideoSound { }
 
         // Without [wallpaper] there is nothing to pause: hidden (v1.7 showed, and ignored, the previous
         // rice's values).

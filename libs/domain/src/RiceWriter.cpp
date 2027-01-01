@@ -242,7 +242,7 @@ void writeWallpaper(Writer& w, const WallpaperConfig& wallpaper)
     }
     const WallpaperPolicy& policy = wallpaper.policy;
     if (policy.pauseOnFullscreen || policy.pauseOnBattery || policy.pauseWhenCovered || policy.fpsLimit ||
-        policy.mute)
+        policy.mute || policy.volume || policy.quietForOthers)
     {
         w.header("wallpaper.policy");
         w.optional("pause_on_fullscreen", policy.pauseOnFullscreen);
@@ -250,6 +250,8 @@ void writeWallpaper(Writer& w, const WallpaperConfig& wallpaper)
         w.optional("pause_when_covered", policy.pauseWhenCovered);
         w.optional("fps_limit", policy.fpsLimit);
         w.optional("mute", policy.mute);
+        w.optional("volume", policy.volume);
+        w.optional("quiet_for_others", policy.quietForOthers);
     }
     if (wallpaper.layout == WallpaperLayout::Span)
     {

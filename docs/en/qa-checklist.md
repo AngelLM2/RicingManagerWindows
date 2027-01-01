@@ -39,6 +39,8 @@ foreach ($s in 'unit','system','bar','plugins','tray','video','settings','packag
 3. Check tray icons, clicks, menus, and tooltips with real applications.
 4. Check that video wallpaper pauses for fullscreen content and resumes.
 5. Measure 4K/60 video wallpaper memory on the target GPU.
+   Turn its sound on: listen around the loop, start music in another app, unplug the headphones. With two graphics cards,
+   choose each one in Settings and look for a blink.
 6. Import a `.rice` and install a `.rmwp` through the interface.
 7. Exercise everyday hotkeys, rules, and safe mode (Shift at sign-in).
 8. Connect a second monitor and check per-monitor bar and wallpaper, mixed DPI, disconnect, and reconnect.

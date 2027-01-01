@@ -2,6 +2,7 @@
 
 #include "rmw/base/Error.hpp"
 #include "rmw/domain/Diagnostics.hpp"
+#include "rmw/domain/GraphicsCards.hpp"
 #include "rmw/domain/MonitorSelector.hpp"
 #include "rmw/domain/Rice.hpp"
 #include "rmw/domain/Splits.hpp"
@@ -266,6 +267,7 @@ struct Settings
     // [panels] ours: the network, the volume, the battery and the clock of a bar open our panels; off:
     // Windows' own.
     bool ourPanels = true;
+    GraphicsSettings graphics; // [graphics]: the card that draws the live wallpapers
     std::vector<Hotkey> hotkeys;
     std::vector<Rule> rules;
     TilingSettings tiling; // [tiling] (M13)

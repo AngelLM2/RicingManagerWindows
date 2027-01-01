@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Extras.hpp"
 #include "Frame.hpp"
 #include "Painted.hpp"
 #include "Shell.hpp"
@@ -232,6 +233,16 @@ private:
     void writeRemembered(const std::vector<std::filesystem::path>& folders);
     void engineScan(); // looks for Wallpaper Engine's wallpapers, then lists them
     [[nodiscard]] std::vector<std::filesystem::path> rememberedFolders() const;
+
+    // Extras.cpp: the sound of the look's videos, and the graphics card.
+    void bindExtras();
+    void showVideoSound(const domain::Rice& rice);
+    void keepVideoSound(domain::WallpaperPolicy& policy) const; // from the page
+    void stopHearing();
+    void refreshGraphics();          // asks Windows for the cards
+    void showGraphics(bool names);   // `names`: the list too, not only what is chosen and in use
+    Extras m_extras;
+    slint::Timer m_hearingOver;
 
     void showBuddy(); // the companion of the mouse, and its coats
     void changeBuddy(const std::function<void(domain::BuddySettings&)>& how);

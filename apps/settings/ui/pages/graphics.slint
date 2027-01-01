@@ -1,0 +1,37 @@
+import { Api } from "../api.slint";
+import { Hint, SettingRow, ValueComboBox } from "../common.slint";
+
+// Which graphics card draws the live wallpapers. With a single one there is nothing to choose: one line.
+export component GraphicsSection inherits VerticalLayout {
+    spacing: 6px;
+
+    if Api.graphics-count <= 1: SettingRow {
+        label: @tr("Graphics card");
+        description: Api.graphics-count == 1 ? @tr("This PC has one: {}.", Api.graphics-only)
+            : @tr("This PC has none of its own: Windows draws by itself.");
+    }
+
+    if Api.graphics-count > 1: SettingRow {
+        label: @tr("Graphics card");
+        description: @tr("The one that draws the live wallpapers. Everything else here is drawn without it.");
+        VerticalLayout {
+            alignment: center;
+            ValueComboBox {
+                width: Api.narrow ? 190px : 280px;
+                model: Api.graphics-labels;
+                shown: Api.graphics-choice;
+                accessible-label: @tr("Graphics card");
+                selected => {
+                    Api.graphics-chosen(self.current-index);
+                }
+            }
+        }
+    }
+
+    if Api.graphics-count > 1: Hint {
+        text: Api.graphics-note == "gone" ? @tr("The one you chose is not in this PC now. Windows decides until it is back.")
+            : Api.graphics-note == "instead" ? @tr("The one you chose cannot show the wallpaper, so it is on this one: {}.", Api.graphics-in-use)
+            : Api.graphics-in-use != "" ? @tr("In use now: {}.", Api.graphics-in-use)
+            : @tr("None is in use now: the wallpaper is a still picture.");
+    }
+}

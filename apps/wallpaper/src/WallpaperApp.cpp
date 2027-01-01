@@ -21,6 +21,7 @@
 #include <format>
 #include <mutex>
 #include <thread>
+#include <utility>
 
 namespace rmw::wallpaper
 {
@@ -45,6 +46,8 @@ constexpr auto kGraphicsRetry = 30s;
 constexpr auto kBusyReport = 1s; // the core ends the worker after 1.5 s without a heartbeat
 constexpr auto kDesktopRetry = 3s; // how often a monitor without a desktop looks for one again
 constexpr std::uint64_t kPlanMaxBytes = 1u << 20;
+constexpr std::uint64_t kComputerMaxBytes = 1u << 14;
+constexpr auto kLeavingAtMost = 10s; // the old picture stays under the new one until then
 
 WallpaperApp* g_app = nullptr; // the window procedure's
 
@@ -247,12 +250,81 @@ bool WallpaperApp::loadPlan()
         log::info("wallpaper: the plan has nothing live anymore");
         return false;
     }
-    if (*plan != m_plan)
+    if (*plan != m_plan && plan->looksLike(m_plan))
+    {
+        m_plan = std::move(*plan); // only the sound: the picture goes on
+        updateSound();
+        writeStatus();
+    }
+    else if (*plan != m_plan)
     {
         m_plan = std::move(*plan);
         m_rebuildPending = true;
     }
     return true;
+}
+
+void WallpaperApp::loadComputer()
+{
+    const auto bytes = platform::readFileLimited(m_planFile.parent_path() / video::kComputerFile, kComputerMaxBytes);
+    const auto computer = bytes ? video::computerFromJson(std::string_view(
+                                      reinterpret_cast<const char*>(bytes->data()), bytes->size()))
+                                : video::Computer{};
+    if (computer == m_computer)
+    {
+        return;
+    }
+    const bool otherCard = computer.graphics != m_computer.graphics;
+    m_computer = computer;
+    updateSound();
+    writeStatus();
+    if (otherCard)
+    {
+        m_cardRefused = false;
+        changeCard();
+    }
+}
+
+void WallpaperApp::changeCard()
+{
+    if (!m_graphicsJob && (m_graphics || m_graphicsFailedAt))
+    {
+        log::info("wallpaper: another graphics card was chosen");
+        startGraphics(); // what plays goes on until it is there
+    }
+}
+
+void WallpaperApp::dropLeaving()
+{
+    for (auto& screen : std::exchange(m_leaving, {}))
+    {
+        release(screen);
+    }
+}
+
+void WallpaperApp::updateSound()
+{
+    std::vector<audio::SoundWish> wishes;
+    if (m_plan.sounds() && !m_computer.muted && !video::silentNow(m_session, m_fullscreen))
+    {
+        std::vector<video::Sounding> monitors;
+        monitors.reserve(m_screens.size());
+        for (const auto& screen : m_screens)
+        {
+            const auto& entry = m_plan.entries[screen.entry];
+            monitors.push_back(
+                {entry.source == video::Source::Video ? utf16To8Lossy(entry.file.native()) : std::string(),
+                 screen.primary,
+                 screen.renderer && screen.announced && screen.paused == video::PauseReason::None});
+        }
+        for (const std::size_t heard : video::heardMonitors(monitors))
+        {
+            const auto& screen = m_screens[heard];
+            wishes.push_back({m_plan.entries[screen.entry].file, video::gainOf(m_plan.policy.volume),
+                              screen.renderer->clock()});
+        }
+    }
+    m_sound.want(std::move(wishes), m_plan.policy.quietForOthers);
 }
 
 int WallpaperApp::run()
@@ -265,6 +337,7 @@ int WallpaperApp::run()
     // Watched before the first read: a plan the core writes in between is seen.
     HANDLE watch = FindFirstChangeNotificationW(m_planFile.parent_path().c_str(), FALSE,
                                                 FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_FILE_NAME);
+    loadComputer();
     if (!loadPlan())
     {
         m_quit = true;
@@ -299,7 +372,9 @@ int WallpaperApp::run()
     {
         FindCloseChangeNotification(watch);
     }
+    m_sound.want({}, false); // fades while the windows go
     clear();
+    dropLeaving();
     std::error_code ec;
     std::filesystem::remove(statusFile(m_planFile), ec); // nothing plays anymore
     return m_exitCode;
@@ -327,6 +402,7 @@ void WallpaperApp::onMessage(unsigned message, std::uintptr_t wParam, std::intpt
             {
                 KillTimer(events, kStartTimer);
             }
+            updateSound();
             writeStatus();
         }
         else if (wParam == kRebuildTimer)
@@ -337,6 +413,7 @@ void WallpaperApp::onMessage(unsigned message, std::uintptr_t wParam, std::intpt
         else if (wParam == kPlanTimer)
         {
             KillTimer(events, kPlanTimer);
+            loadComputer();
             if (!loadPlan())
             {
                 m_quit = true;
@@ -351,6 +428,7 @@ void WallpaperApp::onMessage(unsigned message, std::uintptr_t wParam, std::intpt
         onGraphics();
         break;
     case WM_DISPLAYCHANGE:
+        m_cardRefused = false; // another monitor may be on another card
         SetTimer(events, kRebuildTimer, kRebuildDelayMs, nullptr);
         break;
     case WM_WTSSESSION_CHANGE:
@@ -419,8 +497,9 @@ void WallpaperApp::startGraphics()
     m_graphicsJob = job;
     auto* const events = static_cast<HWND>(m_events);
     // Detached: a GPU that keeps it waiting must not keep this process from ending.
-    std::thread([job, events] {
-        auto graphics = Graphics::create();
+    m_graphicsFor = m_cardRefused ? domain::GraphicsSettings{} : m_computer.graphics;
+    std::thread([job, events, wanted = m_graphicsFor] {
+        auto graphics = Graphics::create(wanted);
         {
             const std::scoped_lock lock(job->mutex);
             job->result = std::move(graphics);
@@ -445,8 +524,19 @@ void WallpaperApp::onGraphics()
         return;
     }
     m_graphicsJob.reset();
+    if (m_graphicsFor != (m_cardRefused ? domain::GraphicsSettings{} : m_computer.graphics))
+    {
+        startGraphics(); // another one was chosen meanwhile
+        return;
+    }
     if (!*result)
     {
+        if (m_graphics)
+        {
+            log::warn("wallpaper: the graphics card stays as it was: {}", result->error().toString());
+            return;
+        }
+        dropLeaving();
         log::error("wallpaper: no GPU to play on ({}); the rice's fallback image stays",
                    result->error().toString());
         m_error = std::format("no GPU to play on: {}", result->error().toString());
@@ -457,6 +547,13 @@ void WallpaperApp::onGraphics()
     m_graphics = std::move(**result);
     m_graphicsFailedAt.reset();
     log::info("wallpaper: playing on {}", m_graphics->adapter());
+    if (!m_screens.empty())
+    {
+        dropLeaving();
+        m_leaving = std::move(m_screens);
+        m_leavingSince = video::Clock::now();
+        m_screens.clear();
+    }
     rebuild();
 }
 
@@ -502,6 +599,7 @@ void WallpaperApp::rebuild()
         screen.top = monitor.top;
         screen.width = monitor.width();
         screen.height = monitor.height();
+        screen.primary = monitor.primary;
         screen.entry = static_cast<std::size_t>(chosen[i]);
         if (!buildScreen(screen) && screen.window != nullptr)
         {
@@ -614,6 +712,16 @@ bool WallpaperApp::watchRenderers()
             if (screen.renderer->deviceLost())
             {
                 log::warn("wallpaper: the GPU went away; starting over");
+                dropLeaving();
+                m_graphics.reset();
+                rebuild();
+                return false;
+            }
+            if (screen.renderer->surfaceFailed() && m_graphics->chosen())
+            {
+                log::warn("wallpaper: {} cannot show on {} ({}); Windows decides", m_graphics->adapter(),
+                          screen.monitor, screen.renderer->failure());
+                m_cardRefused = true;
                 m_graphics.reset();
                 rebuild();
                 return false;
@@ -654,6 +762,10 @@ bool WallpaperApp::watchRenderers()
             screen.shown = true;
         }
     }
+    if (!m_leaving.empty() && (!starting || video::Clock::now() - m_leavingSince > kLeavingAtMost))
+    {
+        dropLeaving();
+    }
     return starting;
 }
 
@@ -681,6 +793,15 @@ void WallpaperApp::updatePauses()
         d3dFullscreen =
             SUCCEEDED(SHQueryUserNotificationState(&notification)) &&
             (notification == QUNS_RUNNING_D3D_FULL_SCREEN || notification == QUNS_PRESENTATION_MODE);
+    }
+    m_fullscreen = false;
+    if (foregroundCounts)
+    {
+        MONITORINFO monitor{};
+        monitor.cbSize = sizeof(monitor);
+        m_fullscreen = d3dFullscreen ||
+                       (GetMonitorInfoW(MonitorFromWindow(foreground, MONITOR_DEFAULTTONEAREST), &monitor) != FALSE &&
+                        covers(foregroundRect, monitor.rcMonitor));
     }
     std::vector<RECT> maximized;
     {
@@ -748,6 +869,7 @@ void WallpaperApp::updatePauses()
                       video::kReleaseAfter.count());
         }
     }
+    updateSound();
 }
 
 void WallpaperApp::tick()
@@ -831,6 +953,11 @@ void WallpaperApp::writeStatus()
     if (m_graphics)
     {
         status["adapter"] = m_graphics->adapter();
+        status["instead"] = m_cardRefused || !m_graphics->instead().empty(); // not the card that was chosen
+    }
+    if (m_plan.sounds())
+    {
+        status["sound"] = m_computer.muted ? "muted" : std::string(audio::toString(m_sound.state()));
     }
     if (!m_error.empty())
     {

@@ -73,6 +73,28 @@ TEST(SettingsFile, SaysWhosePanelsTheBarOpens)
         rmw::domain::parseSettings("schema = 1\n[panels]\nours = \"maybe\"\n", diagnostics, {}).has_value());
 }
 
+TEST(SettingsFile, SaysWhichGraphicsCardDraws)
+{
+    using namespace rmw::domain;
+    EXPECT_EQ(writeSettings({}).find("[graphics]"), std::string::npos);
+    Settings settings;
+    settings.graphics = {GraphicsUse::Card, "NVIDIA \"GeForce\" RTX 4070", 0x10DE, 0x2786, 0xF1361462, 1};
+    Diagnostics diagnostics;
+    const auto again = parseSettings(writeSettings(settings), diagnostics, {});
+    ASSERT_TRUE(again.has_value());
+    EXPECT_EQ(again->graphics, settings.graphics);
+    for (const std::string use : {"auto", "saving", "fastest"})
+    {
+        const auto read = parseSettings("schema = 1\n[graphics]\nuse = \"" + use + "\"\n", diagnostics, {});
+        ASSERT_TRUE(read.has_value()) << use;
+        EXPECT_EQ(toString(read->graphics.use), use);
+        EXPECT_EQ(parseSettings(writeSettings(*read), diagnostics, {})->graphics, read->graphics);
+    }
+    EXPECT_FALSE(parseSettings("schema = 1\n[graphics]\nuse = \"best\"\n", diagnostics, {}).has_value());
+    Diagnostics nameless;
+    EXPECT_FALSE(parseSettings("schema = 1\n[graphics]\nuse = \"card\"\n", nameless, {}).has_value());
+}
+
 TEST(SettingsFile, SaysWhoOpensFolders)
 {
     EXPECT_TRUE(rmw::domain::Settings{}.ownFiles);

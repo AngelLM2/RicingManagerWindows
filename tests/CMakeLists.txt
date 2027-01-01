@@ -2,6 +2,7 @@ find_package(GTest CONFIG REQUIRED)
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
 find_package(unofficial-luau CONFIG REQUIRED)
 find_package(libzip CONFIG REQUIRED)
+find_package(wil CONFIG REQUIRED)
 include(GoogleTest)
 
 add_executable(rmw_unit_tests
@@ -22,6 +23,8 @@ add_executable(rmw_unit_tests
     unit/ExportTests.cpp
     unit/FilesModelTests.cpp
     unit/FileSystemTests.cpp
+    unit/GraphicsAdaptersTests.cpp
+    unit/GraphicsCardsTests.cpp
     unit/IconPixelsTests.cpp
     unit/IconsTests.cpp
     unit/LockScreenTests.cpp
@@ -53,6 +56,7 @@ add_executable(rmw_unit_tests
     unit/StateDbTests.cpp
     unit/SettlingTests.cpp
     unit/SupervisorTests.cpp
+    unit/SoundPlayerTests.cpp
     unit/ThemeTests.cpp
     unit/TilingTests.cpp
     unit/TrayTests.cpp
@@ -60,6 +64,7 @@ add_executable(rmw_unit_tests
     unit/UpdatesTests.cpp
     unit/StudyTests.cpp
     unit/UtfTests.cpp
+    unit/VideoSoundTests.cpp
     unit/VideoTests.cpp
     unit/WallpaperEngineTests.cpp
     unit/WallpaperModuleTests.cpp
@@ -72,6 +77,7 @@ target_include_directories(rmw_unit_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/s
                                                   "${PROJECT_SOURCE_DIR}/apps/cli/src")
 target_link_libraries(rmw_unit_tests PRIVATE
     rmw::bar
+    rmw::audio
     rmw::base
     rmw::settings_model
     rmw::domain
@@ -97,6 +103,14 @@ target_link_libraries(rmw_unit_tests PRIVATE
     unofficial::sqlite3::sqlite3
     # Zips made the way other tools make them (deflated), for the package tests.
     libzip::zip
+    # A made-up video with a tone in it (support/ToneVideo.hpp).
+    WIL::WIL
+    mfplat
+    mfreadwrite
+    mfuuid
+    psapi
+    d3d11
+    dxguid
     # Luau's analyzer: type-checks the shipped plugin scripts against rmw.d.luau (tests only).
     unofficial::luau::Luau.Analysis
 )

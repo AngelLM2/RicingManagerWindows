@@ -315,6 +315,8 @@ private:
             config.policy.pauseWhenCovered = p.boolean("pause_when_covered");
             config.policy.fpsLimit = readUnsigned<std::uint32_t>(p, "fps_limit", 1, 240);
             config.policy.mute = p.boolean("mute");
+            config.policy.volume = readUnsigned<std::uint32_t>(p, "volume", 0, 100);
+            config.policy.quietForOthers = p.boolean("quiet_for_others");
             p.reportUnknownKeys();
         }
 

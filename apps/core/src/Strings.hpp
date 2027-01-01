@@ -41,6 +41,7 @@ struct UiStrings
 
     std::wstring_view barOn;
     std::wstring_view barOff;
+    std::wstring_view wallpaperSound;
     std::wstring_view barOffTitle;
     std::wstring_view barOffText;
     std::wstring_view barDisabledText;
@@ -94,6 +95,7 @@ inline constexpr UiStrings kEnglish{
     .hotkeyTakenText = L"The shortcut {0} is already used by another program.",
     .barOn = L"Turn the bar on",
     .barOff = L"Turn the bar off",
+    .wallpaperSound = L"Wallpaper sound",
     .barOffTitle = L"The bar is off",
     .barOffText = L"Windows' taskbar is back. Turn the bar on again from this menu.",
     .barDisabledText = L"The bar stopped several times and was turned off; Windows' taskbar is back.",
@@ -145,6 +147,7 @@ inline constexpr UiStrings kPortuguese{
     .hotkeyTakenText = L"O atalho {0} já é usado por outro programa.",
     .barOn = L"Ligar a barra",
     .barOff = L"Desligar a barra",
+    .wallpaperSound = L"Som do wallpaper",
     .barOffTitle = L"A barra foi desligada",
     .barOffText = L"A barra do Windows voltou. Ligue a barra de novo por este menu.",
     .barDisabledText = L"A barra parou várias vezes e foi desligada; a barra do Windows voltou.",

@@ -5,6 +5,7 @@
 
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
+#include "rmw/platform/GraphicsAdapters.hpp"
 #include "rmw/platform/WinError.hpp"
 #include "rmw/video/Playback.hpp"
 
@@ -105,13 +106,57 @@ std::string Graphics::adapter() const
     return m_parts->adapter;
 }
 
-Result<std::shared_ptr<Graphics>> Graphics::create()
+Result<std::shared_ptr<Graphics>> Graphics::create(const domain::GraphicsSettings& wanted)
 {
+    if (wanted.use == domain::GraphicsUse::Auto)
+    {
+        return createOn(std::nullopt);
+    }
+    std::string instead;
+    if (const auto cards = platform::graphicsCards(); !cards)
+    {
+        instead = cards.error().toString();
+    }
+    else if (const auto chosen = domain::chooseCard(*cards, wanted); !chosen.card)
+    {
+        instead = chosen.gone ? std::format("{} is not in this PC now", wanted.name) : "no graphics card";
+    }
+    else if (auto made = createOn(chosen.card))
+    {
+        (*made)->m_chosen = true;
+        return made;
+    }
+    else
+    {
+        instead = std::format("{}: {}", chosen.card->name, made.error().toString());
+    }
+    log::warn("wallpaper: not on the chosen graphics card ({}); Windows decides", instead);
+    auto graphics = createOn(std::nullopt);
+    if (graphics)
+    {
+        (*graphics)->m_instead = std::move(instead);
+    }
+    return graphics;
+}
+
+Result<std::shared_ptr<Graphics>> Graphics::createOn(const std::optional<domain::GraphicsCard>& card)
+{
+    platform::GraphicsAdapter on;
+    if (card)
+    {
+        auto opened = platform::openGraphicsCard(card->luid);
+        if (!opened)
+        {
+            return std::unexpected(std::move(opened.error()));
+        }
+        on = std::move(*opened);
+    }
     std::shared_ptr<Graphics> graphics(new Graphics());
     Parts& p = *graphics->m_parts;
     const std::array levels = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1};
     if (auto created =
-            check(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
+            // (A card of one's own goes with "unknown": the two together are refused.)
+            check(D3D11CreateDevice(on.get(), on ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE, nullptr,
                                     D3D11_CREATE_DEVICE_VIDEO_SUPPORT | D3D11_CREATE_DEVICE_BGRA_SUPPORT,
                                     levels.data(), static_cast<UINT>(levels.size()), D3D11_SDK_VERSION,
                                     p.device.put(), nullptr, p.context.put()),
@@ -127,7 +172,8 @@ Result<std::shared_ptr<Graphics>> Graphics::create()
     }
     p.videoDevice = p.device.try_query<ID3D11VideoDevice>();
     p.videoContext = p.context.try_query<ID3D11VideoContext>();
-    if (!p.videoDevice || !p.videoContext)
+    // (RMW_TEST_PICTURES: on a test machine without a card, pictures and effects are drawn all the same.)
+    if ((!p.videoDevice || !p.videoContext) && GetEnvironmentVariableW(L"RMW_TEST_PICTURES", nullptr, 0) == 0)
     {
         return fail(ErrorCode::Unsupported, "this GPU has no video processor");
     }
@@ -196,6 +242,7 @@ struct Renderer::Pipeline
     int videoWidth = 0;
     int videoHeight = 0;
     double fps = 30.0;
+    double duration = 0.0; // seconds; 0: the file does not say
     video::Placement placement;
 };
 
@@ -244,6 +291,27 @@ void Renderer::start()
 }
 
 Result<void> Renderer::build()
+{
+    const Graphics::Parts& g = m_graphics->parts();
+    Pipeline& p = *m_pipeline;
+    if (auto surface = buildSurface(); !surface)
+    {
+        m_surfaceFailed = true;
+        return surface;
+    }
+    if (m_options.composed())
+    {
+        p.composer = std::make_unique<Composer>(m_graphics, m_options);
+        const D2DLock lock(g);
+        if (auto built = p.composer->build(); !built)
+        {
+            return built;
+        }
+    }
+    return m_options.source == video::Source::Video ? buildVideo() : Result<void>{};
+}
+
+Result<void> Renderer::buildSurface()
 {
     const Graphics::Parts& g = m_graphics->parts();
     Pipeline& p = *m_pipeline;
@@ -298,22 +366,16 @@ Result<void> Renderer::build()
         }
         p.composed = false;
     }
-
-    if (m_options.composed())
-    {
-        p.composer = std::make_unique<Composer>(m_graphics, m_options);
-        const D2DLock lock(g);
-        if (auto built = p.composer->build(); !built)
-        {
-            return built;
-        }
-    }
-    return m_options.source == video::Source::Video ? buildVideo() : Result<void>{};
+    return {};
 }
 
 Result<void> Renderer::buildVideo()
 {
     const Graphics::Parts& g = m_graphics->parts();
+    if (!g.videoDevice || !g.videoContext)
+    {
+        return fail(ErrorCode::Unsupported, "this GPU has no video processor");
+    }
     Pipeline& p = *m_pipeline;
 
     // The decoder: DXVA when the GPU can, the device shared with it. The plain "video processing"
@@ -332,6 +394,12 @@ Result<void> Renderer::buildVideo()
     }
     p.reader->SetStreamSelection(static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS), FALSE);
     p.reader->SetStreamSelection(kVideoStream, TRUE);
+    if (PROPVARIANT length{}; SUCCEEDED(p.reader->GetPresentationAttribute(
+            static_cast<DWORD>(MF_SOURCE_READER_MEDIASOURCE), MF_PD_DURATION, &length)))
+    {
+        p.duration = length.vt == VT_UI8 ? static_cast<double>(length.uhVal.QuadPart) * 1e-7 : 0.0;
+        PropVariantClear(&length);
+    }
     GUID codec{};
     {
         wil::com_ptr_nothrow<IMFMediaType> native;
@@ -521,6 +589,7 @@ void Renderer::run(const std::stop_token& stop)
     if (m_options.source == video::Source::Video)
     {
         runVideo(stop);
+        m_clock->stop();
     }
     else
     {
@@ -541,6 +610,9 @@ void Renderer::runVideo(const std::stop_token& stop)
     // Faster or slower than it was made: its timestamps, stretched.
     const double speed = std::clamp(m_options.effects.speed, 0.25, 4.0);
     Clock::time_point lastShown = Clock::now();
+    const auto tellClock = [&] {
+        m_clock->set({static_cast<double>(base) * 100e-9, origin, speed, p.duration});
+    };
 
     // One frame: into the swap chain's back buffer (through the Composer when it has effects or
     // particles), then shown at the next vertical blank.
@@ -662,10 +734,15 @@ void Renderer::runVideo(const std::stop_token& stop)
             if (m_paused)
             {
                 const auto pausedAt = Clock::now();
+                m_clock->stop();
                 m_wake.wait(lock, stop, [this] { return !m_paused; });
                 origin += Clock::now() - pausedAt; // on from where it stopped
                 lastShown = Clock::now();
                 pacer.reset();
+                if (base >= 0)
+                {
+                    tellClock();
+                }
                 continue;
             }
         }
@@ -700,6 +777,7 @@ void Renderer::runVideo(const std::stop_token& stop)
             {
                 base = time;
                 origin = Clock::now();
+                tellClock();
             }
         }
         const auto due = origin + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(

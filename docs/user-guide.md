@@ -136,6 +136,15 @@ picture shows instead. After two minutes paused, its memory is given back.
 
 ## Live wallpapers: effects and particles
 
+**Its sound** is off until you want it: **Visual → Wallpaper → Play the video's sound**, with its volume and a button to
+hear it. It stops with the picture, and while a full-screen app is in front, the screen is locked or the energy saver is on;
+unless you say otherwise, it is also quiet while another app plays. The same video on several monitors is heard once. To mute
+every wallpaper on this PC, use **Wallpaper sound** in the menu of the tray icon (or a shortcut for it). In a `rice.toml`:
+`mute = false`, `volume = 60` and `quiet_for_others = true` in `[wallpaper.policy]`.
+
+**With two graphics cards**, **Settings → Graphics card** chooses the one that draws live wallpapers: automatic, the one that
+saves energy, the fastest, or one by its name (`[graphics]` in `settings.toml`). Nothing else of Ricing Manager needs one.
+
 In **Visual → Wallpaper**, a picture, a video or a color can have **effects** (brightness, contrast,
 saturation, hue, blur, a parallax that follows the mouse, a slow zoom, a vignette; a video also has
 a speed) and **particles** over it: sparkles, stars, snow, rain, petals, fireflies, magic dust,
