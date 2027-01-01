@@ -1,12 +1,15 @@
 #pragma once
 
 #include "rmw/domain/Value.hpp"
+#include "rmw/providers/Clipboard.hpp"
 #include "rmw/providers/Media.hpp"
+#include "rmw/providers/Mixer.hpp"
 #include "rmw/providers/System.hpp"
 #include "rmw/providers/Volume.hpp"
 #include "rmw/providers/Windows.hpp"
 
 #include <chrono>
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
@@ -46,6 +49,11 @@ public:
     // media.control
     void media(std::string_view command);
 
+    // audio.app: the volume of an app of "audio.apps" (0..100), or its sound off or on.
+    void appVolume(std::int64_t app, std::optional<int> level, std::optional<bool> muted);
+    // clipboard.set
+    void copy(std::string text);
+
     // Main thread: a window came, went, changed its title or took the foreground.
     void windowsChanged();
 
@@ -66,6 +74,7 @@ private:
     void startWatchers(std::string_view name);
     void stopWatchers();
     [[nodiscard]] domain::Value windowList() const;
+    void mixed(const providers::MixerState& state, const std::vector<std::string>& names);
 
     Post m_post;
     Changed m_changed;
@@ -76,6 +85,9 @@ private:
     providers::NetworkSampler m_network;
     std::unique_ptr<providers::VolumeWatcher> m_volume;
     std::unique_ptr<providers::MediaWatcher> m_media;
+    std::unique_ptr<providers::Mixer> m_mixer;
+    std::vector<providers::MixerApp> m_apps; // by their ids in "audio.apps" (from 1); one that left keeps its own
+    std::unique_ptr<providers::ClipboardWatcher> m_clipboard;
     std::unique_ptr<WindowThread> m_windowThread;
     std::optional<Clock::time_point> m_windowsDue;
 };

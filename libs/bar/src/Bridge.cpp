@@ -4,6 +4,8 @@
 #include "rmw/json/Json.hpp"
 #include "rmw/json/Value.hpp"
 
+#include <algorithm>
+#include <array>
 #include <format>
 
 namespace rmw::bar::bridge
@@ -18,6 +20,7 @@ constexpr std::size_t kMaxKeyBytes = 64;
 constexpr std::size_t kMaxNameBytes = 64;
 constexpr std::size_t kMaxArguments = 8;
 constexpr std::size_t kMaxWatched = 8;
+constexpr std::array<std::string_view, 3> kPanelWords = {"open", "set", "close"}; // by Panel::What
 
 Result<std::string> text(const Json& object, std::string_view key, std::size_t maxBytes)
 {
@@ -66,7 +69,15 @@ std::string encode(const Message& message)
                 return json::dump(Json{{"t", "event"},
                                        {"key", m.key},
                                        {"callback", m.callback},
-                                       {"args", json::fromValue(domain::Value{m.arguments})}});
+                                       {"args", json::fromValue(domain::Value{m.arguments})},
+                                       {"panel", m.panel}});
+            }
+            else if constexpr (std::is_same_v<T, Panel>)
+            {
+                return json::dump(Json{{"t", "panel"},
+                                       {"key", m.key},
+                                       {"what", kPanelWords[static_cast<std::size_t>(m.what)]},
+                                       {"props", json::fromValue(m.properties)}});
             }
             else if constexpr (std::is_same_v<T, Action>)
             {
@@ -152,7 +163,21 @@ Result<Message> decode(std::string_view input)
         {
             return fail(ErrorCode::InvalidData, "bridge: event: invalid");
         }
-        return Event{std::move(*key), std::move(*callback), list != nullptr ? *list : domain::Value::Array{}};
+        return Event{std::move(*key), std::move(*callback), list != nullptr ? *list : domain::Value::Array{},
+                     json::boolOr(root, "panel", false)};
+    }
+    if (kind == "panel")
+    {
+        auto key = text(root, "key", kMaxKeyBytes);
+        const auto what = std::ranges::find(kPanelWords, json::stringOr(root, "what", ""));
+        auto properties = value(root, "props");
+        if (!key || what == kPanelWords.end() || !properties ||
+            (properties->table() == nullptr && !properties->isNull()))
+        {
+            return fail(ErrorCode::InvalidData, "bridge: panel: invalid");
+        }
+        return Panel{std::move(*key), static_cast<Panel::What>(what - kPanelWords.begin()),
+                     std::move(*properties)};
     }
     if (kind == "action")
     {

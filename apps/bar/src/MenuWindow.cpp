@@ -818,19 +818,24 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
 
 Menu makeMenu(std::string_view screen, MenuWindow::Kind kind)
 {
+    Menu menu = makeMenu([screen] { return makeUi(screen); }, kind);
+    if (menu.window == nullptr)
+    {
+        log::error("{}: no window", screen);
+    }
+    return menu;
+}
+
+Menu makeMenu(const std::function<Ui()>& made, MenuWindow::Kind kind)
+{
     Menu menu;
     g_wantsWindow = true;
     g_wantedKind = kind;
     g_created = nullptr;
-    menu.instance = makeUi(screen);
+    menu.instance = made();
     g_wantsWindow = false;
     menu.window = std::exchange(g_created, nullptr);
-    if (menu.window == nullptr)
-    {
-        log::error("{}: no window", screen);
-        return {};
-    }
-    return menu;
+    return menu.window == nullptr ? Menu{} : menu;
 }
 
 bool menuWantsWindow() noexcept

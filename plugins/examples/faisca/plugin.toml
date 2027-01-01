@@ -8,7 +8,8 @@ api         = "^1.0"
 authors     = ["AngelLM2"]
 license     = "GPL-3.0-or-later"
 homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
-description = "Faísca, o mico-leão de raio, mora na sua barra: passeia, senta e pula quando você clica."
+description = "Faísca, the lion tamarin of lightning, lives on your bar: it walks, sits, and jumps when you click it."
+category    = "creatures"
 kind        = ["bar.widget"]
 
 [entry]
@@ -25,4 +26,4 @@ goal  = "float"
 steps = "float"
 
 [config]
-room = { type = "int", default = 130, min = 46, max = 500, label = "Room to walk (Espaço para passear)" }
+room = { type = "int", default = 130, min = 46, max = 500, label = "Room to walk" }

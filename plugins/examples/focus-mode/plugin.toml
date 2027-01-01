@@ -3,7 +3,7 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.focus-mode"
 name        = "Focus mode"
-version     = "1.0.0"
+version     = "1.1.0"
 api         = "^1.0"
 authors     = ["Ricing Manager"]
 license     = "GPL-3.0-or-later"
@@ -13,6 +13,7 @@ the same action again brings your rice back. Bind it to a hotkey in settings.tom
   [[hotkey]]
   keys   = "Ctrl+Alt+F"
   action = "io.github.angellm2.focus-mode:toggle\""""
+category    = "tools"
 kind        = ["action"]
 
 [permissions]

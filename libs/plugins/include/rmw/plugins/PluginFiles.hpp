@@ -35,4 +35,12 @@ struct LoadedManifest
 [[nodiscard]] Result<std::filesystem::path> pluginImageFile(const std::filesystem::path& folder,
                                                             std::string_view packagePath);
 
+// Tells one version of a plugin's folder from the next without reading it: the names, sizes and dates of its
+// files. "" when it cannot be looked at.
+[[nodiscard]] std::string folderStamp(const std::filesystem::path& folder);
+
+// What the files say, as a SHA-256 (hex): the same wherever the folder is and whenever it was copied. Line
+// ends do not count in text files (.toml, .luau, .slint). Tells whether somebody changed an installed plugin.
+[[nodiscard]] Result<std::string> folderHash(const std::filesystem::path& folder);
+
 } // namespace rmw::plugins

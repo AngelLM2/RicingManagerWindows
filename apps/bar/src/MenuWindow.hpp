@@ -165,6 +165,8 @@ struct Menu
 // The panel of that name (BuiltUi.hpp), opaque to its corners. Nothing, and the reason in the log, when that
 // fails.
 [[nodiscard]] Menu makeMenu(std::string_view screen, MenuWindow::Kind kind = MenuWindow::Kind::Menu);
+// The same around a panel made by `made`.
+[[nodiscard]] Menu makeMenu(const std::function<Ui()>& made, MenuWindow::Kind kind = MenuWindow::Kind::Menu);
 
 // While a menu is being made, the window Slint asks the platform for is its (BarApp::createAdapter).
 [[nodiscard]] bool menuWantsWindow() noexcept;

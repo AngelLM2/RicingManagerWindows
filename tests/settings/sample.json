@@ -815,15 +815,22 @@
   ],
   "plugins": [
    {
-    "id": "io.github.angellm2.weather",
-    "name": "Weather",
-    "version": "1.0.0",
+    "id": "io.github.angellm2.battery",
+    "name": "Battery",
+    "version": "1.1.0",
+    "description": "How full the battery is, in a color that warns when it is low. A desktop PC shows nothing.",
+    "category": "system",
     "author": "Ricing Manager",
-    "description": "The weather where you are, on the bar.",
-    "state": "running",
-    "detail": "",
+    "state": "placed",
+    "installed": true,
+    "widget": true,
+    "trouble": "",
+    "place": "Bottom bar",
+    "can-enable": false,
+    "on": false,
     "has-config": true,
-    "in-rice": true,
+    "update": true,
+    "sensitive": false,
     "permissions": [
      {
       "name": "net",
@@ -837,18 +844,125 @@
      }
     ],
     "dev": false,
-    "can-enable": false
+    "picture": "img:",
+    "pictured": false
+   },
+   {
+    "id": "io.github.angellm2.brasa",
+    "name": "Brasa",
+    "version": "1.0.0",
+    "description": "Brasa, the maned wolf of fire, lives on your bar: it walks, sits, and jumps when you click it.",
+    "category": "creatures",
+    "author": "Ricing Manager",
+    "state": "ready",
+    "installed": true,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
+    "has-config": true,
+    "update": false,
+    "sensitive": false,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ],
+    "dev": false,
+    "picture": "img:",
+    "pictured": false
+   },
+   {
+    "id": "io.github.angellm2.broto",
+    "name": "Broto",
+    "version": "1.0.0",
+    "description": "Broto, the armadillo of leaves, lives on your bar: it walks, sits, and jumps when you click it.",
+    "category": "creatures",
+    "author": "Ricing Manager",
+    "state": "new",
+    "installed": false,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
+    "has-config": true,
+    "update": false,
+    "sensitive": false,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ],
+    "dev": false,
+    "picture": "img:",
+    "pictured": false
+   },
+   {
+    "id": "io.github.angellm2.clipboard",
+    "name": "Copied texts",
+    "version": "1.0.0",
+    "description": "The last texts you copied, one click from being copied again. Kept in memory only, and only after you turn it on.",
+    "category": "tools",
+    "author": "Ricing Manager",
+    "state": "off",
+    "installed": true,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": true,
+    "on": false,
+    "has-config": true,
+    "update": false,
+    "sensitive": false,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ],
+    "dev": false,
+    "picture": "img:",
+    "pictured": false
    },
    {
     "id": "io.github.angellm2.clock",
     "name": "Clock",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "description": "The time and the date, written the way you choose.",
+    "category": "time",
     "author": "Ricing Manager",
-    "description": "A clock with the date as you like it.",
-    "state": "running",
-    "detail": "",
+    "state": "placed",
+    "installed": true,
+    "widget": true,
+    "trouble": "",
+    "place": "Bottom bar",
+    "can-enable": false,
+    "on": false,
     "has-config": true,
-    "in-rice": true,
+    "update": false,
+    "sensitive": false,
     "permissions": [
      {
       "name": "net",
@@ -862,18 +976,26 @@
      }
     ],
     "dev": false,
-    "can-enable": false
+    "picture": "img:",
+    "pictured": false
    },
    {
     "id": "io.github.angellm2.cpu-graph",
     "name": "CPU graph",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "description": "The CPU use of the last seconds as a small bar graph.",
+    "category": "system",
     "author": "Ricing Manager",
-    "description": "The last minute of the processor.",
-    "state": "enabled",
-    "detail": "",
+    "state": "new",
+    "installed": false,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
     "has-config": true,
-    "in-rice": true,
+    "update": false,
+    "sensitive": false,
     "permissions": [
      {
       "name": "net",
@@ -887,18 +1009,26 @@
      }
     ],
     "dev": false,
-    "can-enable": false
+    "picture": "img:",
+    "pictured": false
    },
    {
-    "id": "io.github.angellm2.now-playing",
-    "name": "Now playing",
+    "id": "io.github.angellm2.faisca",
+    "name": "Fa\u00edsca",
     "version": "1.0.0",
+    "description": "Fa\u00edsca, the lion tamarin of lightning, lives on your bar: it walks, sits, and jumps when you click it.",
+    "category": "creatures",
     "author": "Ricing Manager",
-    "description": "What is playing, with its cover.",
-    "state": "needs-approval",
-    "detail": "",
+    "state": "new",
+    "installed": false,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
     "has-config": true,
-    "in-rice": true,
+    "update": false,
+    "sensitive": false,
     "permissions": [
      {
       "name": "net",
@@ -912,18 +1042,26 @@
      }
     ],
     "dev": false,
-    "can-enable": false
+    "picture": "img:",
+    "pictured": false
    },
    {
     "id": "io.github.angellm2.focus-mode",
     "name": "Focus mode",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "description": "",
+    "category": "tools",
     "author": "Ricing Manager",
-    "description": "Hides the bar while you work.",
-    "state": "disabled",
-    "detail": "",
+    "state": "on",
+    "installed": true,
+    "widget": false,
+    "trouble": "",
+    "place": "",
+    "can-enable": true,
+    "on": true,
     "has-config": true,
-    "in-rice": true,
+    "update": false,
+    "sensitive": false,
     "permissions": [
      {
       "name": "net",
@@ -937,18 +1075,26 @@
      }
     ],
     "dev": false,
-    "can-enable": false
+    "picture": "img:",
+    "pictured": false
    },
    {
-    "id": "io.github.angellm2.battery",
-    "name": "Battery",
+    "id": "io.github.angellm2.mare",
+    "name": "Mar\u00e9",
     "version": "1.0.0",
+    "description": "Mar\u00e9, the capybara of water, lives on your bar: it walks, sits, and jumps when you click it.",
+    "category": "creatures",
     "author": "Ricing Manager",
-    "description": "What is left, in figures.",
-    "state": "running",
-    "detail": "",
+    "state": "new",
+    "installed": false,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
     "has-config": true,
-    "in-rice": true,
+    "update": false,
+    "sensitive": false,
     "permissions": [
      {
       "name": "net",
@@ -962,18 +1108,26 @@
      }
     ],
     "dev": false,
-    "can-enable": false
+    "picture": "img:",
+    "pictured": false
    },
    {
     "id": "io.github.angellm2.mini-tray",
     "name": "Mini tray",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "description": "The system tray as a small pill: left click and right click go to the app, like the built-in tray.",
+    "category": "windows",
     "author": "Ricing Manager",
-    "description": "The tray's icons, folded.",
-    "state": "disabled",
-    "detail": "",
+    "state": "stopped",
+    "installed": true,
+    "widget": true,
+    "trouble": "stopped after failing too often",
+    "place": "",
+    "can-enable": false,
+    "on": false,
     "has-config": true,
-    "in-rice": true,
+    "update": false,
+    "sensitive": false,
     "permissions": [
      {
       "name": "net",
@@ -987,18 +1141,158 @@
      }
     ],
     "dev": false,
-    "can-enable": false
+    "picture": "img:",
+    "pictured": false
+   },
+   {
+    "id": "io.github.angellm2.net-speed",
+    "name": "Internet speed",
+    "version": "1.0.0",
+    "description": "How fast things come and go over the internet, in two small lines.",
+    "category": "system",
+    "author": "Ricing Manager",
+    "state": "new",
+    "installed": false,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
+    "has-config": true,
+    "update": false,
+    "sensitive": false,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ],
+    "dev": false,
+    "picture": "img:",
+    "pictured": false
+   },
+   {
+    "id": "io.github.angellm2.now-playing",
+    "name": "Now playing",
+    "version": "1.1.0",
+    "description": "What Windows is playing, with previous, play/pause and next.",
+    "category": "media",
+    "author": "Ricing Manager",
+    "state": "new",
+    "installed": false,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
+    "has-config": true,
+    "update": false,
+    "sensitive": false,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ],
+    "dev": false,
+    "picture": "img:",
+    "pictured": false
+   },
+   {
+    "id": "io.github.angellm2.volume-mixer",
+    "name": "Volume of each app",
+    "version": "1.0.0",
+    "description": "A louder game, a quieter call: the volume of every app that plays, in a small panel.",
+    "category": "media",
+    "author": "Ricing Manager",
+    "state": "new",
+    "installed": false,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
+    "has-config": true,
+    "update": false,
+    "sensitive": false,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ],
+    "dev": false,
+    "picture": "img:",
+    "pictured": false
+   },
+   {
+    "id": "io.github.angellm2.weather",
+    "name": "Weather",
+    "version": "1.1.0",
+    "description": "The temperature and the sky of your city, from Open-Meteo (no account needed). A click shows the next hours.",
+    "category": "time",
+    "author": "Ricing Manager",
+    "state": "placed",
+    "installed": true,
+    "widget": true,
+    "trouble": "",
+    "place": "Bottom bar",
+    "can-enable": false,
+    "on": false,
+    "has-config": true,
+    "update": false,
+    "sensitive": true,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ],
+    "dev": false,
+    "picture": "img:",
+    "pictured": false
    },
    {
     "id": "io.github.angellm2.window-list",
     "name": "Window list",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "description": "Your open windows as compact chips: click to bring one forward, again to minimize it.",
+    "category": "windows",
     "author": "Ricing Manager",
-    "description": "The open windows by name.",
-    "state": "stopped",
-    "detail": "",
+    "state": "approve",
+    "installed": true,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
     "has-config": true,
-    "in-rice": true,
+    "update": false,
+    "sensitive": false,
     "permissions": [
      {
       "name": "net",
@@ -1012,23 +1306,91 @@
      }
     ],
     "dev": false,
-    "can-enable": false
+    "picture": "img:",
+    "pictured": false
    }
   ],
-  "selected-plugin": 0,
+  "plugin-count": 15,
+  "plugin-categories": [
+   "creatures",
+   "media",
+   "system",
+   "time",
+   "tools",
+   "windows"
+  ],
+  "plugin-category-names": [
+   "All",
+   "Creatures",
+   "Media",
+   "System",
+   "Time",
+   "Tools",
+   "Windows"
+  ],
+  "plugin": {
+   "id": "io.github.angellm2.weather",
+   "name": "Weather",
+   "version": "1.1.0",
+   "description": "The temperature and the sky of your city, from Open-Meteo (no account needed). A click shows the next hours.",
+   "category": "time",
+   "author": "Ricing Manager",
+   "state": "placed",
+   "installed": true,
+   "widget": true,
+   "trouble": "",
+   "place": "Bottom bar",
+   "can-enable": false,
+   "on": false,
+   "has-config": true,
+   "update": false,
+   "sensitive": true,
+   "permissions": [
+    {
+     "name": "net",
+     "description": "Reach api.open-meteo.com",
+     "sensitive": true
+    },
+    {
+     "name": "bar",
+     "description": "Show a widget on the bar",
+     "sensitive": false
+    }
+   ],
+   "dev": false,
+   "picture": "img:",
+   "pictured": false
+  },
+  "plugin-look": "Tokyo Midnight",
+  "plugin-places": [
+   {
+    "index": 0,
+    "position": 1,
+    "monitor": "",
+    "on": true
+   },
+   {
+    "index": 1,
+    "position": 2,
+    "monitor": "DELL U2720Q",
+    "on": false
+   }
+  ],
   "plugin-config": [
    {
     "key": "city",
     "label": "City",
-    "kind": 0,
-    "value": "Lisbon",
+    "kind": 6,
+    "value": "S\u00e3o Jos\u00e9 dos Campos",
     "help": "Empty: where Windows says you are.",
     "choices": [],
-    "choice": 0
+    "choice": 0,
+    "minimum": 0,
+    "maximum": 0
    },
    {
     "key": "unit",
-    "label": "Unit",
+    "label": "Temperature in",
     "kind": 4,
     "value": "celsius",
     "choices": [
@@ -1036,16 +1398,20 @@
      "fahrenheit"
     ],
     "choice": 0,
-    "help": ""
+    "help": "",
+    "minimum": 0,
+    "maximum": 0
    },
    {
     "key": "wind",
     "label": "Show the wind",
     "kind": 3,
     "value": "true",
-    "help": "",
     "choices": [],
-    "choice": 0
+    "choice": 0,
+    "help": "",
+    "minimum": 0,
+    "maximum": 0
    }
   ],
   "actions": [
@@ -1425,31 +1791,96 @@
     "id": "",
     "name": "None",
     "there": false,
-    "picture": "img:"
+    "picture": "img:",
+    "family": 0
    },
    {
     "id": "cat",
     "name": "Kitten",
     "there": true,
-    "picture": "img:apps/settings/ui/icons/paw.svg"
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 0
    },
    {
     "id": "dog",
     "name": "Puppy",
     "there": false,
-    "picture": "img:apps/settings/ui/icons/paw.svg"
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 0
    },
    {
     "id": "rabbit",
     "name": "Bunny",
     "there": false,
-    "picture": "img:apps/settings/ui/icons/paw.svg"
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 0
    },
    {
     "id": "hamster",
     "name": "Hamster",
     "there": false,
-    "picture": "img:apps/settings/ui/icons/paw.svg"
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 0
+   }
+  ],
+  "buddy-elements": [
+   {
+    "id": "",
+    "name": "None",
+    "there": false,
+    "family": 1,
+    "picture": "img:"
+   },
+   {
+    "id": "brasa",
+    "name": "Brasa",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 1
+   },
+   {
+    "id": "mare",
+    "name": "Mar\u00e9",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 1
+   },
+   {
+    "id": "broto",
+    "name": "Broto",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 1
+   },
+   {
+    "id": "faisca",
+    "name": "Fa\u00edsca",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 1
+   }
+  ],
+  "buddy-models": [
+   {
+    "id": "",
+    "name": "None",
+    "there": false,
+    "family": 2,
+    "picture": "img:"
+   },
+   {
+    "id": "own:a",
+    "name": "A small robot with a long name",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 2
+   },
+   {
+    "id": "own:b",
+    "name": "Dice",
+    "there": true,
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 2
    }
   ],
   "buddy-coats": [
@@ -1457,31 +1888,36 @@
     "id": "ginger",
     "name": "Ginger",
     "there": true,
-    "picture": "img:apps/settings/ui/icons/paw.svg"
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 0
    },
    {
     "id": "gray",
     "name": "Gray",
     "there": false,
-    "picture": "img:apps/settings/ui/icons/paw.svg"
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 0
    },
    {
     "id": "night",
     "name": "Night",
     "there": false,
-    "picture": "img:apps/settings/ui/icons/paw.svg"
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 0
    },
    {
     "id": "cookie",
     "name": "Cookie",
     "there": false,
-    "picture": "img:apps/settings/ui/icons/paw.svg"
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 0
    },
    {
     "id": "mocha",
     "name": "Mocha",
     "there": false,
-    "picture": "img:apps/settings/ui/icons/paw.svg"
+    "picture": "img:apps/settings/ui/icons/paw.svg",
+    "family": 0
    }
   ],
   "island": true,
@@ -1640,34 +2076,104 @@
     ]
    }
   ],
-  "plugin-samples": [
+  "study-phase": "focus",
+  "study-runs": true,
+  "study-left": "24:58",
+  "study-part": 0.8,
+  "study-tone": "$#7C68F0",
+  "study-today": "1 h 20 min",
+  "study-streak": 12,
+  "study-week": [
    {
-    "id": "io.github.angellm2.weather",
-    "name": "Weather",
-    "description": "The temperature and the sky where you are, from Open-Meteo (no account needed).",
-    "detail": "Reach api.open-meteo.com, Show a widget on the bar",
-    "version": "",
-    "author": "",
-    "state": "",
-    "permissions": [],
-    "dev": false,
-    "can-enable": false,
-    "has-config": false,
-    "in-rice": false
+    "name": "S",
+    "part": 0.2
    },
    {
-    "id": "io.github.angellm2.mini-tray",
-    "name": "Mini tray",
-    "description": "The system tray as a small pill: left click and right click go to the app, like the built-in tray.",
-    "detail": "Reach api.open-meteo.com, Show a widget on the bar",
-    "version": "",
-    "author": "",
-    "state": "",
-    "permissions": [],
-    "dev": false,
-    "can-enable": false,
-    "has-config": false,
-    "in-rice": false
+    "name": "S",
+    "part": 0.6
+   },
+   {
+    "name": "M",
+    "part": 0.0
+   },
+   {
+    "name": "T",
+    "part": 1.0
+   },
+   {
+    "name": "W",
+    "part": 0.4
+   },
+   {
+    "name": "T",
+    "part": 0.0
+   },
+   {
+    "name": "F",
+    "part": 0.7
+   }
+  ],
+  "study-subjects": [
+   {
+    "id": "s1",
+    "name": "Mathematics",
+    "color": "$#7C68F0",
+    "project": 1
+   },
+   {
+    "id": "s2",
+    "name": "The history of Brazil, from 1889 to 1930",
+    "color": "$#F27A6B",
+    "project": 0
+   }
+  ],
+  "study-choices": [
+   "No subject",
+   "Mathematics",
+   "The history of Brazil, from 1889 to 1930"
+  ],
+  "study-chosen": 2,
+  "study-goal": 120,
+  "toggl-state": "on",
+  "toggl-name": "someone@example.com",
+  "toggl-projects": [
+   "No project",
+   "University, second year",
+   "English"
+  ],
+  "discord-on": true,
+  "discord-showing": true,
+  "discord-needs-app": true,
+  "discord-cards": [
+   {
+    "shown": true,
+    "first": "Studying {subject}",
+    "second": "{today} today",
+    "clock": true,
+    "says": "Playing Ricing Manager",
+    "seen-first": "Studying The history of Brazil, from 1889 to 1930",
+    "seen-second": "1 h 20 min today",
+    "kind": 0
+   },
+   {
+    "shown": true,
+    "first": "Studying {subject}",
+    "second": "{today} today",
+    "clock": true,
+    "says": "Playing Ricing Manager",
+    "seen-first": "Studying The history of Brazil, from 1889 to 1930",
+    "seen-second": "1 h 20 min today",
+    "kind": 0
+   },
+   {
+    "shown": true,
+    "first": "Studying {subject}",
+    "second": "{today} today",
+    "clock": true,
+    "says": "Playing Ricing Manager",
+    "seen-first": "Studying The history of Brazil, from 1889 to 1930",
+    "seen-second": "1 h 20 min today",
+    "kind": 0
    }
   ],
   "bar-state": "running",

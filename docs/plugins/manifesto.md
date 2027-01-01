@@ -52,6 +52,8 @@ show_artist = { type = "bool", default = true, label = "Mostrar o artista" }
 | `kind` | sim | um texto ou uma lista; cada tipo exige sua tabela (abaixo) |
 | `authors`, `license`, `description` | não | textos; `description` aceita várias linhas |
 | `homepage` | não | `https://` |
+| `category` | não | onde a janela o mostra: `time`, `system`, `media`, `windows`, `tools` ou `creatures` |
+| `preview` | não | uma imagem dele na barra (`.png`/`.jpg` da pasta), para o cartão na janela |
 | `min_app` | não | versão mínima do Ricing Manager |
 
 Cada `kind` pede a sua parte — e uma parte sem o `kind` correspondente também é erro:
@@ -70,8 +72,8 @@ O que o script pode **ler** (`providers`), **fazer** (`actions`), **alcançar** 
 
 | Chave | Valores |
 |---|---|
-| `providers` | `time`, `system.cpu`, `system.memory`, `network.stats`, `battery`, `audio.volume`, `monitors`, `virtual-desktops`, **`media`**, **`windows.list`**, **`tray`** |
-| `actions` | `media.control`, `window.activate`, `window.focus`, `window.minimize`, **`window.close`**, `tray.click`, `rice.apply`, `rice.undo`, `wallpaper.next`, `launch.app`, `bar.toggle`, `bar.on`, `bar.off`, `appearance.toggle`, `appearance.dark`, `appearance.light` |
+| `providers` | `time`, `system.cpu`, `system.memory`, `network.stats`, `battery`, `audio.volume`, **`audio.apps`**, **`clipboard`**, `monitors`, `virtual-desktops`, **`media`**, **`windows.list`**, **`tray`** |
+| `actions` | `audio.app`, `clipboard.set`, `media.control`, `window.activate`, `window.focus`, `window.minimize`, **`window.close`**, `tray.click`, `rice.apply`, `rice.undo`, `wallpaper.next`, `launch.app`, `bar.toggle`, `bar.on`, `bar.off`, `appearance.toggle`, `appearance.dark`, `appearance.light` |
 | `network` | até 16 domínios públicos: `"api.example.com"` ou `"*.example.com"` (só subdomínios). Endereços IP, `localhost` e nomes locais (`.local`, `.lan`, `.home`, `.internal`, `.test`...) são recusados |
 | `storage` | `true` para usar `rmw.storage` (1 MB) |
 
@@ -98,6 +100,10 @@ Tipos: `string`, `int`, `float`, `bool`, `color`, `image`, `length`, uma struct 
 
 O componente precisa declarar cada propriedade (`in property`) e cada callback do manifesto; a barra confere isso ao carregar.
 
+## `[panel]`
+
+O que um clique no widget abre. As mesmas chaves de `[widget]` (sem `vertical_component`) e `width`, de 160 a 480 (padrão 300). Veja [widgets.md](widgets.md#o-painel).
+
 ## `[config]`
 
 Cada chave é uma configuração, com esquema — a interface gráfica (M7) gera o formulário dele. Até 64 configurações; nomes em `snake_case` (minúsculas, dígitos e `_`).
@@ -111,7 +117,11 @@ Cada chave é uma configuração, com esquema — a interface gráfica (M7) gera
 | `choice` | `choices = [...]` (obrigatório, até 32) | um dos `choices` |
 | `string` | `max_length` (padrão e teto: o de textos longos) | texto |
 
-Todas aceitam `label` e `description`. Uma cor `palette.<nome>` é resolvida com a paleta do rice aplicado (`palette.accent` usa o acento do rice, ou o do Windows).
+| `place` | — | sempre vazio: a pessoa procura a cidade pelo nome, na janela |
+
+Um `place` chega ao script como `{ name = "Recife, Pernambuco, Brasil", latitude = -8.05, longitude = -34.9 }`, ou uma tabela vazia enquanto ninguém escolheu.
+
+Todas aceitam `label`, `description` e `hidden = true` (continua valendo para os looks que a têm, mas a janela não a mostra). Uma cor `palette.<nome>` é resolvida com a paleta do rice aplicado (`palette.accent` usa o acento do rice, ou o do Windows).
 
 ### De onde vêm os valores
 

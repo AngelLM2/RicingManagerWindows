@@ -52,6 +52,11 @@ public:
     void action(const std::string& plugin, const std::string& name, const domain::Value& args,
                 bool byUser) override;
     void setWidget(const std::string& instance, const domain::Value& properties) override;
+    void openPanel(const std::string& instance, const domain::Value& properties) override;
+    void setPanel(const std::string& instance, const domain::Value& properties) override;
+    void closePanel(const std::string& instance) override;
+    void showSettings(const std::string& plugin) override;
+    [[nodiscard]] std::chrono::nanoseconds threadTime() const override;
     void http(scripting::HttpRequest request) override;
     void log(const std::string& plugin, scripting::LogLevel level, std::string_view text) override;
     void entering(const std::string& plugin) override;
@@ -63,6 +68,9 @@ private:
 
     void reloadPlan();
     void load(const plugins::HostPlugin& plugin);
+    // It did not start: tried again a few times, later each time (the PC may have been busy, or its files
+    // half copied).
+    void tryLater(const plugins::HostPlugin& plugin, Clock::time_point now);
     void connectBridge(Clock::time_point now);
     void onBridge(const std::string& text);
     void bridgeClosed();
@@ -80,6 +88,12 @@ private:
     scripting::Runtime m_runtime{*this};
     plugins::HostPlan m_plan;
     std::map<std::string, std::string, std::less<>> m_loadErrors;
+    struct Again
+    {
+        int times = 0;
+        std::optional<Clock::time_point> due; // none: tried enough, or trying now
+    };
+    std::map<std::string, Again, std::less<>> m_again;
     std::vector<bar::bridge::InstanceInfo> m_instances;
     std::vector<std::string> m_barWatched; // providers the bar sends us (Watch)
     std::optional<Clock::time_point> m_planDue;

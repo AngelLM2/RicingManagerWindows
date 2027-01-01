@@ -2,6 +2,7 @@
 
 #include "CalendarPanel.hpp"
 #include "ControlPanel.hpp"
+#include "PluginPanel.hpp"
 #include "WorkspacesWidget.hpp"
 
 namespace rmw::barapp
@@ -48,6 +49,7 @@ void shutdownPanels()
 {
     ControlPanel::instance().shutdown();
     CalendarPanel::instance().shutdown();
+    PluginPanel::instance().forget();
 }
 
 } // namespace rmw::barapp

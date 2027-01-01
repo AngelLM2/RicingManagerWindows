@@ -1,0 +1,197 @@
+// What each plugin looks like, drawn with sample data in the colors of the look: a piece of a bar with it on.
+// One that somebody made shows its author's picture, or its name.
+import { PluginRow } from "../api.slint";
+import { Icon, Icons, Metrics, Picture, Theme } from "../common.slint";
+import { Words } from "../words.slint";
+
+component Words2 inherits Text {
+    color: Theme.ink;
+    font-weight: 600;
+    vertical-alignment: center;
+    accessible-role: AccessibleRole.none;
+}
+
+component Sign inherits VerticalLayout {
+    in property <image> sign;
+    in property <length> size: 21px;
+    in property <color> tone: Theme.ink;
+    alignment: center;
+    Icon {
+        size: root.size;
+        source: root.sign;
+        color: root.tone;
+    }
+}
+
+component Dot inherits VerticalLayout {
+    in property <color> tone;
+    in property <image> sign;
+    alignment: center;
+    Rectangle {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: root.tone;
+        Icon {
+            size: 14px;
+            source: root.sign;
+            color: white;
+        }
+    }
+}
+
+component Columns inherits VerticalLayout {
+    alignment: center;
+    HorizontalLayout {
+        height: 30px;
+        spacing: 2px;
+        for tall in [6, 9, 7, 14, 20, 12, 8, 17, 26, 19, 11, 15, 23, 13]: Rectangle {
+            width: 4px;
+            Rectangle {
+                y: parent.height - self.height;
+                height: tall * 1px;
+                border-radius: 1.5px;
+                background: Theme.accent;
+            }
+        }
+    }
+}
+
+component Line inherits HorizontalLayout {
+    in property <image> sign;
+    in property <string> text;
+    spacing: 4px;
+    Sign { sign: root.sign; size: 14px; tone: Theme.dim; }
+    Words2 { text: root.text; font-size: 13px; }
+}
+
+component Slide inherits HorizontalLayout {
+    in property <image> sign;
+    in property <float> level;
+    spacing: 8px;
+    Sign { sign: root.sign; size: 15px; }
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 86px;
+            height: 5px;
+            border-radius: 2.5px;
+            background: Theme.ink.with-alpha(16%);
+            Rectangle {
+                x: 0px;
+                width: parent.width * root.level;
+                border-radius: 2.5px;
+                background: Theme.accent;
+            }
+        }
+    }
+}
+
+export component PluginArt inherits Rectangle {
+    in property <PluginRow> plugin;
+    in property <bool> lively; // under the mouse: a creature stands up
+    property <string> id: root.plugin.id;
+    property <bool> creature: root.plugin.category == "creatures" && root.plugin.pictured;
+    property <bool> picture: root.plugin.pictured && !root.creature;
+    // (Slint's renderer clips to straight edges: what is round is drawn round.)
+    in property <length> round: Metrics.panel-radius; // of its two corners above
+    clip: true;
+    border-top-left-radius: root.round;
+    border-top-right-radius: root.round;
+    background: Theme.accent.with-alpha(13%);
+
+    if root.picture: Picture {
+        x: 10px;
+        y: 10px;
+        width: parent.width - 20px;
+        height: parent.height - 20px;
+        border-radius: 11px;
+        source: root.plugin.picture;
+    }
+
+    if !root.picture: Rectangle {
+        // The end of a bar: it goes on past the card.
+        x: 18px;
+        width: parent.width;
+        height: 50px;
+        y: (parent.height - self.height) / 2;
+        border-radius: 15px;
+        background: Theme.bg;
+        border-width: 1px;
+        border-color: Theme.line;
+
+        if root.creature: Image {
+            x: 16px;
+            width: 50px;
+            height: 50px;
+            y: 0px;
+            source: root.plugin.picture;
+            source-clip-x: root.lively ? 4 * 84 : 0;
+            source-clip-y: root.lively ? 2 * 84 : 3 * 84;
+            source-clip-width: 84;
+            source-clip-height: 84;
+            accessible-role: AccessibleRole.none;
+        }
+
+        if !root.creature: HorizontalLayout {
+            x: 16px;
+            width: self.preferred-width;
+            height: 100%;
+            spacing: 9px;
+
+            if root.id == "io.github.angellm2.clock": VerticalLayout {
+                alignment: center;
+                Words2 { text: "23:47"; font-size: 17px; font-weight: 700; }
+                Words2 { text: @tr("Thu, Dec 31"); font-size: 11.5px; color: Theme.dim; }
+            }
+            if root.id == "io.github.angellm2.weather": Sign { sign: Icons.sun; size: 24px; }
+            if root.id == "io.github.angellm2.weather": Words2 { text: "24°"; font-size: 18px; font-weight: 700; }
+            if root.id == "io.github.angellm2.battery": Sign { sign: Icons.battery; size: 27px; }
+            if root.id == "io.github.angellm2.battery": Words2 { text: "82%"; font-size: 15px; }
+            if root.id == "io.github.angellm2.cpu-graph": Columns { }
+            if root.id == "io.github.angellm2.cpu-graph": Words2 { text: "37%"; font-size: 14px; }
+            if root.id == "io.github.angellm2.net-speed": VerticalLayout {
+                alignment: center;
+                Line { sign: Icons.down; text: "4 MB/s"; }
+                Line { sign: Icons.up; text: "220 KB/s"; }
+            }
+            if root.id == "io.github.angellm2.now-playing": Words2 { text: "Aurora"; font-size: 14px; }
+            if root.id == "io.github.angellm2.now-playing": Sign { sign: Icons.left; size: 18px; }
+            if root.id == "io.github.angellm2.now-playing": Sign { sign: Icons.pause; size: 20px; tone: Theme.accent; }
+            if root.id == "io.github.angellm2.now-playing": Sign { sign: Icons.right; size: 18px; }
+            if root.id == "io.github.angellm2.volume-mixer": VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                Slide { sign: Icons.music; level: 0.72; }
+                Slide { sign: Icons.chat; level: 0.38; }
+            }
+            if root.id == "io.github.angellm2.window-list": Dot { tone: #2f7ff0; sign: Icons.web; }
+            if root.id == "io.github.angellm2.window-list": Words2 { text: "Web"; font-size: 13px; }
+            if root.id == "io.github.angellm2.window-list": Dot { tone: #c98a1c; sign: Icons.files; }
+            if root.id == "io.github.angellm2.window-list": Dot { tone: #2a2e38; sign: Icons.term; }
+            if root.id == "io.github.angellm2.mini-tray": Sign { sign: Icons.chat; }
+            if root.id == "io.github.angellm2.mini-tray": Sign { sign: Icons.download; }
+            if root.id == "io.github.angellm2.mini-tray": Sign { sign: Icons.shield; }
+            if root.id == "io.github.angellm2.mini-tray": Sign { sign: Icons.volume; }
+            if root.id == "io.github.angellm2.clipboard": Sign { sign: Icons.copy; size: 22px; }
+            if root.id == "io.github.angellm2.clipboard": VerticalLayout {
+                alignment: center;
+                spacing: 5px;
+                for long in [92, 64, 78]: HorizontalLayout {
+                    alignment: start;
+                    Rectangle { width: long * 1px; height: 5px; border-radius: 2.5px; background: Theme.ink.with-alpha(long == 92 ? 70% : 26%); }
+                }
+            }
+            if root.id == "io.github.angellm2.focus-mode": Sign { sign: Icons.moon; size: 23px; tone: Theme.accent; }
+            if root.id == "io.github.angellm2.focus-mode": Rectangle { width: 96px; VerticalLayout { alignment: center; Rectangle { height: 2px; background: Theme.ink.with-alpha(22%); } } }
+            if !root.ours: Sign { sign: Icons.plug; tone: Theme.accent; }
+            if !root.ours: Words2 { text: Words.plugin-name(root.id, root.plugin.name); font-size: 14px; }
+        }
+    }
+
+    // The ones drawn above.
+    property <bool> ours: root.id == "io.github.angellm2.clock" || root.id == "io.github.angellm2.weather" || root.id == "io.github.angellm2.battery"
+        || root.id == "io.github.angellm2.cpu-graph" || root.id == "io.github.angellm2.net-speed" || root.id == "io.github.angellm2.now-playing"
+        || root.id == "io.github.angellm2.volume-mixer" || root.id == "io.github.angellm2.window-list" || root.id == "io.github.angellm2.mini-tray"
+        || root.id == "io.github.angellm2.clipboard" || root.id == "io.github.angellm2.focus-mode";
+}

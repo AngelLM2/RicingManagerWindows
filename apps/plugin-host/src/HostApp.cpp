@@ -16,6 +16,7 @@
 #include <cstring>
 #include <format>
 #include <thread>
+#include <utility>
 
 namespace rmw::pluginhost
 {
@@ -29,6 +30,7 @@ constexpr auto kPlanSettle = 100ms;
 constexpr auto kDevSettle = 150ms;
 constexpr auto kBridgeRetry = 1s;
 constexpr auto kSaveEvery = 5s;
+constexpr auto kStartsAgain = std::to_array<std::chrono::seconds>({2s, 10s, 40s});
 constexpr auto kHeartbeatEvery = 250ms;
 constexpr std::uint64_t kManifestMaxBytes = limits::kManifestMaxBytes;
 constexpr std::uint64_t kPlanMaxBytes = 1u << 20;
@@ -155,6 +157,19 @@ int HostApp::run()
             }
             it = m_devDue.erase(it);
         }
+        for (auto& [id, again] : m_again)
+        {
+            if (again.due && *again.due <= now)
+            {
+                again.due.reset();
+                if (const auto* plugin = planned(id))
+                {
+                    const auto copy = *plugin;
+                    load(copy);
+                }
+            }
+        }
+        std::erase_if(m_again, [this](const auto& entry) { return !m_loadErrors.contains(entry.first); });
         connectBridge(now);
         Clock::time_point next = m_providers.poll(now);
         m_runtime.tick(Clock::now());
@@ -178,6 +193,10 @@ int HostApp::run()
         for (const auto& [id, due] : m_devDue)
         {
             next = std::min(next, due);
+        }
+        for (const auto& [id, again] : m_again)
+        {
+            next = std::min(next, again.due.value_or(next));
         }
         const auto wait = std::chrono::duration_cast<std::chrono::milliseconds>(next - Clock::now());
         std::vector<HANDLE> handles{m_inbox->event()};
@@ -256,6 +275,7 @@ void HostApp::reloadPlan()
             rmw::log::info("plugin host: {} stopped", old.id);
             m_runtime.unload(old.id);
             m_loadErrors.erase(old.id);
+            m_again.erase(old.id);
         }
     }
     const auto previous = std::exchange(m_plan, std::move(next));
@@ -264,6 +284,7 @@ void HostApp::reloadPlan()
         const auto before = std::ranges::find(previous.plugins, plugin.id, &plugins::HostPlugin::id);
         if (before == previous.plugins.end() || !(*before == plugin))
         {
+            m_again.erase(plugin.id);
             load(plugin);
         }
     }
@@ -276,6 +297,7 @@ void HostApp::load(const plugins::HostPlugin& plugin)
         rmw::log::error("plugin host: {} not started: {}", plugin.id, reason);
         m_loadErrors[plugin.id] = reason;
         m_runtime.unload(plugin.id);
+        tryLater(plugin, Clock::now());
     };
     auto manifestText = readText(plugin.folder / L"plugin.toml", kManifestMaxBytes);
     if (!manifestText)
@@ -313,6 +335,10 @@ void HostApp::load(const plugins::HostPlugin& plugin)
     spec.granted = plugin.granted;
     spec.config = plugin.config;
     spec.source = std::move(*source);
+    if (!plugin.language.empty())
+    {
+        spec.language = plugin.language;
+    }
     if (spec.granted.storage)
     {
         if (auto saved =
@@ -334,6 +360,16 @@ void HostApp::load(const plugins::HostPlugin& plugin)
     }
     m_loadErrors.erase(plugin.id);
     rmw::log::info("plugin host: {} running", plugin.id);
+}
+
+void HostApp::tryLater(const plugins::HostPlugin& plugin, Clock::time_point now)
+{
+    Again& again = m_again[plugin.id];
+    if (plugin.dev || std::cmp_greater_equal(again.times, kStartsAgain.size()))
+    {
+        return; // being written: the next save starts it
+    }
+    again.due = now + kStartsAgain[static_cast<std::size_t>(again.times++)];
 }
 
 void HostApp::watchDevFolders()
@@ -448,7 +484,18 @@ void HostApp::onBridge(const std::string& text)
     }
     else if (const auto* event = std::get_if<bar::bridge::Event>(&*message))
     {
-        m_runtime.widgetEvent(event->key, event->callback, event->arguments, now);
+        if (event->panel)
+        {
+            m_runtime.panelEvent(event->key, event->callback, event->arguments, now);
+        }
+        else
+        {
+            m_runtime.widgetEvent(event->key, event->callback, event->arguments, now);
+        }
+    }
+    else if (const auto* panel = std::get_if<bar::bridge::Panel>(&*message))
+    {
+        m_runtime.panelClosed(panel->key, now); // all the bar says of one
     }
     else if (auto* provided = std::get_if<bar::bridge::Provide>(&*message))
     {
@@ -498,6 +545,42 @@ void HostApp::action(const std::string& plugin, const std::string& name, const d
         send(bar::bridge::Action{name, args});
         return;
     }
+    const auto number = [&args](std::string_view key) -> std::optional<std::int64_t> {
+        const auto* value = args.find(key);
+        const auto* whole = value != nullptr ? std::get_if<std::int64_t>(&value->data) : nullptr;
+        return whole != nullptr ? std::optional(*whole) : std::nullopt;
+    };
+    if (name == "audio.app")
+    {
+        const auto* muted = args.find("muted");
+        const auto* off = muted != nullptr ? std::get_if<bool>(&muted->data) : nullptr;
+        const auto level = number("level");
+        const auto app = number("id");
+        if (!app || (!level && off == nullptr))
+        {
+            rmw::log::warn("plugin host: {}: audio.app takes {{ id = <app>, level = 0..100 or muted = true }}",
+                           plugin);
+            return;
+        }
+        m_providers.appVolume(*app,
+                              level ? std::optional(static_cast<int>(std::clamp<std::int64_t>(*level, 0, 100)))
+                                    : std::nullopt,
+                              off != nullptr ? std::optional(*off) : std::nullopt);
+        return;
+    }
+    if (name == "clipboard.set")
+    {
+        const auto* value = args.find("text");
+        const auto* text = value != nullptr ? std::get_if<std::string>(&value->data) : nullptr;
+        if (!byUser || text == nullptr || text->empty())
+        {
+            rmw::log::warn("plugin host: {}: clipboard.set takes {{ text = \"...\" }}, in answer to a click",
+                           plugin);
+            return;
+        }
+        m_providers.copy(*text);
+        return;
+    }
     if (name == "media.control")
     {
         const auto* command = args.find("command");
@@ -514,9 +597,10 @@ void HostApp::action(const std::string& plugin, const std::string& name, const d
         return;
     }
     Json params = Json::object();
-    if (name == "rice.apply")
+    if (name == "rice.apply" || (name == "rice.undo" && args.find("rice") != nullptr))
     {
-        // A rice that comes with the plugin, by its folder inside the plugin's.
+        // A rice that comes with the plugin, by its folder inside the plugin's. (Undone: only that one, and
+        // only while it is the one that is on.)
         const auto* rice = args.find("rice");
         const auto* text = rice != nullptr ? std::get_if<std::string>(&rice->data) : nullptr;
         const auto* entry = planned(plugin);
@@ -559,6 +643,43 @@ void HostApp::action(const std::string& plugin, const std::string& name, const d
 void HostApp::setWidget(const std::string& instance, const domain::Value& properties)
 {
     send(bar::bridge::Set{instance, properties});
+}
+
+void HostApp::openPanel(const std::string& instance, const domain::Value& properties)
+{
+    send(bar::bridge::Panel{instance, bar::bridge::Panel::What::Open, properties});
+}
+
+void HostApp::setPanel(const std::string& instance, const domain::Value& properties)
+{
+    send(bar::bridge::Panel{instance, bar::bridge::Panel::What::Set, properties});
+}
+
+void HostApp::closePanel(const std::string& instance)
+{
+    send(bar::bridge::Panel{instance, bar::bridge::Panel::What::Close, {}});
+}
+
+void HostApp::showSettings(const std::string& plugin)
+{
+    send(bar::bridge::Action{"settings",
+                             domain::Value{domain::Value::Table{{"plugin", domain::Value{plugin}}}}});
+}
+
+std::chrono::nanoseconds HostApp::threadTime() const
+{
+    FILETIME created{};
+    FILETIME ended{};
+    FILETIME kernel{};
+    FILETIME user{};
+    if (GetThreadTimes(GetCurrentThread(), &created, &ended, &kernel, &user) == FALSE)
+    {
+        return Clock::now().time_since_epoch();
+    }
+    const auto ticks = [](const FILETIME& time) {
+        return (static_cast<std::int64_t>(time.dwHighDateTime) << 32) | time.dwLowDateTime;
+    };
+    return std::chrono::nanoseconds((ticks(kernel) + ticks(user)) * 100);
 }
 
 void HostApp::http(scripting::HttpRequest request)
@@ -667,6 +788,23 @@ Result<Json> HostApp::control(const ipc::Request& request)
     {
         reloadPlan();
         return Json{{"ok", true}};
+    }
+    if (request.method == "plugin.retry")
+    {
+        // The person asks for it: the plan of now first (it may have been left out of the last one).
+        const std::string id = json::stringOr(request.params, "plugin", "");
+        reloadPlan();
+        const auto stopped = std::ranges::any_of(
+            m_runtime.status(), [&](const scripting::PluginStatus& one) { return one.id == id && one.failed; });
+        if (const auto* plugin = planned(id); plugin != nullptr && (stopped || m_loadErrors.contains(id)))
+        {
+            m_again.erase(id);
+            const auto copy = *plugin;
+            load(copy);
+        }
+        const auto error = m_loadErrors.find(id);
+        return Json{{"running", planned(id) != nullptr && error == m_loadErrors.end()},
+                    {"error", error == m_loadErrors.end() ? std::string() : error->second}};
     }
     if (request.method == "stop")
     {

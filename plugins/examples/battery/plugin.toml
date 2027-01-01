@@ -3,12 +3,13 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.battery"
 name        = "Battery"
-version     = "1.0.0"
+version     = "1.1.0"
 api         = "^1.0"
 authors     = ["Ricing Manager"]
 license     = "GPL-3.0-or-later"
 homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
-description = "The bar's built-in battery widget, written as a plugin. Hidden on a desktop PC."
+description = "How full the battery is, in a color that warns when it is low. A desktop PC shows nothing."
+category    = "system"
 kind        = ["bar.widget"]
 
 [permissions]
@@ -20,6 +21,7 @@ script = "main.luau"
 [widget]
 ui        = "widget.slint"
 component = "Battery"
+vertical_component = "BatteryColumn"
 
 [widget.properties]
 level    = "float"

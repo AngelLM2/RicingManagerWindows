@@ -45,6 +45,7 @@ struct PluginEntry
     std::optional<domain::PluginPermissions> approved;
     bool enabled = false; // switched on by the user (actions and rules run without a rice)
     std::string disabled; // stopped after repeated failures: why
+    std::string stamp;    // of its files now (empty while it is being written)
 
     // It asks for more than the user approved (nothing asked needs nothing).
     [[nodiscard]] bool needsApproval() const;
@@ -69,6 +70,13 @@ public:
     [[nodiscard]] Result<PluginEntry> setEnabled(std::string_view id, bool enabled);
     // Stops a plugin that failed too often until the user turns it on again.
     void disable(std::string_view id, std::string reason);
+    // "Try again": what stopped it is forgotten; it is switched on or off as it was.
+    [[nodiscard]] Result<PluginEntry> retry(std::string_view id);
+    // The plugins that come with the app (a folder of them), when it starts: a newer one takes the place of the
+    // installed copy, unless it asks for something new or the person changed theirs (then the window offers it).
+    void updateBundled(const std::filesystem::path& bundled);
+    // Ricing Manager's language, for what the plugins write: "en", "pt-BR".
+    void setLanguage(std::string language);
     // A folder being written: it runs from there and reloads when saved.
     [[nodiscard]] Result<PluginEntry> addDev(const std::filesystem::path& folder);
     [[nodiscard]] Result<void> removeDev(std::string_view id);
@@ -101,6 +109,7 @@ private:
 
     std::filesystem::path m_data;
     engine::StateDb& m_state;
+    std::string m_language = "en";
     std::recursive_mutex m_mutex;
 };
 

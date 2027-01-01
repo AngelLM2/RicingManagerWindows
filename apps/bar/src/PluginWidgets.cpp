@@ -151,6 +151,7 @@ std::string joinSources(std::span<const PluginWidget* const> widgets, std::strin
 void PluginWidgets::load(const std::vector<bar::PlanPlugin>& plugins)
 {
     m_widgets.clear();
+    m_problems.clear();
     m_images.clear(); // a plugin being written may have new pictures
     int number = 0;
     for (const auto& plugin : plugins)
@@ -158,6 +159,7 @@ void PluginWidgets::load(const std::vector<bar::PlanPlugin>& plugins)
         ++number;
         const auto skip = [&](std::string_view reason) {
             log::error("bar: plugin widget {} left out: {}", plugin.id, reason);
+            m_problems[plugin.id] = reason;
         };
         auto manifestText = readText(plugin.folder / L"plugin.toml", limits::kManifestMaxBytes);
         if (!manifestText)
@@ -177,94 +179,276 @@ void PluginWidgets::load(const std::vector<bar::PlanPlugin>& plugins)
             skip("the folder does not hold this plugin's widget");
             continue;
         }
-        const domain::PluginWidget& declared = *manifest->widget;
-        auto source = readText(plugin.folder / std::filesystem::path(utf8To16Lossy(declared.ui)),
-                               bar::kWidgetSourceMaxBytes);
-        if (!source)
+        auto widget = make(plugin, *manifest->widget, std::format("Rmwp{}", number));
+        if (!widget)
         {
-            skip(source.error().message());
+            skip(widget.error().message());
             continue;
         }
-        bar::WidgetSourceOptions options;
-        options.prefix = std::format("Rmwp{}", number);
-        options.component = declared.component;
-        options.verticalComponent = declared.verticalComponent;
-        options.resolveImage = [folder = plugin.folder](std::string_view path) -> Result<std::string> {
-            auto file = plugins::pluginImageFile(folder, path);
-            if (!file)
+        (*widget)->panel = std::move(manifest->panel);
+        log::info("bar: plugin widget {} ready", plugin.id);
+        m_widgets.push_back(std::move(*widget));
+    }
+}
+
+Result<std::unique_ptr<PluginWidget>> PluginWidgets::panelOf(const PluginWidget& widget)
+{
+    if (!widget.panel)
+    {
+        return fail(ErrorCode::InvalidData, "plugin.toml has no [panel]");
+    }
+    return make({widget.id, widget.folder, widget.dev}, *widget.panel, "RmwpPanel");
+}
+
+Result<std::unique_ptr<PluginWidget>> PluginWidgets::make(const bar::PlanPlugin& plugin,
+                                                          const domain::PluginWidget& declared,
+                                                          std::string prefix)
+{
+    auto source = readText(plugin.folder / std::filesystem::path(utf8To16Lossy(declared.ui)),
+                           bar::kWidgetSourceMaxBytes);
+    if (!source)
+    {
+        return std::unexpected(std::move(source.error()));
+    }
+    bar::WidgetSourceOptions options;
+    options.prefix = std::move(prefix);
+    options.component = declared.component;
+    options.verticalComponent = declared.verticalComponent;
+    options.resolveImage = [folder = plugin.folder](std::string_view path) -> Result<std::string> {
+        auto file = plugins::pluginImageFile(folder, path);
+        if (!file)
+        {
+            return std::unexpected(std::move(file.error()));
+        }
+        return utf16To8Lossy(file->generic_wstring());
+    };
+    auto checked = bar::checkWidgetSource(*source, declared.ui, options);
+    if (!checked)
+    {
+        return std::unexpected(std::move(checked.error()));
+    }
+    if (auto fits = matches(declared, checked->interface, declared.component); !fits)
+    {
+        return std::unexpected(std::move(fits.error()));
+    }
+    if (!declared.verticalComponent.empty())
+    {
+        if (auto fits = matches(declared, checked->verticalInterface, declared.verticalComponent); !fits)
+        {
+            return std::unexpected(std::move(fits.error()));
+        }
+    }
+
+    auto widget = std::make_unique<PluginWidget>();
+    widget->id = plugin.id;
+    widget->folder = plugin.folder;
+    widget->dev = plugin.dev;
+    widget->manifest = declared;
+    widget->checked = std::move(*checked);
+    // Views into these must stay put: reserve first.
+    widget->types.reserve(widget->manifest.properties.size());
+    widget->properties.reserve(widget->manifest.properties.size());
+    for (const auto& property : widget->manifest.properties)
+    {
+        const auto& ref = property.type;
+        std::string inner = ref.structName.empty() ? std::string(slintType(ref.type))
+                                                   : widget->checked.renamed(ref.structName);
+        widget->types.push_back(ref.array ? std::format("[{}]", inner) : inner);
+        widget->properties.push_back({property.name, widget->types.back()});
+    }
+    widget->callbackText.reserve(widget->manifest.callbacks.size());
+    for (const auto& callback : widget->manifest.callbacks)
+    {
+        std::string text = callback.name;
+        if (!callback.arguments.empty())
+        {
+            text += '(';
+            for (std::size_t i = 0; i < callback.arguments.size(); ++i)
             {
-                return std::unexpected(std::move(file.error()));
+                text += i == 0 ? "" : ", ";
+                text += slintType(callback.arguments[i]);
             }
-            return utf16To8Lossy(file->generic_wstring());
+            text += ')';
+        }
+        widget->callbackText.push_back(std::move(text));
+    }
+    for (const auto& text : widget->callbackText)
+    {
+        widget->callbacks.emplace_back(text);
+    }
+    widget->kind.id = widget->id;
+    widget->kind.component = widget->checked.component;
+    widget->kind.verticalComponent = widget->checked.verticalComponent;
+    widget->kind.properties = widget->properties;
+    widget->kind.callbacks = widget->callbacks;
+    widget->kind.takesForeground = declares(widget->checked.interface.inProperties, "foreground");
+    widget->kind.takesVertical = declares(widget->checked.interface.inProperties, "vertical");
+    widget->kind.takesItemRadius = declares(widget->checked.interface.inProperties, "item-radius");
+    widget->kind.takesAccent = declares(widget->checked.interface.inProperties, "accent");
+    // ("size", with it, is of a tile on the bar: a panel's has "on" alone.)
+    widget->kind.takesTile = declares(widget->checked.interface.inProperties, "on") &&
+                             (declared.width > 0 || declares(widget->checked.interface.inProperties, "size"));
+    return widget;
+}
+
+domain::Value::Array valuesOf(std::span<const Value> arguments)
+{
+    domain::Value::Array list;
+    for (const auto& argument : arguments)
+    {
+        if (const auto number = argument.to_number())
+        {
+            list.push_back(domain::Value{*number});
+        }
+        else if (const auto text = argument.to_string())
+        {
+            list.push_back(domain::Value{std::string(*text)});
+        }
+        else if (const auto flag = argument.to_bool())
+        {
+            list.push_back(domain::Value{*flag});
+        }
+        else
+        {
+            list.emplace_back();
+        }
+    }
+    return list;
+}
+
+bool namesImage(const domain::Value& value, std::string_view scheme)
+{
+    if (const auto* text = std::get_if<std::string>(&value.data))
+    {
+        return text->starts_with(scheme);
+    }
+    if (const auto* items = std::get_if<domain::Value::Array>(&value.data))
+    {
+        return std::ranges::any_of(*items, [&](const domain::Value& item) { return namesImage(item, scheme); });
+    }
+    const auto* members = value.table();
+    return members != nullptr && std::ranges::any_of(*members, [&](const domain::ValueMember& member) {
+               return namesImage(member.value, scheme);
+           });
+}
+
+providers::IconPixels seenOver(const providers::IconPixels& icon, slint::Color ink)
+{
+    const providers::IconInk drawn = providers::inkOf(icon);
+    const bool light = (ink.red() * 299) + (ink.green() * 587) + (ink.blue() * 114) > 128 * 1000;
+    if (drawn.tone == providers::IconTone::Colored || (drawn.tone == providers::IconTone::Light) == light)
+    {
+        return icon;
+    }
+    providers::IconPixels seen = drawn.shape;
+    for (std::size_t i = 0; i + 3 < seen.rgba.size(); i += 4)
+    {
+        seen.rgba[i] = ink.red();
+        seen.rgba[i + 1] = ink.green();
+        seen.rgba[i + 2] = ink.blue();
+        // What it has in color (the red mark of a speaker that is off) goes over it.
+        if (i + 3 < drawn.rest.rgba.size() && drawn.rest.rgba[i + 3] > 127)
+        {
+            std::copy_n(drawn.rest.rgba.begin() + static_cast<std::ptrdiff_t>(i), 4,
+                        seen.rgba.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+    }
+    return seen;
+}
+
+void PluginWidgets::apply(const BuiltUi& ui, const PluginWidget& widget, std::string_view prefix,
+                          const domain::Value::Table& values,
+                          std::map<std::string, PluginRows, std::less<>>& rows, bool again)
+{
+    if (std::ranges::any_of(values, [](const auto& member) { return namesImage(member.value, "tray:"); }))
+    {
+        const auto ink = ui.get_property("bar-foreground");
+        const auto brush = ink ? ink->to_brush() : std::nullopt;
+        m_ink = brush ? brush->color() : slint::Color::from_rgb_uint8(255, 255, 255);
+    }
+    for (const auto& member : values)
+    {
+        const auto warn = [&](std::string_view why) {
+            log::warn("bar: {}.{}: {}", widget.id, member.key, why);
         };
-        auto checked = bar::checkWidgetSource(*source, declared.ui, options);
-        if (!checked)
+        const auto property =
+            std::ranges::find(widget.manifest.properties, member.key, &domain::WidgetProperty::name);
+        if (property == widget.manifest.properties.end())
         {
-            skip(checked.error().message());
+            warn("there is no such property");
             continue;
         }
-        if (auto fits = matches(declared, checked->interface, declared.component); !fits)
+        const std::string name = std::format("{}-{}", prefix, member.key);
+        if (!property->type.array)
         {
-            skip(fits.error().message());
-            continue;
-        }
-        if (!declared.verticalComponent.empty())
-        {
-            if (auto fits = matches(declared, checked->verticalInterface, declared.verticalComponent); !fits)
+            auto value = convert(widget, property->type, member.value);
+            if (!value)
             {
-                skip(fits.error().message());
+                warn(value.error().message());
+            }
+            else if (!ui.set_property(name, *value))
+            {
+                warn("refused by the widget");
+            }
+            continue;
+        }
+        if (auto checked = domain::checkWidgetValue(widget.manifest, property->type, member.value); !checked)
+        {
+            warn(checked.error().message());
+            continue;
+        }
+        static const domain::Value::Array kNone;
+        const auto* given = std::get_if<domain::Value::Array>(&member.value.data);
+        const domain::Value::Array& items = given != nullptr ? *given : kNone;
+        domain::WidgetTypeRef one = property->type;
+        one.array = false;
+        PluginRows& list = rows[member.key];
+        const bool fresh = list.model == nullptr;
+        if (fresh)
+        {
+            list.model = std::make_shared<slint::VectorModel<Value>>();
+        }
+        while (list.shown.size() > items.size())
+        {
+            list.shown.pop_back();
+            list.model->erase(list.shown.size());
+        }
+        for (std::size_t i = 0; i < items.size(); ++i)
+        {
+            const bool there = i < list.shown.size();
+            if (there && list.shown[i] == items[i] &&
+                !(again && (namesImage(items[i], "window:") || namesImage(items[i], "tray:"))))
+            {
                 continue;
             }
-        }
-
-        auto widget = std::make_unique<PluginWidget>();
-        widget->id = plugin.id;
-        widget->folder = plugin.folder;
-        widget->dev = plugin.dev;
-        widget->manifest = declared;
-        widget->checked = std::move(*checked);
-        // Views into these must stay put: reserve first.
-        widget->types.reserve(widget->manifest.properties.size());
-        widget->properties.reserve(widget->manifest.properties.size());
-        for (const auto& property : widget->manifest.properties)
-        {
-            const auto& ref = property.type;
-            std::string inner = ref.structName.empty() ? std::string(slintType(ref.type))
-                                                       : widget->checked.renamed(ref.structName);
-            widget->types.push_back(ref.array ? std::format("[{}]", inner) : inner);
-            widget->properties.push_back({property.name, widget->types.back()});
-        }
-        widget->callbackText.reserve(widget->manifest.callbacks.size());
-        for (const auto& callback : widget->manifest.callbacks)
-        {
-            std::string text = callback.name;
-            if (!callback.arguments.empty())
+            auto row = convertItem(widget, one, items[i]);
+            if (!row)
             {
-                text += '(';
-                for (std::size_t i = 0; i < callback.arguments.size(); ++i)
+                warn(row.error().message());
+                // Its place stays, empty: what is clicked is a row.
+                row = one.structName.empty()
+                          ? Result<Value>(defaultOf(one.type))
+                          : convertItem(widget, one, domain::Value{domain::Value::Table{}});
+                if (!row)
                 {
-                    text += i == 0 ? "" : ", ";
-                    text += slintType(callback.arguments[i]);
+                    break;
                 }
-                text += ')';
             }
-            widget->callbackText.push_back(std::move(text));
+            if (there)
+            {
+                list.shown[i] = items[i];
+                list.model->set_row_data(i, *row);
+            }
+            else
+            {
+                list.shown.push_back(items[i]);
+                list.model->push_back(*row);
+            }
         }
-        for (const auto& text : widget->callbackText)
+        if (fresh && !ui.set_rows(name, list.model))
         {
-            widget->callbacks.emplace_back(text);
+            warn("refused by the widget");
         }
-        widget->kind.id = widget->id;
-        widget->kind.component = widget->checked.component;
-        widget->kind.verticalComponent = widget->checked.verticalComponent;
-        widget->kind.properties = widget->properties;
-        widget->kind.callbacks = widget->callbacks;
-        widget->kind.takesForeground = declares(widget->checked.interface.inProperties, "foreground");
-        widget->kind.takesVertical = declares(widget->checked.interface.inProperties, "vertical");
-        widget->kind.takesItemRadius = declares(widget->checked.interface.inProperties, "item-radius");
-        widget->kind.takesAccent = declares(widget->checked.interface.inProperties, "accent");
-        log::info("bar: plugin widget {} ready", plugin.id);
-        m_widgets.push_back(std::move(widget));
     }
 }
 
@@ -318,8 +502,9 @@ std::size_t PluginWidgets::lineBefore(std::string_view generated, std::string_vi
     return static_cast<std::size_t>(std::ranges::count(generated.substr(0, at), '\n')) + 1;
 }
 
-void PluginWidgets::remove(std::string_view id)
+void PluginWidgets::remove(std::string_view id, std::string why)
 {
+    m_problems[std::string(id)] = std::move(why);
     std::erase_if(m_widgets, [id](const auto& widget) { return widget->id == id; });
 }
 
@@ -447,7 +632,7 @@ Result<slint::Image> PluginWidgets::image(const PluginWidget& widget, std::strin
         std::from_chars(digits.data(), digits.data() + digits.size(), number);
         if (const auto* view = TrayHost::instance().find(number))
         {
-            return imageFromPixels(view->pixels);
+            return imageFromPixels(seenOver(view->pixels, m_ink));
         }
         return slint::Image(); // gone, or the tray is not watched
     }

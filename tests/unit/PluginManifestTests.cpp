@@ -177,7 +177,7 @@ script = "main.luau"
     ASSERT_FALSE(result.has_value());
     const auto* api = find(diagnostics, "plugin.api");
     ASSERT_NE(api, nullptr) << dump(diagnostics);
-    EXPECT_NE(api->message.find("API 1.0.0"), std::string::npos) << api->message;
+    EXPECT_NE(api->message.find("API 1.1.0"), std::string::npos) << api->message;
 }
 
 TEST(PluginManifest, UnknownPermissionsAreErrors)
@@ -456,6 +456,33 @@ TEST(PluginConfig, LayersOverrideDefaultsAndBadValuesAreWarned)
     EXPECT_NE(find(diagnostics, "plugins.now-playing.unknown"), nullptr);
 }
 
+TEST(PluginConfig, APlaceHasItsNameAndWhereItIs)
+{
+    const auto parsed = parse(plugin(R"("rule")", R"([entry]
+script = "main.luau"
+[config]
+city = { type = "place", label = "City" }
+old = { type = "string", default = "", hidden = true }
+)"));
+    ASSERT_TRUE(parsed.manifest.has_value()) << dump(parsed.diagnostics);
+    const ConfigSchema& schema = parsed.manifest->config;
+    EXPECT_TRUE(schema.find("old")->hidden);
+    EXPECT_TRUE(schema.find("city")->defaultValue.table()->empty()); // nobody's city is another's
+    const auto resolved = [&](Value::Table city) {
+        const Value rice{Value::Table{{"city", Value{std::move(city)}}}};
+        Diagnostics diagnostics;
+        const std::vector<const Value*> layers{&rice};
+        return *resolvePluginConfig(schema, layers, diagnostics, "p").find("city");
+    };
+    const Value::Table recife{
+        {"latitude", Value{-8.05}}, {"longitude", Value{std::int64_t{-35}}}, {"name", Value{std::string("Recife")}}};
+    EXPECT_EQ(*resolved(recife).find("longitude"), Value{-35.0});
+    Value::Table nowhere = recife;
+    nowhere[0].value = Value{91.0};
+    EXPECT_TRUE(resolved(nowhere).table()->empty());
+    EXPECT_TRUE(resolved({{"name", Value{std::string("Recife")}}}).table()->empty());
+}
+
 TEST(PluginConfig, SchemaErrors)
 {
     const auto [result, diagnostics] = parse(plugin(R"("rule")", R"([entry]
@@ -474,6 +501,49 @@ e = { type = "int", default = 5, min = 10 }
     {
         EXPECT_NE(find(diagnostics, key), nullptr) << key << "\n" << dump(diagnostics);
     }
+}
+
+// What the person copies has no way out: not to the internet, not to the disk.
+TEST(PluginPermissions, WhoSeesTheClipboardHasNoNetworkAndNoStorage)
+{
+    const auto with = [](std::string_view more) {
+        return parse(plugin(R"("rule")", std::format(R"([entry]
+script = "main.luau"
+[permissions]
+providers = ["clipboard"]
+{}
+)",
+                                                     more)))
+            .manifest.has_value();
+    };
+    EXPECT_TRUE(with(R"(actions = ["clipboard.set"])"));
+    EXPECT_FALSE(with(R"(network = ["api.example.com"])"));
+    EXPECT_FALSE(with("storage = true"));
+}
+
+TEST(PluginManifest, APanelIsReadLikeAWidgetAndNeedsOne)
+{
+    constexpr std::string_view kPanel = R"([panel]
+ui = "panel.slint"
+component = "P"
+width = 320
+[panel.properties]
+title = "string"
+[panel.callbacks]
+pick = ["int"]
+)";
+    const auto good = parse(plugin(R"("bar.widget")", std::format(R"([entry]
+script = "main.luau"
+[widget]
+ui = "widget.slint"
+component = "W"
+{})",
+                                                                  kPanel)));
+    ASSERT_TRUE(good.manifest.has_value()) << dump(good.diagnostics);
+    EXPECT_EQ(good.manifest->panel->width, 320);
+    EXPECT_EQ(good.manifest->panel->callbacks.size(), 1u);
+    EXPECT_FALSE(parse(plugin(R"("rule")", std::format("[entry]\nscript = \"main.luau\"\n{}", kPanel)))
+                     .manifest.has_value());
 }
 
 // ---- skins --------------------------------------------------------------------------------------

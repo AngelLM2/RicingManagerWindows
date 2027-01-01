@@ -1,14 +1,15 @@
 schema = 1
 
 [plugin]
-id          = "io.github.angellm2.broto"
-name        = "Broto"
+id          = "io.github.angellm2.brasa"
+name        = "Brasa"
 version     = "1.0.0"
 api         = "^1.0"
 authors     = ["AngelLM2"]
 license     = "GPL-3.0-or-later"
 homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
-description = "Broto, o tatu-bola de folhas, mora na sua barra: passeia, senta e pula quando você clica."
+description = "Brasa, the maned wolf of fire, lives on your bar: it walks, sits, and jumps when you click it."
+category    = "creatures"
 kind        = ["bar.widget"]
 
 [entry]
@@ -25,4 +26,4 @@ goal  = "float"
 steps = "float"
 
 [config]
-room = { type = "int", default = 130, min = 46, max = 500, label = "Room to walk (Espaço para passear)" }
+room = { type = "int", default = 130, min = 46, max = 500, label = "Room to walk" }

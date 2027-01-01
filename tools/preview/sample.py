@@ -87,16 +87,45 @@ def more(pic):
         "pets": drawn([("", "None")] + [("cat:" + n.lower(), n) for n in ("Orange", "Black", "White", "Gray", "Siamese", "Calico", "Tuxedo", "Tabby")]
                       + [("eyes", "Eyes")], "Black"),
         "buddies": drawn([("", "None"), ("cat", "Kitten"), ("dog", "Puppy"), ("rabbit", "Bunny"), ("hamster", "Hamster")], "Kitten"),
+        "buddy-elements": [dict(one, family=1) for one in drawn([("", "None"), ("brasa", "Brasa"), ("mare", "Mar\u00e9"), ("broto", "Broto"), ("faisca", "Fa\u00edsca")], "")],
+        "buddy-models": [dict(one, family=2) for one in drawn([("", "None"), ("own:a", "A small robot with a long name"), ("own:b", "Dice")], "Dice")],
         "buddy-coats": drawn([("ginger", "Ginger"), ("gray", "Gray"), ("night", "Night"), ("cookie", "Cookie"), ("mocha", "Mocha")], "Ginger"),
         "island": True, "island-shows": ["music", "volume", "timer"],
         "cursor-style": 0, "cursor-set": 1, "cursor-sets": [icon("cursor")] * 9,
         "cursor-looks": [dict(kind=k, normal=icon("cursor"), link=icon("star"), busy=icon("refresh"), text=icon("edit")) for k in range(12)],
         "icon-pack": 1, "icon-packs": [dict(kind=k, pictures=[icon("files"), icon("monitor"), icon("binfull")]) for k in range(6)],
-        "plugin-samples": [dict(id=plugin + i, name=n, description=d, detail="Reach api.open-meteo.com, Show a widget on the bar") for i, n, d in (
-            ("weather", "Weather", "The temperature and the sky where you are, from Open-Meteo (no account needed)."),
-            ("mini-tray", "Mini tray", "The system tray as a small pill: left click and right click go to the app, like the built-in tray."))],
+        "study-phase": "focus", "study-runs": True, "study-left": "24:58", "study-part": 0.8, "study-tone": "$#7C68F0", "study-today": "1 h 20 min", "study-streak": 12,
+        "study-week": [dict(name=n, part=v) for n, v in zip("SSMTWTF", (0.2, 0.6, 0.0, 1.0, 0.4, 0.0, 0.7))],
+        "study-subjects": [dict(id="s1", name="Mathematics", color="$#7C68F0", project=1), dict(id="s2", name="The history of Brazil, from 1889 to 1930", color="$#F27A6B", project=0)],
+        "study-choices": ["No subject", "Mathematics", "The history of Brazil, from 1889 to 1930"], "study-chosen": 2, "study-goal": 120,
+        "toggl-state": "on", "toggl-name": "someone@example.com", "toggl-projects": ["No project", "University, second year", "English"],
+        "discord-on": True, "discord-showing": True, "discord-needs-app": True,
+        "discord-cards": [dict(shown=True, first="Studying {subject}", second="{today} today", clock=True, says="Playing Ricing Manager",
+                               **{"seen-first": "Studying The history of Brazil, from 1889 to 1930", "seen-second": "1 h 20 min today"})] * 3,
         "bar-state": "running", "update-state": "newest", "update-version": "3.4.0", "machine-icons": True,
     }
+
+
+# The gallery, with the names and the words of the plugins that come along; one of each state.
+def plugins(empty):
+    folder = os.path.join(HERE, "../../plugins/examples")
+    states = dict(weather="placed", clock="placed", battery="placed", clipboard="off", brasa="ready")
+    states |= {"mini-tray": "stopped", "focus-mode": "on", "window-list": "approve"}
+    rows = []
+    for name in sorted(os.listdir(folder)):
+        with open(os.path.join(folder, name, "plugin.toml"), encoding="utf-8") as f:
+            said = dict(re.findall(r'^(id|name|version|description|category)\s*=\s*"([^"]*)"', f.read().split("[permissions]")[0], re.M))
+        state = states.get(name, "new")
+        rows.append(said | {"author": "Ricing Manager", "state": state, "installed": state != "new", "widget": name != "focus-mode",
+                            "trouble": "stopped after failing too often" if state == "stopped" else "", "place": "Bottom bar" if state == "placed" else "",
+                            "can-enable": state in ("on", "off"), "on": state == "on", "has-config": True, "update": name == "battery", "sensitive": name == "weather",
+                            "permissions": [dict(name="net", description="Reach api.open-meteo.com", sensitive=True), dict(name="bar", description="Show a widget on the bar", sensitive=False)]})
+    kinds = sorted({row["category"] for row in rows})
+    return {"plugins": [] if empty else rows, "plugin-count": 0 if empty else len(rows), "plugin-categories": kinds,
+            "plugin-category-names": ["All"] + [kind.capitalize() for kind in kinds], "plugin": next(row for row in rows if row["name"] == "Weather"), "plugin-look": "Tokyo Midnight",
+            "plugin-places": [dict(index=0, position=1, monitor="", on=True), dict(index=1, position=2, monitor="DELL U2720Q", on=False)],
+            "plugin-config": [dict(key="city", label="City", kind=6, value="S\u00e3o Jos\u00e9 dos Campos", help="Empty: where Windows says you are."),
+                              dict(key="unit", label="Temperature in", kind=4, value="celsius", choices=["celsius", "fahrenheit"], choice=0), dict(key="wind", label="Show the wind", kind=3, value="true")]}
 
 
 def main():
@@ -162,12 +191,7 @@ def main():
                     "margin-bottom": 8, "margin-left": 8, "radius": b["radius"], "background": 0, "tint": "palette.base", "opacity": int(b["opacity"] * 100), "foreground": "", "hide-native": True,
                     "style": 1, "length-auto": b["auto"], "left": chips(b["left"]), "center": chips(b["center"]), "right": chips(b["right"])},
             "widget-choices": [dict(id=k, label=v) for k, v in WIDGETS.items()], "widget-labels": list(WIDGETS.values()),
-            "plugins": [] if a.empty else [{"id": "io.github.angellm2." + i, "name": n, "version": "1.0.0", "author": "Ricing Manager", "description": d, "state": s, "detail": "", "has-config": True, "in-rice": True,
-                         "permissions": [dict(name="net", description="Reach api.open-meteo.com", sensitive=True), dict(name="bar", description="Show a widget on the bar", sensitive=False)]}
-                        for i, n, d, s in (("weather", "Weather", "The weather where you are, on the bar.", "running"), ("clock", "Clock", "A clock with the date as you like it.", "running"), ("cpu-graph", "CPU graph", "The last minute of the processor.", "enabled"),
-                                           ("now-playing", "Now playing", "What is playing, with its cover.", "needs-approval"), ("focus-mode", "Focus mode", "Hides the bar while you work.", "disabled"), ("battery", "Battery", "What is left, in figures.", "running"),
-                                           ("mini-tray", "Mini tray", "The tray's icons, folded.", "disabled"), ("window-list", "Window list", "The open windows by name.", "stopped"))],
-            "selected-plugin": 0, "plugin-config": [dict(key="city", label="City", kind=0, value="Lisbon", help="Empty: where Windows says you are."), dict(key="unit", label="Unit", kind=4, value="celsius", choices=["celsius", "fahrenheit"], choice=0, help=""), dict(key="wind", label="Show the wind", kind=3, value="true", help="")],
+            **plugins(a.empty),
             "actions": [dict(name="rice.apply", label="Apply a rice"), dict(name="bar.toggle", label="Show or hide the bar"), dict(name="launch.app", label="Open an app")], "action-labels": ["Apply a rice", "Show or hide the bar", "Open an app"],
             "hotkeys": [{"keys": "Win+Alt+D", "action": "rice.apply", "rice": "Tokyo Midnight"}, {"keys": "Ctrl+Alt+B", "action": "bar.toggle", "problem": "Another program uses these keys."}],
             "rules-list": [dict(when=0, at="19:00", action="rice.apply", rice="Tokyo Midnight"), dict(when=1, action="bar.toggle"), dict(when=3, monitor="primary", action="bar.toggle")],

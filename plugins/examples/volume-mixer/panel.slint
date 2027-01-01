@@ -1,0 +1,137 @@
+// A row for each app that plays, or could.
+export struct Player {
+    id: int,
+    name: string,
+    level: float,
+    muted: bool,
+    playing: bool,
+}
+
+component Words inherits Text {
+    font-size: 13px;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+component Level inherits Rectangle {
+    in property <float> value;
+    in property <bool> off;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <string> label;
+    callback moved(float);
+    property <float> held;
+    property <float> shown: clamp(touch.pressed ? root.held : root.value, 0, 1);
+    height: 24px;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: round(root.shown * 100);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-action-set-value(v) => { root.moved(clamp(v.to-float() / 100, 0, 1)); }
+    function follow(at: length) {
+        root.held = clamp((at - 8px) / (root.width - 16px), 0, 1);
+        root.moved(root.held);
+    }
+    Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: root.foreground.with-alpha(15%);
+        Rectangle {
+            x: 0px;
+            width: knob.x + knob.width / 2;
+            border-radius: 3px;
+            background: root.off ? root.foreground.with-alpha(32%) : root.accent;
+        }
+    }
+    knob := Rectangle {
+        x: (root.width - self.width) * root.shown;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: root.off ? root.foreground.with-alpha(55%) : root.accent;
+    }
+    touch := TouchArea {
+        pointer-event(event) => { if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { root.follow(self.mouse-x); } }
+        moved => { if (self.pressed) { root.follow(self.mouse-x); } }
+        scroll-event(event) => {
+            root.moved(clamp(root.value + (event.delta-y > 0px ? 0.04 : -0.04), 0, 1));
+            return accept;
+        }
+    }
+}
+
+component Row inherits HorizontalLayout {
+    in property <Player> app;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <string> mute;
+    callback level(float);
+    callback mutes(bool);
+    spacing: 10px;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 34px;
+            height: 34px;
+            border-radius: 17px;
+            background: root.foreground.with-alpha(touch.has-hover ? 20% : 11%);
+            Image {
+                width: 18px;
+                height: 18px;
+                source: root.app.muted ? @image-url("icons/volume-off.svg") : @image-url("icons/volume.svg");
+                colorize: root.foreground.with-alpha(root.app.muted ? 60% : 100%);
+            }
+            touch := TouchArea { clicked => { root.mutes(!root.app.muted); } }
+            accessible-role: button;
+            accessible-checkable: true;
+            accessible-checked: root.app.muted;
+            accessible-label: root.mute + ": " + root.app.name;
+            accessible-action-default => { root.mutes(!root.app.muted); }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 1px;
+        Words {
+            text: root.app.name;
+            color: root.foreground.with-alpha(root.app.playing ? 100% : 72%);
+            font-weight: 600;
+        }
+        Level {
+            value: root.app.level;
+            off: root.app.muted;
+            foreground: root.foreground;
+            accent: root.accent;
+            label: root.app.name;
+            moved(value) => { root.level(value); }
+        }
+    }
+}
+
+export component Apps inherits VerticalLayout {
+    in property <color> foreground;
+    in property <color> accent;
+    in property <string> title;
+    in property <string> words;
+    in property <string> mute;
+    in property <[Player]> apps;
+    callback level(int, float);
+    callback mutes(int, bool);
+    spacing: 12px;
+    Words { height: 24px; text: root.title; color: root.foreground; font-size: 15px; font-weight: 700; }
+    if root.words != "": Text {
+        text: root.words;
+        color: root.foreground.with-alpha(78%);
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    for app in root.apps: Row {
+        app: app;
+        foreground: root.foreground;
+        accent: root.accent;
+        mute: root.mute;
+        level(value) => { root.level(app.id, value); }
+        mutes(muted) => { root.mutes(app.id, muted); }
+    }
+}

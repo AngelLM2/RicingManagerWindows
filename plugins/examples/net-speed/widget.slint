@@ -1,0 +1,63 @@
+// What comes and what goes, one over the other.
+component Line inherits HorizontalLayout {
+    in property <image> sign;
+    in property <string> text;
+    in property <color> foreground;
+    in property <length> size: 11px;
+    spacing: 2px;
+    VerticalLayout {
+        alignment: center;
+        Image {
+            width: 12px;
+            height: 12px;
+            source: root.sign;
+            colorize: root.foreground.with-alpha(70%);
+        }
+    }
+    Text {
+        text: root.text;
+        color: root.foreground;
+        font-size: root.size;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+        horizontal-stretch: 1;
+    }
+}
+
+export component NetSpeed inherits Rectangle {
+    in property <color> foreground;
+    in property <string> down: "0 KB/s";
+    in property <string> up: "0 KB/s";
+    in property <bool> sends: true;
+    in property <bool> busy;
+    // As wide whatever it says: what is beside it stays where it is.
+    min-width: root.sends ? 76px : 84px;
+    preferred-width: self.min-width;
+    opacity: root.busy ? 1 : 0.7;
+    VerticalLayout {
+        padding-left: 6px;
+        padding-right: 4px;
+        alignment: center;
+        Line { sign: @image-url("icons/down.svg"); text: root.down; foreground: root.foreground; size: root.sends ? 10.5px : 12px; }
+        if root.sends: Line { sign: @image-url("icons/up.svg"); text: root.up; foreground: root.foreground; size: 10.5px; }
+    }
+}
+
+export component NetSpeedColumn inherits Rectangle {
+    in property <color> foreground;
+    in property <string> down: "0 KB/s";
+    in property <string> up: "0 KB/s";
+    in property <bool> sends: true;
+    in property <bool> busy;
+    min-height: root.sends ? 58px : 30px;
+    preferred-height: self.min-height;
+    opacity: root.busy ? 1 : 0.7;
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout { alignment: center; Image { width: 12px; height: 12px; source: @image-url("icons/down.svg"); colorize: root.foreground.with-alpha(70%); } }
+        Text { text: root.down; color: root.foreground; font-size: 9.5px; font-weight: 600; horizontal-alignment: center; }
+        if root.sends: HorizontalLayout { alignment: center; Image { width: 12px; height: 12px; source: @image-url("icons/up.svg"); colorize: root.foreground.with-alpha(70%); } }
+        if root.sends: Text { text: root.up; color: root.foreground; font-size: 9.5px; font-weight: 600; horizontal-alignment: center; }
+    }
+}

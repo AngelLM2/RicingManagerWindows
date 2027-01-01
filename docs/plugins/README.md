@@ -1,6 +1,6 @@
 # Plugins — guia de quem escreve
 
-> API de plugins **1.0 (prévia até o Ricing Manager 1.0)**. A regra do projeto: *tudo é customizável pela comunidade* ([doc 12](../12-plugins.md)). Os widgets embutidos da barra e os plugins usam os mesmos dados e as mesmas ações — o relógio e a bateria de [`plugins/examples`](../../plugins/examples) são widgets embutidos reescritos como plugins, para provar que a API basta.
+> API de plugins **1.1 (prévia até o Ricing Manager 1.0)**. A regra do projeto: *tudo é customizável pela comunidade* ([doc 12](../12-plugins.md)). Os widgets embutidos da barra e os plugins usam os mesmos dados e as mesmas ações — o relógio e a bateria de [`plugins/examples`](../../plugins/examples) são widgets embutidos reescritos como plugins, para provar que a API basta. Os de lá vêm com o app e aparecem na página Plugins da janela.
 
 ## O que um plugin pode ser
 
@@ -17,7 +17,7 @@ Um plugin pode ter mais de um tipo (um widget que também oferece ações, por e
 ## Onde o código roda (e onde não roda)
 
 - **A barra e o core nunca executam código de plugin.** Scripts rodam no `rmw-plugin-host.exe`, num sandbox Luau por plugin: sem arquivos, sem rede direta, sem processos, sem `loadstring`, bibliotecas somente leitura.
-- **Três travas** em cada plugin: 16 MB de memória por VM, 50 ms por callback (o Luau interrompe até padrões de string patológicos) e o vigia do processo (o host inteiro é reiniciado se travar; o plugin culpado é parado depois de derrubar o host duas vezes).
+- **Três travas** em cada plugin: 16 MB de memória por VM, 50 ms de processador por callback (o Luau interrompe até padrões de string patológicos) e o vigia do processo (o host inteiro é reiniciado se travar; o plugin culpado é parado depois de derrubar o host duas vezes).
 - Um plugin que falha 3 vezes em 5 minutos é **parado** até você ligá-lo de novo (`rmw plugin enable <id>`). Os outros plugins e a barra seguem.
 - O widget `.slint` passa por um **validador** antes de ser compilado na barra: nada de `import` (só nomes de `std-widgets.slint`), imagens só da pasta do plugin, sem `Timer`, sem janelas, sem animações infinitas.
 

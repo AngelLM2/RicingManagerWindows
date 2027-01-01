@@ -320,9 +320,6 @@ struct Size
 };
 constexpr Size kSizes[] = {{720, 480}, {911, 472}, {1000, 560}, {1093, 566}, {1210, 700}, {1280, 720}, {1920, 1080}, {3440, 1440}};
 
-// Pages that are being made again: theirs to fit when they come (empty this then).
-constexpr std::string_view kBeingRedone[] = {"plugins"};
-
 std::string complaints(const std::vector<Seen>& seen, float width, const std::vector<std::string>& own)
 {
     std::string all;
@@ -470,10 +467,6 @@ TEST_P(Fit, EveryPageOfTheSettings)
         EXPECT_TRUE(window->set_property("wide", Value(static_cast<double>(size.width))));
         for (std::size_t page = 0; page < pages.size(); ++page)
         {
-            if (std::ranges::find(kBeingRedone, pages[page]) != std::end(kBeingRedone))
-            {
-                continue;
-            }
             // (From another one: what follows `zz-page` is told of a change.)
             EXPECT_TRUE(window->set_property("zz-page", Value(-1.0)));
             settle();

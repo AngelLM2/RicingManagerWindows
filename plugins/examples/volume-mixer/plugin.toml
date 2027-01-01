@@ -1,0 +1,50 @@
+schema = 1
+
+[plugin]
+id          = "io.github.angellm2.volume-mixer"
+name        = "Volume of each app"
+version     = "1.0.0"
+api         = "^1.1"
+authors     = ["Ricing Manager"]
+license     = "GPL-3.0-or-later"
+homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
+description = "A louder game, a quieter call: the volume of every app that plays, in a small panel."
+category    = "media"
+kind        = ["bar.widget"]
+
+[permissions]
+providers = ["audio.apps"]
+actions   = ["audio.app"]
+
+[entry]
+script = "main.luau"
+
+[widget]
+ui                 = "widget.slint"
+component          = "Mixer"
+vertical_component = "MixerColumn"
+
+[widget.callbacks]
+clicked = []
+
+[panel]
+ui        = "panel.slint"
+component = "Apps"
+width     = 320
+
+[panel.structs.Player]
+id      = "int"
+name    = "string"
+level   = "float"
+muted   = "bool"
+playing = "bool"
+
+[panel.properties]
+title = "string"
+words = "string"
+mute  = "string"
+apps  = "[Player]"
+
+[panel.callbacks]
+level = ["int", "float"]
+mutes = ["int", "bool"]

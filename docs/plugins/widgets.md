@@ -44,7 +44,27 @@ export component Cpu inherits Rectangle {
   `background: touch.has-hover ? root.foreground.transparentize(89%) : transparent; border-radius: root.item-radius; animate background { duration: 120ms; }`. Se o seu manifesto já tem uma propriedade `accent` (configurável pelo rice), a barra não a sobrescreve.
 - Dê valores iniciais às propriedades (`: "…"`): a barra mostra o widget antes de o script responder.
 - O widget recebe a altura da barra (ou a largura, numa vertical); peça largura com `min-width`/`preferred-width`. Para sumir, `visible: false` e largura 0 (veja `now-playing`).
-- `vertical_component` (opcional) é usado em barras verticais.
+- `vertical_component` (opcional) é usado em barras verticais: uma barra de lado tem uns 48 px, e um widget largo é cortado nela.
+- O que não aparece (largura 0, ou altura 0 numa barra de lado) também não deixa espaço vazio entre os vizinhos.
+- Um clique com o botão direito que o widget responde (um callback ao **soltar** o botão) não abre o menu da barra.
+- Listas mudam **no lugar**: uma linha que continua lá não é refeita, e o clique em andamento não se perde.
+
+## O painel
+
+```toml
+[panel]
+ui        = "panel.slint"
+component = "Lista"
+width     = 320            # 160 a 480; a altura é a do conteúdo
+
+[panel.properties]
+title = "string"
+
+[panel.callbacks]
+pick = ["int"]
+```
+
+O componente segue as mesmas regras e o mesmo validador do widget. A barra lhe dá `foreground`, `accent` e `on` (o que se lê sobre o `accent`), se ele os declarar; a janela, o fundo, os cantos, a margem de 14 px, a rolagem e o Esc são dela. Exige `[widget]` e `[entry]`. Exemplos: `clipboard`, `volume-mixer` e `weather`.
 
 ## Tipos
 

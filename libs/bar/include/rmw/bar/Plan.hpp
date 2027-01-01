@@ -29,6 +29,8 @@ struct PlanPlugin
     std::string id;
     std::filesystem::path folder;
     bool dev = false; // being written (rmw plugin dev): reloaded when its files change
+    // NOLINTNEXTLINE(readability-redundant-member-init): lets a caller leave it out
+    std::string stamp = {}; // of its files: another one, and they are read again
 
     friend bool operator==(const PlanPlugin&, const PlanPlugin&) = default;
 };

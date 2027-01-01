@@ -17,7 +17,6 @@
 #include "rmw/domain/MonitorSelector.hpp"
 #include "rmw/domain/Parts.hpp"
 #include "rmw/domain/PathRules.hpp"
-#include "rmw/domain/PluginApi.hpp"
 #include "rmw/domain/RiceMerge.hpp"
 #include "rmw/domain/RiceParser.hpp"
 #include "rmw/domain/RiceWriter.hpp"
@@ -29,8 +28,6 @@
 #include "rmw/platform/Pipe.hpp"
 #include "rmw/platform/Win32Ports.hpp"
 #include "rmw/platform/WindowsVersion.hpp"
-#include "rmw/plugins/HostPlan.hpp"
-#include "rmw/plugins/PluginFiles.hpp"
 #include "rmw/settings/WallpaperEngine.hpp"
 #include "rmw/tiling/Layout.hpp"
 #include "rmw/updates/Updates.hpp"
@@ -841,6 +838,7 @@ void SettingsApp::applyLanguage()
     slint::select_bundled_translation(portuguese ? "pt_BR" : "");
     m_ui->global<Api>().set_portuguese(portuguese);
     m_study = Json::object(); // (said again with the other words)
+    m_portuguese = portuguese;
     // What C++ wrote with the old language.
     matchChoices();
     widgetChoices();
@@ -1164,7 +1162,7 @@ void SettingsApp::refreshStatus()
         if (first)
         {
             refreshRices();
-            refreshPlugins();
+            api.get_page() == Page::Plugins ? openPlugins() : refreshPlugins(); // (it waited for the look)
             refreshMonitors();
             call("action.list", Json::object(), [this](Reply actions) {
                 if (actions && actions->is_array())
@@ -1498,183 +1496,6 @@ void SettingsApp::showEditedLook()
     }
 }
 
-std::vector<Permission> SettingsApp::permissionRows(const domain::PluginPermissions& asked) const
-{
-    const auto& words = m_ui->global<Words>();
-    std::vector<Permission> permissions;
-    for (const auto& provider : asked.providers)
-    {
-        const auto* info = domain::findPluginProvider(provider);
-        permissions.push_back({shared(provider), words.invoke_permission(shared(provider)),
-                               info != nullptr && info->sensitive});
-    }
-    for (const auto& action : asked.actions)
-    {
-        const auto* info = domain::findPluginAction(action);
-        permissions.push_back(
-            {shared(action), words.invoke_permission(shared(action)), info != nullptr && info->sensitive});
-    }
-    for (const auto& domain : asked.network)
-    {
-        permissions.push_back({shared("network:" + domain), words.invoke_network(shared(domain)), true});
-    }
-    if (asked.storage)
-    {
-        permissions.push_back({shared("storage"), words.invoke_permission(shared("storage")), false});
-    }
-    return permissions;
-}
-
-// The plugins that come with the app and are not installed: a card each, ready to be used.
-void SettingsApp::showSamples()
-{
-    if (!m_samplesRead)
-    {
-        m_samplesRead = true;
-        std::error_code ec;
-        const auto self = platform::currentExecutable();
-        const fs::path folder = self ? self->parent_path() / L"plugins" / L"examples" : fs::path();
-        for (const auto& entry : fs::directory_iterator(folder, ec))
-        {
-            if (auto manifest = plugins::readPluginManifest(entry.path()))
-            {
-                m_samples.push_back({entry.path(), std::move(manifest->manifest)});
-            }
-        }
-    }
-    std::vector<PluginRow> rows;
-    for (const auto& sample : m_samples)
-    {
-        if (std::ranges::any_of(m_plugins, [&](const Json& entry) {
-                return json::stringOr(entry, "id", "") == sample.manifest.id;
-            }))
-        {
-            continue;
-        }
-        PluginRow row{};
-        row.id = shared(sample.manifest.id);
-        row.name = shared(sample.manifest.name);
-        row.description = shared(sample.manifest.description);
-        row.can_enable = sample.manifest.hasKind(domain::PluginKind::Action) ||
-                         sample.manifest.hasKind(domain::PluginKind::Rule);
-        const auto permissions = permissionRows(sample.manifest.permissions);
-        std::string can;
-        for (const Permission& permission : permissions)
-        {
-            can += (can.empty() ? "" : ", ") + text(permission.description);
-        }
-        row.detail = shared(can);
-        row.permissions = modelOf(permissions);
-        rows.push_back(std::move(row));
-    }
-    m_ui->global<Api>().set_plugin_samples(modelOf(std::move(rows)));
-}
-
-void SettingsApp::refreshPlugins()
-{
-    call("plugin.list", Json::object(), [this](Reply reply) {
-        if (!reply || !reply->is_array())
-        {
-            return;
-        }
-        m_plugins = std::move(*reply);
-        const auto& api = m_ui->global<Api>();
-        const domain::Rice* rice = edited();
-        std::vector<PluginRow> rows;
-        for (const auto& entry : m_plugins)
-        {
-            PluginRow row{};
-            const std::string id = json::stringOr(entry, "id", "");
-            row.id = shared(id);
-            row.name = shared(json::stringOr(entry, "name", id));
-            row.version = shared(json::stringOr(entry, "version", ""));
-            row.description = shared(json::stringOr(entry, "description", ""));
-            row.dev = json::boolOr(entry, "dev", false);
-            const Json host = json::memberOr(entry, "host", Json());
-            std::string state = "off";
-            std::string detail;
-            if (const auto problem = json::stringOr(entry, "problem", ""); !problem.empty())
-            {
-                state = "broken";
-                detail = problem;
-            }
-            else if (const auto disabled = json::stringOr(entry, "disabled", ""); !disabled.empty())
-            {
-                state = "stopped";
-                detail = disabled;
-            }
-            else if (json::boolOr(entry, "needsApproval", false))
-            {
-                state = "needs-approval";
-            }
-            else if (host.is_object() && !json::stringOr(host, "error", "").empty())
-            {
-                state = "stopped";
-                detail = json::stringOr(host, "error", "");
-            }
-            else if (host.is_object())
-            {
-                state = "running";
-            }
-            else if (json::boolOr(entry, "enabled", false))
-            {
-                state = "enabled";
-            }
-            row.state = shared(state);
-            row.detail = shared(detail);
-            for (const auto& kind : json::memberOr(entry, "kinds", Json::array()))
-            {
-                if (kind == "action" || kind == "rule")
-                {
-                    row.can_enable = true;
-                }
-            }
-            std::vector<Permission> permissions;
-            auto asked = plugins::permissionsFromJson(json::memberOr(entry, "permissions", Json::object()));
-            if (!asked)
-            {
-                // Nothing to show is nothing to approve: an approval would grant what nobody saw.
-                state = "broken";
-                row.state = shared(state);
-                row.detail = m_ui->global<Words>().invoke_problem(shared("permissions-unreadable"));
-                log::warn("settings: the permissions of {} do not read: {}", id, asked.error().toString());
-            }
-            else
-            {
-                permissions = permissionRows(*asked);
-            }
-            row.permissions = modelOf(std::move(permissions));
-            const fs::path folder(utf8To16Lossy(json::stringOr(entry, "folder", "")));
-            if (auto manifest = plugins::readPluginManifest(folder))
-            {
-                std::string authors;
-                for (const auto& author : manifest->manifest.authors)
-                {
-                    authors += (authors.empty() ? "" : ", ") + author;
-                }
-                row.author = shared(authors);
-                row.has_config = !manifest->manifest.config.fields.empty();
-            }
-            row.in_rice = rice != nullptr && std::ranges::any_of(rice->pluginRequirements,
-                                                                 [&](const auto& r) { return r.id == id; });
-            rows.push_back(std::move(row));
-        }
-        // The selected plugin is the same one wherever it sits now (one before it may be gone).
-        const auto selected = std::ranges::find_if(
-            rows, [this](const PluginRow& row) { return std::string_view(row.id) == m_selectedPlugin; });
-        if (selected == rows.end())
-        {
-            m_selectedPlugin.clear();
-        }
-        api.set_selected_plugin(selected == rows.end() ? -1 : static_cast<int>(selected - rows.begin()));
-        api.set_plugins(modelOf(std::move(rows)));
-        showSamples();
-        widgetChoices();
-        refreshSettings(); // plugins' actions
-        pluginConfig();
-    });
-}
-
 void SettingsApp::refreshMonitors()
 {
     call("monitors.list", Json::object(), [this](Reply reply) {
@@ -1770,70 +1591,6 @@ void SettingsApp::widgetChoices()
     const auto& api = m_ui->global<Api>();
     api.set_widget_choices(modelOf(std::move(choices)));
     api.set_widget_labels(modelOf(std::move(labels)));
-}
-
-void SettingsApp::usePlugin(const std::string& plugin, bool use)
-{
-    domain::Rice* rice = edited();
-    if (rice == nullptr)
-    {
-        return;
-    }
-    auto& requirements = rice->pluginRequirements;
-    std::erase_if(requirements, [&](const auto& r) { return r.id == plugin; });
-    // A widget is used by being on the bar: next to the clock, from where it can be dragged anywhere; no
-    // longer used, it leaves it (the rice would warn of a widget nobody has).
-    const auto isIt = [&](const domain::BarItem& item) { return item.id == plugin; };
-    const bool widget = std::ranges::any_of(m_plugins, [&](const Json& entry) {
-        const auto kinds = json::memberOr(entry, "kinds", Json::array());
-        return json::stringOr(entry, "id", "") == plugin &&
-               std::ranges::find(kinds, Json("bar.widget")) != kinds.end();
-    });
-    if (use)
-    {
-        requirements.push_back({plugin, {}});
-        const bool there = std::ranges::any_of(rice->bars, [&](const domain::BarConfig& bar) {
-            const domain::BarConfig shown = domain::withStyle(bar);
-            return std::ranges::any_of(shown.left, isIt) || std::ranges::any_of(shown.center, isIt) ||
-                   std::ranges::any_of(shown.right, isIt);
-        });
-        if (widget && !there && !rice->bars.empty())
-        {
-            domain::BarConfig& bar = rice->bars.front();
-            const bool ends = !domain::withStyle(bar).right.empty();
-            settings::addItem(bar, ends ? settings::Zone::Right : settings::Zone::Center, plugin);
-            auto& items = ends ? bar.right : bar.center;
-            if (const auto hour = std::ranges::find(items, "clock", &domain::BarItem::id);
-                hour != items.end())
-            {
-                std::rotate(hour, std::prev(items.end()),
-                            items.end()); // from the end to before the clock
-            }
-        }
-    }
-    else if (widget)
-    {
-        for (domain::BarConfig& bar : rice->bars)
-        {
-            std::erase_if(bar.left, isIt);
-            std::erase_if(bar.center, isIt);
-            std::erase_if(bar.right, isIt);
-        }
-    }
-    saveEdited();
-    refreshPlugins();
-}
-
-std::string SettingsApp::pluginName(std::string_view id) const
-{
-    for (const auto& entry : m_plugins)
-    {
-        if (json::stringOr(entry, "id", "") == id)
-        {
-            return json::stringOr(entry, "name", std::string(id));
-        }
-    }
-    return std::string(id);
 }
 
 std::vector<std::string> SettingsApp::knownActions() const
@@ -2126,14 +1883,16 @@ void SettingsApp::startEditing(const fs::path& folder, std::optional<Page> page)
         m_edit->loaded.rice.wallpaper && !m_edit->loaded.rice.wallpaper->monitors.empty() ? 0 : -1);
     api.set_selected_bar(m_edit->loaded.rice.bars.empty() ? -1 : 0);
     api.set_renaming(false);
-    m_selectedPlugin.clear();
-    api.set_selected_plugin(-1);
     matchChoices();
     showEdited();
     refreshPlugins();
     if (page)
     {
         api.set_page(*page);
+    }
+    if (const auto next = std::exchange(m_afterEdit, {}))
+    {
+        next(); // what waited for a look to be changed
     }
 }
 
@@ -3207,82 +2966,6 @@ void SettingsApp::showBars()
     api.set_refreshed(api.get_refreshed() + 1); // the controls show the model again
 }
 
-const Json* SettingsApp::selectedPlugin() const
-{
-    if (m_selectedPlugin.empty())
-    {
-        return nullptr;
-    }
-    const auto found = std::ranges::find_if(
-        m_plugins, [this](const Json& entry) { return json::stringOr(entry, "id", "") == m_selectedPlugin; });
-    return found == m_plugins.end() ? nullptr : &*found;
-}
-
-void SettingsApp::pluginConfig()
-{
-    const auto& api = m_ui->global<Api>();
-    std::vector<ConfigField> fields;
-    if (const Json* selected = selectedPlugin(); m_edit && selected != nullptr)
-    {
-        const Json& entry = *selected;
-        const std::string id = json::stringOr(entry, "id", "");
-        const domain::Value* current = nullptr;
-        for (const auto& settings : m_edit->loaded.rice.pluginSettings)
-        {
-            if (settings.id == id)
-            {
-                current = &settings.config;
-            }
-        }
-        if (auto manifest =
-                plugins::readPluginManifest(fs::path(utf8To16Lossy(json::stringOr(entry, "folder", "")))))
-        {
-            for (const auto& field : manifest->manifest.config.fields)
-            {
-                const domain::Value* value = current != nullptr ? current->find(field.key) : nullptr;
-                const domain::Value& shown = value != nullptr ? *value : field.defaultValue;
-                std::string text;
-                if (const auto* b = std::get_if<bool>(&shown.data))
-                {
-                    text = *b ? "true" : "false";
-                }
-                else if (const auto* i = std::get_if<std::int64_t>(&shown.data))
-                {
-                    text = std::to_string(*i);
-                }
-                else if (const auto* d = std::get_if<double>(&shown.data))
-                {
-                    text = std::format("{}", *d);
-                }
-                else if (const auto* s = std::get_if<std::string>(&shown.data))
-                {
-                    text = *s;
-                }
-                using T = domain::ConfigType;
-                const int kind = field.type == T::Int      ? 1
-                                 : field.type == T::Float  ? 2
-                                 : field.type == T::Bool   ? 3
-                                 : field.type == T::Choice ? 4
-                                 : field.type == T::Color  ? 5
-                                                           : 0;
-                std::vector<slint::SharedString> choices;
-                choices.reserve(field.choices.size());
-                const auto chosen = std::ranges::find(field.choices, text);
-                for (const auto& choice : field.choices)
-                {
-                    choices.push_back(shared(choice));
-                }
-                fields.push_back(
-                    {shared(field.key), shared(field.label.empty() ? field.key : field.label), kind,
-                     shared(text), modelOf(std::move(choices)),
-                     chosen == field.choices.end() ? -1 : static_cast<int>(chosen - field.choices.begin()),
-                     shared(field.description)});
-            }
-        }
-    }
-    api.set_plugin_config(modelOf(std::move(fields)));
-}
-
 void SettingsApp::engineScan()
 {
     auto& api = m_ui->global<Api>();
@@ -3799,7 +3482,8 @@ std::vector<fs::path> SettingsApp::rememberedFolders() const
 void SettingsApp::pickColor(const std::string& what)
 {
     const auto& api = m_ui->global<Api>();
-    const std::string now = what == "bar-tint"   ? text(api.get_bar().tint)
+    const std::string now = what.starts_with("plugin:") ? pluginColor(what.substr(7))
+                            : what == "bar-tint"   ? text(api.get_bar().tint)
                             : what == "bar-ink"  ? text(api.get_bar().foreground)
                             : what == "cursor-0" ? text(api.get_cursor_fill())
                             : what == "cursor-1" ? text(api.get_cursor_outline())
@@ -3847,6 +3531,10 @@ void SettingsApp::pickColor(const std::string& what)
     if (what == "bar-tint" || what == "bar-ink")
     {
         api.invoke_bar_color(what == "bar-tint" ? 0 : 1, value);
+    }
+    else if (what.starts_with("plugin:"))
+    {
+        api.invoke_plugin_config_edited(shared(what.substr(7)), value);
     }
     else if (what.starts_with("cursor-"))
     {
@@ -3930,6 +3618,11 @@ void SettingsApp::openPage(std::string_view name)
         {"settings", Page::Settings},
         {"study", Page::Study},
     });
+    if (name.starts_with("plugins:")) // one of them: a plugin asks for its own settings
+    {
+        m_selectedPlugin = name.substr(8);
+        name = "plugins";
+    }
     const auto known = std::ranges::find(kNamed, name, &std::pair<std::string_view, Page>::first);
     if (known != kNamed.end())
     {
@@ -3956,7 +3649,7 @@ void SettingsApp::bind()
             refreshRices();
             break;
         case Page::Plugins:
-            refreshPlugins();
+            openPlugins();
             break;
         case Page::Diagnostics:
             refreshDiagnostics();
@@ -4166,7 +3859,7 @@ void SettingsApp::bind()
                     return;
                 }
                 notice(NoticeKind::Removed, pluginName(id));
-                refreshPlugins();
+                dropPlugin(id);
             });
         }
         else if (action == "remove-bar" && m_edit)
@@ -6198,242 +5891,7 @@ void SettingsApp::bind()
         saveEdited();
     });
 
-    // ---- plugins -------------------------------------------------------------------------------------
-    api.on_plugins_refresh([this] { refreshPlugins(); });
-    api.on_plugin_selected([this](const slint::SharedString& id) {
-        m_selectedPlugin = text(id);
-        const auto found = std::ranges::find_if(m_plugins, [this](const Json& entry) {
-            return json::stringOr(entry, "id", "") == m_selectedPlugin;
-        });
-        if (found == m_plugins.end())
-        {
-            m_selectedPlugin.clear();
-        }
-        m_ui->global<Api>().set_selected_plugin(
-            found == m_plugins.end() ? -1 : static_cast<int>(found - m_plugins.begin()));
-        pluginConfig();
-    });
-    api.on_plugin_install([this] {
-        const auto folder = pickFolder(window());
-        if (!folder)
-        {
-            return;
-        }
-        call("plugin.install", Json{{"path", utf8(*folder)}, {"approve", false}}, [this](Reply reply) {
-            if (!reply)
-            {
-                failed(reply.error());
-                return;
-            }
-            notice(NoticeKind::Installed, json::stringOr(*reply, "name", json::stringOr(*reply, "id", "")));
-            refreshPlugins();
-        });
-    });
-    api.on_plugin_install_file([this] {
-        const auto file = pickFile(window(), {{L"Plugins", L"*.rmwp"}});
-        if (!file)
-        {
-            return;
-        }
-        // Installed unapproved: its card then shows what it asks for, and "Approve".
-        call(
-            "plugin.install", Json{{"path", utf8(*file)}, {"approve", false}},
-            [this](Reply reply) {
-                if (!reply)
-                {
-                    failed(reply.error());
-                    return;
-                }
-                notice(NoticeKind::Installed,
-                       json::stringOr(*reply, "name", json::stringOr(*reply, "id", "")));
-                refreshPlugins();
-            },
-            true);
-    });
-    api.on_plugin_approve([this](const slint::SharedString& id) {
-        const std::string plugin = text(id);
-        // What its card shows is what is approved: the core refuses when plugin.toml asks for more
-        // now (it changed since the list was read).
-        const auto entry = std::ranges::find_if(
-            m_plugins, [&](const Json& e) { return json::stringOr(e, "id", "") == plugin; });
-        if (entry == m_plugins.end() ||
-            !plugins::permissionsFromJson(json::memberOr(*entry, "permissions", Json::object())))
-        {
-            refreshPlugins();
-            return;
-        }
-        const Json shown = json::memberOr(*entry, "permissions", Json::object());
-        // NOLINTNEXTLINE(bugprone-exception-escape): runs from Slint's event loop, like any callback
-        call("plugin.approve", Json{{"id", plugin}, {"permissions", shown}}, [this, plugin](Reply reply) {
-            if (!reply)
-            {
-                failed(reply.error());
-                refreshPlugins(); // what it asks for now
-                return;
-            }
-            notice(NoticeKind::Approved, pluginName(plugin));
-            refreshPlugins();
-        });
-    });
-    api.on_plugin_enable([this](const slint::SharedString& id, bool on) {
-        call(on ? "plugin.enable" : "plugin.disable", Json{{"id", text(id)}}, [this](Reply reply) {
-            if (!reply)
-            {
-                failed(reply.error());
-            }
-            refreshPlugins();
-        });
-    });
-    api.on_plugin_remove([this](const slint::SharedString& id) {
-        m_ui->global<Api>().set_confirm_what("remove-plugin");
-        m_ui->global<Api>().set_confirm_arg(id);
-    });
-    api.on_plugin_use([this](const slint::SharedString& id, bool use) { usePlugin(text(id), use); });
-    api.on_plugin_add([this](const slint::SharedString& id) {
-        const auto sample =
-            std::ranges::find_if(m_samples, [&](const Sample& one) { return one.manifest.id == text(id); });
-        if (sample == m_samples.end())
-        {
-            return;
-        }
-        // Its card says what it uses, and it is ours: the click is the approval.
-        const bool acts = sample->manifest.hasKind(domain::PluginKind::Action) ||
-                          sample->manifest.hasKind(domain::PluginKind::Rule);
-        call(
-            "plugin.install", Json{{"path", utf8(sample->folder)}, {"approve", true}},
-            [this, plugin = sample->manifest.id, acts](Reply reply) {
-                if (!reply)
-                {
-                    failed(reply.error());
-                    refreshPlugins();
-                    return;
-                }
-                m_selectedPlugin = plugin;
-                m_plugins.push_back(*reply); // what it is, until the list is read again
-                if (acts)
-                {
-                    m_ui->global<Api>().invoke_plugin_enable(shared(plugin), true);
-                }
-                else if (m_edit)
-                {
-                    usePlugin(plugin, true);
-                }
-                else
-                {
-                    notice(NoticeKind::Installed, pluginName(plugin));
-                    refreshPlugins();
-                }
-            },
-            true);
-    });
-    api.on_plugin_config_edited([this](const slint::SharedString& key, const slint::SharedString& value) {
-        domain::Rice* rice = edited();
-        const Json* selected = selectedPlugin();
-        if (rice == nullptr || selected == nullptr)
-        {
-            return;
-        }
-        const Json entry = *selected; // a copy: refreshing the list below replaces m_plugins
-        auto manifest =
-            plugins::readPluginManifest(fs::path(utf8To16Lossy(json::stringOr(entry, "folder", ""))));
-        if (!manifest)
-        {
-            failed(manifest.error());
-            return;
-        }
-        const auto* field = manifest->manifest.config.find(text(key));
-        if (field == nullptr)
-        {
-            return;
-        }
-        const std::string v = text(value);
-        domain::Value parsed;
-        using T = domain::ConfigType;
-        const auto bad = [this] {
-            refused("value");
-            pluginConfig(); // the box shows the value the rice has again
-        };
-        switch (field->type)
-        {
-        case T::Bool:
-            parsed.data = v == "true";
-            break;
-        case T::Int: {
-            std::int64_t number = 0;
-            const auto [end, ec] = std::from_chars(v.data(), v.data() + v.size(), number);
-            if (ec != std::errc{} || end != v.data() + v.size() ||
-                (field->min && static_cast<double>(number) < *field->min) ||
-                (field->max && static_cast<double>(number) > *field->max))
-            {
-                bad();
-                return;
-            }
-            parsed.data = number;
-            break;
-        }
-        case T::Float: {
-            double number = 0;
-            const auto [end, ec] = std::from_chars(v.data(), v.data() + v.size(), number);
-            // "nan" and "inf" read as numbers, and NaN passes every min and max.
-            if (ec != std::errc{} || end != v.data() + v.size() || !std::isfinite(number) ||
-                (field->min && number < *field->min) || (field->max && number > *field->max))
-            {
-                bad();
-                return;
-            }
-            parsed.data = number;
-            break;
-        }
-        case T::Color:
-            if (!v.starts_with("palette.") && !domain::Color::parse(v))
-            {
-                bad();
-                return;
-            }
-            parsed.data = v;
-            break;
-        case T::Choice:
-            if (std::ranges::find(field->choices, v) == field->choices.end())
-            {
-                bad();
-                return;
-            }
-            parsed.data = v;
-            break;
-        case T::String:
-            if (v.size() > field->maxLength)
-            {
-                bad();
-                return;
-            }
-            parsed.data = v;
-            break;
-        }
-        const std::string id = json::stringOr(entry, "id", "");
-        auto found = std::ranges::find(rice->pluginSettings, id, &domain::PluginSettings::id);
-        if (found == rice->pluginSettings.end())
-        {
-            rice->pluginSettings.push_back({id, domain::Value{domain::Value::Table{}}});
-            found = rice->pluginSettings.end() - 1;
-        }
-        if (found->config.table() == nullptr)
-        {
-            found->config.data = domain::Value::Table{};
-        }
-        auto& table = std::get<domain::Value::Table>(found->config.data);
-        const auto member = std::ranges::find(table, field->key, &domain::ValueMember::key);
-        if (member != table.end())
-        {
-            member->value = std::move(parsed);
-        }
-        else
-        {
-            table.push_back({field->key, std::move(parsed)});
-            std::ranges::sort(table, {}, &domain::ValueMember::key); // as TOML reads them back
-        }
-        saveEdited(false);
-        pluginConfig();
-    });
+    bindPlugins(); // (PluginsPage.cpp)
 
     // ---- hotkeys and rules ---------------------------------------------------------------------------
     api.on_action_index([this](const slint::SharedString& name) -> int {

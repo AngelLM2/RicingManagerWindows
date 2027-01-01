@@ -1,14 +1,15 @@
 schema = 1
 
 [plugin]
-id          = "io.github.angellm2.brasa"
-name        = "Brasa"
+id          = "io.github.angellm2.mare"
+name        = "Maré"
 version     = "1.0.0"
 api         = "^1.0"
 authors     = ["AngelLM2"]
 license     = "GPL-3.0-or-later"
 homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
-description = "Brasa, o lobo-guará de fogo, mora na sua barra: passeia, senta e pula quando você clica."
+description = "Maré, the capybara of water, lives on your bar: it walks, sits, and jumps when you click it."
+category    = "creatures"
 kind        = ["bar.widget"]
 
 [entry]
@@ -25,4 +26,4 @@ goal  = "float"
 steps = "float"
 
 [config]
-room = { type = "int", default = 130, min = 46, max = 500, label = "Room to walk (Espaço para passear)" }
+room = { type = "int", default = 130, min = 46, max = 500, label = "Room to walk" }

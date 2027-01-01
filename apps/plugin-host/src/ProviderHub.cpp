@@ -9,6 +9,7 @@
 #include <ctime>
 #include <future>
 #include <thread>
+#include <utility>
 
 namespace rmw::pluginhost
 {
@@ -124,6 +125,8 @@ ProviderHub::ProviderHub(Post post, Changed changed)
 ProviderHub::~ProviderHub()
 {
     stopWatchers();
+    m_mixer.reset();
+    m_clipboard.reset();
     m_media.reset();
     g_hub = nullptr;
 }
@@ -133,6 +136,10 @@ Value ProviderHub::value(std::string_view name)
     if (const auto found = m_values.find(name); found != m_values.end())
     {
         return found->second;
+    }
+    if (name == "audio.apps" || name == "clipboard")
+    {
+        return {}; // known only to who listens (rmw.on)
     }
     startWatchers(name);
     if (auto sampled = sample(name))
@@ -220,6 +227,56 @@ void ProviderHub::media(std::string_view command)
     {
         m_media->previous();
     }
+}
+
+void ProviderHub::appVolume(std::int64_t app, std::optional<int> level, std::optional<bool> muted)
+{
+    if (!m_mixer || app < 1 || std::cmp_greater(app, m_apps.size()))
+    {
+        return;
+    }
+    providers::MixerApp& known = m_apps[static_cast<std::size_t>(app - 1)];
+    if (level)
+    {
+        known.level = static_cast<float>(std::clamp(*level, 0, 100)) / 100.0F;
+        m_mixer->setLevel(known.identity, known.level);
+    }
+    if (muted && *muted != known.muted)
+    {
+        known.muted = *muted;
+        m_mixer->toggleMute(known.identity);
+    }
+}
+
+void ProviderHub::copy(std::string text)
+{
+    if (m_clipboard)
+    {
+        m_clipboard->put(std::move(text));
+    }
+}
+
+// An app keeps its id for as long as the host runs: what was clicked is what is meant.
+void ProviderHub::mixed(const providers::MixerState& state, const std::vector<std::string>& names)
+{
+    Value::Array list;
+    for (std::size_t i = 0; i < state.apps.size() && i < names.size(); ++i)
+    {
+        const providers::MixerApp& app = state.apps[i];
+        auto known = std::ranges::find(m_apps, app.identity, &providers::MixerApp::identity);
+        if (known == m_apps.end())
+        {
+            m_apps.push_back(app);
+            known = m_apps.end() - 1;
+        }
+        *known = app;
+        list.push_back(table({{"id", integer((known - m_apps.begin()) + 1)},
+                              {"name", Value{names[i]}},
+                              {"level", integer(std::lround(app.level * 100.0F))},
+                              {"muted", Value{app.muted}},
+                              {"playing", Value{app.playing}}}));
+    }
+    publish("audio.apps", Value{std::move(list)});
 }
 
 void ProviderHub::fromBar(std::string_view name, domain::Value value)
@@ -353,6 +410,50 @@ void ProviderHub::startWatchers(std::string_view name)
                 });
             });
     }
+    else if (name == "audio.apps")
+    {
+        if (!m_mixer)
+        {
+            // What an app is called is asked once, on the mixer's own thread.
+            m_mixer = std::make_unique<providers::Mixer>(
+                [post = m_post, known = std::make_shared<std::map<std::wstring, std::string>>()](
+                    const providers::MixerState& state) {
+                    std::vector<std::string> names;
+                    for (const auto& app : state.apps)
+                    {
+                        auto found = known->find(app.identity);
+                        if (found == known->end())
+                        {
+                            found = known
+                                        ->emplace(app.identity, app.identity.empty()
+                                                                    ? std::string() // Windows' own sounds
+                                                                    : providers::appName(app.identity, nullptr))
+                                        .first;
+                        }
+                        names.push_back(found->second);
+                    }
+                    post([state, names = std::move(names)] {
+                        if (auto* hub = g_hub.load())
+                        {
+                            hub->mixed(state, names);
+                        }
+                    });
+                });
+            m_mixer->watch(true);
+        }
+    }
+    else if (name == "clipboard" && !m_clipboard)
+    {
+        m_clipboard = std::make_unique<providers::ClipboardWatcher>([post = m_post](std::string text) {
+            post([text = std::move(text)]() mutable {
+                if (auto* hub = g_hub.load())
+                {
+                    hub->publish("clipboard",
+                                 table({{"text", Value{std::move(text)}}, {"at", integer(std::time(nullptr))}}));
+                }
+            });
+        });
+    }
     else if (name == "windows.list" && !m_windowThread)
     {
         m_windowThread = std::make_unique<WindowThread>(m_post);
@@ -364,6 +465,12 @@ void ProviderHub::stopWatchers()
     const auto watched = [this](std::string_view name) {
         return std::ranges::find(m_watched, name) != m_watched.end();
     };
+    const auto forget = [this](std::string_view name) {
+        if (const auto found = m_values.find(name); found != m_values.end())
+        {
+            m_values.erase(found);
+        }
+    };
     if (!watched("audio.volume"))
     {
         m_volume.reset();
@@ -371,6 +478,16 @@ void ProviderHub::stopWatchers()
     if (!watched("windows.list"))
     {
         m_windowThread.reset();
+    }
+    if (!watched("audio.apps"))
+    {
+        m_mixer.reset();      // it asks again and again: only while somebody looks
+        forget("audio.apps"); // as they were then, not as they are
+    }
+    if (!watched("clipboard"))
+    {
+        m_clipboard.reset();
+        forget("clipboard");
     }
     // The media watcher stays once started: media.control needs it too.
 }

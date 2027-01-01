@@ -60,7 +60,7 @@ bool BarPanel::ensure()
         return true;
     }
     const auto from = std::chrono::steady_clock::now();
-    Menu menu = makeMenu(m_screen);
+    Menu menu = make();
     if (menu.window == nullptr)
     {
         return false;

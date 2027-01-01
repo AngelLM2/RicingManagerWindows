@@ -277,29 +277,48 @@ export struct Permission {
     sensitive: bool,
 }
 
+// A plugin in the gallery: installed, or one that comes with the app and waits to be used.
 export struct PluginRow {
     id: string,
     name: string,
     version: string,
     author: string,
     description: string,
-    state: string,      // "running", "enabled", "disabled", "needs-approval", "stopped", "broken"
-    detail: string,     // why it stopped, what it needs
+    category: string,   // as in plugin.toml; "": the others
+    state: string,      // "new", "ready" (a widget on no bar), "placed", "off", "on", "approve", "stopped", "broken"
+    trouble: string,    // why it stopped (Words.plugin-trouble)
+    place: string,      // where it is, when it is on a bar
     permissions: [Permission],
+    sensitive: bool,    // one of them is
+    installed: bool,
     dev: bool,
-    can-enable: bool,   // an action or rule plugin: runs without a rice when turned on
+    widget: bool,
+    can-enable: bool,   // it has a switch of its own: an action, a rule, or one that sees what is copied
+    on: bool,           // ... and that is on
     has-config: bool,
-    in-rice: bool,      // the edited rice uses it
+    update: bool,       // a newer one came with the app, and waits for a yes
+    picture: image,     // its author's, or one of a creature
+    pictured: bool,
+}
+
+// A bar of the look, and whether the selected plugin is on it.
+export struct PluginPlace {
+    index: int,
+    position: int,
+    monitor: string,
+    on: bool,
 }
 
 export struct ConfigField {
     key: string,
     label: string,
-    kind: int,          // 0 text, 1 integer, 2 number, 3 toggle, 4 choice, 5 color
+    kind: int,          // 0 text, 1 integer, 2 number, 3 toggle, 4 choice, 5 color, 6 a city
     value: string,
     choices: [string],
     choice: int,        // which one is the value; -1 none
     help: string,
+    minimum: int,       // of an integer
+    maximum: int,
 }
 
 export struct ActionChoice {
@@ -758,19 +777,34 @@ export global Api {
     callback island-part(string, bool);
 
     // ---- plugins ---------------------------------------------------------------------------
-    in property <[PluginRow]> plugins;
-    in property <int> selected-plugin: -1;      // where the selected plugin sits in `plugins` now
-    in property <[ConfigField]> plugin-config;  // the selected plugin's settings in the edited rice
-    in property <[PluginRow]> plugin-samples;   // the ones that come with the app and are not installed
-    callback plugin-add(string /* id */);       // one of those: installed, with what its card says it uses, and used
+    in property <[PluginRow]> plugins;          // what the gallery shows, by category
+    in property <[string]> plugin-categories;   // the ones there are
+    in property <[string]> plugin-category-names; // "All" and theirs, for a narrow window
+    in property <int> plugin-category-index;
+    in property <int> plugin-count;             // all of them, whatever is looked for
+    in-out property <string> plugin-category;   // "": all
+    in-out property <string> plugin-query;
+    callback plugins-sought();                  // one of those two changed
+    in property <PluginRow> plugin;             // the selected one; no id: none
+    in property <[ConfigField]> plugin-config;  // its settings, in the look
+    in property <[PluginPlace]> plugin-places;  // the look's bars
+    in property <string> plugin-look;           // the look they are of; "": none yet
+    in property <bool> bars-off;                // no bar shows: the person switched them off
     callback plugin-selected(string /* id; empty: none */);
+    callback plugin-add(string /* id */);       // one that comes with the app: installed (or its new version), and used
     callback plugin-install();
     callback plugin-install-file();     // a .rmwp
     callback plugin-approve(string);
     callback plugin-enable(string, bool);
-    callback plugin-remove(string);
-    callback plugin-use(string, bool);          // in the edited rice's [plugins] requires
+    callback plugin-retry(string);
+    callback plugin-put(int /* bar */, bool /* on it, or off */);
+    callback plugin-new-bar();                  // the look has none: one, with it
+    callback bars-on();
     callback plugin-config-edited(string /* key */, string /* value */);
+    in property <[string]> cities;              // what was found
+    in property <int> city-search-state;        // 0 nothing asked, 1 looking, 2 found, 3 no such city, 4 no answer
+    callback city-search(string /* name */);
+    callback city-chosen(string /* key */, int);
     callback plugins-refresh();
 
     // ---- hotkeys and rules -----------------------------------------------------------------

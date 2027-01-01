@@ -56,6 +56,7 @@ add_library(rmw_bar_ui STATIC
     src/PictureFile.cpp
     src/Pictures.cpp
     src/PluginBridge.cpp
+    src/PluginPanel.cpp
     src/PluginWidgets.cpp
     src/PopupMenu.cpp
     src/Prompt.cpp

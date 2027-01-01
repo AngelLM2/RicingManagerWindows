@@ -64,7 +64,7 @@ private:
         domain::BarConfig config;
         std::array<std::vector<std::string>, 3> slots; // its widgets' names in its source, zone by zone
         std::size_t index = 0;                         // in the plan's list
-        std::size_t number = 0; // of its plugin widgets' keys: no other bar on the screen has it
+        std::size_t number = 0; // its own: no other bar has it, or had it
         std::string made;       // what it was made from: another text, another bar
     };
     struct Pending
@@ -94,6 +94,8 @@ private:
         std::string prefix;
         std::weak_ptr<BuiltUi> instance;
         domain::Value config;
+        std::size_t bar = 0; // the number of the bar it is on (its key may be older than that bar)
+        std::map<std::string, PluginRows, std::less<>> rows;
     };
 
     // When the plan was last written, and its size: what tells it apart from the other files there.
@@ -163,7 +165,12 @@ private:
     [[nodiscard]] bool leaveOutBrokenWidgets(const domain::BarConfig& config);
     void onPluginMessage(bar::bridge::Message message);
     void sendInstances();
-    void applyProperties(const PluginSlot& slot, const domain::Value::Table& properties);
+    void onPluginPanel(const bar::bridge::Panel& panel);
+    void applyProperties(PluginSlot& slot, const domain::Value::Table& properties, bool again = false);
+    // The pictures the plugins show of windows ("window:") or of the tray ("tray:") may be others now.
+    void showPicturesAgain(std::string_view scheme);
+    // <data>\bar\plugins.json: the widgets that could not be shown, and why, for the window to say.
+    void writePluginProblems() const;
     void windowAction(const bar::bridge::Action& action);
     void trayAction(const bar::bridge::Action& action);
     void watchTray(bool wanted);
@@ -175,6 +182,7 @@ private:
     std::filesystem::path m_planFile;
     bar::Plan m_plan; // the one that shows
     std::vector<std::unique_ptr<Shown>> m_bars;
+    std::size_t m_nextBar = 0; // the number of the next one
     std::unique_ptr<Desk> m_desk;
     std::unique_ptr<LockWidgets> m_lock;
     std::unique_ptr<PetWindow> m_pet;

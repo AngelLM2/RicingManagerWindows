@@ -3,12 +3,13 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.now-playing"
 name        = "Now playing"
-version     = "1.0.0"
+version     = "1.1.0"
 api         = "^1.0"
 authors     = ["Ricing Manager"]
 license     = "GPL-3.0-or-later"
 homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
 description = "What Windows is playing, with previous, play/pause and next."
+category    = "media"
 kind        = ["bar.widget"]
 
 [permissions]
@@ -21,6 +22,7 @@ script = "main.luau"
 [widget]
 ui        = "widget.slint"
 component = "NowPlaying"
+vertical_component = "NowPlayingColumn"
 
 [widget.properties]
 title   = "string"

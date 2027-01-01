@@ -67,14 +67,14 @@ constexpr auto kOwnChangesGrace = 4s;
 constexpr auto kWindowAnswer = 10s;
 constexpr std::chrono::milliseconds kLookSettles{
     700}; // the bars and the video of a look just applied show up
-constexpr std::array<std::string_view, 34> kMethods = {
+constexpr std::array<std::string_view, 35> kMethods = {
     "status.get",       "rice.validate",   "rice.apply",     "restore.original", "snapshot.list",
     "snapshot.restore", "monitors.list",   "action.run",     "action.list",      "module.inspect",
     "rice.export",      "settings.reload", "autostart.get",  "autostart.set",    "plugin.list",
     "plugin.approve",   "plugin.enable",   "plugin.disable", "plugin.dev",       "plugin.install",
     "plugin.remove",    "plugin.status",   "plugin.report",  "apps.list",        "rice.import",
     "recover",          "part.set",        "rice.applied",   "update.look",      "update.install",
-    "lockscreen.drawn", "update.later",     "study.get",      "study.do",
+    "lockscreen.drawn", "update.later",    "study.get",      "study.do",         "plugin.retry",
 };
 constexpr std::string_view kScheduleMeta = "appearance_schedule";
 constexpr std::string_view kRotationMeta = "wallpaper_rotation";
@@ -500,6 +500,10 @@ Result<void> CoreServer::initialize()
     m_state = std::make_unique<engine::StateDb>(std::move(*state));
     m_store = std::make_unique<engine::ContentStore>(m_options.dataDirectory / L"store");
     m_plugins = std::make_unique<PluginManager>(m_options.dataDirectory, *m_state);
+    if (const auto self = platform::currentExecutable())
+    {
+        m_plugins->updateBundled(self->parent_path() / L"plugins" / L"examples");
+    }
     if (auto base = platform::corePipeName())
     {
         const std::string token = platform::randomHex(16).value_or(std::to_string(GetCurrentProcessId()));
@@ -1005,6 +1009,10 @@ void CoreServer::keepPartsOff(std::vector<std::string> off)
 
 void CoreServer::setStartOptions(bool winKey, std::string language)
 {
+    if (m_plugins)
+    {
+        m_plugins->setLanguage(language); // (the plugins' host is told at the next refresh)
+    }
     std::optional<std::string> plan;
     {
         const std::scoped_lock lock(m_scheduleMutex);
@@ -3273,6 +3281,11 @@ Result<Json> CoreServer::runAction(std::string_view name, const Json& params, Or
     }
     if (name == "rice.undo")
     {
+        if (const std::string own = json::stringOr(params, "path", ""); !own.empty())
+        {
+            // A plugin takes back a look it put on itself: what was changed since by the person stays.
+            return takeBack(own);
+        }
         // Back to how things were right before the last change, the core's own too (bars, live wallpaper,
         // schedule): v1.8 applied the previous rice again, and what it does not set stayed as the last one
         // left it. Undoing twice is still a toggle (the second undoes the first).
@@ -3330,6 +3343,27 @@ Result<Json> CoreServer::runAction(std::string_view name, const Json& params, Or
         return Json{{"turned", plan.size()}};
     }
     return fail(ErrorCode::NotFound, std::format("unknown action '{}'", name));
+}
+
+Result<Json> CoreServer::takeBack(const std::string& folder)
+{
+    const auto current = m_state->meta(kRiceCurrentMeta);
+    const auto loaded = loadRice(Json{{"path", folder}});
+    if (!current || !*current || **current != folder || !loaded || !loaded->rice)
+    {
+        log::info("rice.undo: another look is on now: it stays");
+        return Json{{"undone", false}};
+    }
+    const std::string label = std::format("Applied \"{}\"", loaded->rice->meta.name);
+    if (const auto history = m_state->history())
+    {
+        const auto entry = std::ranges::find(*history, label, &engine::HistoryEntry::label); // newest first
+        if (entry != history->end())
+        {
+            return restore(Json{{"id", entry->id}, {"force", false}}, false);
+        }
+    }
+    return Json{{"undone", false}};
 }
 
 Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
@@ -4371,10 +4405,27 @@ Result<Json> CoreServer::pluginMethod(const ipc::Request& request)
                 running[plugin]["error"] = reason;
             }
         }
+        // The widgets the bar could not show (BarApp::writePluginProblems).
+        Json undrawn = Json::object();
+        if (const auto bytes = platform::readFileLimited(m_options.dataDirectory / L"bar" / L"plugins.json",
+                                                         std::uint64_t{64} << 10);
+            bytes && shownPlan().bars.size() > 0)
+        {
+            if (auto read = json::parse(
+                    std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()));
+                read && read->is_object())
+            {
+                undrawn = std::move(*read);
+            }
+        }
         Json list = Json::array();
         for (const auto& entry : m_plugins->list())
         {
             Json item = entry.toJson();
+            if (const std::string why = json::stringOr(undrawn, entry.id, ""); !why.empty())
+            {
+                item["undrawn"] = why;
+            }
             if (const auto found = running.find(entry.id); found != running.end())
             {
                 item["host"] = *found;
@@ -4418,6 +4469,18 @@ Result<Json> CoreServer::pluginMethod(const ipc::Request& request)
     else if (method == "plugin.enable" || method == "plugin.disable")
     {
         entry = m_plugins->setEnabled(id, method == "plugin.enable");
+    }
+    else if (method == "plugin.retry")
+    {
+        entry = m_plugins->retry(id);
+        if (!entry)
+        {
+            return std::unexpected(std::move(entry.error()));
+        }
+        pluginsChanged();
+        // The plan has it again; a host that runs is told to start it now, whatever its files were before.
+        auto answer = hostCall("plugin.retry", Json{{"plugin", id}}, 5s);
+        return answer ? *answer : entry->toJson();
     }
     else if (method == "plugin.dev")
     {
@@ -4513,7 +4576,8 @@ Result<void> CoreServer::startPluginHost()
         spec.inheritHandles.push_back(m_blame);
     }
     spec.memoryLimitBytes = kPluginHostMemoryLimit;
-    spec.hangAfter = std::chrono::milliseconds(3000);
+    // A script's own time is limited in the host; this is for a PC so busy that nothing of it runs.
+    spec.hangAfter = std::chrono::milliseconds(8000);
     spec.startGrace = std::chrono::milliseconds(10'000);
     spec.endsWithCore = true;
     // Plugin code never starts programs. No UI restrictions on the job: any of them hides the other
