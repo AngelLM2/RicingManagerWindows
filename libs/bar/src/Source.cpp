@@ -57,6 +57,43 @@ std::string_view nameGiven(std::string_view line) noexcept
     return name.starts_with("Rmw") ? name : std::string_view{};
 }
 
+// Past the brace that closes the first one opened from `at` on (what a text or a comment has does not count),
+// and the end of that line when nothing else is on it.
+std::size_t closedAt(std::string_view source, std::size_t at) noexcept
+{
+    int depth = 0;
+    bool text = false;
+    while (at < source.size())
+    {
+        const char c = source[at];
+        if (text)
+        {
+            at += c == '\\' ? 2 : 1;
+            text = c != '"';
+            continue;
+        }
+        if (source.substr(at, 2) == "//")
+        {
+            at = std::min(source.find('\n', at), source.size());
+            continue;
+        }
+        if (source.substr(at, 2) == "/*")
+        {
+            const std::size_t end = source.find("*/", at + 2);
+            at = end == std::string_view::npos ? source.size() : end + 2;
+            continue;
+        }
+        ++at;
+        text = c == '"';
+        depth += c == '{' ? 1 : c == '}' ? -1 : 0;
+        if (c == '}' && depth <= 0)
+        {
+            return at < source.size() && source[at] == '\n' ? at + 1 : at;
+        }
+    }
+    return source.size();
+}
+
 // Calls `found` with every name of ours in `text`.
 template <typename Found>
 void namesIn(std::string_view text, Found found)
@@ -80,8 +117,8 @@ void namesIn(std::string_view text, Found found)
 
 std::string onlyUsed(std::string_view source)
 {
-    // Each of ours from its first line to the brace that closes it, at the start of a line; what is between
-    // them (the generated bar, the plugins' own) stays.
+    // Each of ours from its first line to the brace that closes it; what is between them (the generated bar,
+    // the plugins' own) stays.
     struct Part
     {
         std::string_view text;
@@ -90,29 +127,22 @@ std::string onlyUsed(std::string_view source)
     std::vector<Part> parts;
     std::map<std::string_view, std::size_t> ours;
     std::size_t from = 0;
-    std::size_t inside = std::string_view::npos; // where the one being read begins
     for (std::size_t at = 0; at < source.size();)
     {
         const std::size_t next = std::min(source.find('\n', at), source.size() - 1) + 1;
-        const std::string_view line = source.substr(at, next - at);
-        if (inside != std::string_view::npos)
+        const std::string_view name = nameGiven(source.substr(at, next - at));
+        if (name.empty())
         {
-            if (line.starts_with('}'))
-            {
-                parts.push_back({source.substr(inside, next - inside), false});
-                inside = std::string_view::npos;
-                from = next;
-            }
+            at = next;
+            continue;
         }
-        else if (const std::string_view name = nameGiven(line); !name.empty())
-        {
-            parts.push_back({source.substr(from, at - from), true});
-            ours[name] = parts.size();
-            inside = at;
-        }
-        at = next;
+        const std::size_t end = closedAt(source, at);
+        parts.push_back({source.substr(from, at - from), true});
+        ours[name] = parts.size();
+        parts.push_back({source.substr(at, end - at), false});
+        from = at = end;
     }
-    parts.push_back({source.substr(inside == std::string_view::npos ? from : inside), true});
+    parts.push_back({source.substr(from), true});
     std::vector<std::size_t> look;
     for (std::size_t i = 0; i < parts.size(); ++i)
     {

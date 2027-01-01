@@ -298,6 +298,10 @@ public:
         : m_made(Made::create())
     {
     }
+    [[nodiscard]] bool has(std::string_view name) const override
+    {
+        return find(Table<Made>::properties, name) != nullptr;
+    }
     bool set_property(std::string_view name, const Value& value) const override
     {
         const auto* const property = find(Table<Made>::properties, name);
@@ -539,6 +543,10 @@ public:
     explicit Interpreted(slint::ComponentHandle<slint::interpreter::ComponentInstance> instance)
         : m_instance(std::move(instance))
     {
+    }
+    [[nodiscard]] bool has(std::string_view name) const override
+    {
+        return m_instance->get_property(name).has_value();
     }
     bool set_property(std::string_view name, const Value& value) const override
     {

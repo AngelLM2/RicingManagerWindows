@@ -60,10 +60,16 @@ PanelLook lookOf(const BuiltUi& bar)
 
 void wear(const BuiltUi& panel, const PanelLook& look, double radius)
 {
-    panel.set_property("tint", Value(slint::Brush(look.tint)));
-    panel.set_property("foreground", Value(slint::Brush(look.foreground)));
-    panel.set_property("accent", Value(slint::Brush(look.accent)));
-    panel.set_property("radius", Value(radius));
+    const auto set = [&panel](const char* name, const Value& value) {
+        if (panel.has(name))
+        {
+            panel.set_property(name, value);
+        }
+    };
+    set("tint", Value(slint::Brush(look.tint)));
+    set("foreground", Value(slint::Brush(look.foreground)));
+    set("accent", Value(slint::Brush(look.accent)));
+    set("radius", Value(radius));
 }
 
 bar::Rect panelRect(domain::BarPosition edge, const bar::Rect& barRect, const bar::Rect& work,
