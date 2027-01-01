@@ -648,6 +648,7 @@ std::string toJson(const Plan& plan)
                              {"island", std::move(island)},
                              {"lock", std::move(lock)},
                              {"buddy", plan.buddy ? buddyToJson(*plan.buddy) : Json(nullptr)},
+                             {"panels", {{"ours", plan.ourPanels}}},
                              {"palette", std::move(palette)},
                              {"off", plan.off},
                              {"sources",
@@ -688,6 +689,7 @@ Result<Plan> planFromJson(std::string_view text)
     plan.start.ours = json::boolOr(start, "ours", false);
     plan.start.winKey = json::boolOr(start, "winKey", false);
     plan.start.language = json::stringOr(start, "language", "en") == "pt-BR" ? "pt-BR" : "en";
+    plan.ourPanels = json::boolOr(json::memberOr(root, "panels", Json::object()), "ours", true);
     const Json pinned = json::memberOr(start, "pinned", Json::array());
     if (!pinned.is_array() || pinned.size() > limits::kStartMaxPinned)
     {

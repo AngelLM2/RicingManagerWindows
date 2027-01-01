@@ -963,6 +963,7 @@ domain::Settings mergeSettings(const domain::Settings& base, const domain::Setti
     take(merged.machineIcons, base.machineIcons, edited.machineIcons);
     take(merged.updates, base.updates, edited.updates);
     take(merged.buddy, base.buddy, edited.buddy);
+    take(merged.ourPanels, base.ourPanels, edited.ourPanels);
     take(merged.hotkeys, base.hotkeys, edited.hotkeys);
     take(merged.rules, base.rules, edited.rules);
     domain::TilingSettings& tiling = merged.tiling;

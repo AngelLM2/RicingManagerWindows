@@ -753,6 +753,226 @@ void drawTray(Canvas& canvas, const Look& look, double middle, double bottom)
     putPanel(canvas, adapter, middle - (width / 2), bottom - height, width, height, 14);
 }
 
+// ---- the panels of the network, the volume, the battery and the clock ---------------------------------
+
+constexpr Look kLime{0x10140C, 0xF1F7E6, 0xB6F23C, 0x141A06, 0.9};
+constexpr Look kSnow{0xF6F5FA, 0x1B1B1F, 0x3257D6, 0xFFFFFF, 0.94};
+
+// What a panel opened from a bar at the bottom looks like, its middle at `middle`.
+void putOpened(Canvas& canvas, const Instance& panel, Adapter& adapter, double middle, double bottom)
+{
+    panel->show();
+    // Rows are made when somebody walks through them; what they ask for is known the next time around.
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto width = static_cast<float>(number(panel, "want-width"));
+        const auto height = static_cast<float>(number(panel, "want-height"));
+        adapter.resize(width, height, g_scale * static_cast<float>(factor()));
+        adapter.window().dispatch_pointer_move_event(slint::LogicalPosition({1.0F, 1.0F}));
+        pass(32);
+    }
+    pass(200);
+    const double width = number(panel, "want-width");
+    const double height = number(panel, "want-height");
+    putPanel(canvas, adapter, middle - (width / 2), bottom - height, width, height, 16);
+}
+
+void wearLook(const Instance& panel, const Look& look)
+{
+    set(panel, "tint", brush(look.tint));
+    set(panel, "foreground", brush(look.ink));
+    set(panel, "accent", brush(look.accent));
+    set(panel, "on", brush(look.on));
+}
+
+struct ControlCase
+{
+    std::string section;
+    bool wifi = true; // there is a card
+    bool wifiOn = true;
+    bool laptop = true;
+    std::string words; // in place of the list
+    std::string button;
+    std::string chosen;
+    std::string secret;
+    std::string trouble;
+    bool many = false;
+    double room = 1000;
+    bool sound = true;
+};
+
+void drawControl(Canvas& canvas, const Look& look, double middle, double bottom, const ControlCase& c)
+{
+    auto panel = make(std::string(rmw::barapp::uiSource("control")));
+    Adapter& adapter = *Platform::last;
+    wearLook(panel, look);
+    set(panel, "light", Value((look.ink & 0xFFU) < 0x80U));
+    set(panel, "room", Value(c.room));
+    set(panel, "words",
+        Value(Struct{{"connect", text("Conectar")},
+                     {"disconnect", text("Desconectar")},
+                     {"forget", text("Esquecer")},
+                     {"cancel", text("Cancelar")},
+                     {"password", text("Senha da rede")},
+                     {"show", text("Mostrar a senha")},
+                     {"hide", text("Esconder a senha")},
+                     {"bluetooth", text("Bluetooth")},
+                     {"devices", text("Aparelhos Bluetooth")},
+                     {"airplane", text("Modo avi\u00E3o")},
+                     {"sound", text("Som")},
+                     {"light", text("Brilho da tela")},
+                     {"battery", text("Bateria")},
+                     {"outputs", text("Onde o som sai")},
+                     {"apps", text("Cada app")},
+                     {"mute", text("Calar")},
+                     {"network-page", text("Mais op\u00E7\u00F5es de rede")},
+                     {"sound-page", text("Mais op\u00E7\u00F5es de som")},
+                     {"power-page", text("Energia e modos do Windows")},
+                     {"notifications", text("Notifica\u00E7\u00F5es do Windows")}}));
+    set(panel, "section", text(c.section));
+    set(panel, "has-wifi", Value(c.wifi));
+    set(panel, "wifi-on", Value(c.wifiOn));
+    set(panel, "net-title", text(c.wifi ? "Wi-Fi" : "Internet"));
+    set(panel, "net-sign", text(c.wifi ? c.wifiOn ? "wifi" : "offline" : "wired"));
+    set(panel, "net-lit", Value(!c.wifi || c.wifiOn));
+    set(panel, "net-note",
+        text(!c.wifi            ? "Conectado pelo cabo"
+             : !c.wifiOn        ? "Desligado"
+             : !c.words.empty() ? "Conectado"
+                                : "Casa da Ana"));
+    set(panel, "net-words", text(c.words));
+    set(panel, "net-button", text(c.button));
+    std::vector<Value> rows;
+    if (c.wifi && c.wifiOn && c.words.empty())
+    {
+        struct Around
+        {
+            const char* name;
+            const char* note;
+            int bars;
+            bool locked, saved, joined;
+        };
+        std::vector<Around> around = {{"Casa da Ana", "Conectada", 2, true, true, true},
+                                      {"Vizinho do 42", "", 2, true, false, false},
+                                      {"Padaria", "Aberta", 1, false, false, false},
+                                      {"Escrit\u00F3rio", "Salva", 1, true, true, false}};
+        if (c.many)
+        {
+            around.insert(around.end(),
+                          {{"Uma rede com um nome comprido que n\u00E3o cabe", "", 1, true, false, false},
+                           {"\u30AB\u30D5\u30A7", "", 0, true, false, false},
+                           {"Biblioteca", "Aberta", 0, false, false, false},
+                           {"TV da sala", "", 0, true, false, false}});
+        }
+        for (const Around& a : around)
+        {
+            const bool open = c.chosen == a.name;
+            rows.emplace_back(Struct{{"name", text(a.name)},
+                                     {"note", text(open && c.trouble == "..." ? "Conectando" : a.note)},
+                                     {"bars", Value(static_cast<double>(a.bars))},
+                                     {"locked", Value(a.locked)},
+                                     {"saved", Value(a.saved)},
+                                     {"joined", Value(a.joined)},
+                                     {"busy", Value(open && c.trouble == "...")},
+                                     {"asks", Value(open && a.locked && !a.saved)}});
+        }
+    }
+    set(panel, "networks", modelOf(std::move(rows)));
+    set(panel, "chosen", text(c.chosen));
+    set(panel, "secret", text(c.secret));
+    set(panel, "trouble", text(c.trouble == "..." ? "" : c.trouble));
+    set(panel, "has-bluetooth", Value(c.laptop));
+    set(panel, "bluetooth-on", Value(true));
+    set(panel, "bluetooth-note", text("Ligado"));
+    set(panel, "has-airplane", Value(c.laptop));
+    set(panel, "airplane-note", text("Desligado"));
+    set(panel, "has-sound", Value(c.sound));
+    set(panel, "sound-note", text("Nenhuma sa\u00EDda de som"));
+    set(panel, "level", Value(0.62));
+    std::vector<Value> outputs;
+    std::vector<Value> apps;
+    if (c.sound)
+    {
+        for (const auto& [name, sign, current] :
+             {std::tuple{"Alto-falantes", "volume", true}, std::tuple{"Fone da Ana", "headphones", false},
+              std::tuple{"Monitor LG", "monitor", false}})
+        {
+            outputs.emplace_back(
+                Struct{{"name", text(name)}, {"sign", text(sign)}, {"current", Value(current)}});
+        }
+        for (std::size_t i = 0; i < 3; ++i)
+        {
+            const App& app = kApps[(i + 2) % kApps.size()];
+            apps.emplace_back(Struct{{"name", text(app.name)},
+                                     {"picture", Value(appIcon(app.glyph, app.from, app.to, 22))},
+                                     {"has-picture", Value(true)},
+                                     {"level", Value(0.9 - (0.3 * static_cast<double>(i)))},
+                                     {"muted", Value(i == 2)}});
+        }
+    }
+    set(panel, "outputs", modelOf(std::move(outputs)));
+    set(panel, "apps", modelOf(std::move(apps)));
+    set(panel, "has-light", Value(c.laptop));
+    set(panel, "brightness", Value(0.7));
+    set(panel, "has-battery", Value(c.laptop));
+    set(panel, "charge", Value(0.64));
+    set(panel, "battery-note", text("64%, d\u00E1 para umas 4 horas"));
+    set(panel, "battery-words", text("A economia de energia est\u00E1 desligada."));
+    putOpened(canvas, panel, adapter, middle, bottom);
+}
+
+void drawCalendar(Canvas& canvas, const Look& look, double middle, double bottom, bool away, bool agenda)
+{
+    auto panel = make(std::string(rmw::barapp::uiSource("calendar")));
+    Adapter& adapter = *Platform::last;
+    wearLook(panel, look);
+    set(panel, "number", text("31"));
+    set(panel, "weekday", text("Quinta-feira"));
+    set(panel, "date", text("dezembro de 2026"));
+    set(panel, "month", text(away ? "Fevereiro de 2027" : "Dezembro de 2026"));
+    set(panel, "away", Value(away));
+    std::vector<Value> letters;
+    for (const char* letter : {"D", "S", "T", "Q", "Q", "S", "S"})
+    {
+        letters.emplace_back(text(letter));
+    }
+    set(panel, "letters", modelOf(std::move(letters)));
+    std::vector<Value> days;
+    const int lead = away ? 1 : 2;
+    const int length = away ? 28 : 31;
+    const int before = away ? 31 : 30;
+    for (int i = 0; i < 42; ++i)
+    {
+        const int day = i - lead + 1;
+        const bool faint = day < 1 || day > length;
+        days.emplace_back(Struct{{"day", Value(static_cast<double>(day < 1        ? before + day
+                                                                   : day > length ? day - length
+                                                                                  : day))},
+                                 {"today", Value(!away && day == 31)},
+                                 {"faint", Value(faint)},
+                                 {"rest", Value(i % 7 == 0 || i % 7 == 6)},
+                                 {"marked", Value(!faint && (day == 25 || (!away && day == 31)))}});
+    }
+    set(panel, "days", modelOf(std::move(days)));
+    set(panel, "agenda-title", text("Para lembrar"));
+    std::vector<Value> rows;
+    if (agenda)
+    {
+        for (const auto& [words, note, task, done] :
+             {std::tuple{"Viagem para a praia", "em duas semanas", false, false},
+              std::tuple{"Comprar p\u00E3o", "", true, false},
+              std::tuple{"Ligar para a v\u00F3 e contar da viagem inteira", "", true, true}})
+        {
+            rows.emplace_back(Struct{
+                {"words", text(words)}, {"note", text(note)}, {"task", Value(task)}, {"done", Value(done)}});
+        }
+    }
+    set(panel, "agenda", modelOf(std::move(rows)));
+    set(panel, "today-words", text("Hoje"));
+    set(panel, "notifications", text("Notifica\u00E7\u00F5es do Windows"));
+    putOpened(canvas, panel, adapter, middle, bottom);
+}
+
 Value portrait(std::string_view kind, std::string_view coat, double length)
 {
     const auto picture =
@@ -1515,6 +1735,60 @@ int main(int argc, char** argv)
             canvas.save(file);
         });
     }
+    // What the network, the volume, the battery and the clock open.
+    scenes.emplace_back("painel-rede", [&](const std::string& file) {
+        Canvas canvas = desktop(1560, 760);
+        drawControl(canvas, kDiva, 200, 740, {.section = "internet"});
+        drawControl(canvas, kSakura, 590, 740,
+                    {.section = "internet", .chosen = "Vizinho do 42", .secret = "segredo123", .many = true});
+        drawControl(canvas, kTokyo, 980, 740,
+                    {.section = "internet",
+                     .chosen = "Vizinho do 42",
+                     .secret = "segredo123",
+                     .trouble = "A senha n\u00E3o est\u00E1 certa. Confira e tente de novo.",
+                     .many = true});
+        drawControl(canvas, kSnow, 1370, 740,
+                    {.section = "internet", .laptop = false, .chosen = "Casa da Ana", .trouble = ""});
+        canvas.save(file);
+    });
+    scenes.emplace_back("painel-sem", [&](const std::string& file) {
+        Canvas canvas = desktop(1560, 700);
+        drawControl(canvas, kLime, 200, 680, {.section = "internet", .wifi = false, .laptop = false});
+        drawControl(
+            canvas, kMocha, 590, 680,
+            {.section = "internet",
+             .words = "O Windows s\u00F3 mostra as redes em volta com a Localiza\u00E7\u00E3o ligada.",
+             .button = "Abrir Localiza\u00E7\u00E3o"});
+        drawControl(canvas, kSakura, 980, 680,
+                    {.section = "internet",
+                     .wifiOn = false,
+                     .words = "O Wi-Fi est\u00E1 desligado.",
+                     .button = "Ligar o Wi-Fi"});
+        drawControl(canvas, kTokyo, 1370, 680,
+                    {.section = "internet",
+                     .chosen = "Escrit\u00F3rio",
+                     .trouble = "...",
+                     .many = true,
+                     .room = 500});
+        canvas.save(file);
+    });
+    scenes.emplace_back("painel-som", [&](const std::string& file) {
+        Canvas canvas = desktop(1560, 760);
+        drawControl(canvas, kMocha, 200, 740, {.section = "sound"});
+        drawControl(canvas, kSnow, 590, 740, {.section = "sound", .wifi = false, .laptop = false});
+        drawControl(canvas, kLime, 980, 740, {.section = "battery"});
+        drawControl(canvas, kSakura, 1370, 740,
+                    {.section = "", .wifi = false, .laptop = false, .sound = false});
+        canvas.save(file);
+    });
+    scenes.emplace_back("painel-dia", [&](const std::string& file) {
+        Canvas canvas = desktop(1400, 620);
+        drawCalendar(canvas, kDiva, 180, 600, false, true);
+        drawCalendar(canvas, kSakura, 525, 600, false, true);
+        drawCalendar(canvas, kTokyo, 870, 600, true, false);
+        drawCalendar(canvas, kLime, 1215, 600, false, false);
+        canvas.save(file);
+    });
     // A line of the song that is longer than there is room for on one.
     scenes.emplace_back("comprida", [&](const std::string& file) {
         Canvas canvas = desktop(1366, 640);

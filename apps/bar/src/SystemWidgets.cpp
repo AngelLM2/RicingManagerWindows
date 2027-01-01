@@ -1,5 +1,6 @@
 #include "SystemWidgets.hpp"
 
+#include "Panels.hpp"
 #include "SlintPlatform.hpp"
 #include "Tooltip.hpp"
 
@@ -109,16 +110,22 @@ protected:
         }
     }
 
-    // A click opens a page of Windows' (one of ours, never the rice's).
-    void opensOnClick(const wchar_t* uri)
+    // A click opens a panel of ours, or a page of Windows' (one of ours, never the rice's).
+    void opensOnClick(const wchar_t* uri, std::optional<PanelPage> page = std::nullopt)
     {
         if (auto instance = m_instance.lock())
         {
-            (*instance)->set_callback(m_prefix + "-clicked", [uri](std::span<const Value>) {
-                Tooltip::instance().hide();
-                platform::openInBackground(uri, "bar: a widget's page");
-                return Value();
-            });
+            (*instance)->set_callback(m_prefix + "-clicked",
+                                      [uri, page, bar = m_instance](std::span<const Value>) {
+                                          Tooltip::instance().hide();
+                                          const auto there = bar.lock();
+                                          if (page && there && openPanel(*page, *there))
+                                          {
+                                              return Value();
+                                          }
+                                          platform::openInBackground(uri, "bar: a widget's page");
+                                          return Value();
+                                      });
         }
     }
 
@@ -230,7 +237,7 @@ public:
         , m_format(settingString(*slot.item, "format", "↓ {} ↑ {}"))
         , m_rates(settingBool(*slot.item, "label", slot.item->config.find("format") != nullptr))
     {
-        opensOnClick(L"ms-availablenetworks:");
+        opensOnClick(L"ms-availablenetworks:", PanelPage::Internet);
         tells([] {
             const auto link = providers::networkLink();
             const bool pt = portuguese();
@@ -278,7 +285,7 @@ public:
         , m_always(settingBool(*slot.item, "label", slot.item->config.find("format") != nullptr))
     {
         showLine("battery");
-        opensOnClick(L"ms-settings:powersleep");
+        opensOnClick(L"ms-settings:powersleep", PanelPage::Battery);
         tells([] {
             const auto battery = providers::sampleBattery();
             const bool pt = portuguese();
@@ -331,6 +338,11 @@ public:
         instance->set_property(m_prefix + "-show-text", Value(settingBool(*slot.item, "label", false)));
         instance->set_property(m_prefix + "-level", Value(-1.0));
         instance->set_callback(m_prefix + "-clicked", [this](std::span<const Value>) {
+            Tooltip::instance().hide();
+            if (const auto there = m_instance.lock(); there && openPanel(PanelPage::Sound, *there))
+            {
+                return Value();
+            }
             m_watcher.toggleMute();
             return Value();
         });

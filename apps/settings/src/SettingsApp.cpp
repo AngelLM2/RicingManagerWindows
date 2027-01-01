@@ -1798,6 +1798,7 @@ void SettingsApp::refreshSettings()
     api.set_rules_list(modelOf(std::move(rules)));
     api.set_keep_in_tray(m_settings->keepInTray);
     api.set_start_win_key(m_settings->startWinKey);
+    api.set_our_panels(m_settings->ourPanels);
     api.set_look_change(static_cast<int>(m_settings->lookChange));
     api.set_machine_icons(m_settings->machineIcons);
     api.set_update_mode(static_cast<int>(m_settings->updates));
@@ -6641,6 +6642,7 @@ void SettingsApp::bind()
         }
         m_settings->keepInTray = api.get_keep_in_tray();
         m_settings->startWinKey = api.get_start_win_key();
+        m_settings->ourPanels = api.get_our_panels();
         m_settings->lookChange = static_cast<domain::LookChange>(std::clamp(api.get_look_change(), 0, 3));
         m_settings->machineIcons = api.get_machine_icons();
         const int language = api.get_language();

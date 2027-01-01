@@ -136,6 +136,8 @@ public:
     void setStartOptions(bool winKey, std::string language);
     // The companion of the mouse (settings.toml [buddy]): there with any look, and with none.
     void setBuddy(domain::BuddySettings buddy);
+    // Whose panels the bar's widgets open (settings.toml [panels] ours).
+    void setPanels(bool ours);
     [[nodiscard]] bool barOff() const;
     // The user's switch (bar.off, the emergency hotkey): saved, and the resident follows.
     void setBarOff(bool off);
@@ -329,6 +331,7 @@ private:
     std::optional<std::string> m_barPlan;                 // mirrors meta "bar_plan"
     bool m_startWinKey = true;                            // settings.toml [start] win_key
     std::string m_startLanguage = "en";                   // the words of our Start menu
+    bool m_ourPanels = true;                              // settings.toml [panels] ours
     domain::BuddySettings m_buddy;                        // settings.toml [buddy]
     bool m_buddyRead = false;
     bool m_buddyRests = false; // mirrors meta "buddy_rests": the original Windows came back, and it went too

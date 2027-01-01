@@ -47,6 +47,15 @@ export component SettingsPage inherits ScrollView {
         }
 
         Toggle {
+            label: @tr("Ricing Manager's own panels");
+            description: @tr("A click on the network, the volume, the battery or the clock of the bar. Turned off, Windows' own open.");
+            on <=> Api.our-panels;
+            toggled => {
+                Api.settings-edited();
+            }
+        }
+
+        Toggle {
             label: @tr("Keep the icon in the tray");
             description: @tr("Ricing Manager stays running even when nothing needs it.");
             on <=> Api.keep-in-tray;

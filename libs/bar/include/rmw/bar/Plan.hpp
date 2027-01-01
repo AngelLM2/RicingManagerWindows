@@ -100,6 +100,7 @@ struct Plan
     // The rice's palette, "accent" first: what a color on the screen is chosen from.
     std::vector<domain::PaletteEntry> palette;
     PlanSources sources;
+    bool ourPanels = true; // what the network, the volume, the battery and the clock open (settings.toml)
     std::vector<PlanPlugin> plugins;
     std::vector<PlanAppIcon> appIcons;
 

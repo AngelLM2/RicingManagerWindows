@@ -17,9 +17,12 @@ add_library(rmw_bar_ui STATIC
     src/AskCore.cpp
     src/Backdrop.cpp
     src/BarApp.cpp
+    src/BarPanel.cpp
     src/BarWindow.cpp
     src/BuddyVoice.cpp
     src/BuddyWindow.cpp
+    src/CalendarPanel.cpp
+    src/ControlPanel.cpp
     src/Customizer.cpp
     src/Desk.cpp
     src/DeskCard.cpp
@@ -38,6 +41,9 @@ add_library(rmw_bar_ui STATIC
     src/MouseEar.cpp
     src/Offscreen.cpp
     src/PanelLook.cpp
+    src/PanelSamples.cpp
+    src/PanelWords.cpp
+    src/Panels.cpp
     src/Personal.cpp
     src/PetWindow.cpp
     src/PictureFile.cpp

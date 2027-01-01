@@ -1016,6 +1016,24 @@ void CoreServer::setStartOptions(bool winKey, std::string language)
     }
 }
 
+void CoreServer::setPanels(bool ours)
+{
+    std::optional<std::string> plan;
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        if (m_ourPanels == ours)
+        {
+            return;
+        }
+        m_ourPanels = ours;
+        plan = m_barPlan;
+    }
+    if (plan)
+    {
+        writeBarPlan(plan, false);
+    }
+}
+
 void CoreServer::setBuddy(domain::BuddySettings buddy)
 {
     std::optional<std::string> plan;
@@ -1084,6 +1102,7 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
             const std::scoped_lock lock(m_scheduleMutex);
             (*parsed)["start"]["winKey"] = m_startWinKey;
             (*parsed)["start"]["language"] = m_startLanguage;
+            (*parsed)["panels"]["ours"] = m_ourPanels;
             (*parsed)["buddy"] = buddy ? bar::buddyToJson(*buddy) : Json(nullptr);
             // Switched off, the bars go and the widgets stay. New bars are meant to be seen.
             (*parsed)["barsOff"] = m_barOff && !newBars;

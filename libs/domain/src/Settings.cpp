@@ -281,6 +281,12 @@ public:
             settings.updates = s.enumeration<UpdateMode>("mode", kUpdateModeNames).value_or(settings.updates);
             s.reportUnknownKeys();
         }
+        if (const auto* panels = t.table("panels"))
+        {
+            TableReader s(*panels, "panels", m_diagnostics);
+            settings.ourPanels = s.boolean("ours").value_or(true);
+            s.reportUnknownKeys();
+        }
         if (const auto* buddy = t.table("buddy"))
         {
             TableReader b(*buddy, "buddy", m_diagnostics);
@@ -925,6 +931,10 @@ std::string writeSettings(const Settings& settings)
     if (settings.updates != UpdateMode::Auto)
     {
         text += "\n[updates]\nmode = " + tomlQuote(toString(settings.updates)) + "\n";
+    }
+    if (!settings.ourPanels)
+    {
+        text += "\n[panels]\nours = false\n";
     }
     if (settings.buddy != BuddySettings{})
     {
