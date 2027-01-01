@@ -7,6 +7,7 @@ add_executable(rmw_core
     src/Import.cpp
     src/Plugins.cpp
     src/Resident.cpp
+    src/Study.cpp
     src/Updater.cpp
     src/UpdateWorker.cpp
     src/main.cpp
@@ -25,8 +26,10 @@ target_link_libraries(rmw_core PRIVATE
     rmw::package
     rmw::platform
     rmw::plugins
+    rmw::study
     rmw::tiling
     rmw::updates
     rmw::video
+    winmm
 )
 rmw_configure_target(rmw_core)

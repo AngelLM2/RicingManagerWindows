@@ -26,6 +26,7 @@ rmw_add_library(platform
         src/Win32ThemeApi.cpp
         src/Updates.cpp
         src/Veil.cpp
+        src/Web.cpp
         src/WinError.cpp
         src/WindowsVersion.cpp
     PUBLIC_DEPS

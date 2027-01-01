@@ -19,6 +19,7 @@
 
 #include <windows.h>
 
+#include <mmsystem.h>
 #include <shellapi.h>
 
 #include <algorithm>
@@ -195,6 +196,27 @@ Resident::Resident(CoreServer& core, platform::MessageWindow& window, WorkQueue&
     : m_core(&core)
     , m_window(&window)
     , m_work(&work)
+    , m_study(core.dataDirectory(), window,
+              {.changed =
+                   [this] {
+                       m_core->setStudy(m_study.now());
+                       if (m_resident)
+                       {
+                           showTray();
+                       }
+                   },
+               .over =
+                   [this](const study::Event& event, bool quiet) {
+                       if (!quiet)
+                       {
+                           // Windows' own alarm is long: its notice, in the look's sounds when it has some.
+                           PlaySoundW(L"Notification.Reminder", nullptr, SND_ALIAS | SND_ASYNC | SND_NODEFAULT);
+                       }
+                       const UiStrings& text = uiStrings();
+                       const bool rest = event.kind == study::Event::Kind::RoundDone;
+                       notify(rest ? text.studyRestTitle : text.studyFocusTitle,
+                              std::wstring(rest ? text.studyRestText : text.studyFocusText));
+                   }})
     , m_updates(core, window,
                 {.changed =
                      [this] {
@@ -244,6 +266,7 @@ void Resident::start()
     }
     refresh(); // also when settings.toml is broken: tray and idle exit still follow
     m_window->setTimer(kHealthyTimer, kHealthyAfter);
+    m_study.start(&uiStrings() == &kPortuguese);
     m_updates.start();
     if (!m_told)
     {
@@ -293,7 +316,11 @@ void Resident::onEvent(const platform::SystemEvent& event)
     case SystemEventKind::SessionEnding:
         // Log off or shut down kills us next: that is not a crash.
         m_core->markHealthy();
+        m_study.close();
         return;
+    case SystemEventKind::Suspending:
+        m_study.onSuspending();
+        break;
     default:
         break;
     }
@@ -332,6 +359,7 @@ void Resident::onEvent(const platform::SystemEvent& event)
     case SystemEventKind::TimeChanged:
     case SystemEventKind::Resumed:
         onClockJump();
+        m_study.onClockJump();
         m_updates.onClockJump();
         break;
     default:
@@ -344,7 +372,7 @@ void Resident::onTimer(std::uint32_t id)
     switch (id)
     {
     case kIdleTimer:
-        if (!m_resident && m_work->idle() && !m_updates.busy() && m_core->idleExpired())
+        if (!m_resident && m_work->idle() && !m_updates.busy() && !m_study.busy() && m_core->idleExpired())
         {
             log::info("idle: exiting");
             m_window->quit(0);
@@ -394,6 +422,11 @@ void Resident::onTimer(std::uint32_t id)
             log::warn("tiler: it did not leave when asked; ended");
             m_core->stopTiler(true);
         }
+        return;
+    case kStudyTimer:
+    case kStudySeen:
+    case kStudySend:
+        m_study.onTimer(id);
         return;
     case kUpdateCheckTimer:
         m_updates.onCheckTimer();
@@ -560,6 +593,16 @@ Json Resident::updateLater()
     m_core->setUpdateNotice(std::nullopt);
     m_waits = m_told = false;
     return m_updates.status();
+}
+
+Json Resident::study(const Json& asked)
+{
+    if (!asked.is_object())
+    {
+        return m_study.report();
+    }
+    auto done = m_study.act(asked);
+    return done ? std::move(*done) : Json{{"problem", done.error().message()}};
 }
 
 Json Resident::update(bool install)
@@ -893,6 +936,7 @@ void Resident::applySettings(LoadedSettings loaded)
     m_emergencyKey = false; // gone with the others; syncBar puts it back
     m_loaded = std::move(loaded);
     setUiLanguage(m_loaded.settings.language);
+    m_study.setLanguage(&uiStrings() == &kPortuguese);
     const std::string& language = m_loaded.settings.language;
     const bool portuguese =
         language == domain::kLanguagePortuguese ||

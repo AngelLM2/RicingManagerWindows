@@ -688,6 +688,49 @@ std::string toJson(const Plan& plan)
                              {"appIcons", std::move(appIcons)}});
 }
 
+namespace
+{
+
+// What is not as it should be is left out: nothing of a look depends on it.
+StudyNow studyFrom(const Json& read)
+{
+    StudyNow study;
+    const std::string phase = json::stringOr(read, "phase", "idle");
+    study.phase = phase == "focus" || phase == "rest" || phase == "long-rest" ? phase : "idle";
+    study.held = json::boolOr(read, "held", false);
+    study.waits = json::boolOr(read, "waits", false);
+    study.ends = json::intOr(read, "ends", 0);
+    study.left = json::intOr(read, "left", 0);
+    study.whole = std::clamp<std::int64_t>(json::intOr(read, "whole", 0), 0, 86'400);
+    study.round = static_cast<int>(std::clamp<std::int64_t>(json::intOr(read, "round", 0), 0, 12));
+    study.rounds = static_cast<int>(std::clamp<std::int64_t>(json::intOr(read, "rounds", 4), 1, 12));
+    study.subject = json::stringOr(read, "subject", "");
+    study.today = json::intOr(read, "today", 0);
+    study.since = json::intOr(read, "since", 0);
+    study.goal = json::intOr(read, "goal", 0);
+    study.streak = static_cast<int>(std::clamp<std::int64_t>(json::intOr(read, "streak", 0), 0, 100'000));
+    const Json week = json::memberOr(read, "week", Json::array());
+    for (std::size_t i = 0; week.is_array() && i < week.size() && i < study.week.size(); ++i)
+    {
+        study.week[i] = week[i].is_number_integer() ? week[i].get<std::int64_t>() : 0;
+    }
+    const Json subjects = json::memberOr(read, "subjects", Json::array());
+    for (const Json& one : subjects.is_array() ? subjects : Json::array())
+    {
+        constexpr std::size_t kMost = 40;
+        if (!one.is_object() || study.subjects.size() >= kMost)
+        {
+            continue;
+        }
+        const auto color = domain::Color::parse(json::stringOr(one, "color", ""));
+        study.subjects.push_back(
+            {json::stringOr(one, "id", ""), json::stringOr(one, "name", ""), color ? *color : domain::Color{}});
+    }
+    return study;
+}
+
+} // namespace
+
 Result<Plan> planFromJson(std::string_view text)
 {
     auto parsed = json::parse(text, {.maxBytes = limits::kManifestMaxBytes});
@@ -792,6 +835,10 @@ Result<Plan> planFromJson(std::string_view text)
                                        json::boolOr(update, "itself", false)};
         }
     }
+    if (const Json study = json::memberOr(root, "study", Json()); study.is_object())
+    {
+        plan.study = studyFrom(study);
+    }
     if (const Json buddy = json::memberOr(root, "buddy", Json()); buddy.is_object())
     {
         domain::BuddySettings read;
@@ -883,6 +930,20 @@ Result<Plan> planFromJson(std::string_view text)
         plan.appIcons.push_back(std::move(icon));
     }
     return plan;
+}
+
+Json studyToJson(const StudyNow& study)
+{
+    Json subjects = Json::array();
+    for (const StudySubject& one : study.subjects)
+    {
+        subjects.push_back({{"id", one.id}, {"name", one.name}, {"color", one.color.toHex()}});
+    }
+    return {{"phase", study.phase},   {"held", study.held},       {"waits", study.waits},
+            {"ends", study.ends},     {"left", study.left},       {"whole", study.whole},
+            {"round", study.round},   {"rounds", study.rounds},   {"subject", study.subject},
+            {"today", study.today},   {"since", study.since},     {"goal", study.goal},
+            {"streak", study.streak}, {"week", study.week},       {"subjects", std::move(subjects)}};
 }
 
 Json noticeToJson(const UpdateNotice& notice)

@@ -143,6 +143,8 @@ public:
     // Said on the screen by rmw-bar, which comes for it when there is nothing else of ours; nothing takes it
     // away.
     void setUpdateNotice(std::optional<bar::UpdateNotice> notice);
+    // The study timer as it is now, for the bar (Study.hpp).
+    void setStudy(std::optional<bar::StudyNow> study);
     [[nodiscard]] bool barOff() const;
     // The user's switch (bar.off, the emergency hotkey): saved, and the resident follows.
     void setBarOff(bool off);
@@ -340,6 +342,7 @@ private:
     std::string m_startLanguage = "en";                   // the words of our Start menu
     bool m_ourPanels = true;                              // settings.toml [panels] ours
     std::optional<bar::UpdateNotice> m_updateNotice;
+    std::optional<bar::StudyNow> m_study;
     bool m_noticeKnown = false;
     domain::BuddySettings m_buddy; // settings.toml [buddy]
     bool m_buddyRead = false;

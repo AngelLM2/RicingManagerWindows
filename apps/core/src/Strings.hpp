@@ -51,6 +51,10 @@ struct UiStrings
     std::wstring_view updateNow; // {0} = the version
     std::wstring_view updateNotNowText;
 
+    std::wstring_view studyRestTitle;
+    std::wstring_view studyRestText;
+    std::wstring_view studyFocusTitle;
+    std::wstring_view studyFocusText;
     std::wstring_view appearance;
     std::wstring_view cursors;
     std::wstring_view sounds;
@@ -98,6 +102,10 @@ inline constexpr UiStrings kEnglish{
                          L"Why: rmw plugin status. On again: rmw plugin enable {1}",
     .updateNow = L"Update to version {0}",
     .updateNotNowText = L"The update could not start now. Try again in a moment.",
+    .studyRestTitle = L"Well done",
+    .studyRestText = L"Time for a break.",
+    .studyFocusTitle = L"The break is over",
+    .studyFocusText = L"Ready when you are.",
     .appearance = L"Appearance",
     .cursors = L"Cursors",
     .sounds = L"Sounds",
@@ -145,6 +153,10 @@ inline constexpr UiStrings kPortuguese{
                          L"Por quê: rmw plugin status. Religar: rmw plugin enable {1}",
     .updateNow = L"Atualizar para a versão {0}",
     .updateNotNowText = L"Não deu para atualizar agora. Tente de novo daqui a pouco.",
+    .studyRestTitle = L"Mandou bem",
+    .studyRestText = L"Hora da pausa.",
+    .studyFocusTitle = L"A pausa acabou",
+    .studyFocusText = L"Quando quiser, é só começar.",
     .appearance = L"A aparência",
     .cursors = L"Os cursores",
     .sounds = L"Os sons",

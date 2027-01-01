@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreServer.hpp"
+#include "Study.hpp"
 #include "Updater.hpp"
 
 #include "rmw/domain/Diagnostics.hpp"
@@ -58,6 +59,10 @@ public:
     // is ready. {"problem", "busy"} when it cannot.
     [[nodiscard]] ipc::Json update(bool install);
     ipc::Json updateLater(); // what was said on the screen was seen
+    // The study timer: what it knows (`asked` null), or something asked of it. {"problem"} when it cannot.
+    [[nodiscard]] ipc::Json study(const ipc::Json& asked);
+    // The core stops, on its window's thread: what is only in memory is written down.
+    void closing() { m_study.close(); }
     // The supervisor gave up on rmw-bar (it failed too often).
     void onBarDisabled();
     // A plugin failed too often and was turned off.
@@ -137,7 +142,8 @@ private:
     ipc::Json m_status;
     bool m_told = false;  // something of a new version is on the screen
     bool m_waits = false; // ... and it is that one waits
-    Updater m_updates;    // last: its thread is gone before the rest
+    Study m_study;
+    Updater m_updates; // last: their threads are gone before the rest
 };
 
 } // namespace rmw::core

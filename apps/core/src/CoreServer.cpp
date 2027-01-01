@@ -67,14 +67,14 @@ constexpr auto kOwnChangesGrace = 4s;
 constexpr auto kWindowAnswer = 10s;
 constexpr std::chrono::milliseconds kLookSettles{
     700}; // the bars and the video of a look just applied show up
-constexpr std::array<std::string_view, 32> kMethods = {
+constexpr std::array<std::string_view, 34> kMethods = {
     "status.get",       "rice.validate",   "rice.apply",     "restore.original", "snapshot.list",
     "snapshot.restore", "monitors.list",   "action.run",     "action.list",      "module.inspect",
     "rice.export",      "settings.reload", "autostart.get",  "autostart.set",    "plugin.list",
     "plugin.approve",   "plugin.enable",   "plugin.disable", "plugin.dev",       "plugin.install",
     "plugin.remove",    "plugin.status",   "plugin.report",  "apps.list",        "rice.import",
     "recover",          "part.set",        "rice.applied",   "update.look",      "update.install",
-    "lockscreen.drawn", "update.later",
+    "lockscreen.drawn", "update.later",     "study.get",      "study.do",
 };
 constexpr std::string_view kScheduleMeta = "appearance_schedule";
 constexpr std::string_view kRotationMeta = "wallpaper_rotation";
@@ -750,6 +750,7 @@ int CoreServer::run(platform::PipeServer& server)
     // The rest stops on a thread of its own while this one keeps answering the system — a sign-out asks
     // every window (WM_QUERYENDSESSION), a broadcast waits for each — and drops what is posted to it. The
     // tray icon and the hotkeys go now.
+    resident.closing();
     m_window->beginClosing();
     m_resident = nullptr;
     HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -1092,6 +1093,25 @@ void CoreServer::setUpdateNotice(std::optional<bar::UpdateNotice> notice)
     notifyResident();
 }
 
+void CoreServer::setStudy(std::optional<bar::StudyNow> study)
+{
+    std::optional<std::string> plan;
+    {
+        const std::scoped_lock lock(m_scheduleMutex);
+        if (m_study == study)
+        {
+            return;
+        }
+        m_study = std::move(study);
+        plan = m_barPlan;
+    }
+    if (plan)
+    {
+        writeBarPlan(plan, false); // (it is told to whoever is there: it brings no bar by itself)
+        notifyResident();
+    }
+}
+
 void CoreServer::restBuddy(bool rests)
 {
     {
@@ -1141,6 +1161,7 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
             (*parsed)["ownFiles"] = m_ownFiles;
             (*parsed)["buddy"] = buddy ? bar::buddyToJson(*buddy) : Json(nullptr);
             (*parsed)["update"] = m_updateNotice ? bar::noticeToJson(*m_updateNotice) : Json(nullptr);
+            (*parsed)["study"] = m_study ? bar::studyToJson(*m_study) : Json(nullptr);
             // Switched off, the bars go and the widgets stay. New bars are meant to be seen.
             (*parsed)["barsOff"] = m_barOff && !newBars;
             // What the user left out of every look stays in the plan, and does not show.
@@ -3008,6 +3029,21 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
             return fail(ErrorCode::Busy, "Ricing Manager is stopping");
         }
         return onWindow([resident] { return resident->reloadSettings(); });
+    }
+    if (method == "study.get" || method == "study.do")
+    {
+        Resident* resident = m_resident.load();
+        if (resident == nullptr)
+        {
+            return fail(ErrorCode::Busy, "Ricing Manager is stopping");
+        }
+        const bool get = method == "study.get";
+        auto answer = onWindow([resident, get, &request] { return resident->study(get ? Json() : request.params); });
+        if (answer && answer->contains("problem"))
+        {
+            return fail(ErrorCode::InvalidArgument, json::stringOr(*answer, "problem", ""));
+        }
+        return answer;
     }
     if (method == "update.look" || method == "update.install" || method == "update.later")
     {

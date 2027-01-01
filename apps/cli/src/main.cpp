@@ -83,6 +83,8 @@ Commands:
   settings reload                       Re-read config\settings.toml (hotkeys, rules, tray)
   autostart on|off|status               Start with Windows (a per-user Run entry; off until
                                         you turn it on)
+  study focus [subject]                 Begin to study (a subject, by its name: a new one is added)
+  study toggle|skip|stop                Pause or go on, go to what comes next, or end
   update                                Look for a new version now, and bring it
   update install                        Install the one that is ready: Ricing Manager closes and
                                         comes back by itself
@@ -1070,6 +1072,28 @@ int partCommand(CoreClient& client, const Options& options)
 }
 
 // `rmw update`: looks now and waits for the answer. `rmw update install`: the one that is ready goes on.
+int studyCommand(CoreClient& client, const Options& options)
+{
+    const auto& words = options.positional;
+    constexpr std::array<std::string_view, 7> kWhat = {"focus", "toggle", "pause", "resume", "skip", "stop", "choose"};
+    if (words.empty() || words.size() > 2 || std::ranges::find(kWhat, words[0]) == kWhat.end())
+    {
+        err("rmw: usage: rmw study focus [subject] | toggle | skip | stop");
+        return Usage;
+    }
+    Json asked = {{"what", words[0]}};
+    if (words.size() == 2)
+    {
+        // "s12" is a subject as the bar says it; anything else, its name.
+        const std::string& which = words[1];
+        const bool id = which.size() > 1 && which[0] == 's' &&
+                        std::ranges::all_of(which.substr(1), [](char c) { return c >= '0' && c <= '9'; });
+        asked[id ? "subject" : "name"] = which;
+    }
+    auto done = client.call("study.do", asked, 30s);
+    return done ? Ok : failure(done.error());
+}
+
 int updateCommand(CoreClient& client, const Options& options)
 {
     const auto& words = options.positional;
@@ -1147,10 +1171,11 @@ int run(std::span<const std::string> args)
         return pluginCommand(*options);
     }
     // ("lockscreen-drawn" is rmw-bar's, not in the usage: it drew the lock screen's widgets.)
-    constexpr std::array<std::string_view, 19> kCommands = {
+    constexpr std::array<std::string_view, 20> kCommands = {
         "apps",     "apply", "validate", "status",  "history",          "restore",  "export",
         "import",   "part",  "monitors", "inspect", "action",           "settings", "autostart",
         "shutdown", "pack",  "recover",  "update",  "lockscreen-drawn",
+        "study",
     };
     if (std::ranges::find(kCommands, command) == kCommands.end())
     {
@@ -1622,6 +1647,10 @@ int run(std::span<const std::string> args)
         out(json::boolOr(*reloaded, "present", false) ? "Settings reloaded."
                                                       : "There is no settings.toml: nothing configured.");
         return Ok;
+    }
+    if (command == "study")
+    {
+        return studyCommand(client, *options);
     }
     if (command == "update")
     {

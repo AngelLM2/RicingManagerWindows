@@ -5,6 +5,7 @@
 #include "rmw/domain/Settings.hpp"
 #include "rmw/json/Json.hpp"
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -90,6 +91,38 @@ struct UpdateNotice
 };
 [[nodiscard]] json::Json noticeToJson(const UpdateNotice& notice);
 
+// The study timer as it is now, for what shows it (the island, the desktop): put in by the core. Times are
+// seconds since 1970; while it runs who shows it counts by itself, and nothing is told again until it changes.
+struct StudySubject
+{
+    std::string id;
+    std::string name;
+    domain::Color color;
+
+    friend bool operator==(const StudySubject&, const StudySubject&) = default;
+};
+struct StudyNow
+{
+    std::string phase = "idle"; // "focus", "rest", "long-rest"
+    bool held = false;
+    bool waits = false;     // for the person to begin what comes next
+    std::int64_t ends = 0;  // 0: it does not run
+    std::int64_t left = 0;  // while it does not
+    std::int64_t whole = 0; // how long the phase is
+    int round = 0;
+    int rounds = 4;
+    std::string subject;    // the one that runs, or the last one chosen
+    std::int64_t today = 0; // studied, without the focus that runs
+    std::int64_t since = 0; // when that one began; 0: none
+    std::int64_t goal = 0;  // a day; 0: none
+    int streak = 0;
+    std::array<std::int64_t, 7> week{};
+    std::vector<StudySubject> subjects;
+
+    friend bool operator==(const StudyNow&, const StudyNow&) = default;
+};
+[[nodiscard]] json::Json studyToJson(const StudyNow& study);
+
 struct Plan
 {
     std::string riceName;
@@ -108,6 +141,7 @@ struct Plan
     std::optional<domain::BuddySettings>
         buddy;                          // the person's (settings.toml), put in by the core; no rice has it
     std::optional<UpdateNotice> update; // put in by the core too
+    std::optional<StudyNow> study;      // and this; it puts nothing on the screen by itself
     // What the rice says the screen has none of (domain::Rice::none): for after(); not written.
     std::vector<std::string> none;
     // The rice's palette, "accent" first: what a color on the screen is chosen from.
