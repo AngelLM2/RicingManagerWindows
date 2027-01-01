@@ -1460,6 +1460,29 @@ void Canvas::melt(const Part& part)
            [&](float x, float y, Pixel&, Cell& cell) {
                const float px = x - part.a.x;
                const float py = y - part.a.y;
+               // The edge, as it is seen: two circles and what is between them.
+               float apart = 0.0F;
+               if (single || swallowed)
+               {
+                   apart = std::min(std::sqrt((px * px) + (py * py)) - part.ra,
+                                    std::sqrt(((px - lx) * (px - lx)) + ((py - ly) * (py - ly))) - part.rb);
+               }
+               else
+               {
+                   const float qx = std::abs((px * ly) - (py * lx)) / flat;
+                   const float qy = ((px * lx) + (py * ly)) / flat;
+                   const float k = (lengthLeft * qy) - (-dr * qx);
+                   const float m = (lengthLeft * qx) + (-dr * qy);
+                   const float square = (qx * qx) + (qy * qy);
+                   apart = k < 0.0F         ? std::sqrt(flat * square) - part.ra
+                           : k > lengthLeft ? std::sqrt(flat * (square + 1.0F - (2.0F * qy))) - part.rb
+                                            : m - part.ra;
+               }
+               if (apart > kNear)
+               {
+                   return;
+               }
+               cell.apart += part.edge * quickExp(-kEdgeMelt * apart);
                const auto ball = [&](float t, float& height, V3& n) {
                    const float cx = px - (lx * t);
                    const float cy = py - (ly * t);
@@ -1497,28 +1520,6 @@ void Canvas::melt(const Part& part)
                    t = std::clamp((-eb - (dz * std::sqrt(std::max(inner, 0.0F)))) / (2.0F * ea), 0.0F, 1.0F);
                    ball(t, height, n);
                }
-               // The edge, as it is seen: two circles and what is between them.
-               float apart = 0.0F;
-               if (single || swallowed)
-               {
-                   apart = std::min(std::sqrt((px * px) + (py * py)) - part.ra,
-                                    std::sqrt(((px - lx) * (px - lx)) + ((py - ly) * (py - ly))) - part.rb);
-               }
-               else
-               {
-                   const float qx = std::abs((px * ly) - (py * lx)) / flat;
-                   const float qy = ((px * lx) + (py * ly)) / flat;
-                   const float k = (lengthLeft * qy) - (-dr * qx);
-                   const float m = (lengthLeft * qx) + (-dr * qy);
-                   const float square = (qx * qx) + (qy * qy);
-                   apart = k < 0.0F         ? std::sqrt(flat * square) - part.ra
-                           : k > lengthLeft ? std::sqrt(flat * (square + 1.0F - (2.0F * qy))) - part.rb
-                                            : m - part.ra;
-               }
-               if (apart > kNear)
-               {
-                   return;
-               }
                const float weight = quickExp(kMelt * height);
                // (Past its edge its color gives way at once: what is near to us does not stain what is behind.)
                const float tint = quickExp(kTintMelt * (height - 18.0F - (3.2F * std::max(apart, 0.0F))));
@@ -1527,7 +1528,6 @@ void Canvas::melt(const Part& part)
                cell.normal = cell.normal + normal(n) * weight;
                cell.tinted += tint;
                cell.color = cell.color + mix(part.ca, part.cb, colored) * tint;
-               cell.apart += part.edge * quickExp(-kEdgeMelt * apart);
                cell.groups[part.group] += tint;
            });
 }
