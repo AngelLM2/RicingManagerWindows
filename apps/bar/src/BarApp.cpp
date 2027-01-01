@@ -2,6 +2,7 @@
 
 #include "AskCore.hpp"
 #include "Backdrop.hpp"
+#include "DockWidget.hpp"
 #include "EmbeddedUi.hpp"
 #include "Material.hpp"
 #include "MenuWindow.hpp"
