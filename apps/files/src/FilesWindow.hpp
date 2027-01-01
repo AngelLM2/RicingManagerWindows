@@ -19,7 +19,6 @@
 #include <stop_token>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <vector>
 
 namespace rmw::files
@@ -37,8 +36,8 @@ public:
     FolderWatch& operator=(FolderWatch&&) = delete;
 
 private:
-    wil::unique_event_nothrow m_stop;
-    std::jthread m_thread;
+    // Its thread has one too, and is never waited for: a share that does not answer would hold the window.
+    std::shared_ptr<wil::unique_event_nothrow> m_stop = std::make_shared<wil::unique_event_nothrow>();
 };
 
 // One window: where it is, what it shows, what is chosen in it. On the UI's thread.

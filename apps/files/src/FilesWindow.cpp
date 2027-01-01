@@ -18,6 +18,7 @@
 #include <cmath>
 #include <format>
 #include <set>
+#include <thread>
 #include <utility>
 
 namespace rmw::files
@@ -72,33 +73,36 @@ void setRows(slint::VectorModel<Row>& model, std::vector<Row> rows)
 
 FolderWatch::FolderWatch(const std::wstring& folder, std::function<void()> changed)
 {
-    m_stop.create(wil::EventOptions::ManualReset);
-    m_thread = std::jthread([this, folder, changed = std::move(changed)] {
+    m_stop->create(wil::EventOptions::ManualReset);
+    std::thread([stop = m_stop, folder, changed = std::move(changed)] {
         const wil::unique_hfind_change change(FindFirstChangeNotificationW(
             longPath(folder).c_str(), FALSE,
             FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_SIZE |
                 FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_ATTRIBUTES));
-        if (!change || !m_stop)
+        if (!change || !*stop)
         {
             return; // no news from there (some shares): F5 is left
         }
-        const std::array<HANDLE, 2> handles{m_stop.get(), change.get()};
+        const std::array<HANDLE, 2> handles{stop->get(), change.get()};
         while (WaitForMultipleObjects(2, handles.data(), FALSE, INFINITE) == WAIT_OBJECT_0 + 1)
         {
             // Files come many at a time (a download, a zip): once for what happens in this while.
-            if (WaitForSingleObject(m_stop.get(), 180) == WAIT_OBJECT_0)
+            if (WaitForSingleObject(stop->get(), 180) == WAIT_OBJECT_0)
             {
                 return;
             }
             FindNextChangeNotification(change.get());
             changed();
         }
-    });
+    }).detach();
 }
 
 FolderWatch::~FolderWatch()
 {
-    m_stop.SetEvent();
+    if (*m_stop)
+    {
+        m_stop->SetEvent();
+    }
 }
 
 // ---- the window ---------------------------------------------------------------------------------
