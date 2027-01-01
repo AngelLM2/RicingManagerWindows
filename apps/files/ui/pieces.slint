@@ -137,8 +137,7 @@ export component PathBar inherits Rectangle {
 
     if !root.editing: HorizontalLayout {
         x: 7px;
-        width: self.preferred-width;
-        alignment: start;
+        width: min(self.preferred-width, root.width - 14px);
         spacing: 0px;
 
         home := Pressable {
@@ -174,7 +173,10 @@ export component PathBar inherits Rectangle {
             }
 
             step := Pressable {
-                width: min(220px, words.preferred-width + 18px);
+                // The last one is cut before it goes past the end.
+                min-width: last ? min(44px, self.preferred-width) : self.preferred-width;
+                preferred-width: min(220px, words.preferred-width + 18px);
+                max-width: self.preferred-width;
                 height: 42px;
                 label: crumb.name;
                 ring-radius: 14px;
@@ -239,8 +241,10 @@ export component PathBar inherits Rectangle {
 export component SearchBox inherits Rectangle {
     callback done();        // the keyboard goes back to the files
     in property <bool> narrow;
+    in property <bool> tight;       // its picture alone, until it is wanted: the path needs the room
+    property <bool> folded: root.tight && !input.has-focus && input.text == "";
     height: 42px;
-    width: root.narrow ? 150px : 230px;
+    width: root.folded ? 42px : root.narrow ? 150px : 230px;
     horizontal-stretch: 0;
     border-radius: 21px;
     background: Theme.ink.with-alpha(6%);
@@ -258,7 +262,7 @@ export component SearchBox inherits Rectangle {
     }
 
     Icon {
-        x: 14px;
+        x: root.folded ? 12.5px : 14px;
         size: 17px;
         source: Icons.search;
         color: Theme.dim;
@@ -273,7 +277,7 @@ export component SearchBox inherits Rectangle {
 
     Rectangle {
         x: 40px;
-        width: parent.width - 40px - (input.text == "" ? 16px : 42px);
+        width: max(0px, parent.width - 40px - (input.text == "" ? 16px : 42px));
         clip: true;
 
         if input.text == "": Text {
@@ -417,7 +421,7 @@ export component MenuLayer inherits Rectangle {
         sheet := Rectangle {
             x: clamp(Files.menu-x, 8px, max(8px, root.width - self.width - 8px));
             y: clamp(Files.menu-y, 8px, max(8px, root.height - self.height - 8px));
-            width: 286px;
+            width: 300px;
             height: min(rows.preferred-height, root.height - 16px);
             border-radius: 16px;
             background: Theme.sheet;
@@ -431,7 +435,7 @@ export component MenuLayer inherits Rectangle {
                 interactive: false;
 
                 rows := VerticalLayout {
-                    width: 286px;
+                    width: 300px;
                     padding: 6px;
                     alignment: start;
                     accessible-role: AccessibleRole.list;
