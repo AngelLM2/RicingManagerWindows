@@ -1,0 +1,499 @@
+// The pieces around the files: the places at the side, the path, the search, the menu, the buttons of the
+// window.
+import { Theme, Metrics } from "../../settings/ui/theme.slint";
+import { FocusRing, IconButton, LineEdit, Pressable, Tip, TipLayer } from "../../settings/ui/controls.slint";
+import { Icon, Icons, Marks } from "marks.slint";
+import { Crumb, Files, MenuRow, Place } from "api.slint";
+import { Words } from "words.slint";
+
+// Minimize, maximize and close.
+export component FrameButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> closes;
+    in property <bool> hot: touch.has-hover;
+    callback clicked;
+    width: 42px;
+    accessible-role: AccessibleRole.button;
+    accessible-label: root.label;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    Rectangle {
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+        background: !root.hot ? transparent : root.closes ? #e5484d : Theme.ink.with-alpha(14%);
+        animate background { duration: Theme.quick; }
+
+        Icon {
+            size: 15px;
+            source: root.icon;
+            color: root.hot ? (root.closes ? white : Theme.ink) : Theme.dim;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// How full a disk is.
+export component Fullness inherits Rectangle {
+    in property <float> used;
+    height: 4px;
+    border-radius: self.height / 2;
+    background: Theme.ink.with-alpha(11%);
+    vertical-stretch: 0;
+
+    Rectangle {
+        x: 0;
+        width: max(parent.height, parent.width * clamp(root.used, 0, 1));
+        border-radius: parent.border-radius;
+        background: root.used > 0.9 ? Theme.alert : Theme.accent;
+    }
+}
+
+export component PlaceRow inherits Pressable {
+    in property <Place> place;
+    in property <bool> selected;
+    in property <bool> bare;    // the picture alone
+    property <bool> drive: root.place.what == "drive";
+    label: root.place.name != "" ? root.place.name : Words.place(root.place.what);
+    height: root.drive && root.place.used >= 0 && !root.bare ? 50px : 40px;
+    vertical-stretch: 0;
+    border-radius: 12px;
+    ring-radius: 12px;
+    background: root.selected ? Theme.accent.with-alpha(18%) : Theme.ink.with-alpha(root.has-hover ? 7% : 0%);
+    animate background { duration: Theme.quick; }
+    accessible-item-selected: root.selected;
+
+    Icon {
+        x: root.bare ? (parent.width - self.width) / 2 : 13px;
+        y: root.drive && !root.bare && root.place.used >= 0 ? 9px : (parent.height - self.height) / 2;
+        size: 19px;
+        source: Marks.place(root.place.what);
+        color: root.selected ? Theme.accent : Theme.dim;
+    }
+
+    if !root.bare: Text {
+        x: 44px;
+        y: root.drive && root.place.used >= 0 ? 8px : 0px;
+        width: parent.width - 54px;
+        height: root.drive && root.place.used >= 0 ? 21px : parent.height;
+        text: root.label;
+        color: root.selected || root.has-hover ? Theme.ink : Theme.ink.mix(Theme.dim, 55%);
+        font-size: 14px;
+        font-weight: root.selected ? 700 : 500;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+
+    if root.drive && root.place.used >= 0 && !root.bare: Fullness {
+        x: 44px;
+        y: 35px;
+        width: parent.width - 60px;
+        used: root.place.used;
+    }
+}
+
+// The path: each folder of it is a button, and the empty part (or F4, Ctrl+L) turns it into a box to write in.
+export component PathBar inherits Rectangle {
+    out property <bool> editing;
+    callback done();
+    height: 42px;
+    min-width: 120px;
+    horizontal-stretch: 3;
+    border-radius: 21px;
+    background: Theme.ink.with-alpha(free.has-hover && !root.editing ? 8% : 6%);
+    border-width: root.editing ? 2px : 0px;
+    border-color: Theme.accent;
+    clip: true;
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: @tr("Path");
+
+    public function edit() {
+        box.text = Files.here;
+        root.editing = true;
+        box.focus();
+        box.select-all();
+    }
+
+    public function leave() {
+        root.editing = false;
+    }
+
+    free := TouchArea {
+        enabled: !root.editing;
+        mouse-cursor: MouseCursor.text;
+        clicked => {
+            root.edit();
+        }
+    }
+
+    if !root.editing: HorizontalLayout {
+        x: 7px;
+        width: self.preferred-width;
+        alignment: start;
+        spacing: 0px;
+
+        home := Pressable {
+            width: 34px;
+            height: 42px;
+            label: Words.place("home");
+            ring-radius: 14px;
+            Rectangle {
+                width: 32px;
+                height: 30px;
+                border-radius: 15px;
+                background: Theme.ink.with-alpha(parent.has-hover ? 10% : 0%);
+                Icon {
+                    size: 17px;
+                    source: Icons.home;
+                    color: Files.here == "" ? Theme.accent : Theme.dim;
+                }
+            }
+            clicked => {
+                Files.go("");
+            }
+        }
+
+        for crumb[i] in Files.crumbs: HorizontalLayout {
+            property <bool> last: i == Files.crumbs.length - 1;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    size: 14px;
+                    source: Icons.right;
+                    color: Theme.dim.with-alpha(60%);
+                }
+            }
+
+            step := Pressable {
+                width: min(220px, words.preferred-width + 18px);
+                height: 42px;
+                label: crumb.name;
+                ring-radius: 14px;
+                Rectangle {
+                    height: 30px;
+                    border-radius: 15px;
+                    background: Theme.ink.with-alpha(step.has-hover ? 10% : 0%);
+                    words := Text {
+                        x: 9px;
+                        width: parent.width - 18px;
+                        text: crumb.name;
+                        color: last ? Theme.ink : Theme.dim;
+                        font-size: 14px;
+                        font-weight: last ? 700 : 500;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: AccessibleRole.none;
+                    }
+                }
+                clicked => {
+                    Files.go(crumb.path);
+                }
+            }
+        }
+    }
+
+    box := TextInput {
+        visible: root.editing;
+        x: 18px;
+        width: parent.width - 36px;
+        height: 100%;
+        enabled: root.editing;
+        color: Theme.ink;
+        font-size: 14px;
+        vertical-alignment: center;
+        single-line: true;
+        selection-background-color: Theme.accent;
+        selection-foreground-color: Theme.on;
+        accessible-role: AccessibleRole.text-input;
+        accessible-label: @tr("Path");
+        accepted => {
+            root.editing = false;
+            Files.go-typed(self.text);
+            root.done();
+        }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.editing = false;
+                root.done();
+                return accept;
+            }
+            reject
+        }
+        changed has-focus => {
+            if (!self.has-focus) {
+                root.editing = false;
+            }
+        }
+    }
+}
+
+export component SearchBox inherits Rectangle {
+    callback done();        // the keyboard goes back to the files
+    in property <bool> narrow;
+    height: 42px;
+    width: root.narrow ? 150px : 230px;
+    horizontal-stretch: 0;
+    border-radius: 21px;
+    background: Theme.ink.with-alpha(6%);
+    border-width: input.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-role: AccessibleRole.groupbox;
+
+    public function take() {
+        input.focus();
+        input.select-all();
+    }
+
+    public function empty() {
+        input.text = "";
+    }
+
+    Icon {
+        x: 14px;
+        size: 17px;
+        source: Icons.search;
+        color: Theme.dim;
+    }
+
+    TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => {
+            input.focus();
+        }
+    }
+
+    Rectangle {
+        x: 40px;
+        width: parent.width - 40px - (input.text == "" ? 16px : 42px);
+        clip: true;
+
+        if input.text == "": Text {
+            width: 100%;
+            height: 100%;
+            text: @tr("Search here");
+            color: Theme.dim;
+            font-size: 14px;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: AccessibleRole.none;
+        }
+
+        input := TextInput {
+            width: 100%;
+            height: 100%;
+            color: Theme.ink;
+            font-size: 14px;
+            vertical-alignment: center;
+            single-line: true;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.on;
+            accessible-role: AccessibleRole.text-input;
+            accessible-label: @tr("Search here");
+            edited => {
+                Files.filter(self.text);
+            }
+            accepted => {
+                Files.search(self.text);
+            }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    self.text = "";
+                    Files.filter("");
+                    root.done();
+                    return accept;
+                }
+                if (event.text == Key.DownArrow) {
+                    root.done();
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+
+    if input.text != "": IconButton {
+        x: parent.width - 38px;
+        size: 32px;
+        icon: Icons.close;
+        label: @tr("Clear the search");
+        clicked => {
+            input.text = "";
+            Files.filter("");
+            root.done();
+        }
+    }
+}
+
+// The menu of a right click: ours, in the look's colors.
+export component MenuLayer inherits Rectangle {
+    callback done();
+    property <length> row-height: 36px;
+    property <int> at: -1;      // where the keyboard is
+    visible: Files.menu-open;
+
+    public function take() {
+        root.at = -1;
+        keys.focus();
+    }
+
+    function away() {
+        Files.menu-away();
+        root.done();
+    }
+
+    function pick(index: int) {
+        if (index >= 0 && index < Files.menu.length && Files.menu[index].id != "" && Files.menu[index].enabled) {
+            root.away();
+            Files.act(Files.menu[index].id);
+        }
+    }
+
+    function can(index: int) -> bool {
+        return index >= 0 && index < Files.menu.length && Files.menu[index].id != "" && Files.menu[index].enabled;
+    }
+
+    // At most two rows in a row cannot be chosen (a line, and one that is off): looked at one by one.
+    function step(by: int) {
+        if (root.can(root.at + by)) {
+            root.at += by;
+        } else if (root.can(root.at + 2 * by)) {
+            root.at += 2 * by;
+        } else if (root.can(root.at + 3 * by)) {
+            root.at += 3 * by;
+        } else if (root.can(root.at + 4 * by)) {
+            root.at += 4 * by;
+        }
+    }
+
+    if Files.menu-open: TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.away();
+            }
+        }
+        scroll-event(event) => {
+            accept
+        }
+    }
+
+    keys := FocusScope {
+        enabled: Files.menu-open;
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.away();
+            } else if (event.text == Key.DownArrow) {
+                root.step(1);
+            } else if (event.text == Key.UpArrow) {
+                root.step(-1);
+            } else if (event.text == "\n" || event.text == " ") {
+                root.pick(root.at);
+            }
+            accept
+        }
+    }
+
+    if Files.menu-open: Rectangle {
+        // A soft shadow, in a few steps: the software renderer has none.
+        for i in 5: Rectangle {
+            x: sheet.x - (i + 1) * 3px;
+            y: sheet.y - i * 2.5px;
+            width: sheet.width + (i + 1) * 6px;
+            height: sheet.height + i * 5px + 9px;
+            border-radius: 17px + i * 3px;
+            background: #00000007;
+        }
+
+        sheet := Rectangle {
+            x: clamp(Files.menu-x, 8px, max(8px, root.width - self.width - 8px));
+            y: clamp(Files.menu-y, 8px, max(8px, root.height - self.height - 8px));
+            width: 286px;
+            height: rows.preferred-height;
+            border-radius: 16px;
+            background: Theme.sheet;
+            border-width: 1px;
+            border-color: Theme.ink.with-alpha(12%);
+
+            rows := VerticalLayout {
+                padding: 6px;
+                alignment: start;
+                accessible-role: AccessibleRole.list;
+
+                for item[i] in Files.menu: Rectangle {
+                    property <bool> on: item.id != "" && item.enabled && (touch.has-hover || root.at == i);
+                    height: item.id == "" ? 9px : root.row-height;
+                    border-radius: 11px;
+                    background: self.on ? Theme.accent.with-alpha(20%) : transparent;
+                    accessible-role: AccessibleRole.list-item;
+                    accessible-label: Words.act(item.id);
+                    accessible-enabled: item.enabled;
+                    accessible-action-default => {
+                        root.pick(i);
+                    }
+
+                    if item.id == "": Rectangle {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        height: 1px;
+                        background: Theme.ink.with-alpha(10%);
+                    }
+
+                    if item.id != "": Rectangle {
+                        opacity: item.enabled ? 1 : 0.38;
+                        Icon {
+                            x: 12px;
+                            size: 17px;
+                            visible: !item.id.starts-with("sort") || item.checked;
+                            source: item.id.starts-with("sort") ? Icons.check : Marks.act(item.id);
+                            color: on || item.checked ? Theme.accent : Theme.dim;
+                        }
+
+                        Text {
+                            x: 42px;
+                            width: parent.width - 54px - short.preferred-width;
+                            height: 100%;
+                            text: Words.act(item.id);
+                            color: Theme.ink;
+                            font-size: 14px;
+                            font-weight: item.checked ? 700 : 500;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            accessible-role: AccessibleRole.none;
+                        }
+
+                        short := Text {
+                            x: parent.width - self.preferred-width - 12px;
+                            height: 100%;
+                            text: Words.keys(item.id);
+                            color: Theme.dim;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                            accessible-role: AccessibleRole.none;
+                        }
+                    }
+
+                    touch := TouchArea {
+                        clicked => {
+                            root.pick(i);
+                        }
+                        changed has-hover => {
+                            if (self.has-hover) {
+                                root.at = -1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

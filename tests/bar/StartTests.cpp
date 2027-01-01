@@ -121,4 +121,28 @@ TEST(StartWinKey, AloneOpensOursAnyShortcutStaysWindows)
     EXPECT_EQ(tracker.key(VK_LWIN, false), Pass);
 }
 
+TEST(StartWinKey, WithEOpensOurFilesWhenThePersonWantsThem)
+{
+    using enum WinKeyTracker::Verdict;
+    WinKeyTracker tracker;
+    EXPECT_EQ(tracker.key('E', true, false, true), Pass); // an e, written
+    EXPECT_EQ(tracker.key('E', false, false, true), Pass);
+    EXPECT_EQ(tracker.key(VK_LWIN, true, false, true), Pass);
+    EXPECT_EQ(tracker.key('E', true, false, true), OpenFiles);
+    EXPECT_EQ(tracker.key('E', true, false, true), Swallow); // held: one window
+    EXPECT_EQ(tracker.key('E', false, false, true), Swallow);
+    EXPECT_EQ(tracker.key(VK_LWIN, false, false, true), Pass); // Win was not alone
+    // Ctrl+Win+E and the others stay as they were.
+    EXPECT_EQ(tracker.key(VK_LWIN, true, false, true), Pass);
+    EXPECT_EQ(tracker.key('E', true, false, true, true), Pass);
+    EXPECT_EQ(tracker.key('E', false, false, true, true), Pass);
+    EXPECT_EQ(tracker.key(VK_LWIN, false, false, true), Pass);
+    // Win let go before the E.
+    EXPECT_EQ(tracker.key(VK_LWIN, true, false, true), Pass);
+    EXPECT_EQ(tracker.key('E', true, false, true), OpenFiles);
+    EXPECT_EQ(tracker.key(VK_LWIN, false, false, true), Pass);
+    EXPECT_EQ(tracker.key('E', false, false, true), Swallow);
+    EXPECT_EQ(tracker.key('E', true, false, true), Pass);
+}
+
 } // namespace

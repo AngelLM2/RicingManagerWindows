@@ -1,0 +1,490 @@
+// The files: a grid of large icons or a list. The window draws the cells C++ gives it, which are only those in
+// sight (FilesWindow::showCells); one area under them all hears the mouse, and C++ works out what is there.
+import { Theme, Metrics } from "../../settings/ui/theme.slint";
+import { Icon, Icons, Marks } from "marks.slint";
+import { Cell, Files } from "api.slint";
+import { Words } from "words.slint";
+
+component GridCell inherits Rectangle {
+    in property <Cell> cell;
+    in property <bool> renaming;
+    property <bool> hover: Files.hovered == root.cell.index;
+    property <bool> target: Files.target == root.cell.index;
+    border-radius: 18px;
+    background: root.target ? Theme.accent.with-alpha(30%)
+        : root.cell.chosen ? Theme.accent.with-alpha(root.hover ? 27% : 21%) : Theme.ink.with-alpha(root.hover ? 6% : 0%);
+    border-width: root.target ? 2px : root.cell.current ? 1.5px : 0px;
+    border-color: root.target ? Theme.accent : Theme.accent.with-alpha(60%);
+
+    Rectangle {
+        y: 12px;
+        height: 100px;
+        opacity: root.cell.faint ? 0.45 : 1;
+
+        if root.cell.has-icon: Image {
+            // Made for this very place, pixel for pixel: the software renderer takes the nearest one.
+            width: self.source.width * 1phx;
+            height: self.source.height * 1phx;
+            y: (parent.height - self.height) / 2;
+            source: root.cell.icon;
+            accessible-role: AccessibleRole.none;
+        }
+
+        if root.cell.video && root.cell.thumbnail: Rectangle {
+            width: 34px;
+            height: 34px;
+            border-radius: 17px;
+            background: #00000088;
+            Icon {
+                size: 16px;
+                source: Icons.play;
+                color: white;
+            }
+        }
+    }
+
+    if !root.renaming: Text {
+        x: 10px;
+        y: 118px;
+        width: parent.width - 20px;
+        height: 36px;
+        text: root.cell.name;
+        color: root.cell.faint ? Theme.dim : Theme.ink;
+        font-size: 13px;
+        font-weight: root.cell.chosen ? 600 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: top;
+        wrap: word-wrap;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+}
+
+component ListCell inherits Rectangle {
+    in property <Cell> cell;
+    in property <bool> renaming;
+    in property <length> date-at;
+    in property <length> size-at;
+    property <bool> hover: Files.hovered == root.cell.index;
+    property <bool> target: Files.target == root.cell.index;
+    border-radius: 12px;
+    background: root.target ? Theme.accent.with-alpha(30%)
+        : root.cell.chosen ? Theme.accent.with-alpha(root.hover ? 27% : 21%) : Theme.ink.with-alpha(root.hover ? 6% : 0%);
+    border-width: root.target ? 2px : root.cell.current ? 1.5px : 0px;
+    border-color: root.target ? Theme.accent : Theme.accent.with-alpha(60%);
+
+    Rectangle {
+        x: 10px;
+        width: 30px;
+        opacity: root.cell.faint ? 0.45 : 1;
+        if root.cell.has-icon: Image {
+            width: self.source.width * 1phx;
+            height: self.source.height * 1phx;
+            source: root.cell.icon;
+            accessible-role: AccessibleRole.none;
+        }
+    }
+
+    if !root.renaming: Text {
+        x: 52px;
+        width: root.date-at - 64px;
+        height: 100%;
+        text: root.cell.under == "" ? root.cell.name : root.cell.name + "   " + root.cell.under;
+        color: root.cell.faint ? Theme.dim : Theme.ink;
+        font-size: 14px;
+        font-weight: root.cell.chosen ? 600 : 500;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+
+    Text {
+        x: root.date-at;
+        width: root.size-at - root.date-at - 12px;
+        height: 100%;
+        text: root.cell.date;
+        color: Theme.dim;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: AccessibleRole.none;
+    }
+
+    Text {
+        x: root.size-at;
+        width: parent.width - root.size-at - 16px;
+        height: 100%;
+        text: root.cell.size;
+        color: Theme.dim;
+        font-size: 13px;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        accessible-role: AccessibleRole.none;
+    }
+}
+
+component ColumnName inherits Rectangle {
+    in property <string> text;
+    in property <int> by;
+    in property <bool> right;
+    accessible-role: AccessibleRole.button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        Files.sort-by(root.by);
+    }
+
+    HorizontalLayout {
+        alignment: root.right ? end : start;
+        spacing: 4px;
+        Text {
+            text: root.text;
+            color: touch.has-hover || Files.sort == root.by ? Theme.ink : Theme.dim;
+            font-size: 12.5px;
+            font-weight: 600;
+            vertical-alignment: center;
+            accessible-role: AccessibleRole.none;
+        }
+
+        if Files.sort == root.by: VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 13px;
+                source: Files.descending ? Icons.down : Icons.up;
+                color: Theme.accent;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            Files.sort-by(root.by);
+        }
+    }
+}
+
+export component FilesView inherits Rectangle {
+    in-out property <length> scroll;            // where it is going
+    in-out property <duration> glide: 0ms;      // how long it takes: the wheel's, and nothing else's
+    out property <length> seen: root.scroll;    // where it is
+    animate seen { duration: root.glide; easing: ease-out; }
+
+    // How the cells are laid out; FilesWindow reads these for its own sums (rmw::files::Cells).
+    out property <length> side: Files.as-list ? 20px : 20px;
+    out property <length> above: 6px;
+    out property <length> gap: Files.as-list ? 2px : 8px;
+    out property <int> columns: Files.as-list ? 1 : max(1, floor((self.width - 2 * self.side + self.gap) / 156px));
+    out property <length> cell-width: (self.width - 2 * self.side + self.gap) / self.columns;
+    out property <length> cell-height: Files.as-list ? 46px : 168px;
+    out property <length> view-height: area.height;
+    property <length> whole: Files.count == 0 ? 0px
+        : 2 * self.above + ceil(Files.count / self.columns) * self.cell-height - self.gap;
+    property <length> furthest: max(0px, self.whole - area.height);
+    property <length> date-at: self.cell-width - self.gap - (self.width > 640px ? 290px : 240px);
+    property <length> size-at: self.cell-width - self.gap - 110px;
+    property <length> head: Files.as-list ? 34px : 0px;
+    callback taken();       // a click: the keyboard is the files'
+
+    changed seen => {
+        Files.layout();
+    }
+    changed width => {
+        Files.layout();
+    }
+    changed view-height => {
+        root.scroll = clamp(root.scroll, 0px, root.furthest);
+        Files.layout();
+    }
+    changed furthest => {
+        if (root.scroll > root.furthest) {
+            root.glide = 0ms;
+            root.scroll = root.furthest;
+        }
+    }
+
+    pure function cell-x(index: int) -> length {
+        return root.side + mod(index, root.columns) * root.cell-width;
+    }
+    pure function cell-y(index: int) -> length {
+        return root.above + floor(index / root.columns) * root.cell-height;
+    }
+
+    if Files.as-list && Files.count > 0: Rectangle {
+        x: root.side;
+        y: 0px;
+        width: root.cell-width - root.gap;
+        height: root.head;
+
+        ColumnName {
+            x: 52px;
+            width: root.date-at - 64px;
+            text: @tr("Name");
+            by: 0;
+        }
+
+        ColumnName {
+            x: root.date-at;
+            width: 120px;
+            text: @tr("Date");
+            by: 1;
+        }
+
+        ColumnName {
+            x: root.size-at;
+            width: parent.width - root.size-at - 16px;
+            text: @tr("Size");
+            by: 2;
+            right: true;
+        }
+    }
+
+    area := Rectangle {
+        y: root.head;
+        height: root.height - root.head;
+        clip: true;
+        accessible-role: AccessibleRole.list;
+        accessible-label: Files.title != "" ? Files.title : Words.place(Files.what);
+
+        mouse := TouchArea {
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button != PointerEventButton.middle) {
+                    root.taken();
+                    Files.pressed(self.mouse-x, self.mouse-y + root.seen, event.modifiers.control, event.modifiers.shift,
+                        event.button == PointerEventButton.right);
+                } else if (event.kind == PointerEventKind.up) {
+                    Files.released(self.mouse-x, self.mouse-y + root.seen);
+                } else if (event.kind == PointerEventKind.cancel) {
+                    Files.cancelled();
+                } else if (event.kind == PointerEventKind.move) {
+                    Files.moved(self.mouse-x, self.mouse-y + root.seen);
+                }
+            }
+            double-clicked => {
+                Files.double-clicked(self.mouse-x, self.mouse-y + root.seen);
+            }
+            scroll-event(event) => {
+                root.glide = Theme.motion ? 110ms : 0ms;
+                root.scroll = clamp(root.scroll - event.delta-y * 1.6, 0px, root.furthest);
+                accept
+            }
+            changed has-hover => {
+                if (!self.has-hover) {
+                    Files.left();
+                }
+            }
+        }
+
+        for cell in Files.cells: Rectangle {
+            visible: cell.there;
+            x: root.cell-x(cell.index);
+            y: root.cell-y(cell.index) - root.seen;
+            width: root.cell-width - root.gap;
+            height: root.cell-height - root.gap;
+            accessible-role: AccessibleRole.list-item;
+            accessible-label: cell.name;
+            accessible-description: cell.date + " " + cell.size;
+            accessible-item-selected: cell.chosen;
+            accessible-item-index: cell.index;
+            accessible-item-count: Files.count;
+            accessible-action-default => {
+                Files.open-index(cell.index);
+            }
+
+            if cell.there && !Files.as-list: GridCell {
+                cell: cell;
+                renaming: Files.renaming == cell.index;
+            }
+
+            if cell.there && Files.as-list: ListCell {
+                cell: cell;
+                renaming: Files.renaming == cell.index;
+                date-at: root.date-at;
+                size-at: root.size-at;
+            }
+        }
+
+        // The name being changed, in its place.
+        if Files.renaming >= 0: Rectangle {
+            x: root.cell-x(Files.renaming) + (Files.as-list ? 44px : 2px);
+            y: root.cell-y(Files.renaming) - root.seen + (Files.as-list ? 5px : 116px);
+            width: Files.as-list ? root.date-at - 52px : root.cell-width - root.gap - 4px;
+            height: 34px;
+            border-radius: 10px;
+            background: Theme.sheet;
+            border-width: 2px;
+            border-color: Files.rename-problem != "" ? Theme.alert : Theme.accent;
+
+            Rectangle {
+                x: 8px;
+                width: parent.width - 16px;
+                clip: true;
+                name := TextInput {
+                    property <length> shift;
+                    property <length> room: parent.width - 2px;
+                    property <length> wide: max(self.room, self.preferred-width);
+                    x: self.preferred-width < self.room ? 0px : min(0px, max(self.room - self.wide, self.shift));
+                    width: self.wide;
+                    height: 100%;
+                    text: Files.rename-text;
+                    color: Theme.ink;
+                    font-size: 13.5px;
+                    horizontal-alignment: Files.as-list ? TextHorizontalAlignment.left : TextHorizontalAlignment.center;
+                    vertical-alignment: center;
+                    single-line: true;
+                    selection-background-color: Theme.accent;
+                    selection-foreground-color: Theme.on;
+                    accessible-role: AccessibleRole.text-input;
+                    accessible-label: Words.act("rename");
+                    cursor-position-changed(position) => {
+                        if (position.x + self.shift < 0px) {
+                            self.shift = -position.x;
+                        } else if (position.x + self.shift > self.room - 2px) {
+                            self.shift = self.room - 2px - position.x;
+                        }
+                    }
+                    edited => {
+                        Files.rename-typed(self.text);
+                    }
+                    accepted => {
+                        Files.renamed(self.text, false);
+                    }
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape) {
+                            Files.rename-cancelled();
+                            return accept;
+                        }
+                        reject
+                    }
+                    // Left with another name in it: an answer too, as in Windows.
+                    changed has-focus => {
+                        if (!self.has-focus) {
+                            Files.renamed(self.text, true);
+                        }
+                    }
+                }
+            }
+
+            init => {
+                name.focus();
+                name.set-selection-offsets(0, Files.rename-stem);
+            }
+        }
+
+        if Files.renaming >= 0 && Files.rename-problem != "": Rectangle {
+            x: clamp(root.cell-x(Files.renaming) + (Files.as-list ? 44px : 2px), 4px, max(4px, root.width - self.width - 4px));
+            y: root.cell-y(Files.renaming) - root.seen + (Files.as-list ? 43px : 154px);
+            width: why.preferred-width + 22px;
+            height: 30px;
+            border-radius: 9px;
+            background: Theme.ink;
+            why := Text {
+                text: Words.name-problem(Files.rename-problem);
+                color: Theme.bg;
+                font-size: 12.5px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+
+        if Files.banding: Rectangle {
+            x: Files.band-x;
+            y: Files.band-y - root.seen;
+            width: Files.band-width;
+            height: Files.band-height;
+            border-radius: min(8px, min(self.width, self.height) / 2);
+            background: Theme.accent.with-alpha(16%);
+            border-width: 1.5px;
+            border-color: Theme.accent.with-alpha(80%);
+        }
+
+        if Files.target-here: Rectangle {
+            x: 8px;
+            y: 2px;
+            width: parent.width - 16px;
+            height: parent.height - 10px;
+            border-radius: 18px;
+            background: Theme.accent.with-alpha(7%);
+            border-width: 2px;
+            border-color: Theme.accent;
+        }
+    }
+
+    // How far down it is.
+    if root.furthest > 1px: Rectangle {
+        x: parent.width - 14px;
+        y: root.head;
+        width: 14px;
+        height: area.height;
+
+        thumb := Rectangle {
+            property <length> run: parent.height - 12px - self.height;
+            y: 4px + self.run * clamp(root.seen / root.furthest, 0, 1);
+            width: grab.has-hover || grab.pressed ? 7px : 4px;
+            height: max(40px, (parent.height - 12px) * min(1, area.height / root.whole));
+            border-radius: self.width / 2;
+            background: Theme.ink.with-alpha(grab.has-hover || grab.pressed ? 45% : 20%);
+        }
+
+        grab := TouchArea {
+            property <length> from-y;
+            property <length> from-scroll;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.glide = 0ms;
+                    // On the bar beside the thumb: it comes under the pointer.
+                    if (self.mouse-y < thumb.y || self.mouse-y > thumb.y + thumb.height) {
+                        root.scroll = clamp((self.mouse-y - 4px - thumb.height / 2) / max(1px, thumb.run), 0, 1) * root.furthest;
+                    }
+                    self.from-y = self.mouse-y;
+                    self.from-scroll = root.scroll;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.scroll = clamp(self.from-scroll + (self.mouse-y - self.from-y) / max(1px, thumb.run) * root.furthest, 0px, root.furthest);
+                }
+            }
+        }
+    }
+
+    // Nothing to show: why.
+    if Files.count == 0 && !Files.loading: VerticalLayout {
+        alignment: center;
+        spacing: 10px;
+        padding: 24px;
+
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 96px;
+                height: 96px;
+                border-radius: 48px;
+                background: Theme.accent.with-alpha(14%);
+                Icon {
+                    size: 42px;
+                    source: Files.problem != "" ? Icons.info : Files.found ? Icons.search : Icons.files;
+                    color: Files.problem != "" ? Theme.alert : Theme.accent;
+                }
+            }
+        }
+
+        Text {
+            text: Files.problem != "" ? Words.problem(Files.problem)
+                : Files.searching ? @tr("Searching…")
+                : Files.found ? @tr("Nothing found") : @tr("This folder is empty");
+            color: Theme.ink;
+            font-family: Theme.title-font;
+            font-size: 21px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        if Files.problem == "" && !Files.searching: Text {
+            text: Files.found ? @tr("Try fewer letters, or press Enter to search in the folders inside too.") : @tr("Drop files here, or make a folder.");
+            color: Theme.dim;
+            font-size: 14px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}

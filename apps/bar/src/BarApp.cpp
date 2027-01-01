@@ -4,6 +4,7 @@
 #include "Backdrop.hpp"
 #include "DockWidget.hpp"
 #include "EmbeddedUi.hpp"
+#include "Folders.hpp"
 #include "Material.hpp"
 #include "MenuWindow.hpp"
 #include "Offscreen.hpp"
@@ -1465,6 +1466,7 @@ void BarApp::present(bar::Plan plan, bool everything)
         m_start.reset();
     }
     m_startPlan = plan.start;
+    folders::choose(plan.ownFiles, m_planFile.parent_path().parent_path());
     setStartOpener(m_start ? std::function<bool()>([this] {
         openStart(false);
         return true;
@@ -1475,7 +1477,8 @@ void BarApp::present(bar::Plan plan, bool everything)
         if (!m_winKey)
         {
             m_winKey = std::make_unique<WinKeyHook>(
-                [this] { slint::invoke_from_event_loop([this] { openStart(true); }); });
+                [this] { slint::invoke_from_event_loop([this] { openStart(true); }); },
+                [] { folders::open({}, "bar: Win+E"); });
         }
     }
     else

@@ -281,6 +281,12 @@ public:
             settings.updates = s.enumeration<UpdateMode>("mode", kUpdateModeNames).value_or(settings.updates);
             s.reportUnknownKeys();
         }
+        if (const auto* files = t.table("files"))
+        {
+            TableReader s(*files, "files", m_diagnostics);
+            settings.ownFiles = s.boolean("use_ours").value_or(false);
+            s.reportUnknownKeys();
+        }
         if (const auto* buddy = t.table("buddy"))
         {
             TableReader b(*buddy, "buddy", m_diagnostics);
@@ -925,6 +931,10 @@ std::string writeSettings(const Settings& settings)
     if (settings.updates != UpdateMode::Auto)
     {
         text += "\n[updates]\nmode = " + tomlQuote(toString(settings.updates)) + "\n";
+    }
+    if (settings.ownFiles)
+    {
+        text += "\n[files]\nuse_ours = true\n";
     }
     if (settings.buddy != BuddySettings{})
     {

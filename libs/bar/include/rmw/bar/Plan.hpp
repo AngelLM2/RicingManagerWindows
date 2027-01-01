@@ -102,6 +102,7 @@ struct Plan
     PlanSources sources;
     std::vector<PlanPlugin> plugins;
     std::vector<PlanAppIcon> appIcons;
+    bool ownFiles = false; // folders open in rmw-files (the person's choice, put in by the core; no rice has it)
 
     [[nodiscard]] bool isOff(std::string_view part) const noexcept;
 };

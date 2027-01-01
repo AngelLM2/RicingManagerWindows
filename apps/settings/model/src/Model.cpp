@@ -962,6 +962,7 @@ domain::Settings mergeSettings(const domain::Settings& base, const domain::Setti
     take(merged.startWinKey, base.startWinKey, edited.startWinKey);
     take(merged.machineIcons, base.machineIcons, edited.machineIcons);
     take(merged.updates, base.updates, edited.updates);
+    take(merged.ownFiles, base.ownFiles, edited.ownFiles);
     take(merged.buddy, base.buddy, edited.buddy);
     take(merged.hotkeys, base.hotkeys, edited.hotkeys);
     take(merged.rules, base.rules, edited.rules);

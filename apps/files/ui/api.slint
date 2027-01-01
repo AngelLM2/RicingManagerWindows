@@ -1,0 +1,135 @@
+// What FilesWindow (C++) and the window say to each other.
+export struct Place {
+    path: string,       // "" the start page; "bin" the Recycle Bin
+    what: string,       // "desktop", "downloads"... (Words.place); "drive": `name` says it
+    name: string,
+    icon: image,        // the shell's own, for the start page (the look's icon pack shows in it)
+    used: float,        // a drive: how full it is, 0..1; less than 0: not known
+    room: string,       // "120 GB" free
+    whole: string,      // of "476 GB"
+}
+
+export struct Crumb {
+    name: string,
+    path: string,
+}
+
+// One thing of the folder. The window has as many of these as it shows, and each one is another thing as it
+// scrolls.
+export struct Cell {
+    there: bool,
+    index: int,
+    name: string,
+    date: string,
+    size: string,
+    under: string,      // where a search found it
+    icon: image,
+    has-icon: bool,
+    thumbnail: bool,    // `icon` is a picture of what it holds
+    video: bool,
+    chosen: bool,
+    current: bool,      // the keyboard is on it
+    faint: bool,        // hidden, or cut and not pasted yet
+}
+
+export struct Recent {
+    name: string,
+    path: string,
+    when: string,
+    icon: image,
+    has-icon: bool,
+    thumbnail: bool,
+}
+
+// A row of the menu. Words.act says it.
+export struct MenuRow {
+    id: string,         // "": a line between two groups
+    enabled: bool,
+    checked: bool,
+}
+
+export global Files {
+    // ---- where it is ----
+    in-out property <string> here;              // the folder's path; "" the start page
+    in-out property <string> title;             // its name; "": Words.place(what)
+    in-out property <string> what: "home";
+    in-out property <[Crumb]> crumbs;
+    in-out property <bool> can-back;
+    in-out property <bool> can-forward;
+    in-out property <bool> can-up;
+    in-out property <[Place]> places;
+    in-out property <[Place]> drives;
+    in-out property <[Recent]> recent;
+
+    // ---- what it shows ----
+    in-out property <[Cell]> cells;
+    in-out property <int> count;
+    in-out property <int> chosen;
+    in-out property <string> chosen-size;
+    in-out property <bool> as-list;
+    in-out property <int> sort;                 // 0 name, 1 date, 2 size, 3 kind
+    in-out property <bool> descending;
+    in-out property <bool> loading;
+    in-out property <bool> searching;           // below the folder, still going
+    in-out property <bool> found;               // what it shows is what a search found
+    in-out property <bool> found-all;           // and it stopped at the limit
+    in-out property <string> problem;           // why the folder cannot be read (Words.problem)
+    in-out property <int> hovered: -1;
+    in-out property <int> target: -1;           // what is being carried would fall in it
+    in-out property <bool> target-here;         // or in the folder itself
+    in-out property <bool> banding;
+    in-out property <length> band-x;
+    in-out property <length> band-y;
+    in-out property <length> band-width;
+    in-out property <length> band-height;
+
+    // ---- changing a name ----
+    in-out property <int> renaming: -1;
+    in-out property <string> rename-text;
+    in-out property <int> rename-stem;
+    in-out property <string> rename-problem;
+
+    // ---- the menu, and what the window says ----
+    in-out property <[MenuRow]> menu;
+    in-out property <bool> menu-open;
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
+    in-out property <string> notice;            // Words.notice; "": nothing
+    in-out property <string> notice-detail;
+    in-out property <bool> notice-bad;
+    in-out property <bool> notice-undo;
+
+    callback go(string);
+    callback go-typed(string);                  // a path written by hand
+    callback back();
+    callback forward();
+    callback up();
+    callback refresh();
+    callback open-recent(string);
+    callback act(string);                       // a row of the menu, or a button
+    callback sort-by(int);
+    callback show-as-list(bool);
+    callback filter(string);
+    callback search(string);
+    callback stop-search();
+    callback layout();                          // the view has another size, or another place
+    // In logical pixels, from the top left of what scrolls.
+    callback pressed(length, length, bool, bool, bool);     // ctrl, shift, the right button
+    callback moved(length, length);
+    callback released(length, length);
+    callback cancelled();
+    callback left();
+    callback double-clicked(length, length);
+    callback open-index(int);                   // Narrator's "do the default action"
+    callback key(string, bool, bool, bool) -> bool;         // ctrl, shift, alt
+    callback renamed(string, bool);              // true: the box was left, with no Enter
+    callback rename-typed(string);
+    callback rename-cancelled();
+    callback menu-away();
+    callback sort-menu(length, length);
+    callback undo();
+    callback notice-away();
+    callback minimize();
+    callback maximize();
+    callback close();
+}

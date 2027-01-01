@@ -58,6 +58,22 @@ TEST(SettingsFile, SaysHowANewVersionArrives)
                      .has_value());
 }
 
+TEST(SettingsFile, SaysWhoOpensFolders)
+{
+    EXPECT_FALSE(rmw::domain::Settings{}.ownFiles);
+    EXPECT_EQ(rmw::domain::writeSettings({}).find("[files]"), std::string::npos);
+    rmw::domain::Diagnostics diagnostics;
+    const auto settings =
+        rmw::domain::parseSettings("schema = 1\n[files]\nuse_ours = true\n", diagnostics, {});
+    ASSERT_TRUE(settings.has_value());
+    EXPECT_TRUE(settings->ownFiles);
+    const auto again = rmw::domain::parseSettings(rmw::domain::writeSettings(*settings), diagnostics, {});
+    ASSERT_TRUE(again.has_value());
+    EXPECT_TRUE(again->ownFiles);
+    EXPECT_FALSE(
+        rmw::domain::parseSettings("schema = 1\n[files]\nuse_ours = \"yes\"\n", diagnostics, {}).has_value());
+}
+
 TEST(KeyChord, ParsesModifiersAndKeys)
 {
     const auto chord = KeyChord::parse("Ctrl+Win+Alt+D");

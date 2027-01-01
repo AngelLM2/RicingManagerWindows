@@ -310,7 +310,7 @@ void Updater::looked(const Look& look, bool asked)
 updates::Moment Updater::moment(bool signIn) const
 {
     const platform::PersonState person = platform::personState();
-    constexpr std::array<std::wstring_view, 1> kWindow = {L"rmw-settings.exe"};
+    constexpr std::array<std::wstring_view, 2> kWindow = {L"rmw-settings.exe", L"rmw-files.exe"};
     const auto self = platform::currentExecutable();
     return {.signIn = signIn,
             .idle = person.idle,

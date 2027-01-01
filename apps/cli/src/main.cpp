@@ -960,13 +960,13 @@ int waitUntilStopped(const Options& options)
     {
         return failure(self.error());
     }
-    constexpr std::array<std::wstring_view, 6> kPrograms = {L"rmw-core.exe",      L"rmw-bar.exe",
-                                                            L"rmw-wallpaper.exe", L"rmw-plugin-host.exe",
-                                                            L"rmw-settings.exe",  L"rmw-tiler.exe"};
+    constexpr std::array<std::wstring_view, 7> kPrograms = {
+        L"rmw-core.exe",     L"rmw-bar.exe",   L"rmw-wallpaper.exe", L"rmw-plugin-host.exe",
+        L"rmw-settings.exe", L"rmw-tiler.exe", L"rmw-files.exe"};
     // The settings window closes like when its X is clicked. Only that one: the hidden window its event loop
     // listens on counts as visible too, and closing it left the loop deaf, waiting for good (until v3.2 every
     // update with this window open took half a minute, and ended the process by force).
-    constexpr std::array<std::wstring_view, 1> kWindows = {L"rmw-settings.exe"};
+    constexpr std::array<std::wstring_view, 2> kWindows = {L"rmw-settings.exe", L"rmw-files.exe"};
     auto windows = platform::processesFromFolder(self->parent_path(), kWindows);
     EnumWindows(
         [](HWND window, LPARAM pids) -> BOOL {

@@ -2180,6 +2180,12 @@ msgstr "A tecla Win abre o Iniciar do Ricing Manager"
 msgid "When the applied rice uses it. Win with any other key stays Windows' (Win+E, Win+L...)."
 msgstr "Quando o look aplicado usa ele. Win com qualquer outra tecla continua do Windows (Win+E, Win+L...)."
 
+msgid "Open folders in our own window"
+msgstr "Abrir pastas na nossa janela"
+
+msgid "From our bar and our Start, and with Win+E while the Win key is ours. Windows' Explorer stays for everything else."
+msgstr "Pela nossa barra e pelo nosso Iniciar, e com Win+E enquanto a tecla Win for nossa. O Explorador do Windows continua para todo o resto."
+
 msgid "Keep the icon in the tray"
 msgstr "Manter o ícone na bandeja"
 

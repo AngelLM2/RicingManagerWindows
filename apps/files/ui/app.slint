@@ -1,0 +1,501 @@
+// rmw-files: the person's files in the applied look. The colors come from the rice (FilesApp), as the settings
+// window's do; the theme and the controls are its own files.
+import { Palette } from "std-widgets.slint";
+import { Dye, Look, Metrics, Theme } from "../../settings/ui/theme.slint";
+import { Button, IconButton, Pressable, ScrollView, Tip, TipLayer } from "../../settings/ui/controls.slint";
+import { Icon, Icons, Marks } from "marks.slint";
+import { Cell, Crumb, Files, MenuRow, Place, Recent } from "api.slint";
+import { Words } from "words.slint";
+import { FrameButton, MenuLayer, PathBar, PlaceRow, SearchBox } from "pieces.slint";
+import { FilesView } from "view.slint";
+import { HomeView } from "home.slint";
+
+export { Files, Words, Theme, Look }
+
+export component FilesUi inherits Window {
+    in property <string> caption;
+    title: root.caption;
+    icon: @image-url("../resources/icon.png");
+    preferred-width: 1180px;
+    preferred-height: 760px;
+    min-width: 680px;
+    min-height: 420px;
+    background: Theme.bg;
+    default-font-family: Theme.text-font;
+
+    in-out property <bool> repaint;             // flipped by C++: all of it is drawn again
+    in property <bool> narrow;
+    in property <bool> own-frame: true;
+    in property <bool> maximize-hot;
+    in property <bool> fills-screen;
+    in property <Look> look;
+    out property <length> caption-height: 62px;
+    out property <length> brand-end: rail.width + rail.x;
+    out property <length> drag-from: frame-buttons.x - 46px;
+    out property <length> drag-to: frame-buttons.x;
+    out property <length> maximize-at: frame-buttons.x + 42px;
+
+    // Where the files are and how they lie, for C++.
+    out property <length> view-x: view.absolute-position.x;
+    out property <length> view-y: view.absolute-position.y + (Files.as-list ? 34px : 0px);
+    out property <length> view-width: view.width;
+    out property <length> icon-side: Files.as-list ? 28px : 88px;    // of an icon, and of a thumbnail's place
+    out property <length> thumb-width: Files.as-list ? 34px : 132px;
+    out property <length> thumb-height: Files.as-list ? 26px : 99px;
+    out property <length> view-height: view.view-height;
+    out property <length> view-seen: view.seen;
+    out property <length> cells-left: view.side;
+    out property <length> cells-above: view.above;
+    out property <length> cells-gap: view.gap;
+    out property <int> cells-columns: view.columns;
+    out property <length> cells-width: view.cell-width;
+    out property <length> cells-height: view.cell-height;
+    out property <length> path-room: path.width - 60px;      // for the names of the folders in the path
+    property <bool> at-home: Files.here == "";
+
+    public function scroll-to(there: length, softly: bool) {
+        view.glide = softly && Theme.motion ? 110ms : 0ms;
+        view.scroll = max(0px, there);
+    }
+    public function take-keys() {
+        keys.focus();
+    }
+    public function take-search() {
+        search.take();
+    }
+    public function empty-search() {
+        search.empty();
+    }
+    public function edit-path() {
+        path.edit();
+    }
+    public function take-menu() {
+        menu.take();
+    }
+
+    function wear() {
+        Theme.look = root.look;
+        dye.wear(root.look);
+        Palette.color-scheme = root.look.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => {
+        root.wear();
+        keys.focus();
+    }
+    changed look => {
+        root.wear();
+    }
+
+    dye := Dye { }
+
+    // The look's color, a breath of it, behind everything.
+    Rectangle {
+        background: @linear-gradient(160deg, Theme.accent.with-alpha(Theme.look.dark ? 9% : 11%) 0%, Theme.accent.with-alpha(0%) 46%);
+    }
+
+    Rectangle {
+        visible: root.repaint;
+        width: 100%;
+        height: 100%;
+        background: Theme.bg.with-alpha(1%);
+    }
+
+    // ---- the places, at the side ----
+    rail := Rectangle {
+        x: 12px;
+        y: 12px;
+        width: root.narrow ? 64px : 222px;
+        height: parent.height - 24px;
+        border-radius: 22px;
+        background: Theme.panel;
+
+        HorizontalLayout {
+            x: root.narrow ? (parent.width - self.width) / 2 : 20px;
+            y: 0px;
+            width: self.preferred-width;
+            height: 58px;
+            spacing: 11px;
+
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    width: 26px;
+                    height: 26px;
+                    source: @image-url("mark.svg");
+                    accessible-role: AccessibleRole.none;
+                }
+            }
+
+            if !root.narrow: Text {
+                text: @tr("Files");
+                color: Theme.ink;
+                font-family: Theme.title-font;
+                font-size: 20px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+        }
+
+        ScrollView {
+            y: 60px;
+            height: parent.height - 68px;
+            room: 4px;
+            VerticalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 2px;
+                alignment: start;
+                accessible-role: AccessibleRole.list;
+
+                for place in Files.places: PlaceRow {
+                    place: place;
+                    bare: root.narrow;
+                    selected: Files.here == place.path && place.what != "bin";
+                    clicked => {
+                        Files.go(place.path);
+                    }
+                }
+
+                if Files.drives.length > 0: Rectangle {
+                    height: 21px;
+                    Rectangle {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        height: 1px;
+                        background: Theme.ink.with-alpha(9%);
+                    }
+                }
+
+                for drive in Files.drives: PlaceRow {
+                    place: drive;
+                    bare: root.narrow;
+                    selected: Files.here == drive.path;
+                    clicked => {
+                        Files.go(drive.path);
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- what is at its right ----
+    right := Rectangle {
+        x: rail.x + rail.width;
+        width: parent.width - self.x;
+
+        HorizontalLayout {
+            x: 20px;
+            y: 12px;
+            width: (root.own-frame ? frame-buttons.x - 40px - right.x : parent.width) - 24px;
+            height: 42px;
+            spacing: 6px;
+
+            IconButton {
+                size: 40px;
+                icon: Icons.left;
+                label: @tr("Back");
+                enabled: Files.can-back;
+                tone: Theme.ink;
+                clicked => {
+                    Files.back();
+                }
+            }
+
+            if !root.narrow: IconButton {
+                size: 40px;
+                icon: Icons.right;
+                label: @tr("Forward");
+                enabled: Files.can-forward;
+                tone: Theme.ink;
+                clicked => {
+                    Files.forward();
+                }
+            }
+
+            IconButton {
+                size: 40px;
+                icon: Icons.up;
+                label: @tr("The folder above");
+                enabled: Files.can-up;
+                tone: Theme.ink;
+                clicked => {
+                    Files.up();
+                }
+            }
+
+            Rectangle {
+                width: 2px;
+            }
+
+            path := PathBar {
+                done => {
+                    keys.focus();
+                }
+            }
+
+            Rectangle {
+                width: 4px;
+            }
+
+            search := SearchBox {
+                narrow: root.narrow;
+                done => {
+                    keys.focus();
+                }
+            }
+        }
+
+        // ---- what this folder is, and what can be done with it ----
+        HorizontalLayout {
+            x: 24px;
+            y: 66px;
+            width: parent.width - 44px;
+            height: 58px;
+            spacing: 6px;
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+
+                Text {
+                    text: Files.title != "" ? Files.title : Words.place(Files.what);
+                    color: Theme.ink;
+                    font-family: Theme.title-font;
+                    font-size: 26px;
+                    font-weight: 700;
+                    letter-spacing: -0.5px;
+                    overflow: elide;
+                }
+
+                if !root.at-home || Files.found: HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    Text {
+                        text: Files.loading ? @tr("Opening…")
+                            : Files.searching ? @tr("Searching… {} found", Files.count)
+                            : Files.found-all ? @tr("The first {} found", Files.count)
+                            : Files.found ? @tr("{} found", Files.count)
+                            : Words.items(Files.count);
+                        color: Theme.dim;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                    }
+
+                    if Files.chosen > 0: Text {
+                        text: (Files.chosen == 1 ? @tr("1 selected") : @tr("{} selected", Files.chosen))
+                            + (Files.chosen-size != "" ? " · " + Files.chosen-size : "");
+                        color: Theme.accent;
+                        font-size: 13px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            if Files.searching: VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Stop");
+                    icon: Icons.close;
+                    clicked => {
+                        Files.stop-search();
+                        keys.focus();
+                    }
+                }
+            }
+
+            if !root.at-home && !Files.found: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    size: 40px;
+                    icon: Marks.folder-plus;
+                    label: Words.act("new-folder");
+                    enabled: Files.problem == "";
+                    clicked => {
+                        Files.act("new-folder");
+                    }
+                }
+            }
+
+            if !root.at-home || Files.found: VerticalLayout {
+                alignment: center;
+                sorting := IconButton {
+                    size: 40px;
+                    icon: Marks.sort;
+                    label: @tr("Order");
+                    clicked => {
+                        Files.sort-menu(self.absolute-position.x + self.width - 286px, self.absolute-position.y + self.height + 6px);
+                    }
+                }
+            }
+
+            if !root.at-home || Files.found: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 84px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: Theme.ink.with-alpha(6%);
+
+                    Rectangle {
+                        x: Files.as-list ? 43px : 3px;
+                        width: 38px;
+                        height: 34px;
+                        border-radius: 17px;
+                        background: Theme.accent;
+                        animate x { duration: Theme.quick; easing: ease-out; }
+                    }
+
+                    for list in [false, true]: Pressable {
+                        x: list ? 43px : 3px;
+                        width: 38px;
+                        height: 34px;
+                        ring-radius: 17px;
+                        label: list ? @tr("As a list") : @tr("As large icons");
+                        accessible-item-selected: Files.as-list == list;
+                        Icon {
+                            size: 17px;
+                            source: list ? Marks.list : Marks.grid;
+                            color: Files.as-list == list ? Theme.on : Theme.dim;
+                        }
+                        clicked => {
+                            Files.show-as-list(list);
+                            keys.focus();
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.at-home && !Files.found: HomeView {
+            y: 128px;
+            height: parent.height - 128px;
+        }
+
+        view := FilesView {
+            visible: !root.at-home || Files.found;
+            y: 128px;
+            height: parent.height - 136px;
+            taken => {
+                keys.focus();
+            }
+        }
+    }
+
+    frame-buttons := HorizontalLayout {
+        visible: root.own-frame;
+        x: parent.width - self.width - 10px;
+        y: 12px;
+        width: 126px;
+        height: 42px;
+
+        FrameButton {
+            icon: Icons.minus;
+            label: @tr("Minimize");
+            clicked => {
+                Files.minimize();
+            }
+        }
+
+        FrameButton {
+            icon: root.fills-screen ? Icons.restore : Icons.maximize;
+            label: root.fills-screen ? @tr("Restore") : @tr("Maximize");
+            hot: root.maximize-hot;
+            clicked => {
+                Files.maximize();
+            }
+        }
+
+        FrameButton {
+            icon: Icons.close;
+            label: @tr("Close");
+            closes: true;
+            clicked => {
+                Files.close();
+            }
+        }
+    }
+
+    // ---- the keyboard, while no box has it ----
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        key-pressed(event) => {
+            Files.key(event.text, event.modifiers.control, event.modifiers.shift, event.modifiers.alt) ? accept : reject
+        }
+    }
+
+    // ---- what happened ----
+    if Files.notice != "": Rectangle {
+        x: right.x + (right.width - self.width) / 2;
+        y: parent.height - self.height - 22px;
+        width: min(right.width - 40px, said.preferred-width);
+        height: 52px;
+        border-radius: 26px;
+        background: Theme.sheet;
+        border-width: Files.notice-bad ? 1.5px : 1px;
+        border-color: Files.notice-bad ? Theme.alert : Theme.ink.with-alpha(14%);
+        accessible-role: AccessibleRole.text;
+        accessible-label: words.text;
+
+        TouchArea { }
+
+        said := HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 8px;
+            spacing: 12px;
+
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    size: 19px;
+                    source: Files.notice-bad ? Icons.info : Icons.check;
+                    color: Files.notice-bad ? Theme.alert : Theme.accent;
+                }
+            }
+
+            words := Text {
+                horizontal-stretch: 1;
+                text: Words.notice(Files.notice, Files.notice-detail);
+                color: Theme.ink;
+                font-size: 14px;
+                font-weight: 500;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            if Files.notice-undo: VerticalLayout {
+                alignment: center;
+                Button {
+                    height: 36px;
+                    text: @tr("Undo");
+                    clicked => {
+                        Files.undo();
+                        keys.focus();
+                    }
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: Icons.close;
+                    label: @tr("Close the message");
+                    clicked => {
+                        Files.notice-away();
+                        keys.focus();
+                    }
+                }
+            }
+        }
+    }
+
+    menu := MenuLayer {
+        done => {
+            keys.focus();
+        }
+    }
+
+    TipLayer { }
+}

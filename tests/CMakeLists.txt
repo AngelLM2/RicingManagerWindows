@@ -19,6 +19,7 @@ add_executable(rmw_unit_tests
     unit/DomainValueTests.cpp
     unit/ErrorTests.cpp
     unit/ExportTests.cpp
+    unit/FilesModelTests.cpp
     unit/FileSystemTests.cpp
     unit/IconPixelsTests.cpp
     unit/IconsTests.cpp
@@ -72,6 +73,7 @@ target_link_libraries(rmw_unit_tests PRIVATE
     rmw::settings_model
     rmw::domain
     rmw::engine
+    rmw::files_model
     rmw::ipc
     rmw::json
     rmw::machine
