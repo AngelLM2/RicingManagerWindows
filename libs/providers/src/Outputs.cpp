@@ -8,10 +8,14 @@
 #include <wil/com.h>
 #include <wil/resource.h>
 
-// After windows.h: the keys are defined in this file alone.
-#include <functiondiscoverykeys_devpkey.h>
+// The order matters: after windows.h, and before the keys, which are defined in this file alone.
+// clang-format off
 #include <initguid.h>
+#include <propsys.h>
+#include <propkeydef.h>
+#include <functiondiscoverykeys_devpkey.h>
 #include <mmdeviceapi.h>
+// clang-format on
 
 #include <algorithm>
 #include <utility>
