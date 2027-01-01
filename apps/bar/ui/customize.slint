@@ -1,6 +1,42 @@
 // "Personalizar": the panel that changes what is on the screen while one looks at it (Customizer.cpp). Its cards
 // are dragged to the bar, its sliders move the bar itself. Compiled after base.slint.
 
+export struct RmwCustomizeWords {
+    done: string,
+    undo: string,
+    pieces: string,
+    style: string,
+    colors: string,
+    place: string,
+    desk: string,
+    friends: string,
+    pieces-hint: string,
+    desk-hint: string,
+    thickness: string,
+    corners: string,
+    margin: string,
+    clear: string,
+    ground: string,
+    letters: string,
+    line-icons: string,
+    line-icons-note: string,
+    names: string,
+    names-note: string,
+    reserve: string,
+    reserve-note: string,
+    hide: string,
+    hide-note: string,
+    fit: string,
+    fit-note: string,
+    pet: string,
+    no-pet: string,
+    island: string,
+    island-note: string,
+    simple: string,
+    simple-note: string,
+    pet-size: string,
+}
+
 export struct RmwPiece {
     id: string,
     name: string,
@@ -358,15 +394,7 @@ export component RmwCustomize inherits Window {
     in property <color> accent: #60cdff;
     in property <color> on: #000000;
     in property <length> radius: 22px;
-    in property <{
-        done: string, undo: string,
-        pieces: string, style: string, colors: string, place: string, desk: string, friends: string,
-        pieces-hint: string, desk-hint: string,
-        thickness: string, corners: string, margin: string, clear: string,
-        ground: string, letters: string, line-icons: string, line-icons-note: string, names: string, names-note: string,
-        reserve: string, reserve-note: string, hide: string, hide-note: string, fit: string, fit-note: string,
-        pet: string, no-pet: string, island: string, island-note: string, simple: string, simple-note: string, pet-size: string,
-    }> words;
+    in property <RmwCustomizeWords> words;
     in-out property <int> tab;
     in property <bool> has-bar: true;
     in property <bool> can-undo;

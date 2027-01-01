@@ -24,7 +24,7 @@ struct PanelLook
 
 [[nodiscard]] PanelLook lookOf(const slint::interpreter::ComponentInstance& bar);
 // Sets the ones of "tint", "foreground", "accent" and "radius" the panel has.
-void wear(const slint::interpreter::ComponentInstance& panel, const PanelLook& look, double radius);
+void wear(const BuiltUi& panel, const PanelLook& look, double radius);
 
 // Where a panel goes: on the bar's inner side, centered on `at` (the click) along the bar, inside the
 // monitor's work area. Physical pixels.

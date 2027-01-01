@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BuiltUi.hpp"
 #include "PopupMenu.hpp"
 #include "Widgets.hpp"
 
@@ -34,7 +35,7 @@ public:
     {
         domain::DeskWidget widget;
         int number = 0;     // among the widgets of its kind: whose note it is
-        Instance instance;  // RmwDesk
+        Ui instance;        // "desk"
         double scale = 1.0; // pixels Slint draws for a logical one
         // Changes the widget's own settings, here and in the rice.
         std::function<void(const std::function<void(domain::DeskWidget&)>&)> edit;

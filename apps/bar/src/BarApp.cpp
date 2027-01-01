@@ -713,8 +713,9 @@ bool BarApp::leaveOutBrokenWidgets(const domain::BarConfig& config)
     {
         std::vector<bar::WidgetKind> kinds(builtinKinds().begin(), builtinKinds().end());
         kinds.push_back(widget->kind);
-        const bar::GeneratedBar generated =
+        bar::GeneratedBar generated =
             bar::generateBarSource(config, kinds, PluginWidgets::sourcesWith(*widget, builtinSources()));
+        generated.source = bar::onlyUsed(generated.source);
         slint::interpreter::ComponentCompiler compiler;
         if (compiler.build_from_source(generated.source, "bar.slint"))
         {
@@ -1300,9 +1301,26 @@ void BarApp::present(bar::Plan plan, bool everything)
         {
             continue;
         }
-        bar::GeneratedBar generated = bar::generateBarSource(config, kinds.back(), pluginSources);
         slint::interpreter::ComponentCompiler compiler;
-        auto definition = compiler.build_from_source(generated.source, "bar.slint");
+        // Slint never gives back what it compiled: the same bar again (another look and back, an app pinned)
+        // is the one there was.
+        const auto compile =
+            [&](bar::GeneratedBar& bar) -> std::optional<slint::interpreter::ComponentDefinition> {
+            bar.source = bar::onlyUsed(bar.source);
+            const auto known = m_definitions.find(bar.source);
+            if (known != m_definitions.end())
+            {
+                return known->second;
+            }
+            auto made = compiler.build_from_source(bar.source, "bar.slint");
+            if (made)
+            {
+                m_definitions.emplace(bar.source, *made);
+            }
+            return made;
+        };
+        bar::GeneratedBar generated = bar::generateBarSource(config, kinds.back(), pluginSources);
+        auto definition = compile(generated);
         // A plugin widget the checks let through but Slint refuses must not take the bar down:
         // the ones Slint refuses alone are left out, and the rest shows.
         if (!definition && !m_plugins.all().empty() && leaveOutBrokenWidgets(config))
@@ -1310,7 +1328,7 @@ void BarApp::present(bar::Plan plan, bool everything)
             kinds.push_back(m_plugins.kinds());
             pluginSources = m_plugins.sources(builtinSources());
             generated = bar::generateBarSource(config, kinds.back(), pluginSources);
-            definition = compiler.build_from_source(generated.source, "bar.slint");
+            definition = compile(generated);
         }
         if (!definition && !m_plugins.all().empty())
         {
@@ -1322,7 +1340,7 @@ void BarApp::present(bar::Plan plan, bool everything)
             }
             log::error("bar: the plugin widgets do not compile; showing the bar without them");
             generated = bar::generateBarSource(config, builtinKinds(), builtinSources());
-            definition = compiler.build_from_source(generated.source, "bar.slint");
+            definition = compile(generated);
         }
         for (const auto& unknown : generated.unknown)
         {
@@ -1337,6 +1355,10 @@ void BarApp::present(bar::Plan plan, bool everything)
             }
         }
         compiled.emplace(&config, std::pair(std::move(generated), std::move(definition)));
+    }
+    if (!compiled.empty())
+    {
+        logMemory("the bars' drawings");
     }
     // Which old bar each new one takes the place of: the same edge of the same monitor, holding the same kind
     // of space. The others go first: their strips are given back before new ones ask for theirs.
@@ -1515,7 +1537,10 @@ void BarApp::present(bar::Plan plan, bool everything)
     // Ready before the first right click.
     slint::Timer::single_shot(std::chrono::seconds(4), [] { PopupMenu::instance().warmUp(); });
     // By then the look before is gone, and the pictures of this one are made.
-    slint::Timer::single_shot(std::chrono::seconds(9), [] { giveBackMemory(); });
+    slint::Timer::single_shot(std::chrono::seconds(9), [] {
+        giveBackMemory();
+        logMemory("all of it");
+    });
     showPet();
     showBuddy();
     showIsland();

@@ -3,7 +3,6 @@
 #include "Backdrop.hpp"
 #include "DeskFeeds.hpp"
 #include "DockWidget.hpp"
-#include "EmbeddedUi.hpp"
 #include "Glass.hpp"
 #include "Offscreen.hpp"
 #include "Pet.hpp"
@@ -190,7 +189,7 @@ Customizer::~Customizer()
     close();
     if (m_instance)
     {
-        (*m_instance)->hide();
+        m_instance->hide();
     }
 }
 
@@ -200,7 +199,7 @@ bool Customizer::ensure()
     {
         return true;
     }
-    Menu made = makeMenu(std::string(uiSource("customize")), "customize");
+    Menu made = makeMenu("customize");
     if (made.window == nullptr)
     {
         return false;
@@ -217,7 +216,7 @@ bool Customizer::ensure()
             }
         });
     });
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     const auto on = [&](const char* name, std::function<void(std::span<const Value>)> act) {
         instance->set_callback(name, [act = std::move(act)](std::span<const Value> arguments) {
             act(arguments);
@@ -338,7 +337,7 @@ void Customizer::open(Tab tab)
         });
     }
     const bool bar = m_target.has_value();
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     instance->set_property(
         "tab", Value(static_cast<double>(static_cast<int>(!bar && tab < Tab::Desk ? Tab::Desk : tab))));
     instance->set_property("words", wordsValue(portuguese()));
@@ -352,7 +351,7 @@ void Customizer::open(Tab tab)
 
 void Customizer::placePanel(bool opening)
 {
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     PanelAnchor anchor;
     void* bar = nullptr;
     if (m_target)
@@ -1421,7 +1420,7 @@ void Customizer::slide(std::string_view what, double value)
 
 void Customizer::tellSliders()
 {
-    auto& panel = *m_instance;
+    const Ui& panel = m_instance;
     const domain::BarConfig& bar = m_target->config;
     panel->set_property("thickness", Value((bar.thickness - kThinnest) / (kThickest - kThinnest)));
     panel->set_property("corners", Value(bar.radius / kRoundest));
@@ -1589,7 +1588,7 @@ void Customizer::tell()
     {
         return;
     }
-    auto& panel = *m_instance;
+    const Ui& panel = m_instance;
     const bool pt = portuguese();
     const bar::Plan& plan = m_host.plan();
     panel->set_property("can-undo", Value(!m_undo.empty()));

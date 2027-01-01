@@ -67,8 +67,6 @@ public:
     void toggle(const StartAnchor& anchor, void* bar, bool click);
     [[nodiscard]] bool shown() const noexcept;
 
-    using Instance = slint::ComponentHandle<slint::interpreter::ComponentInstance>;
-
 private:
     using Value = slint::interpreter::Value;
     using Batch = std::vector<std::pair<std::size_t, providers::IconPixels>>;
@@ -104,7 +102,7 @@ private:
     void place(std::string_view name);
     void hide();
 
-    std::optional<Instance> m_instance;
+    Ui m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     double m_radius = 14.0;
     int m_iconSide = 0; // physical pixels its icons were made for
@@ -121,7 +119,6 @@ private:
     std::function<void(const std::vector<std::string>&)> m_pin;
     PanelLook m_look;
     bool m_asking = false; // the menu of an app is opening
-    bool m_quiet = false;  // Slint only looks at what the rows are of: no icon is wanted yet
     slint::Timer m_rest;   // closed for a while: its drawing goes
     void show(const char* property, std::shared_ptr<AppRows> rows);
     void rest();

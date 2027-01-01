@@ -15,6 +15,7 @@ namespace
 {
 
 constexpr float kPi = 3.14159265F;
+constexpr float kFromAbove = 0.24F; // how far over it we look from, radians
 
 struct V3
 {
@@ -168,14 +169,14 @@ enum Marks : int
 
 constexpr std::array<Coats, 5> kCats = {{
     {{"ginger", "Ginger", "Laranja"},
-     {tone(0xF2A65A), tone(0xD9782E), tone(0xFFF1DC), tone(0xF7B8A8), tone(0xD96F6F), tone(0x8FCB5A),
-      tone(0x3F7A2A), kStripes}},
+     {tone(0xF8A24E), tone(0xE27C24), tone(0xFFF4E4), tone(0xFFC9B4), tone(0xE27B78), tone(0xA6D94F),
+      tone(0x5B9A2C), kStripes}},
     {{"gray", "Gray", "Cinza"},
-     {tone(0x9AA3B2), tone(0x6B7587), tone(0xF2F4F8), tone(0xE9B3B8), tone(0xB86A78), tone(0xF2C14E),
-      tone(0x9A6A14), kStripes}},
+     {tone(0xA4AEC0), tone(0x77839A), tone(0xF6F8FC), tone(0xF2C0C8), tone(0xC97C8C), tone(0xFFD05A),
+      tone(0xD1922A), kStripes}},
     {{"night", "Night", "Noite"},
-     {tone(0x3A3650), tone(0x2A273C), tone(0x5A5478), tone(0xB07C9E), tone(0xE59BB0), tone(0x7FE0D0),
-      tone(0x1F7F86), kPlain}},
+     {tone(0x2B2935), tone(0x1F1D27), tone(0x2B2935), tone(0x5A5066), tone(0x8A6F80), tone(0xFFC83A),
+      tone(0xE08E12), kPlain}},
     {{"cookie", "Cookies and cream", "Biscoito"},
      {tone(0xFBF7F2), tone(0x4A4350), tone(0xFFFFFF), tone(0xF7B8BE), tone(0xE58A98), tone(0x74B7F2),
       tone(0x2A62A8), kPatches}},
@@ -281,54 +282,54 @@ struct Build
     float eyeTall = 5.1F;
 };
 constexpr std::array<Build, kKinds> kBuilds = {{
-    {.head = 15.0F,
-     .headWide = 3.0F,
-     .hip = 10.4F,
-     .chest = 9.0F,
-     .length = 17.0F,
-     .leg = 10.5F,
-     .legRound = 3.6F,
-     .paw = 4.2F,
-     .eyeOut = 0.47F,
-     .eyeUp = 0.02F,
-     .eyeWide = 4.4F,
-     .eyeTall = 5.2F},
-    {.head = 14.4F,
-     .headWide = 2.4F,
-     .hip = 10.0F,
-     .chest = 9.8F,
-     .length = 18.5F,
-     .leg = 12.0F,
-     .legRound = 3.9F,
-     .paw = 4.6F,
-     .eyeOut = 0.47F,
-     .eyeUp = 0.16F,
-     .eyeWide = 3.4F,
-     .eyeTall = 4.1F},
-    {.head = 13.6F,
-     .headWide = 2.0F,
-     .hip = 12.2F,
-     .chest = 9.0F,
-     .length = 12.5F,
-     .leg = 6.5F,
-     .legRound = 3.1F,
-     .paw = 3.5F,
-     .eyeOut = 0.62F,
-     .eyeUp = 0.10F,
-     .eyeWide = 3.6F,
-     .eyeTall = 4.4F},
-    {.head = 14.2F,
-     .headWide = 4.2F,
-     .hip = 13.6F,
-     .chest = 12.4F,
-     .length = 7.5F,
-     .leg = 3.6F,
-     .legRound = 2.6F,
-     .paw = 3.0F,
+    {.head = 15.6F,
+     .headWide = 3.6F,
+     .hip = 9.6F,
+     .chest = 7.4F,
+     .length = 15.0F,
+     .leg = 8.0F,
+     .legRound = 3.3F,
+     .paw = 3.6F,
      .eyeOut = 0.52F,
-     .eyeUp = 0.14F,
-     .eyeWide = 3.1F,
-     .eyeTall = 3.6F},
+     .eyeUp = -0.04F,
+     .eyeWide = 5.0F,
+     .eyeTall = 6.1F},
+    {.head = 15.4F,
+     .headWide = 3.2F,
+     .hip = 9.4F,
+     .chest = 8.0F,
+     .length = 15.5F,
+     .leg = 8.4F,
+     .legRound = 3.5F,
+     .paw = 3.9F,
+     .eyeOut = 0.52F,
+     .eyeUp = 0.06F,
+     .eyeWide = 3.8F,
+     .eyeTall = 4.8F},
+    {.head = 14.6F,
+     .headWide = 2.8F,
+     .hip = 11.0F,
+     .chest = 7.8F,
+     .length = 11.5F,
+     .leg = 5.4F,
+     .legRound = 3.0F,
+     .paw = 3.3F,
+     .eyeOut = 0.62F,
+     .eyeUp = 0.02F,
+     .eyeWide = 3.9F,
+     .eyeTall = 5.0F},
+    {.head = 14.6F,
+     .headWide = 4.4F,
+     .hip = 13.4F,
+     .chest = 12.4F,
+     .length = 6.5F,
+     .leg = 3.2F,
+     .legRound = 2.5F,
+     .paw = 2.8F,
+     .eyeOut = 0.52F,
+     .eyeUp = 0.10F,
+     .eyeWide = 3.5F,
+     .eyeTall = 4.3F},
 }};
 
 // All of it at one instant, as we see it: x to the right and y up from its feet, z towards us.
@@ -339,6 +340,9 @@ struct Figure
     Frame head;
     Frame body;
     V3 headAt;
+    V3 bodyAt;
+    float bodyRound = 10.0F;
+    float bodyLong = 16.0F;
     float headRound = 15.0F; // its three half sizes
     float headWide = 18.0F;
     float turned = 0.0F; // of the toy
@@ -387,6 +391,7 @@ private:
     // Its own directions, before it is seen: x forward, y up, z to its left... all in one place, `see` turns
     // them.
     V3 m_headAt;
+    V3 m_bodyAt;
     Frame m_headFrame; // in its own directions
     V3 m_belly{0.0F, -1.0F, 0.0F};
     V3 m_spine{1.0F, 0.0F, 0.0F};
@@ -447,6 +452,9 @@ Figure Maker::make()
         m_headFrame = {r2, u2, f};
     }
     m_headAt = head;
+    m_bodyAt = mix(hip, chest, 0.5F);
+    m_figure.bodyRound = (hipRound + chestRound) * 0.5F;
+    m_figure.bodyLong = (std::sqrt(dot(chest - hip, chest - hip)) + hipRound + chestRound) * 0.5F;
     m_figure.headRound = headRound;
     m_figure.headWide = headWide;
 
@@ -523,6 +531,23 @@ void Maker::legs(V3 hip, V3 chest, float hipRound, float chestRound)
             const V3 out = chest + at(chestRound + 6.0F, -4.0F + (p.reachUp * 13.0F),
                                       side * (chestRound * 0.55F + 6.5F));
             foot = mix(foot, out, std::min(reach, 1.0F));
+        }
+        if (front && side > 0.0F && p.points > 0.0F && in < 1.0F)
+        {
+            // Where that place of the screen is in its own directions (the other way round of `see`), no
+            // farther than its arm goes.
+            constexpr float kTowardsUs = 15.0F;
+            const float up = std::cos(kFromAbove);
+            const float down = std::sin(kFromAbove);
+            const float high = ((p.handY - p.lift) * up) + (kTowardsUs * down);
+            const float deep = (kTowardsUs * up) - ((p.handY - p.lift) * down);
+            V3 hand{(p.handX * std::sin(p.yaw)) + (deep * std::cos(p.yaw)), high,
+                    (deep * std::sin(p.yaw)) - (p.handX * std::cos(p.yaw))};
+            const V3 arm = hand - root;
+            const float length = std::sqrt(dot(arm, arm));
+            constexpr float kLongest = 29.0F;
+            hand = length > kLongest ? root + arm * (kLongest / length) : hand;
+            foot = mix(foot, hand, std::min(p.points, 1.0F) * (1.0F - in));
         }
         if (in > 0.0F)
         {
@@ -626,9 +651,9 @@ void Maker::ears(float round, float wide)
                 normal(h.u * mix(1.0F, 0.42F, p.earsBack) + h.r * (side * mix(0.36F, 0.85F, p.earsBack)) -
                        h.f * (0.12F + (0.85F * p.earsBack)));
             const float tall = 11.5F * (1.0F - (0.55F * in));
-            add(root, root + way * tall, 6.1F, 1.0F, color, kEar);
-            const V3 front = h.f * 3.3F;
-            add(root + front + way * 1.6F, root + front * 0.52F + way * (tall * 0.76F), 3.7F, 0.7F,
+            add(root, root + way * tall, 6.6F, 1.5F, color, kEar);
+            const V3 front = h.f * 3.9F;
+            add(root + front + way * 1.8F, root + front * 0.50F + way * (tall * 0.74F), 3.6F, 0.9F,
                 m_colors.inner, kEar);
             break;
         }
@@ -646,7 +671,7 @@ void Maker::ears(float round, float wide)
             const V3 root = on(0.34F, 0.80F, -0.05F);
             const float lag = (p.earsLag * 0.62F) + (p.earsBack * 0.95F);
             V3 from = root;
-            constexpr std::array<float, 4> kRound = {3.6F, 4.4F, 4.3F, 2.4F};
+            constexpr std::array<float, 4> kRound = {4.0F, 4.3F, 4.2F, 3.2F};
             for (std::size_t i = 0; i < 3; ++i)
             {
                 const float bend = (lag * (0.45F + (0.42F * static_cast<float>(i)))) - (p.earsUp * 0.12F);
@@ -657,9 +682,9 @@ void Maker::ears(float round, float wide)
                 if (i > 0 || in < 0.5F)
                 {
                     const V3 front = h.f * 1.9F;
-                    add(from + front + way * (i == 0 ? 3.0F : 0.0F),
-                        to + front * (i == 2 ? 0.5F : 1.0F) - way * (i == 2 ? 3.0F : 0.0F), 2.4F,
-                        i == 2 ? 1.2F : 2.6F, m_colors.inner, kEar);
+                    add(from + front + way * (i == 0 ? 4.0F : 0.0F),
+                        to + front - way * (i == 2 ? 2.4F : 0.0F), 2.5F, i == 2 ? 2.0F : 2.5F, m_colors.inner,
+                        kEar);
                 }
                 from = to;
             }
@@ -682,33 +707,25 @@ void Maker::face(float round, float wide)
     const auto on = [&](float out, float up, float forward) {
         return m_headAt + h.r * (out * wide) + h.u * (up * round) + h.f * (forward * round);
     };
-    const Tone muzzle = m_colors.marks == kPoints ? m_colors.second : m_colors.light;
+    const Tone coat = m_colors.coat;
     switch (m_look.kind)
     {
     case Kind::Cat:
-        for (const float side : {-1.0F, 1.0F})
-        {
-            add(on(side * 0.13F, -0.34F, 0.82F), on(side * 0.16F, -0.36F, 0.80F), 4.1F, 4.0F, muzzle, kSnout);
-        }
-        add(on(0.0F, -0.60F, 0.62F), on(0.0F, -0.62F, 0.60F), 4.0F, 4.0F, muzzle, kSnout);
+        add(on(0.0F, -0.38F, 0.66F), on(0.0F, -0.40F, 0.64F), 6.0F, 5.8F, coat, kSnout);
         break;
     case Kind::Dog:
-        add(on(0.0F, -0.26F, 0.55F), on(0.0F, -0.30F, 1.16F), 7.4F, 5.3F, muzzle, kSnout);
+        add(on(0.0F, -0.30F, 0.50F), on(0.0F, -0.34F, 0.96F), 7.6F, 5.9F, m_colors.light, kSnout);
         break;
     case Kind::Rabbit:
         for (const float side : {-1.0F, 1.0F})
         {
-            add(on(side * 0.14F, -0.34F, 0.80F), on(side * 0.20F, -0.38F, 0.76F), 4.4F, 4.3F, muzzle, kSnout);
-            add(on(side * 0.52F, -0.38F, 0.42F), on(side * 0.52F, -0.38F, 0.40F), 6.2F, 6.0F,
-                m_colors.marks == kSaddle ? m_colors.light : m_colors.coat, kSnout);
+            add(on(side * 0.20F, -0.40F, 0.62F), on(side * 0.36F, -0.42F, 0.50F), 6.2F, 6.0F, coat, kSnout);
         }
         break;
     case Kind::Hamster:
         for (const float side : {-1.0F, 1.0F})
         {
-            add(on(side * 0.46F, -0.36F, 0.50F), on(side * 0.56F, -0.40F, 0.34F), 7.6F, 7.2F, m_colors.light,
-                kSnout);
-            add(on(side * 0.09F, -0.22F, 0.92F), on(side * 0.10F, -0.26F, 0.90F), 3.1F, 3.0F, m_colors.light,
+            add(on(side * 0.34F, -0.38F, 0.56F), on(side * 0.54F, -0.42F, 0.34F), 7.8F, 7.4F, m_colors.light,
                 kSnout);
         }
         break;
@@ -717,32 +734,25 @@ void Maker::face(float round, float wide)
 
 void Maker::scarf(V3 chest, float chestRound)
 {
-    // Around the neck, a ring of short pieces; its knot and two ends at the side.
+    // A collar around its neck.
     const Tone color = tone(m_look.scarf);
     const V3 up = normal(m_headAt - chest);
     const bool hamster = m_look.kind == Kind::Hamster;
     const V3 middle =
-        mix(chest, m_headAt, hamster ? 0.30F : 0.30F) + mix(at(1.6F, 0, 0), at(0, 0, 0), m_pose.sit);
+        mix(chest, m_headAt, hamster ? 0.20F : 0.22F) + mix(at(1.4F, 0, 0), at(0, 0, 0), m_pose.sit);
     const V3 across{0.0F, 0.0F, 1.0F};
     const V3 front = normal(cross(across, up));
-    const float round = hamster ? chestRound * 1.04F : chestRound * 1.02F;
-    const float thick = hamster ? 2.8F : 3.3F;
-    constexpr int kPieces = 10;
+    const float round = hamster ? chestRound * 1.08F : chestRound * 1.16F;
+    constexpr float kThick = 2.5F;
+    constexpr int kPieces = 12;
     V3 from = middle + front * round;
     for (int i = 1; i <= kPieces; ++i)
     {
         const float turn = 2.0F * kPi * static_cast<float>(i) / kPieces;
-        const V3 to = middle + front * (round * std::cos(turn)) + across * (round * std::sin(turn)) -
-                      up * (2.0F * std::cos(turn));
-        add(from, to, thick, thick, color, kCloth);
+        const V3 to = middle + front * (round * std::cos(turn)) + across * (round * std::sin(turn));
+        add(from, to, kThick, kThick, color, kCloth);
         from = to;
     }
-    const V3 knot = middle + front * (round * 1.02F) + across * (round * 0.42F) - up * 2.4F;
-    add(knot, knot + front * 1.0F, 3.7F, 3.4F, color, kCloth);
-    const float sway = m_pose.earsLag * 5.0F;
-    const V3 fall = {-sway, -8.0F, 0.0F};
-    add(knot + front * 0.6F, knot + front * 2.0F + fall + across * 2.4F, 2.2F, 2.9F, color, kCloth);
-    add(knot + front * 0.8F, knot + front * 2.4F + fall * 0.82F - across * 2.2F, 2.1F, 2.7F, color, kCloth);
 }
 
 void Maker::patch(Group group, float side, float up, float wide, float tall, float turn, Tone color,
@@ -766,66 +776,78 @@ void Maker::patch(Group group, float side, float up, float wide, float tall, flo
 void Maker::markings()
 {
     const Colors& c = m_colors;
-    // Lighter below, all of them. (On the body: x to its right, y along its back, z out of its belly.)
-    patch(kBody, 0.0F, -0.1F, 0.78F, 1.25F, 0.0F, c.light, 0.35F);
+    // Few, and each with a clean edge. (On the body: x to its right, y along its back, z out of its belly.)
+    constexpr float kClean = 0.06F;
+    const bool points = c.marks == kPoints;
+    if (!points)
+    {
+        patch(kBody, 0.0F, 0.25F, 0.60F, 0.95F, 0.0F, c.light, kClean);
+    }
+    switch (m_look.kind)
+    {
+    case Kind::Cat:
+        if (points)
+        {
+            patch(kHead, 0.0F, -0.22F, 0.58F, 0.50F, 0.0F, c.second, 0.25F);
+        }
+        else
+        {
+            patch(kHead, 0.0F, -0.46F, 0.34F, 0.20F, 0.0F, c.light, kClean);
+        }
+        break;
+    case Kind::Rabbit:
+        patch(kHead, 0.0F, -0.46F, 0.38F, 0.22F, 0.0F, c.light, kClean);
+        break;
+    case Kind::Hamster:
+        patch(kHead, 0.0F, -0.40F, 0.62F, 0.34F, 0.0F, c.light, kClean);
+        break;
+    case Kind::Dog:
+        break;
+    }
     switch (c.marks)
     {
     case kStripes:
         for (const float side : {-1.0F, 0.0F, 1.0F})
         {
-            patch(kHead, side * 0.24F, 1.02F - (0.06F * std::abs(side)), 0.075F, 0.30F, side * -0.16F,
-                  c.second, 0.35F);
+            patch(kHead, side * 0.25F, 0.86F - (0.05F * std::abs(side)), 0.060F, side == 0.0F ? 0.27F : 0.20F,
+                  side * -0.10F, c.second, 0.20F);
         }
         for (const float side : {-1.0F, 1.0F})
         {
-            patch(kHead, side * 1.22F, -0.02F, 0.30F, 0.065F, side * 0.25F, c.second, 0.35F);
-            patch(kHead, side * 1.26F, -0.30F, 0.26F, 0.06F, side * 0.12F, c.second, 0.35F);
-            for (const float along : {-0.62F, -0.05F, 0.52F})
+            for (const float along : {-0.50F, 0.0F})
             {
-                patch(kBody, side * 2.25F, along, 0.62F, 0.11F, side * 0.12F, c.second, 0.35F);
+                patch(kBody, side * 2.35F, along, 0.62F, 0.10F, side * 0.06F, c.second, 0.20F);
             }
         }
         break;
     case kPatches:
-        patch(kHead, 0.86F, 0.62F, 0.62F, 0.72F, 0.4F, c.second, 0.10F);
-        patch(kBody, 2.5F, 0.35F, 0.75F, 0.55F, 0.3F, c.second, 0.10F);
-        patch(kBody, -2.2F, -0.55F, 0.62F, 0.48F, -0.5F, c.second, 0.10F);
-        break;
-    case kPoints:
-        patch(kHead, 0.0F, -0.22F, 0.62F, 0.56F, 0.0F, mix(c.coat, c.second, 0.72F), 0.55F);
+        patch(kHead, 0.78F, 0.42F, 0.60F, 0.72F, 0.25F, c.second, kClean);
+        patch(kBody, 2.5F, 0.0F, 0.80F, 0.55F, 0.3F, c.second, kClean);
         break;
     case kSaddle:
         if (m_look.kind == Kind::Rabbit)
         {
             for (const float side : {-1.0F, 1.0F})
             {
-                patch(kHead, side * 1.02F, 0.18F, 0.70F, 0.95F, 0.0F, c.second, 0.08F);
+                patch(kHead, side * 1.05F, 0.20F, 0.70F, 0.95F, 0.0F, c.second, kClean);
             }
-            patch(kBody, kPi, -0.55F, 1.3F, 0.62F, 0.0F, c.second, 0.10F);
+            patch(kBody, kPi, -0.55F, 1.3F, 0.62F, 0.0F, c.second, kClean);
         }
         else
         {
-            patch(kBody, kPi, 0.0F, 0.95F, 0.95F, 0.0F, c.second, 0.35F);
-            patch(kHead, 0.0F, 1.05F, 0.70F, 0.48F, 0.0F, c.second, 0.35F);
+            patch(kBody, kPi, 0.0F, 0.95F, 0.95F, 0.0F, c.second, kClean);
+            patch(kHead, 0.0F, 1.15F, 0.80F, 0.46F, 0.0F, c.second, kClean);
         }
         break;
     case kBlaze:
-        patch(kHead, 0.0F, 0.62F, 0.13F, 0.52F, 0.0F, c.light, 0.30F);
-        patch(kBody, kPi, 0.0F, 0.75F, 0.95F, 0.0F, mix(c.coat, c.second, 0.55F), 0.5F);
+        patch(kHead, 0.0F, 0.42F, 0.12F, 0.66F, 0.0F, c.light, kClean);
         break;
     case kBack:
-        patch(kHead, 0.0F, 1.18F, 0.30F, 0.62F, 0.0F, c.second, 0.45F);
-        patch(kBody, kPi, 0.0F, 0.42F, 1.1F, 0.0F, c.second, 0.45F);
+        patch(kHead, 0.0F, 1.20F, 0.40F, 0.46F, 0.0F, c.second, 0.12F);
+        patch(kBody, kPi, 0.0F, 0.42F, 1.1F, 0.0F, c.second, 0.12F);
         break;
     default:
         break;
-    }
-    if (m_look.kind == Kind::Dog && c.marks != kPatches)
-    {
-        for (const float side : {-1.0F, 1.0F})
-        {
-            patch(kHead, side * 0.34F, 0.56F, 0.12F, 0.085F, side * -0.25F, c.light, 0.35F); // its brows
-        }
     }
 }
 
@@ -833,7 +855,6 @@ void Maker::markings()
 void Maker::see()
 {
     const Pose& p = m_pose;
-    constexpr float kFromAbove = 0.24F;
     const float yaw = p.yaw;
     const float thin = 1.0F / std::sqrt(p.squash);
     const float ballRound = m_build.hip * 1.32F;
@@ -876,6 +897,8 @@ void Maker::see()
     m_figure.body = {way({0.0F, 0.0F, 1.0F}), way(m_spine), way(m_belly)};
     m_figure.headAt = place(m_headAt);
     m_figure.headAt.y += raise;
+    m_figure.bodyAt = place(m_bodyAt);
+    m_figure.bodyAt.y += raise;
     m_figure.ground = p.lift;
 }
 
@@ -959,6 +982,7 @@ struct Cell
 {
     float weight = 0.0F;
     V3 normal;
+    float tinted = 0.0F; // the same, of its color: the closest part's alone
     Tone color;
     float apart = 0.0F; // how far from its edge, melted the same way
     std::array<float, kGroups> groups{};
@@ -977,9 +1001,10 @@ struct Pixel // color times how much of it there is
     }
 };
 
-constexpr float kMelt = 0.95F;
-constexpr float kEdgeMelt = 1.15F;
-constexpr float kOutline = 1.9F; // units
+constexpr float kMelt = 0.62F;    // one body, not a heap of balls
+constexpr float kTintMelt = 2.3F; // its colors meet in a line
+constexpr float kEdgeMelt = 0.85F;
+constexpr float kOutline = 3.1F; // units
 const V3 kLight = normal({-0.42F, 0.76F, 0.50F});
 const V3 kShine = normal(kLight + V3{0.0F, 0.0F, 1.0F});
 
@@ -1004,7 +1029,6 @@ public:
     void figure(const Figure& figure);
     void eyes(const Figure& figure);
     void mouth(const Figure& figure);
-    void whiskers(const Figure& figure);
     void mark(const Mark& mark);
     void into(Picture& picture) const;
 
@@ -1042,7 +1066,7 @@ private:
     }
     void melt(const Part& part);
     [[nodiscard]] Tone lit(V3 n, Tone color, float edge) const noexcept;
-    [[nodiscard]] static Tone marked(const Figure& figure, V3 n, const Cell& cell, Tone color) noexcept;
+    [[nodiscard]] static Tone marked(const Figure& figure, V3 at, const Cell& cell, Tone color) noexcept;
 
     // A place on its face, flat: `u` to its right (our left, as it looks at us) and `v` up, in units.
     struct Spot
@@ -1069,7 +1093,7 @@ private:
 
 void Canvas::melt(const Part& part)
 {
-    constexpr float kNear = 4.0F;
+    constexpr float kNear = 6.5F;
     const float left = std::min(part.a.x - part.ra, part.b.x - part.rb) - kNear;
     const float right = std::max(part.a.x + part.ra, part.b.x + part.rb) + kNear;
     const float low = std::min(part.a.y - part.ra, part.b.y - part.rb) - kNear;
@@ -1148,33 +1172,42 @@ void Canvas::melt(const Part& part)
                    return;
                }
                const float weight = quickExp(kMelt * height);
-               const float colored = smooth(part.turn - 0.10F, part.turn + 0.10F, t);
+               const float tint = quickExp(kTintMelt * (height - 18.0F));
+               const float colored = smooth(part.turn - 0.05F, part.turn + 0.05F, t);
                cell.weight += weight;
                cell.normal = cell.normal + normal(n) * weight;
-               cell.color = cell.color + mix(part.ca, part.cb, colored) * weight;
+               cell.tinted += tint;
+               cell.color = cell.color + mix(part.ca, part.cb, colored) * tint;
                cell.apart += quickExp(-kEdgeMelt * apart);
-               cell.groups[part.group] += weight;
+               cell.groups[part.group] += tint;
            });
 }
 
 Tone Canvas::lit(V3 n, Tone color, float edge) const noexcept
 {
+    // Clean, as a sticker is: its own color nearly everywhere, one soft shade below it, one soft light above.
     const float facing = (dot(n, kLight) * 0.5F) + 0.5F;
-    const float light = smooth(0.12F, 0.86F, facing);
-    const Tone dim{color.x * 0.40F, color.y * 0.36F, color.z * 0.52F}; // its own shade, a little cold
-    Tone out = mix(dim, color * 1.06F, light);
-    const float rim = std::pow(std::clamp(1.0F - n.z, 0.0F, 1.0F), 2.6F);
-    const float above = std::clamp((n.y * 0.6F) + 0.5F, 0.0F, 1.0F);
-    out = out + (color * 0.55F + Tone{0.10F, 0.11F, 0.15F}) * (rim * above * 0.34F);
-    const float shine = std::pow(std::max(dot(n, kShine), 0.0F), 34.0F);
-    out = out + Tone{1.0F, 0.98F, 0.94F} * (shine * 0.10F);
-    return out * (1.0F - (0.36F * edge));
+    const float light = smooth(0.16F, 0.60F, facing);
+    const Tone dim{color.x * 0.66F, color.y * 0.61F, color.z * 0.72F}; // its own shade, a little cold
+    Tone out = mix(dim, color, light);
+    const float dark = 1.0F - std::min(1.0F, (color.x + color.y + color.z) * 1.6F);
+    const float above = smooth(0.70F, 1.0F, facing);
+    out = out + (color * 0.10F + Tone{0.030F, 0.029F, 0.034F} * (1.0F + (1.4F * dark))) * above;
+    return out * (1.0F - (0.24F * edge));
 }
 
-Tone Canvas::marked(const Figure& figure, V3 n, const Cell& cell, Tone color) noexcept
+Tone Canvas::marked(const Figure& figure, V3 at, const Cell& cell, Tone color) noexcept
 {
-    const float head = cell.groups[kHead] / cell.weight;
-    const float body = cell.groups[kBody] / cell.weight;
+    // By where it is on the head or on the body, seen from their middle: what is melted into them bends no
+    // edge.
+    const V3 onHead = figure.head.in(at - figure.headAt);
+    const V3 headWay =
+        normal({onHead.x / figure.headWide, onHead.y / figure.headRound, onHead.z / figure.headRound});
+    const V3 onBody = figure.body.in(at - figure.bodyAt);
+    const V3 bodyWay =
+        normal({onBody.x / figure.bodyRound, onBody.y / figure.bodyLong, onBody.z / figure.bodyRound});
+    const float head = (cell.groups[kHead] + cell.groups[kSnout]) / cell.tinted;
+    const float body = cell.groups[kBody] / cell.tinted;
     for (const Patch& patch : figure.patches)
     {
         const float share = patch.group == kHead ? head : body;
@@ -1182,7 +1215,7 @@ Tone Canvas::marked(const Figure& figure, V3 n, const Cell& cell, Tone color) no
         {
             continue;
         }
-        const V3 local = patch.group == kHead ? figure.head.in(n) : figure.body.in(n);
+        const V3 local = patch.group == kHead ? headWay : bodyWay;
         const float toward = dot(local, patch.to);
         if (toward <= -0.35F)
         {
@@ -1202,7 +1235,7 @@ void Canvas::figure(const Figure& figure)
     {
         melt(part);
     }
-    const Tone line = mix(Tone{1.0F, 1.0F, 1.0F}, tone(m_look.scarf), 0.10F);
+    const Tone line{1.0F, 1.0F, 1.0F};
     const float ct = std::cos(figure.turned);
     const float st = std::sin(figure.turned);
     for (int y = 0; y < m_height; ++y)
@@ -1230,7 +1263,11 @@ void Canvas::figure(const Figure& figure)
                 continue;
             }
             const V3 n = normal(cell.normal);
-            Tone color = cell.color * (1.0F / cell.weight);
+            if (cell.tinted <= 0.0F)
+            {
+                continue;
+            }
+            Tone color = cell.color * (1.0F / cell.tinted);
             float alone = 0.0F;
             for (std::size_t g = 0; g < kGroups; ++g)
             {
@@ -1238,11 +1275,12 @@ void Canvas::figure(const Figure& figure)
                 const float share = (g == kHead    ? cell.groups[kHead] + cell.groups[kSnout]
                                      : g == kSnout ? 0.0F
                                                    : cell.groups[g]) /
-                                    cell.weight;
+                                    cell.tinted;
                 alone += share * share;
             }
-            color = marked(figure, n, cell, color);
-            const float toy = cell.groups[kToy] / cell.weight;
+            const V3 at{unitX(x), unitY(y), std::log(cell.weight) / kMelt};
+            color = marked(figure, at, cell, color);
+            const float toy = cell.groups[kToy] / cell.tinted;
             if (toy > 0.3F)
             {
                 const float lx = (n.x * ct) - (n.y * st);
@@ -1303,11 +1341,11 @@ void Canvas::on(const Spot& spot, float far, const Paint& paint)
     const float there = smooth(0.10F, 0.30F, spot.n.z);
     const float one = 1.0F / ((spot.r.x * spot.u.y) - (spot.r.y * spot.u.x));
     around(spot.at.x, spot.at.y, far, far, [&](float x, float y, Pixel& pixel, const Cell& cell) {
-        if (cell.weight <= 0.0F)
+        if (cell.tinted <= 0.0F)
         {
             return;
         }
-        const float head = (cell.groups[kHead] + cell.groups[kSnout]) / cell.weight;
+        const float head = (cell.groups[kHead] + cell.groups[kSnout]) / cell.tinted;
         if (head < 0.05F)
         {
             return;
@@ -1328,7 +1366,11 @@ void Canvas::eyes(const Figure& figure)
     const float wide = b.eyeWide * grown;
     const float tall = b.eyeTall * grown;
     const Tone dark = tone(0x1D1522);
+    const bool night = m_colors.coat.x + m_colors.coat.y + m_colors.coat.z < 0.25F;
+    const Tone stroke = night ? tone(0xA79DB8) : dark; // what is drawn on the coat itself
     const float open = std::clamp(p.eyes, 0.0F, 1.0F) * (1.0F - smooth(0.4F, 0.7F, p.smile));
+    const float high =
+        b.eyeTall * grown * mix(0.45F, 1.0F, smooth(0.45F, 0.95F, open)); // a blink presses it flat
     for (const float side : {-1.0F, 1.0F})
     {
         const Spot at = spot(figure, side * b.eyeOut, b.eyeUp);
@@ -1339,10 +1381,10 @@ void Canvas::eyes(const Figure& figure)
                 const float turn = std::atan2(v, u) * side;
                 const float ring =
                     std::abs(std::remainder((r * 2.6F) - turn - (p.spin * 3.0F), 2.0F * kPi)) / 2.6F;
-                pixel.over(dark, there * inside(ring - 0.42F) * inside(r - (tall * 0.95F)));
+                pixel.over(stroke, there * inside(ring - 0.42F) * inside(r - (tall * 0.95F)));
                 return;
             }
-            if (open < 0.16F)
+            if (open < 0.55F)
             {
                 // Closed: a smile is an arch, sleep hangs.
                 const bool glad = p.smile > 0.5F;
@@ -1352,37 +1394,40 @@ void Canvas::eyes(const Figure& figure)
                 const float slope = (glad ? -5.8F : 3.4F) * bend / reach;
                 const float apart = std::max((std::abs(v - line) / std::sqrt(1.0F + (slope * slope))) - 0.62F,
                                              std::abs(u) - reach);
-                pixel.over(dark, there * inside(apart));
+                pixel.over(stroke, there * inside(apart));
                 return;
             }
-            const float e = std::sqrt(((u * u) / (wide * wide)) + ((v * v) / (tall * tall)));
-            const float edge = (e - 1.0F) * std::min(wide, tall);
-            const float lid =
-                (tall * ((2.2F * open) - 1.1F)) - (0.10F * u * u / wide); // what the eyelid leaves
-            const float seen = there * inside(edge) * inside(v - lid);
+            const float e = std::sqrt(((u * u) / (wide * wide)) + ((v * v) / (high * high)));
+            const float seen = there * inside((e - 1.0F) * std::min(wide, high));
             if (seen <= 0.0F)
             {
                 return;
             }
             pixel.over(dark, seen);
-            const float iris = inside((e / 0.86F - 1.0F) * wide);
-            pixel.over(mix(m_colors.iris, m_colors.irisDark, smooth(-0.55F, 0.75F, v / tall)), seen * iris);
+            const bool cat = m_look.kind == Kind::Cat;
+            if (cat)
+            {
+                const float iris = inside((e / 0.90F - 1.0F) * wide);
+                pixel.over(mix(m_colors.iris, m_colors.irisDark, 0.55F * smooth(-0.2F, 0.9F, v / high)),
+                           seen * iris);
+            }
             const float px = u - (p.lookX * wide * 0.24F);
-            const float py = v - (p.lookY * tall * 0.20F);
+            const float py = v - (p.lookY * high * 0.20F);
             const float pw = wide * mix(0.20F, 0.70F, p.pupils);
-            const float pt = tall * mix(0.62F, 0.76F, p.pupils);
+            const float pt = high * mix(0.62F, 0.76F, p.pupils);
             const float pupil = std::sqrt(((px * px) / (pw * pw)) + ((py * py) / (pt * pt)));
-            pixel.over(dark, seen * inside((pupil - 1.0F) * std::min(pw, pt)));
+            if (cat)
+            {
+                pixel.over(dark, seen * inside((pupil - 1.0F) * std::min(pw, pt)));
+            }
             const auto shine = [&](float x, float y, float r, float much) {
                 const float dx = u - (x * wide) - (p.lookX * 0.4F);
-                const float dy = v - (y * tall) - (p.lookY * 0.4F);
+                const float dy = (v - (y * high) - (p.lookY * 0.4F)) * (tall / high);
                 pixel.over({1.0F, 1.0F, 1.0F},
                            seen * much * inside(std::sqrt((dx * dx) + (dy * dy)) - (r * wide)));
             };
-            shine(0.30F, 0.36F, 0.30F, 1.0F); // the light is on our left, its right
-            shine(-0.34F, -0.36F, 0.15F, 0.85F);
-            // The lid's shadow on it.
-            pixel.over(dark, seen * 0.25F * smooth(1.8F, 0.0F, lid - v));
+            shine(0.30F, 0.40F, 0.32F, 1.0F); // the light is on our left, its right
+            shine(-0.30F, -0.42F, 0.14F, 0.9F);
         });
         if (p.blush > 0.01F)
         {
@@ -1400,7 +1445,8 @@ void Canvas::mouth(const Figure& figure)
     const Pose& p = m_pose;
     const bool dog = m_look.kind == Kind::Dog;
     const float grown = figure.headRound / m_build.head;
-    const Tone line = tone(0x4A2E33);
+    const Tone line =
+        m_colors.coat.x + m_colors.coat.y + m_colors.coat.z < 0.25F ? tone(0x8E84A0) : tone(0x4A2E33);
     // The nose. The dog's is at the end of its muzzle, and seen from the side too.
     const float noseUp = dog ? -0.08F : m_look.kind == Kind::Hamster ? -0.17F : -0.21F;
     const float noseOut = dog ? 1.50F : m_look.kind == Kind::Hamster ? 1.13F : 1.12F;
@@ -1417,7 +1463,7 @@ void Canvas::mouth(const Figure& figure)
             const float cr = std::sqrt(std::max(1.0F - (sr * sr), 0.2F));
             around(
                 at.x, at.y, wide + 1.5F, wide + 1.5F, [&](float x, float y, Pixel& pixel, const Cell& cell) {
-                    if (cell.weight <= 0.0F || cell.groups[kHead] + cell.groups[kSnout] < cell.weight * 0.4F)
+                    if (cell.tinted <= 0.0F || cell.groups[kHead] + cell.groups[kSnout] < cell.tinted * 0.4F)
                     {
                         return;
                     }
@@ -1476,47 +1522,6 @@ void Canvas::mouth(const Figure& figure)
     });
 }
 
-void Canvas::whiskers(const Figure& figure)
-{
-    if (m_look.kind == Kind::Dog || m_pose.ball > 0.5F)
-    {
-        return;
-    }
-    const Tone& c = m_colors.coat;
-    const Tone color = c.x + c.y + c.z > 0.9F ? tone(0x6B4B45) : tone(0xE9E4F4);
-    const float grown = figure.headRound / m_build.head;
-    for (const float side : {-1.0F, 1.0F})
-    {
-        for (const float row : {-1.0F, 1.0F})
-        {
-            const Spot from = spot(figure, side * 0.52F, -0.36F + (row * 0.07F), 1.04F);
-            if (from.n.z < 0.05F)
-            {
-                continue;
-            }
-            const V3 to = from.at + figure.head.r * (side * 9.5F * grown) +
-                          figure.head.u * (((row * 1.7F) - 0.6F) * grown) - figure.head.f * 1.5F;
-            const float lx = to.x - from.at.x;
-            const float ly = to.y - from.at.y;
-            const float length = (lx * lx) + (ly * ly);
-            if (length < 1.0F)
-            {
-                continue;
-            }
-            around((from.at.x + to.x) * 0.5F, (from.at.y + to.y) * 0.5F, (std::abs(lx) * 0.5F) + 1.0F,
-                   (std::abs(ly) * 0.5F) + 1.5F, [&](float x, float y, Pixel& pixel, const Cell&) {
-                       const float t =
-                           std::clamp((((x - from.at.x) * lx) + ((y - from.at.y) * ly)) / length, 0.0F, 1.0F);
-                       const float sag = 1.1F * t * t;
-                       const float dx = x - from.at.x - (lx * t);
-                       const float dy = y - from.at.y - (ly * t) + sag;
-                       const float apart = std::sqrt((dx * dx) + (dy * dy)) - mix(0.34F, 0.14F, t);
-                       pixel.over(color, 0.62F * inside(apart));
-                   });
-        }
-    }
-}
-
 void Canvas::shadow()
 {
     const float away = std::clamp(m_pose.lift / 46.0F, 0.0F, 1.0F);
@@ -1525,7 +1530,7 @@ void Canvas::shadow()
     const float tall = wide * 0.27F;
     around(0.0F, 0.5F, wide * 1.5F, tall * 1.6F, [&](float x, float y, Pixel& pixel, const Cell&) {
         const float e = std::sqrt((x * x / (wide * wide)) + ((y - 0.5F) * (y - 0.5F) / (tall * tall)));
-        pixel.over(tone(0x1A1430), mix(0.30F, 0.12F, away) * smooth(1.35F, 0.25F, e));
+        pixel.over(tone(0x1A1430), mix(0.15F, 0.07F, away) * smooth(1.08F, 0.90F, e));
     });
 }
 
@@ -1696,7 +1701,6 @@ void draw(const Look& look, const Pose& pose, std::span<const Mark> marks, float
     canvas.figure(figure);
     canvas.eyes(figure);
     canvas.mouth(figure);
-    canvas.whiskers(figure);
     canvas.wheel(true);
     for (const Mark& mark : marks)
     {

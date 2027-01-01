@@ -3,6 +3,7 @@
 
 include(RmwSlint)
 include(RmwEmbed)
+include(RmwScreens)
 if(NOT RMW_HAVE_SLINT)
     message(STATUS "rmw-bar is not built: no Slint SDK (run .\\scripts\\fetch-deps.ps1 -Name slint)")
     return()
@@ -20,6 +21,7 @@ add_library(rmw_bar_ui STATIC
     src/BarWindow.cpp
     src/BuddyVoice.cpp
     src/BuddyWindow.cpp
+    src/BuiltUi.cpp
     src/Customizer.cpp
     src/Desk.cpp
     src/DeskCard.cpp
@@ -92,6 +94,8 @@ target_link_libraries(rmw_bar_ui PUBLIC
     winmm
 )
 rmw_embed_bar_ui(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui" "${PROJECT_SOURCE_DIR}/apps/settings/ui/fonts/Onest.ttf")
+rmw_build_screens(rmw_bar_ui "${CMAKE_CURRENT_SOURCE_DIR}/ui"
+    desk island popup tip prompt start customize tray-panel icon)
 rmw_configure_target(rmw_bar_ui)
 rmw_add_pixels(rmw_bar_ui
     SOURCES

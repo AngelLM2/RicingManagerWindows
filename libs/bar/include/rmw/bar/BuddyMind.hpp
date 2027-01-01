@@ -39,6 +39,17 @@ struct Heard
     float loud = 1.0F;
 };
 
+// Where it is: it is the pointer itself, its paw the tip of it; or it stays beside the arrow and runs after
+// it.
+enum class Place : std::uint8_t
+{
+    Pointer,
+    Beside,
+};
+// The tip, from its feet (up is positive), when it is the pointer.
+inline constexpr float kTipX = -27.0F;
+inline constexpr float kTipY = 33.0F;
+
 // What it does and how it moves, from what the hand does. All of it in units (Buddy.hpp), x to the right and
 // y down as on a screen; the time is given to it, so the same hand gives the same dance.
 class Mind
@@ -47,6 +58,7 @@ public:
     Mind(Kind kind, std::uint32_t seed);
 
     void become(Kind kind); // another animal: it shows itself
+    void stand(Place place);
     // Where the pointer is.
     void pointer(float x, float y);
     void press(Button button);
@@ -107,11 +119,16 @@ private:
     [[nodiscard]] float chance() noexcept; // 0..1
     void feelShake(float dx, float dy);
     void walk(float seconds, float speed);
-    void set(float seconds); // the pose, from all that
+    void carried(float seconds); // it is the pointer: it goes where the hand goes, at once
+    void set(float seconds);     // the pose, from all that
     [[nodiscard]] float voicePitch() noexcept;
 
     Kind m_kind;
     std::uint32_t m_seed;
+    Place m_place = Place::Pointer;
+    float m_wasX = 0.0F; // the pointer, a step before
+    float m_wasY = 0.0F;
+    float m_slow = 0.0F; // how long the hand has been slow
     Doing m_doing = Doing::Sit;
     float m_since = 0.0F; // doing it
     float m_time = 0.0F;
@@ -183,6 +200,9 @@ private:
     Spring m_lookY;
     Spring m_lift;
     Spring m_pupils;
+    Spring m_points;
+    Spring m_trailX; // its body, a little late
+    Spring m_trailY;
 
     Pose m_pose;
     std::vector<Flying> m_flying;

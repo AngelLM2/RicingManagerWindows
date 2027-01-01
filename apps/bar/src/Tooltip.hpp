@@ -41,7 +41,7 @@ private:
     bool ensure();
     bool show(std::string text);
 
-    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
+    Ui m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     PanelLook m_look;
     std::chrono::steady_clock::time_point m_hiddenAt;

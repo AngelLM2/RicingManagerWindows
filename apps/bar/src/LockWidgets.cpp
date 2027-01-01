@@ -416,14 +416,6 @@ void LockWidgets::begin()
 void LockWidgets::layOut()
 {
     m_cards.clear();
-    if (!m_definition)
-    {
-        m_definition = deskDefinition();
-    }
-    if (!m_definition)
-    {
-        return;
-    }
     std::vector<domain::DeskSize> sizes;
     for (const auto& widget : m_widgets)
     {
@@ -438,13 +430,13 @@ void LockWidgets::layOut()
         card.rect = layout.rects[i];
         card.factor =
             layout.scale < 1.75 ? 2 : 1; // as on the desktop: from there on the pixels are small enough
-        card.view = OffscreenView::make(*m_definition);
+        card.view = OffscreenView::make("desk");
         if (!card.view)
         {
             log::warn("lock screen: a {} cannot be drawn", card.widget.kind);
             continue;
         }
-        const Instance& instance = card.view->instance();
+        const Ui& instance = card.view->instance();
         const double drawn = layout.scale * card.factor;
         const int width = card.rect.width() * static_cast<int>(card.factor);
         const int height = card.rect.height() * static_cast<int>(card.factor);
@@ -544,7 +536,7 @@ LockWidgets::Shot LockWidgets::shoot(Card& card) const
     {
         Surface surface;
         surface.resize(width, height, card.factor);
-        const Instance& instance = card.view->instance();
+        const Ui& instance = card.view->instance();
         surface.paint(
             [&](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) { card.view->draw(buffer, stride); },
             true,

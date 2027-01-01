@@ -9,9 +9,9 @@
 #include <string_view>
 #include <vector>
 
-// The little companion of the mouse: a cat, a dog, a rabbit or a hamster that runs after the pointer and
-// answers to what the hand does. Drawn by us from a skeleton of round shapes in three dimensions, with
-// nothing but arithmetic: no picture of anyone's, any size, any angle.
+// The animal of the mouse: a cat, a dog, a rabbit or a hamster that is the pointer itself (or stays beside
+// it) and answers to what the hand does. Drawn by us from a skeleton of round shapes in three dimensions,
+// with nothing but arithmetic: no picture of anyone's, any size, any angle.
 namespace rmw::bar::buddy
 {
 
@@ -67,6 +67,9 @@ struct Pose
     float reachLeft = 0.0F;    // a front paw put out, 0..1
     float reachRight = 0.0F;
     float reachUp = 0.5F; // how high the paws go
+    float points = 0.0F;  // its right paw is at a place of the screen: the very tip of the pointer
+    float handX = 0.0F;   // that place, from its feet, up is positive
+    float handY = 0.0F;
     float headYaw = 0.0F; // over the body's
     float headPitch = 0.0F;
     float headRoll = 0.0F;

@@ -56,7 +56,7 @@ private:
     ~PopupMenu() = default;
     bool ensure();
 
-    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
+    Ui m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     std::function<void(std::string_view)> m_chosen;
     const void* m_owner = nullptr;

@@ -195,6 +195,8 @@ private:
     bool m_dragNear = false;            // a window is dragged at the top of the screen
     std::size_t m_traySubscription = 0; // plugins watch "tray"
 
+    // Every bar Slint compiled here, by its source.
+    std::map<std::string, slint::interpreter::ComponentDefinition, std::less<>> m_definitions;
     PluginWidgets m_plugins;
     std::vector<bar::PlanPlugin> m_loadedPlugins; // the ones m_plugins has
     std::vector<PluginSlot> m_pluginSlots;

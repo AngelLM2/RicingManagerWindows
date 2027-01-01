@@ -1,6 +1,5 @@
 #include "TrayPanel.hpp"
 
-#include "EmbeddedUi.hpp"
 #include "Widgets.hpp"
 
 #include <cmath>
@@ -20,7 +19,7 @@ constexpr double kGap = 8.0; // from the bar, logical px
 
 std::unique_ptr<TrayPanel> TrayPanel::create(Events events)
 {
-    Menu made = makeMenu(std::string(trayPanelSource()), "tray panel");
+    Menu made = makeMenu("tray-panel");
     if (made.window == nullptr)
     {
         return nullptr;
@@ -30,9 +29,9 @@ std::unique_ptr<TrayPanel> TrayPanel::create(Events events)
     panel->m_window = made.window;
     panel->m_events = std::move(events);
     TrayPanel* self = panel.get();
-    auto& instance = *panel->m_instance;
-    instance->set_property("heading",
-                           Value(slint::SharedString(portuguese() ? "Em segundo plano" : "In the background")));
+    const Ui& instance = panel->m_instance;
+    instance->set_property(
+        "heading", Value(slint::SharedString(portuguese() ? "Em segundo plano" : "In the background")));
     instance->set_callback("act", [self](std::span<const Value> arguments) {
         const auto index = arguments.size() == 2 ? arguments[0].to_number() : std::nullopt;
         const auto kind = arguments.size() == 2 ? arguments[1].to_number() : std::nullopt;
@@ -61,13 +60,13 @@ TrayPanel::~TrayPanel()
     m_events = {};
     if (m_instance)
     {
-        (*m_instance)->hide();
+        m_instance->hide();
     }
 }
 
-void TrayPanel::setIcons(const Value& icons)
+void TrayPanel::setIcons(const BuiltUi::Rows& icons)
 {
-    (*m_instance)->set_property("icons", icons);
+    m_instance->set_rows("icons", icons);
 }
 
 void TrayPanel::refit()
@@ -96,7 +95,7 @@ void TrayPanel::toggle(const slint::interpreter::ComponentInstance& bar, void* b
         return;
     }
     m_look = lookOf(bar);
-    wear(**m_instance, m_look, m_look.radius);
+    wear(*m_instance, m_look, m_look.radius);
     MenuPlace place;
     m_rect = wanted();
     place.rect = m_rect;
@@ -113,8 +112,8 @@ void TrayPanel::toggle(const slint::interpreter::ComponentInstance& bar, void* b
 bar::Rect TrayPanel::wanted() const
 {
     return panelRect(m_look.edge, m_anchor.bar, m_anchor.work, m_anchor.x, m_anchor.y,
-                     pixelsOf(**m_instance, "want-width", m_anchor.scale),
-                     pixelsOf(**m_instance, "want-height", m_anchor.scale),
+                     pixelsOf(*m_instance, "want-width", m_anchor.scale),
+                     pixelsOf(*m_instance, "want-height", m_anchor.scale),
                      static_cast<std::int32_t>(std::lround(kGap * m_anchor.scale)));
 }
 

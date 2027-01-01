@@ -1,6 +1,5 @@
 #include "StartMenu.hpp"
 
-#include "EmbeddedUi.hpp"
 #include "PopupMenu.hpp"
 #include "Trim.hpp"
 #include "Widgets.hpp"
@@ -318,7 +317,7 @@ private:
 std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan,
                                              std::function<void(const std::vector<std::string>&)> pin)
 {
-    Menu made = makeMenu(std::string(startMenuSource()), "start menu");
+    Menu made = makeMenu("start");
     if (made.window == nullptr)
     {
         return nullptr;
@@ -328,14 +327,14 @@ std::unique_ptr<StartMenu> StartMenu::create(const bar::StartPlan& plan,
     menu->m_pin = std::move(pin);
     menu->m_instance = std::move(made.instance);
     menu->m_window = made.window;
-    auto& instance = *menu->m_instance;
+    const Ui& instance = menu->m_instance;
     StartMenu* self = menu.get();
     menu->m_window->setOnHidden([self] {
-        if (auto& i = self->m_instance)
+        if (const Ui& i = self->m_instance)
         {
-            (*i)->set_property("query", Value(slint::SharedString()));
-            (*i)->set_property("all-apps", Value(false));
-            (*i)->set_property("power-open", Value(false));
+            i->set_property("query", Value(slint::SharedString()));
+            i->set_property("all-apps", Value(false));
+            i->set_property("power-open", Value(false));
         }
         self->rest();
     });
@@ -437,7 +436,7 @@ StartMenu::~StartMenu()
     }
     if (m_instance)
     {
-        (*m_instance)->hide();
+        m_instance->hide();
     }
 }
 
@@ -447,7 +446,7 @@ void StartMenu::setLook(const PanelLook& look)
     {
         m_look = look;
         m_radius = std::clamp(look.radius, 10.0, 18.0);
-        wear(**m_instance, look, m_radius);
+        wear(*m_instance, look, m_radius);
     }
 }
 
@@ -487,12 +486,12 @@ void StartMenu::toggle(const StartAnchor& anchor, void* bar, bool click)
     if (m_window->wasLetGo())
     {
         // Slint draws again what changed: its ground, which is all of it.
-        auto& instance = *m_instance;
+        const Ui& instance = m_instance;
         instance->set_property("tint", Value(slint::Brush(m_look.tint.with_alpha(0.5F))));
         instance->set_property("tint", Value(slint::Brush(m_look.tint)));
     }
     m_window->showAt(place, bar);
-    (*m_instance)->invoke("ready", {});
+    m_instance->invoke("ready");
 }
 
 void StartMenu::hide()
@@ -605,7 +604,7 @@ void StartMenu::onApps(std::vector<platform::InstalledApp> apps, std::vector<std
     m_all = std::make_shared<AppRows>(*this, std::move(every));
     show("apps", m_all);
     showPinned();
-    if (auto query = (*m_instance)->get_property("query"); query && query->to_string())
+    if (auto query = m_instance->get_property("query"); query && query->to_string())
     {
         search(std::string_view(*query->to_string())); // typed before the list came
     }
@@ -635,10 +634,7 @@ void StartMenu::showPinned()
 
 void StartMenu::show(const char* property, std::shared_ptr<AppRows> rows)
 {
-    // Slint reads every row once, to see that they are of the kind the list wants.
-    m_quiet = true;
-    (*m_instance)->set_property(property, Value(std::shared_ptr<slint::Model<Value>>(std::move(rows))));
-    m_quiet = false;
+    m_instance->set_rows(property, std::move(rows));
 }
 
 slint::interpreter::Value StartMenu::row(std::size_t app)
@@ -647,7 +643,7 @@ slint::interpreter::Value StartMenu::row(std::size_t app)
     {
         return {};
     }
-    if (!m_quiet && !m_asked[app] && m_loader)
+    if (!m_asked[app] && m_loader)
     {
         m_asked[app] = true;
         const std::scoped_lock lock(m_loader->mutex);

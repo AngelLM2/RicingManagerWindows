@@ -1,7 +1,6 @@
 #include "Tooltip.hpp"
 
 #include "BarWindow.hpp"
-#include "EmbeddedUi.hpp"
 
 #include "rmw/base/Utf.hpp"
 
@@ -39,7 +38,7 @@ void Tooltip::setLook(const PanelLook& look)
     m_look = look;
     if (m_instance)
     {
-        wear(**m_instance, m_look, std::min(m_look.radius, 9.0));
+        wear(*m_instance, m_look, std::min(m_look.radius, 9.0));
     }
 }
 
@@ -80,7 +79,7 @@ bool Tooltip::show(std::string text)
     }
     std::erase(text, '\r'); // apps write Windows' line ends
     text.resize(utf8Prefix(text, kMaxText).size());
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     instance->set_property("text", Value(slint::SharedString(text)));
 
     POINT cursor{};
@@ -135,7 +134,7 @@ void Tooltip::shutdown()
     m_timer.reset();
     if (m_instance)
     {
-        (*m_instance)->hide();
+        m_instance->hide();
     }
     m_instance.reset();
     m_window = nullptr;
@@ -147,14 +146,14 @@ bool Tooltip::ensure()
     {
         return true;
     }
-    Menu made = makeMenu(std::string(uiSource("tip")), "tip", MenuWindow::Kind::Tip);
+    Menu made = makeMenu("tip", MenuWindow::Kind::Tip);
     if (made.window == nullptr)
     {
         return false;
     }
     m_instance = std::move(made.instance);
     m_window = made.window;
-    (*m_instance)->show(); // prepared, not shown
+    m_instance->show(); // prepared, not shown
     setLook(m_look);
     return true;
 }

@@ -64,4 +64,8 @@ struct GeneratedBar
 [[nodiscard]] GeneratedBar generateBarSource(const domain::BarConfig& bar, std::span<const WidgetKind> kinds,
                                              std::string_view widgetSources);
 
+// `source` without the components, structs and globals of ours ("Rmw...") that nothing in it comes to: what
+// Slint compiles for a bar is held for as long as the process lives.
+[[nodiscard]] std::string onlyUsed(std::string_view source);
+
 } // namespace rmw::bar

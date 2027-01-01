@@ -112,7 +112,7 @@ void Desk::drop(std::unique_ptr<Card> card)
         PopupMenu::instance().forget(card.get());
         Prompt::instance().forget(card.get());
         card->feed.reset();
-        (*card->instance)->hide();
+        card->instance->hide();
     }
 }
 
@@ -252,21 +252,13 @@ void Desk::show(const bar::Plan& plan, std::vector<DeskScreen> screens, bool aga
 
 std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::size_t screen, int number)
 {
-    if (!m_definition)
-    {
-        m_definition = deskDefinition();
-        if (!m_definition)
-        {
-            return nullptr;
-        }
-    }
     auto card = std::make_unique<Card>();
     card->widget = widget;
     card->screen = screen;
     card->number = number;
     g_wantsWindow = true;
     g_created = nullptr;
-    card->instance = m_definition->create();
+    card->instance = makeUi("desk");
     g_wantsWindow = false;
     card->window = std::exchange(g_created, nullptr);
     if (card->window == nullptr)
@@ -279,16 +271,16 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
         .moving =
             [this, self](const bar::Rect& rect) {
                 const bar::Rect to = moving(*self, rect);
-                (*self->instance)->set_property("card-x", Value((to.left + to.right) / 2.0));
-                (*self->instance)->set_property("card-y", Value((to.top + to.bottom) / 2.0));
+                self->instance->set_property("card-x", Value((to.left + to.right) / 2.0));
+                self->instance->set_property("card-y", Value((to.top + to.bottom) / 2.0));
                 return to;
             },
         .moved = [this, self](const bar::Rect& rect) { moved(*self, rect); },
-        .held = [self](bool held) { (*self->instance)->set_property("held", Value(held)); },
+        .held = [self](bool held) { self->instance->set_property("held", Value(held)); },
         .context = [this, self] { menu(*self); },
         .lost = {},
     });
-    auto& instance = *card->instance;
+    const Ui& instance = card->instance;
     setKind(instance, widget);
     instance->set_callback("act", [self](std::span<const Value> arguments) {
         const auto what = arguments.empty() ? std::nullopt : arguments[0].to_string();
@@ -323,18 +315,18 @@ std::unique_ptr<Desk::Card> Desk::make(const domain::DeskWidget& widget, std::si
 void Desk::place(Card& card, const bar::Rect& rect)
 {
     const DeskScreen& screen = m_screens[card.screen];
-    const slint::ComponentWeakHandle<slint::interpreter::ComponentInstance> weak(*card.instance);
+    const std::weak_ptr<BuiltUi> weak = card.instance;
     card.window->placeAt(
         rect, screen.scale, kCardRadius, card.widget.style == domain::DeskStyle::Clear, [weak](bool white) {
             if (auto strong = weak.lock())
             {
-                (*strong)->set_property("matte",
-                                        Value(slint::Brush(white ? slint::Color::from_rgb_uint8(255, 255, 255)
-                                                                 : slint::Color::from_rgb_uint8(0, 0, 0))));
+                strong->set_property("matte",
+                                     Value(slint::Brush(white ? slint::Color::from_rgb_uint8(255, 255, 255)
+                                                              : slint::Color::from_rgb_uint8(0, 0, 0))));
             }
         });
-    (*card.instance)->set_property("card-x", Value((rect.left + rect.right) / 2.0));
-    (*card.instance)->set_property("card-y", Value((rect.top + rect.bottom) / 2.0));
+    card.instance->set_property("card-x", Value((rect.left + rect.right) / 2.0));
+    card.instance->set_property("card-y", Value((rect.top + rect.bottom) / 2.0));
 }
 
 void Desk::glaze(Card& card)
@@ -348,7 +340,7 @@ void Desk::glaze(Card& card)
     const slint::Image ground =
         Backdrop::instance().ground(rect, static_cast<int>(std::lround(rect.width() * drawn)),
                                     static_cast<int>(std::lround(rect.height() * drawn)), *card.finish);
-    (*card.instance)->set_property("ground", Value(ground));
+    card.instance->set_property("ground", Value(ground));
 }
 
 void Desk::dress(Card& card)

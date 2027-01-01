@@ -59,7 +59,7 @@ PanelLook lookOf(const slint::interpreter::ComponentInstance& bar)
     return look;
 }
 
-void wear(const slint::interpreter::ComponentInstance& panel, const PanelLook& look, double radius)
+void wear(const BuiltUi& panel, const PanelLook& look, double radius)
 {
     panel.set_property("tint", Value(slint::Brush(look.tint)));
     panel.set_property("foreground", Value(slint::Brush(look.foreground)));

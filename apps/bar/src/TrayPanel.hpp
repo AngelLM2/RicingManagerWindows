@@ -48,7 +48,7 @@ private:
     TrayPanel() = default;
     [[nodiscard]] bar::Rect wanted() const;
 
-    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
+    Ui m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     Events m_events;
     PanelLook m_look;

@@ -268,7 +268,7 @@ private:
             {
                 return false;
             }
-            m_panel->setIcons(Value(std::shared_ptr<slint::Model<Value>>(m_inPanel.model)));
+            m_panel->setIcons(m_inPanel.model);
         }
         return true;
     }
