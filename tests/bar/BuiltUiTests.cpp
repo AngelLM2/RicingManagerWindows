@@ -372,6 +372,11 @@ TEST(BuiltUi, OnlyWhatABarUsesIsCompiled)
                                         "component RmwTwo { Text { text: \"}\"; } /* } */ // }\n}\n"
                                         "struct Theirs {\n    id: int,\n}\ncomponent Widget { }\n";
     EXPECT_EQ(rmw::bar::onlyUsed(kTight), "struct Theirs {\n    id: int,\n}\ncomponent Widget { }\n");
+    // A plugin's are named after it, with a dash: used, they stay.
+    constexpr std::string_view kPlugin =
+        "export struct Rmwp3-Item { id: int }\ncomponent Rmwp3-Tray {\n    in property "
+        "<[Rmwp3-Item]> items;\n}\nexport component Bar {\n    w0 := Rmwp3-Tray { }\n}\n";
+    EXPECT_EQ(rmw::bar::onlyUsed(kPlugin), kPlugin);
     EXPECT_EQ(rmw::bar::onlyUsed(""), "");
 }
 

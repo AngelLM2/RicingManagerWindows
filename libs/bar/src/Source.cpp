@@ -99,7 +99,8 @@ template <typename Found>
 void namesIn(std::string_view text, Found found)
 {
     const auto letter = [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' ||
+               c == '_';
     };
     for (std::size_t at = text.find("Rmw"); at != std::string_view::npos; at = text.find("Rmw", at))
     {
