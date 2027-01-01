@@ -304,7 +304,7 @@ void DeskWindow::placeAt(const bar::Rect& rect, double scale, double radius, boo
     m_bitmap = section;
     window().dispatch_scale_factor_change_event(static_cast<float>(drawnScale()));
     window().dispatch_resize_event(slint::LogicalSize(
-        {static_cast<float>(rect.width() / (scale * zoom)), static_cast<float>(rect.height() / (scale * zoom))}));
+        {static_cast<float>(rect.width() / scale / zoom), static_cast<float>(rect.height() / scale / zoom)}));
     request_redraw();
 }
 

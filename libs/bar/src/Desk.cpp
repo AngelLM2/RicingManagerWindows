@@ -161,7 +161,8 @@ unsigned deskEdgesAt(const Rect& rect, std::int32_t x, std::int32_t y, double sc
                                           : 0U);
     };
     const unsigned wide = sides(corner);
-    const bool both = (wide & (DeskEdgeLeft | DeskEdgeRight)) != 0 && (wide & (DeskEdgeTop | DeskEdgeBottom)) != 0;
+    const bool both =
+        (wide & (DeskEdgeLeft | DeskEdgeRight)) != 0 && (wide & (DeskEdgeTop | DeskEdgeBottom)) != 0;
     return both ? wide : sides(band);
 }
 
@@ -243,8 +244,8 @@ Rect stretched(const Rect& from, unsigned edges, std::int32_t dx, std::int32_t d
         const Way x = wayOf(true);
         const Way y = wayOf(false);
         Way way = !down || (across && x.wanted >= y.wanted) ? x : y;
-        way.most = across && down ? std::min(x.most, y.most)
-                                  : std::min(way.most, static_cast<double>(std::min(work.width(), work.height())));
+        const double screen = std::min(work.width(), work.height());
+        way.most = across && down ? std::min(x.most, y.most) : std::min(way.most, screen);
         width = height = lengthOf(way, way.off);
     }
     else

@@ -31,8 +31,8 @@ struct DeskScreen
 };
 
 // The widgets of the desktop: a card each (apps/bar/ui/desk.slint), over glass, where the rice puts them.
-// They are changed right there: dragged to another place, stretched by its edges, restyled by a right click; each change
-// goes to the rice's file.
+// They are changed right there: dragged to another place, stretched by their edges, restyled by a right click;
+// each change goes to the rice's file.
 class Desk
 {
 public:

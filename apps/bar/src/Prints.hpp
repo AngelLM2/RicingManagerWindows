@@ -29,7 +29,8 @@ struct PrintPlace
 // Where a widget of that size has them, the one at the back first.
 [[nodiscard]] std::span<const PrintPlace> printPlaces(domain::DeskSize size) noexcept;
 
-// The same in a widget of `width` x `height`, laid out as one of that size: as large as they go, in its middle.
+// The same in a widget of `width` x `height`, laid out as one of that size: as large as they go, in the
+// middle.
 [[nodiscard]] std::vector<PrintPlace> printPlaces(domain::DeskSize size, double width, double height);
 
 // All of them, on nothing. `photos`: for each place, square and as large as it is drawn; an empty one is a

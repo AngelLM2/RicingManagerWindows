@@ -143,11 +143,11 @@ TEST(BuiltUi, AListOfTheDesktopHasAllOfItsRows)
         for (int i = 0; i < 30; ++i)
         {
             const std::string name = "Row " + std::to_string(i);
-            rows->push_back(std::string_view(kind) == "tasks"
-                                ? Value(Struct{{"text", text(name)}, {"done", Value(false)}})
-                                : Value(Struct{{"name", text(name)},
-                                               {"done", Value(false)},
-                                               {"week", Value(rowsOf(std::vector<Value>(7, Value(false))))}}));
+            const Value week(rowsOf(std::vector<Value>(7, Value(false))));
+            rows->push_back(
+                std::string_view(kind) == "tasks"
+                    ? Value(Struct{{"text", text(name)}, {"done", Value(false)}})
+                    : Value(Struct{{"name", text(name)}, {"done", Value(false)}, {"week", week}}));
         }
         ASSERT_TRUE(card->set_rows(kind, rows));
         card->set_property("now", Value(6.0));

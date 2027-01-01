@@ -892,8 +892,10 @@ private:
         {
             photos.push_back(m_laid[i].photo);
         }
-        put(imageFromPixels(layPrints(static_cast<int>(std::lround(m_context.extent.width * m_context.scale)),
-                                      static_cast<int>(std::lround(m_context.extent.height * m_context.scale)),
+        const auto drawn = [this](double length) {
+            return static_cast<int>(std::lround(length * m_context.scale));
+        };
+        put(imageFromPixels(layPrints(drawn(m_context.extent.width), drawn(m_context.extent.height),
                                       m_context.scale, where, photos,
                                       blend(m_accent, {255, 255, 255, 255}, 0.4))));
     }
