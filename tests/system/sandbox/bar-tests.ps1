@@ -88,6 +88,7 @@ function Invoke-Rmw([string[]] $Arguments) {
     $output = & $rmw @Arguments --data-dir $data 2>&1 | Out-String
     return [pscustomobject]@{ code = $LASTEXITCODE; output = $output.Trim() }
 }
+. (Join-Path $PSScriptRoot 'cpu.ps1') # Spent
 function Wait-Until([scriptblock] $Condition, [double] $Seconds) {
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) {
@@ -226,11 +227,9 @@ if ($bar) {
     # Nothing changes: the bar stays the one it is (it followed its own space.json and rebuilt itself every 1.6 s).
     function Bars-Made { @(Get-Content (Join-Path $data 'logs\bar.log') -ErrorAction SilentlyContinue | Where-Object { $_ -match 'bar window\(s\) shown' }).Count }
     $made = Bars-Made
-    $cpuBefore = $bar.TotalProcessorTime
-    Start-Sleep -Seconds 10
+    $cpu = Spent $bar 10
     Check 'bar:idle-is-not-rebuilt' ((Bars-Made) -eq $made) "made $made times before, $(Bars-Made) after 10 s"
     $bar.Refresh()
-    $cpu = ($bar.TotalProcessorTime - $cpuBefore).TotalMilliseconds / 10000.0 * 100.0
     $privateMb = $bar.PrivateMemorySize64 / 1MB
     Check 'bar:memory-under-30mb' ($privateMb -le 30) ('{0:N1} MB private' -f $privateMb)
     Check 'bar:cpu-idle' ($cpu -lt 1.0) ('{0:N2}% over 10 s (a clock ticks every second)' -f $cpu)
@@ -463,10 +462,8 @@ Shot 'bar-4b-dock-more-apps'
 $bar = Bar-Process
 if ($bar) {
     Start-Sleep -Seconds 2
-    $bar.Refresh(); $cpuBefore = $bar.TotalProcessorTime
-    Start-Sleep -Seconds 10
+    $cpu = Spent $bar 10
     $bar.Refresh()
-    $cpu = ($bar.TotalProcessorTime - $cpuBefore).TotalMilliseconds / 10000.0 * 100.0
     $privateMb = $bar.PrivateMemorySize64 / 1MB
     Check 'bar:dock-memory-under-55mb' ($privateMb -le 55) ('{0:N1} MB private, after a bar with our Start' -f $privateMb)
     Check 'bar:dock-cpu-idle' ($cpu -lt 1.0) ('{0:N2}% over 10 s' -f $cpu)

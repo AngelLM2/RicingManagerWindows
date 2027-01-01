@@ -83,6 +83,7 @@ function Invoke-Rmw([string[]] $Arguments) {
     $output = & $rmw @Arguments --data-dir $data 2>&1 | Out-String
     return [pscustomobject]@{ code = $LASTEXITCODE; output = $output.Trim() }
 }
+. (Join-Path $PSScriptRoot 'cpu.ps1') # Spent
 function Wait-Until([scriptblock] $Condition, [double] $Seconds) {
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) {
@@ -472,10 +473,8 @@ Check 'tiler:tiled-after-all-that' (Wait-Until { Tiled $allSix } 5) (Describe $a
 # Idle: no work while nothing happens.
 $tiler = Tiler-Process
 if ($tiler) {
-    $cpuBefore = $tiler.TotalProcessorTime
-    Start-Sleep -Seconds 10
+    $cpu = Spent $tiler 10
     $tiler.Refresh()
-    $cpu = ($tiler.TotalProcessorTime - $cpuBefore).TotalMilliseconds / 10000.0 * 100.0
     $privateMb = $tiler.PrivateMemorySize64 / 1MB
     Check 'tiler:memory-under-15mb' ($privateMb -le 15) ('{0:N1} MB private' -f $privateMb)
     Check 'tiler:cpu-idle' ($cpu -lt 0.5) ('{0:N2}% over 10 s' -f $cpu)

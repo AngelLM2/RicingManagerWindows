@@ -106,6 +106,7 @@ function Invoke-Rmw([string[]] $Arguments) {
     $output = & $rmw @Arguments --data-dir $data 2>&1 | Out-String
     return [pscustomobject]@{ code = $LASTEXITCODE; output = $output.Trim() }
 }
+. (Join-Path $PSScriptRoot 'cpu.ps1') # Spent
 function Wait-Until([scriptblock] $Condition, [double] $Seconds) {
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) {
@@ -339,10 +340,8 @@ Check 'screen:pointers-drawn' ($arrow -like '*.cur' -and $busy -like '*.ani' -an
 $bar = Bar-Process
 if ($bar) {
     $made = ([regex]::Matches((Bar-Log), 'bar window\(s\) shown')).Count
-    $before = $bar.TotalProcessorTime
-    Start-Sleep -Seconds 12
+    $cpu = Spent $bar 12
     $bar.Refresh()
-    $cpu = ($bar.TotalProcessorTime - $before).TotalMilliseconds / 12000.0 * 100.0
     Check 'screen:idle-is-not-rebuilt' (([regex]::Matches((Bar-Log), 'bar window\(s\) shown')).Count -eq $made) ''
     Check 'screen:idle-cpu' ($cpu -lt 6.0) ('{0:N2}% of a processor: a cat, four widgets, two pairs of eyes' -f $cpu)
     Note 'memory' ('{0:N1} MB private' -f ($bar.PrivateMemorySize64 / 1MB))
@@ -362,22 +361,27 @@ $seen = Class-At $centerX $centerY
 Check 'screen:widget-under-a-window' ($seen -eq 'RmwTilerTestWindow') "at its middle: $seen"
 Shot 'screen-2-window-over'
 # Show the desktop (Win+D) brings the desktop itself over every window: they are on it all the same. Then back under.
-(New-Object -ComObject Shell.Application).ToggleDesktop()
-Start-Sleep -Milliseconds 1800
-$seen = Class-At $centerX $centerY
-Check 'screen:widgets-stay-with-win-d' (@(Ours 'Widget').Count -eq 4 -and $seen -eq 'RicingManagerWindows.Widget') "$(@(Ours 'Widget').Count) of 4, at its middle: $seen"
-Shot 'screen-2-win-d'
-(New-Object -ComObject Shell.Application).ToggleDesktop()
-$under = Wait-Until { (Class-At $centerX $centerY) -eq 'RmwTilerTestWindow' } 4
-$again = -not $under
-if ($again) {
-    # Explorer leaves that mode by itself when a window of its own comes: the second call began it again, and the
-    # widgets are over the desktop as they should be. Ended once more, they are under the windows, or they never are.
-    Shot 'screen-2-win-d-again'
-    (New-Object -ComObject Shell.Application).ToggleDesktop()
-    $under = Wait-Until { (Class-At $centerX $centerY) -eq 'RmwTilerTestWindow' } 4
+# (Explorer does not always do it at the first asking, and leaves that mode by itself when a window of its own comes:
+# what it shows is read away from the widgets, and only then is it looked at where they are.)
+function Desktop-Is-Shown { (Class-At 420 700) -ne 'RmwTilerTestWindow' }
+function Show-Desktop([bool] $Want) {
+    foreach ($i in 1..4) {
+        if ((Desktop-Is-Shown) -eq $Want) { return $true }
+        (New-Object -ComObject Shell.Application).ToggleDesktop()
+        [void](Wait-Until { (Desktop-Is-Shown) -eq $Want } 3)
+    }
+    if (-not $Want) { [void][Rmw.Win]::ShowWindow([Rmw.Win]::FindWindowW('RmwTilerTestWindow', 'OVER'), 3) } # a window that comes ends it too
+    Wait-Until { (Desktop-Is-Shown) -eq $Want } 3
 }
-Check 'screen:widgets-under-again' $under "at its middle: $(Class-At $centerX $centerY); asked again: $again"
+$shown = Show-Desktop $true
+[void](Wait-Until { (Class-At $centerX $centerY) -eq 'RicingManagerWindows.Widget' } 3)
+$seen = Class-At $centerX $centerY
+Check 'screen:widgets-stay-with-win-d' ($shown -and @(Ours 'Widget').Count -eq 4 -and $seen -eq 'RicingManagerWindows.Widget') "the desktop shows: $shown; $(@(Ours 'Widget').Count) of 4, at its middle: $seen"
+Shot 'screen-2-win-d'
+$ended = Show-Desktop $false
+$under = Wait-Until { (Class-At $centerX $centerY) -eq 'RmwTilerTestWindow' } 4
+Shot 'screen-2-win-d-again'
+Check 'screen:widgets-under-again' $under "the windows are back: $ended; at its middle: $(Class-At $centerX $centerY)"
 Stop-Process -Id $test.Id -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 800
 $textBefore = Rice-Text
@@ -753,10 +757,8 @@ Choose-Buddy "kind = `"cat`""
 Start-Sleep -Seconds 27
 $bar = Bar-Process
 if ($bar) {
-    $before = $bar.TotalProcessorTime
-    Start-Sleep -Seconds 8
+    $cpu = Spent $bar 8
     $bar.Refresh()
-    $cpu = ($bar.TotalProcessorTime - $before).TotalMilliseconds / 8000.0 * 100.0
     Check 'buddy:asleep-it-costs-little' ($cpu -lt 9.0) ('{0:N2}% of a processor, with the cat and the widgets' -f $cpu)
     Shot 'screen-19-buddy-asleep'
 }
