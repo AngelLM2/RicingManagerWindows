@@ -20,7 +20,7 @@ LOOKS = {
 }
 NAMES = {"tokyo": "Tokyo Midnight", "diva": "Diva Stage", "sakura": "Sakura Dawn", "mocha": "Mocha Kawaii"}
 BARS = {
-    "tokyo": dict(position=1, thickness=48, length=1.0, auto=False, radius=14, gap=8, opacity=0.88, left=["start", "workspaces"], center=["windows"], right=["media", "volume", "battery", "clock"]),
+    "tokyo": dict(position=1, thickness=48, length=1.0, auto=False, radius=14, gap=8, opacity=0.88, left=["start", "workspaces"], center=["windows"], right=["media", "tray", "network", "volume", "battery", "clock"]),
     "diva": dict(position=1, thickness=62, length=0.6, auto=True, radius=22, gap=10, opacity=0.86, left=["start"], center=["dock"], right=["separator", "tray"]),
     "sakura": dict(position=0, thickness=36, length=0.5, auto=True, radius=18, gap=8, opacity=0.95, left=["clock"], center=["media"], right=["battery"]),
     "mocha": dict(position=2, thickness=56, length=1.0, auto=False, radius=16, gap=8, opacity=0.95, left=["start", "workspaces"], center=["windows"], right=["volume", "battery", "clock"]),

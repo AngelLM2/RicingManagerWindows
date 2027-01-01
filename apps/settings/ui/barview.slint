@@ -146,7 +146,7 @@ component WidgetView inherits Rectangle {
             }
         }
 
-        if root.id == "media": Text {
+        if root.id == "media" && !root.brief: Text {
             text: @tr("Rain in Shibuya");
             color: root.ink;
             font-size: 13px;
