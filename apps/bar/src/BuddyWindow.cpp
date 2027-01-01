@@ -61,7 +61,8 @@ PointerNow pointerNow() noexcept
     now.shows = now.known && (info.flags & CURSOR_SHOWING) != 0;
     now.waits = now.shows && (info.hCursor == LoadCursorW(nullptr, IDC_WAIT) ||
                               info.hCursor == LoadCursorW(nullptr, IDC_APPSTARTING));
-    now.ours = now.waits || info.hCursor == LoadCursorW(nullptr, IDC_ARROW) ||
+    // (None that shows, on a PC with no mouse: it is the pointer all the same.)
+    now.ours = !now.shows || now.waits || info.hCursor == LoadCursorW(nullptr, IDC_ARROW) ||
                info.hCursor == LoadCursorW(nullptr, IDC_HAND);
     return now;
 }

@@ -156,8 +156,8 @@ component SampleCard inherits Rectangle {
             wrap: word-wrap;
         }
 
-        for permission in root.plugin.permissions: Hint {
-            text: "· " + permission.description;
+        if root.plugin.detail != "": Hint {
+            text: @tr("It can {}.", root.plugin.detail);
         }
 
         Rectangle {
@@ -501,7 +501,7 @@ export component PluginsPage inherits ScrollView {
             samples := Grid {
                 item-min: 250px;
                 most: 4;
-                item-height: 232px;
+                item-height: 236px;
                 gap: 16px;
                 count: Api.plugin-samples.length;
                 for plugin[i] in Api.plugin-samples: SampleCard {

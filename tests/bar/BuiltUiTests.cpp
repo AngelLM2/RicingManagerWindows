@@ -68,6 +68,7 @@ TEST(BuiltUi, EveryScreenIsThereAndSaysWhatItLacks)
     EXPECT_TRUE(prompt->set_property("value-1", text("Recife")));
     EXPECT_EQ(std::string_view(*prompt->get_property("value-1")->to_string()), "Recife");
     EXPECT_FALSE(prompt->set_property("nobody", text("x")));
+    EXPECT_TRUE(prompt->has("heading") && prompt->has("want-width") && !prompt->has("nobody"));
     EXPECT_FALSE(prompt->set_property("want-width", Value(3.0))) << "it is only read";
     EXPECT_GT(prompt->get_property("want-width")->to_number().value_or(0.0), 100.0);
     EXPECT_FALSE(prompt->get_property("nobody").has_value());
@@ -366,6 +367,16 @@ TEST(BuiltUi, OnlyWhatABarUsesIsCompiled)
     EXPECT_NE(rmw::bar::onlyUsed("component RmwGone {\n}\ncomponent Theirs { }\nexport component Bar { }\n")
                   .find("Theirs"),
               std::string::npos);
+    // In one line, with a brace in a text, before a comment with one: nothing of what follows goes with it.
+    constexpr std::string_view kTight = "struct RmwOne { a: int }\n"
+                                        "component RmwTwo { Text { text: \"}\"; } /* } */ // }\n}\n"
+                                        "struct Theirs {\n    id: int,\n}\ncomponent Widget { }\n";
+    EXPECT_EQ(rmw::bar::onlyUsed(kTight), "struct Theirs {\n    id: int,\n}\ncomponent Widget { }\n");
+    // A plugin's are named after it, with a dash: used, they stay.
+    constexpr std::string_view kPlugin =
+        "export struct Rmwp3-Item { id: int }\ncomponent Rmwp3-Tray {\n    in property "
+        "<[Rmwp3-Item]> items;\n}\nexport component Bar {\n    w0 := Rmwp3-Tray { }\n}\n";
+    EXPECT_EQ(rmw::bar::onlyUsed(kPlugin), kPlugin);
     EXPECT_EQ(rmw::bar::onlyUsed(""), "");
 }
 

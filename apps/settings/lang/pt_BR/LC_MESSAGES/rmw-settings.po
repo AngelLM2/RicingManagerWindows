@@ -2126,6 +2126,9 @@ msgstr "{} na tela de bloqueio"
 msgid "A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight."
 msgstr "Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows."
 
+msgid "It can {}."
+msgstr "Pode {}."
+
 msgid "Put on the bar"
 msgstr "Colocar na barra"
 

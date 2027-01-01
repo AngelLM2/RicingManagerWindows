@@ -832,7 +832,7 @@ TEST(PluginWidgetSource, EveryExampleWidgetCompilesInABar)
     const auto generated =
         rmw::bar::generateBarSource(config, kinds, widgets.sources(rmw::barapp::builtinSources()));
     EXPECT_TRUE(generated.unknown.empty());
-    auto instance = compile(generated.source);
+    auto instance = compile(rmw::bar::onlyUsed(generated.source));
     HeadlessPlatform::last->resize(1600, 44);
     // Values as the host would send them, converted by the bar.
     for (const auto& slot : generated.slots)

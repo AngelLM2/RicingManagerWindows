@@ -32,6 +32,7 @@ public:
     BuiltUi(BuiltUi&&) = delete;
     BuiltUi& operator=(BuiltUi&&) = delete;
 
+    [[nodiscard]] virtual bool has(std::string_view name) const = 0;
     // False when it has nothing by that name (the log says so).
     // A list inside of a Value is taken as it is now.
     virtual bool set_property(std::string_view name, const Value& value) const = 0;
