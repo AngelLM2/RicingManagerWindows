@@ -375,7 +375,7 @@ std::string complaints(const std::vector<Seen>& seen, float width, const std::ve
 
 void settle()
 {
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 3; ++i)
     {
         static_cast<void>(rmw::test::HeadlessPlatform::last->picture());
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
