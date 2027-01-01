@@ -53,7 +53,7 @@ it as you set it, and a restore keeps it.
 | **Bar** | **Edit on the screen**, ready bars to start from, colors to click; the numbers are under *More options* |
 | **Widgets** | What stands on the desktop: clock, calendar, music, photos, weather, countdown, habits, tasks, water, moon, system, note, eyes |
 | **Pet and island** | A friend for the mouse (a kitten, a puppy, a bunny or a hamster), its coat, size and sounds; a cat (eight coats, detailed or in large pixels) or a pair of eyes that walks on the bar; an island at the top of the screen, and its shape; the app's character, on or off |
-| **Plugins** | Install (**from a file…** for `.rmwp`, or from a folder), see what each asks for, approve, turn on/off, use in the rice, configure |
+| **Plugins** | The ones that come with the app, one click each; or install (**from a file…** for `.rmwp`, or from a folder), see what each asks for, approve, turn on/off, use in the rice, configure |
 | **Hotkeys and rules** | A hotkey or a rule (time of day, battery, a monitor plugged in) runs an action: apply a rice, toggle dark mode, next wallpaper, open an app… |
 | **Diagnostics** | What runs and how much memory it takes, recent problems, **Make a support bundle** |
 | **Settings** | Language, start with Windows, the tray icon |
@@ -80,11 +80,13 @@ and island follow each change by themselves.
   `%LOCALAPPDATA%\RicingManagerWindows\widgets.json` and never goes along with a rice you share.
 - **The pet** walks along the bar's edge, sits, washes a paw and naps. It climbs on a menu that opens over it. A click
   pets it, a drag carries it around, a right click changes its coat, its size, or how it is drawn.
-- **The friend of the mouse** is yours, not a look's: it stays with any of them, and with none. It runs after the
-  pointer, taps with the paw on the side of the button you click, rolls into a ball as you turn the wheel (the hamster
-  runs in one of its own), holds its toy while you drag, and gets hearts if you stroke it with small turns of the
-  mouse. It sits, lies down and sleeps as you rest. Clicks go through it, it hides while a game or a film fills the
-  screen, and its sounds have a volume of their own, down to none. It hears the mouse only, never the keyboard.
+- **The friend of the mouse** is yours, not a look's: it stays with any of them, and with none. It **is** the pointer:
+  its raised paw is the tip, on a small dot that Windows itself moves, so what you click is exactly there. It runs with
+  your hand, pats what you click, rolls into a ball as you turn the wheel (the hamster runs in one of its own), holds its
+  toy while you drag, and gets hearts if you stroke it with small turns of the mouse. It sits, lies down and sleeps as
+  you rest. Over a text or an edge the cursor is Windows' own. In a game, a full-screen film or the lock screen it
+  leaves and your arrow is back, as it is when you choose "Beside the arrow": then it runs after it. Its sounds have a
+  volume of their own, down to none. It hears the mouse only, never the keyboard.
 - **The island** is cut out of the top of the screen (or a pill under it). In a bar at the top with nothing in its
   middle it takes that place; under any other bar there it is a pill. It shows the
   cover, the name and the beat of what plays. Under the mouse it opens: the music, the volume of each app, a timer,
@@ -273,7 +275,10 @@ starts, Windows asks for your permission. If you say no, tiling goes on without 
 
 ## Plugins
 
-Plugins add widgets, bar skins, tweaks, actions and rules. They come as `.rmwp` files or folders.
+Plugins add widgets, bar skins, tweaks, actions and rules. Eight come with the app, under **Ready to use**: another
+clock, a processor graph, the song that plays, the weather, your open windows, the battery, a small tray and a focus
+mode. One click puts one on the bar of the look you are editing, next to the clock; drag it from there. Others come as
+`.rmwp` files or folders.
 
 - Installing shows **what the plugin asks for** (for example: to see the titles of your windows, or
   to reach a weather site). Its script runs only once you approve. An update that asks for more
