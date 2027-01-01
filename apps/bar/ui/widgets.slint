@@ -75,17 +75,15 @@ export component RmwStart inherits Rectangle {
 
 // ---- apps: open windows, and the dock ------------------------------------------------------------
 
-// Room along the bar, when there is less than its three zones ask for. `start` and `end` are what those ask, with
-// the gap after them; `least` is the least each goes down to (apps fold, a clock does not).
+// Room along the bar, when there is less than its three zones ask for. `least` is the least a zone goes down to: apps
+// fold and a song's name is cut, a clock and the tray are always whole.
 export global RmwRoom {
-    // The middle one gives way first: the clock and the tray stand beside it.
-    public pure function middle-long(whole: length, asked: length, least: length, start: length, end: length) -> length {
-        return asked <= whole - start - end + 1px ? min(asked, whole) : clamp(whole - start - end, min(least, whole), min(asked, whole));
+    public pure function middle-long(whole: length, asked: length, least: length, start-least: length, end-least: length) -> length {
+        return min(asked, max(min(least, whole), whole - start-least - end-least));
     }
-    // In the middle of the bar, or as near to it as the others let it.
-    public pure function middle-at(whole: length, long: length, asked: length, start: length, end: length, start-least: length, end-least: length) -> length {
-        return long < asked - 1px && start + long + end <= whole + 1px ? start
-            : max(0px, min(max((whole - long) / 2, start-least), whole - long - end-least));
+    // In the middle of the bar, or as near to it as what the last one asks (`end`) and the least of the first let it.
+    public pure function middle-at(whole: length, long: length, start-least: length, end: length, end-least: length) -> length {
+        return max(0px, min(whole - long - end-least, max(start-least, min((whole - long) / 2, whole - long - end))));
     }
     // How many tiles of `count` there is place for, the last place being the one that says how many more. `asked` is
     // what all of them take now: one that is still growing takes less than it will.
@@ -98,6 +96,8 @@ export global RmwRoom {
 // The apps there is no place for: how many they are. It opens them.
 component RmwMore inherits Rectangle {
     in property <int> count;
+    in property <bool> lit; // the one in front is among them, on the accent
+    in property <color> on;
     in property <color> foreground;
     in property <length> size;
     in property <length> item-radius;
@@ -111,7 +111,7 @@ component RmwMore inherits Rectangle {
     accessible-action-default => { root.clicked(); }
     words := Text {
         text: "+\{root.count}";
-        color: root.foreground;
+        color: root.lit ? root.on : root.foreground;
         font-size: min(13px, root.size * 0.42);
         font-weight: 700;
         accessible-role: none;
@@ -396,6 +396,8 @@ export component RmwWindows inherits Rectangle {
         }
     }
     if root.folds: RmwMore {
+        lit: root.filled && root.current >= root.places;
+        on: root.on;
         x: root.places * root.step;
         count: root.windows.length - root.places;
         foreground: root.foreground;
@@ -465,6 +467,8 @@ export component RmwWindowsColumn inherits Rectangle {
         }
     }
     if root.folds: RmwMore {
+        lit: root.filled && root.current >= root.places;
+        on: root.on;
         x: (parent.width - self.width) / 2;
         y: root.places * (root.size + 4px);
         count: root.windows.length - root.places;
@@ -583,6 +587,8 @@ export component RmwDock inherits Rectangle {
         }
     }
     if root.folds: RmwMore {
+        lit: root.filled && root.current >= root.places;
+        on: root.on;
         x: root.places * root.step;
         count: root.apps.length - root.places;
         foreground: root.foreground;
@@ -676,6 +682,8 @@ export component RmwDockColumn inherits Rectangle {
         }
     }
     if root.folds: RmwMore {
+        lit: root.filled && root.current >= root.places;
+        on: root.on;
         x: (parent.width - self.width) / 2;
         y: root.places * (root.size + 6px);
         count: root.apps.length - root.places;

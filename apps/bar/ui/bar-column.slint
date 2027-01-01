@@ -232,10 +232,11 @@ export component RmwBarColumn inherits Window {
                                              end-zone.preferred-height + (root.end.length > 0 ? 8px : 0px), root.bar-inset)
         : start-zone.preferred-height + end-zone.preferred-height + 8px;
 
-    property <length> start-gap: root.start.length > 0 ? 8px : 0px;
+    // What the ones at the ends leave to the one between them (RmwRoom), with the gap after them.
     property <length> end-gap: root.end.length > 0 ? 8px : 0px;
-    property <length> start-takes: start-zone.preferred-height + root.start-gap;
-    property <length> end-takes: end-zone.preferred-height + root.end-gap;
+    property <length> start-least: start-zone.min-height + (root.start.length > 0 ? 8px : 0px);
+    property <length> end-least: end-zone.min-height + root.end-gap;
+    property <length> end-asks: end-zone.preferred-height + root.end-gap;
 
     // Nothing a widget draws spills past the bar's corners.
     Rectangle {
@@ -269,8 +270,8 @@ export component RmwBarColumn inherits Window {
         }
         center-zone := VerticalLayout {
             visible: !root.editing;
-            height: RmwRoom.middle-long(parent.height, self.preferred-height, self.min-height, root.start-takes, root.end-takes);
-            y: RmwRoom.middle-at(parent.height, self.height, self.preferred-height, root.start-takes, root.end-takes, start-zone.min-height + root.start-gap, end-zone.min-height + root.end-gap);
+            height: RmwRoom.middle-long(parent.height, self.preferred-height, self.min-height, root.start-least, root.end-least);
+            y: RmwRoom.middle-at(parent.height, self.height, root.start-least, root.end-asks, root.end-least);
             width: parent.width;
             spacing: 5px;
             for slot[i] in root.middle: RmwPlaceColumn {
