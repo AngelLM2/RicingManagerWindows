@@ -1919,8 +1919,7 @@ void FilesWindow::newFolder()
     order.act = Act::NewFolder;
     order.folder = here;
     order.name = name;
-    // No owner: as it ends, the keyboard would leave the window for a moment, and the next name being written
-    // would be taken for left.
+    order.owner = handle(); // an error or the UAC comes up over this window, not behind it
     m_app.carryOut(std::move(order), weak_from_this());
 }
 
@@ -2003,8 +2002,7 @@ void FilesWindow::renamed(const std::string& typed, bool left)
     order.act = Act::Rename;
     order.files = {path};
     order.name = name;
-    // No owner: as it ends, the keyboard would leave the window for a moment, and the next name being written
-    // would be taken for left.
+    order.owner = handle(); // an error or the UAC comes up over this window, not behind it
     m_app.carryOut(std::move(order), weak_from_this());
 }
 
