@@ -1082,6 +1082,8 @@ export struct RmwDeskStudy {
     today: string,
     goal: float,   // of the day, 0 when there is none
     week: [float],
+    days: [string], // the letter of each
+    rests: bool,
 }
 
 component RmwDeskStudyFace inherits Rectangle {
@@ -1101,7 +1103,7 @@ component RmwDeskStudyFace inherits Rectangle {
         height: root.ring;
         part: root.study.part;
         ink: root.ink;
-        accent: root.tone;
+        accent: root.study.rests ? root.ink.with-alpha(70%) : root.tone; // a break is not of the subject
         stroke: root.size == 0 ? 7px : 9px;
         RmwDeskText { y: root.size == 0 ? 0px : -4px; width: 100%; height: 100%; ink: root.ink; text: root.study.left; font-size: root.size == 0 ? 21px : root.size == 1 ? 27px : 34px; font-weight: 700; horizontal-alignment: center; }
         // The ring is its button too.
@@ -1154,11 +1156,22 @@ component RmwDeskStudyFace inherits Rectangle {
             property <length> step: parent.width / 7;
             x: i * self.step + 5px;
             width: self.step - 10px;
-            height: max(6px, parent.height * clamp(day, 0, 1));
-            y: parent.height - self.height;
+            height: max(6px, (parent.height - 20px) * clamp(day, 0, 1));
+            y: parent.height - 20px - self.height;
             border-radius: min(9px, self.height / 2);
             background: i == 6 ? root.tone : root.ink.with-alpha(day > 0.001 ? 26% : 12%);
             animate height { duration: 400ms; easing: ease-out; }
+        }
+        for name[i] in root.study.days: RmwDeskText {
+            x: i * parent.width / 7;
+            y: parent.height - 15px;
+            width: parent.width / 7;
+            height: 15px;
+            ink: root.ink.with-alpha(i == 6 ? 82% : 50%);
+            text: name;
+            font-size: 11.5px;
+            font-weight: 600;
+            horizontal-alignment: center;
         }
     }
 }

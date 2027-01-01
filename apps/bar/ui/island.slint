@@ -326,7 +326,7 @@ component RmwIslandTimerTab inherits Rectangle {
         height: 118px;
         part: root.part;
         ink: root.ink;
-        accent: root.tone;
+        accent: root.study.rests ? root.ink.with-alpha(70%) : root.tone; // a break is not of the subject
         stroke: 8px;
         RmwDeskText { width: 100%; height: 100%; ink: root.ink; text: root.remaining; font-size: 27px; font-weight: 700; horizontal-alignment: center; }
         // How many focuses until the long break.

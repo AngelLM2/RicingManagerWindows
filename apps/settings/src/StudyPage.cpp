@@ -190,7 +190,8 @@ void SettingsApp::showStudy(Json study)
     api.set_study_today(shared(lengthText(today)));
     api.set_study_streak(static_cast<int>(json::intOr(m_study, "streak", 0)));
     const Json week = json::memberOr(m_study, "week", Json::array());
-    std::int64_t most = std::max<std::int64_t>(60, json::intOr(m_study, "goal", 0) * 60);
+    constexpr std::int64_t kOneFocus = 25LL * 60; // a minute is not a full day's bar
+    std::int64_t most = std::max<std::int64_t>(kOneFocus, json::intOr(m_study, "goal", 0) * 60);
     for (const Json& day : week)
     {
         most = std::max(most, day.is_number_integer() ? day.get<std::int64_t>() : 0);

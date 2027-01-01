@@ -1451,12 +1451,19 @@ private:
         const domain::Color color = subject != nullptr ? subject->color : domain::Color{};
         std::vector<Value> week;
         const auto& days = study.now().week;
+        constexpr std::int64_t kOneFocus = 25LL * 60; // a minute is not a full day's bar
         const std::int64_t most =
-            std::max<std::int64_t>({*std::ranges::max_element(days), study.today(), study.now().goal, 60});
+            std::max<std::int64_t>({*std::ranges::max_element(days), study.today(), study.now().goal, kOneFocus});
+        SYSTEMTIME local{};
+        GetLocalTime(&local);
+        constexpr std::array<std::string_view, 7> kPt = {"D", "S", "T", "Q", "Q", "S", "S"};
+        constexpr std::array<std::string_view, 7> kEn = {"S", "M", "T", "W", "T", "F", "S"};
+        std::vector<Value> names;
         for (std::size_t i = 0; i < days.size(); ++i)
         {
             const std::int64_t day = i + 1 == days.size() ? study.today() : days[i];
             week.emplace_back(Value(static_cast<double>(day) / static_cast<double>(most)));
+            names.emplace_back(text((pt ? kPt : kEn)[(local.wDayOfWeek + 1U + i) % 7U]));
         }
         set("study",
             Value(Struct{
@@ -1475,6 +1482,8 @@ private:
                                                                         static_cast<double>(study.now().goal))
                                                     : 0.0)},
                 {"week", modelOf(std::move(week))},
+                {"days", modelOf(std::move(names))},
+                {"rests", Value(study.rests())},
             }));
     }
 
