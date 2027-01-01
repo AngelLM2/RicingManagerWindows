@@ -788,6 +788,9 @@ msgstr "quanto falta para um dia"
 msgid "what you do every day"
 msgstr "o que você faz todo dia"
 
+msgid "focus, breaks and how much you did"
+msgstr "foco, pausas e quanto você estudou"
+
 msgid "what is left to do"
 msgstr "o que falta fazer"
 

@@ -52,7 +52,7 @@ it as you set it, and a restore keeps it.
 | **Wallpaper** | Per monitor: a picture, a slideshow folder, a video or a color; how it fits; when videos pause |
 | **Cursors** | Twelve sets of pointers in any colors (soft, neon, two colors, glass, a cat's paw, a sword, a magic wand, a rocket, hearts, pixels, a round spot, classic), ready colors to click, or a folder of your own (`install.inf`, or one file per cursor), and their size. On the applied rice they change as you click |
 | **Bar** | **Edit on the screen**, ready bars to start from, colors to click; the numbers are under *More options* |
-| **Widgets** | What stands on the desktop: clock, calendar, music, photos, weather, countdown, habits, tasks, water, moon, system, note, eyes |
+| **Widgets** | What stands on the desktop: clock, calendar, music, photos, weather, countdown, habits, tasks, water, moon, system, note, eyes, study |
 | **Pet and island** | A friend for the mouse (a kitten, a puppy, a bunny or a hamster), its coat, size and sounds; a cat (eight coats, detailed or in large pixels) or a pair of eyes that walks on the bar; an island at the top of the screen, and its shape; the app's character, on or off |
 | **Plugins** | The ones that come with the app, one click each; or install (**from a file…** for `.rmwp`, or from a folder), see what each asks for, approve, turn on/off, use in the rice, configure |
 | **Hotkeys and rules** | A hotkey or a rule (time of day, battery, a monitor plugged in) runs an action: apply a rice, toggle dark mode, next wallpaper, open an app… |
@@ -316,6 +316,19 @@ Windows does not let an ordinary program move the windows of apps running as adm
 the keys typed into them. **Advanced mode** (on the same page) tiles them too: each time tiling
 starts, Windows asks for your permission. If you say no, tiling goes on without them.
 
+## Studying: focus, breaks, Toggl and Discord
+
+A timer of focus and breaks, on the island, on the desktop (the **Study** widget) and in **Settings → Study**. Pick
+the subject, press start; the break comes by itself, and a longer one after a few focuses. It keeps how much you
+studied each day and of what. Only focus counts: a pause does not, and neither does a PC that went to sleep.
+
+- **Toggl Track** counts it too: press **Connect Toggl**, paste the API token from the end of your Toggl profile, and
+  each subject goes there with its name (and its project, if you pick one). Without the internet it is sent later. The
+  token stays in Windows' vault on this PC.
+- **Discord** shows what you write, in your words: two lines for when you study, for the breaks and, if you want, for
+  the rest of the day; `{subject}` and `{today}` are filled in. Discord has to be open on this PC. Nothing is shown
+  until you turn it on.
+
 ## Plugins
 
 Plugins add widgets, bar skins, tweaks, actions and rules. Eight come with the app, under **Ready to use**: another
@@ -338,6 +351,11 @@ Ricing Manager keeps its icon in the tray, next to the clock: a click opens the 
 click has **Start with Windows** and **Restore the original Windows**. **Exit** closes Ricing
 Manager, its window included. To have nothing running when there are no hotkeys, rules or schedule,
 turn off **Keep the icon in the tray** in Settings.
+
+### As administrator
+
+A right click on an app of the bar, or of our Start, has **Open as administrator** when Windows would open it so; Windows
+asks first, as always. Ctrl+Shift and a click on the bar do the same.
 
 ## When something goes wrong
 
@@ -368,6 +386,7 @@ rmw import <file.rice>     add a shared rice     rmw pack <folder>      make a .
 rmw plugin install <x>     a .rmwp or a folder   rmw apps               installed apps (for launch.app)
 rmw part                   what is on            rmw part bar off       a part out of every look
 rmw update                 look for a new one    rmw update install     install it now
+rmw study focus History    begin to study        rmw study toggle       pause, or go on
 ```
 
 `rmw --help` lists everything.
