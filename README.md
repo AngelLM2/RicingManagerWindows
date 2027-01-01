@@ -32,9 +32,9 @@
 
 ![Os amigos do mouse / The mouse's friends](docs/images/amigos.webp)
 
-**v3.2.1 — um amigo para o mouse.** Um gatinho, um cachorrinho, um coelhinho ou um hamster que corre atrás do ponteiro, bate a patinha a cada clique, rola com a rodinha, pega o brinquedo quando você arrasta e cochila quando você descansa, com sons próprios. Você escolhe o bicho, a cor, o tamanho e o volume, ou nenhum. Os widgets não voltam mais para trás, os ícones brancos aparecem no tema claro e o instalador abre sem erro.
+**v3.2.1 — um amigo para o mouse.** Um gatinho, um cachorrinho, um coelhinho ou um hamster que corre atrás do ponteiro, bate a patinha a cada clique, rola com a rodinha, pega o brinquedo quando você arrasta e cochila quando você descansa, com sons próprios. Você escolhe o bicho, a cor, o tamanho e o volume, ou nenhum. Nos widgets agora dá para escrever: a cidade, os hábitos, as tarefas, a contagem e o recado. Os ícones da barra vão para os dois lados, os widgets não voltam mais para trás, os ícones brancos aparecem no tema claro e o instalador abre sem erro.
 
-**v3.2.1 — a friend for the mouse.** A kitten, a puppy, a bunny or a hamster that runs after the pointer, taps with each click, rolls with the wheel, takes its toy as you drag and naps when you rest, with sounds of its own. You choose the animal, its coat, size and volume, or none. Widgets no longer jump back, white icons are seen on a light theme, and the installer opens without an error.
+**v3.2.1 — a friend for the mouse.** A kitten, a puppy, a bunny or a hamster that runs after the pointer, taps with each click, rolls with the wheel, takes its toy as you drag and naps when you rest, with sounds of its own. You choose the animal, its coat, size and volume, or none. The widgets can be written in now: the city, habits, tasks, the countdown, a note. The bar's icons go to either side, widgets no longer jump back, white icons are seen on a light theme, and the installer opens without an error.
 
 **v3.2.0 — do seu jeito.** As janelas ficam onde você deixar: puxe a borda entre duas, solte uma ao lado da outra, escolha entre onze formatos ou desenhe o seu. A barra estica pelas pontas, anda pela borda da tela, e cada ícone vai para onde você quiser. Pacotes de ícones e de sons feitos por código, widgets na foto da tela de bloqueio, um look Frutiger Aero, e as versões novas chegam sozinhas.
 
