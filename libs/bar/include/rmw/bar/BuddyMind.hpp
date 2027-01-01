@@ -42,8 +42,8 @@ struct Heard
 };
 inline constexpr int kTakes = 4;
 
-// Where it is: it is the pointer itself, its paw the tip of it; or it stays beside the arrow and runs after
-// it.
+// Where it is: it is the pointer itself, with a small arrow of its own ahead of it; or it stays beside
+// Windows' arrow and runs after it. Either way a click is a jump: up on what is clicked, and down again.
 enum class Place : std::uint8_t
 {
     Pointer,
@@ -51,9 +51,9 @@ enum class Place : std::uint8_t
 };
 // The tip, from its feet (up is positive), when it is the pointer and sits. It is always ahead of it: on its
 // other side once the hand has gone the other way; and farther when it walks, so that its nose hides nothing.
-inline constexpr float kTipX = -29.0F;
-inline constexpr float kTipY = 35.0F;
-inline constexpr float kTipWalks = 42.0F;
+inline constexpr float kTipX = -33.0F;
+inline constexpr float kTipY = 47.0F;
+inline constexpr float kTipWalks = 46.0F;
 
 // What it does and how it moves, from what the hand does. All of it in units (Buddy.hpp), x to the right and
 // y down as on a screen; the time is given to it, so the same hand gives the same dance.
@@ -80,8 +80,10 @@ public:
     // `seconds` later.
     void step(float seconds);
 
-    [[nodiscard]] float x() const noexcept { return m_x; } // its feet
-    [[nodiscard]] float y() const noexcept { return m_y; }
+    [[nodiscard]] float x() const noexcept { return m_seenX; } // its feet
+    [[nodiscard]] float y() const noexcept { return m_seenY; }
+    // On what was clicked, or on its way there or back: 1, its feet are on the tip.
+    [[nodiscard]] float up() const noexcept { return m_up; }
     // Which side of it the tip is on: -1, our left.
     [[nodiscard]] float side() const noexcept { return m_toward; }
     [[nodiscard]] const Pose& pose() const noexcept { return m_pose; }
@@ -123,13 +125,15 @@ private:
         float grows = 0.0F;
     };
 
+    enum class Jump : std::uint8_t;
     void begin(Doing doing);
+    void begin(Jump jump);
     void say(Sound sound, float pitch = 1.0F, float loud = 1.0F);
     void fly(Mark::Shape shape, float x, float y, float size, float vx, float vy, float life,
              float turning = 0.0F);
     [[nodiscard]] float chance() noexcept; // 0..1
     void feelShake(float dx, float dy);
-    void strikes(float seconds); // the paw that answers a click
+    void jumps(float seconds); // what answers a click
     void lands();
     void walk(float seconds, float speed);
     void carried(float seconds); // it is the pointer: it goes where the hand goes, at once
@@ -146,13 +150,27 @@ private:
     float m_toward = -1.0F; // which side of it the tip is on
     float m_gone = 0.0F;    // how far the hand has gone the other way
     Spring m_side;
-    // The strike: which paw, since when, and whether it is still down.
-    float m_hand = 1.0F;
-    float m_struck = 9.0F;
-    float m_freed = 9.0F;
-    bool m_lands = false;
+    // The jump on what is clicked.
+    enum class Jump : std::uint8_t
+    {
+        None,
+        Up,
+        On,
+        Hop, // once more, on the same spot
+        Down,
+    };
+    Jump m_jump = Jump::None;
+    float m_jumped = 0.0F;   // since this part of it began
+    float m_from = 0.0F;     // how high up it was then
+    float m_up = 0.0F;       // 0: on the ground, 1: on the tip
+    float m_air = 0.0F;      // over the way between the two
+    float m_freed = 9.0F;    // since the button came up
+    bool m_again = false;    // another click came on its way up
+    float m_seenX = 0.0F;    // where it is drawn: between the ground and the tip
+    float m_seenY = 0.0F;
     Spring m_hit;
-    Spring m_twist;
+    Spring m_leaps;
+    Spring m_steps; // how much of its steps there is: none in the air
     Doing m_doing = Doing::Sit;
     float m_since = 0.0F; // doing it
     float m_time = 0.0F;
@@ -180,8 +198,6 @@ private:
 
     float m_phase = 0.0F; // of its steps
     float m_yaw = 0.0F;
-    float m_tapLeft = 9.0F; // since each paw went out
-    float m_tapRight = 9.0F;
     float m_rolling = 9.0F; // since the wheel turned
     float m_spin = 0.0F;
     float m_spinSpeed = 0.0F;
@@ -225,7 +241,7 @@ private:
     Spring m_lookY;
     Spring m_lift;
     Spring m_pupils;
-    Spring m_points;
+    Spring m_arrow;
     Spring m_trailX; // its body, a little late
     Spring m_trailY;
 

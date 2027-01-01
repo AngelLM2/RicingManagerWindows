@@ -458,10 +458,6 @@ struct Figure
     float headWide = 18.0F;
     float turned = 0.0F; // of the toy
     float ground = 0.0F; // how far its shadow is below it
-    V3 palm;             // the paw put out towards us: its pads are seen
-    float palmRound = 0.0F;
-    float palmSeen = 0.0F;
-    float palmTurn = 0.0F; // where its toes point
 };
 
 class Maker
@@ -509,9 +505,6 @@ private:
     V3 m_headAt;
     V3 m_bodyAt;
     Frame m_headFrame; // in its own directions
-    V3 m_palm; // of the paw that is put out
-    float m_palmRound = 0.0F;
-    float m_palmSeen = 0.0F;
     V3 m_belly{0.0F, -1.0F, 0.0F};
     V3 m_spine{1.0F, 0.0F, 0.0F};
 };
@@ -624,8 +617,7 @@ void Maker::legs(V3 hip, V3 chest, float hipRound, float chestRound)
         const float side = i % 2 == 0 ? -1.0F : 1.0F;
         const Leg& leg = p.legs[static_cast<std::size_t>(i)];
         // The two of its far side are in its shade: four legs, not a heap of them.
-        const float beyond = std::max(0.0F, -side * std::sin(p.yaw)) * (1.0F - p.sit) * (1.0F - p.ball) *
-                             (1.0F - (front && side == p.hand ? p.points : 0.0F));
+        const float beyond = std::max(0.0F, -side * std::sin(p.yaw)) * (1.0F - p.sit) * (1.0F - p.ball);
         const Tone shade{1.0F - (0.36F * beyond), 1.0F - (0.40F * beyond), 1.0F - (0.30F * beyond)};
         const auto shaded = [&](Tone c) { return Tone{c.x * shade.x, c.y * shade.y, c.z * shade.z}; };
         const Tone fur = shaded(m_colors.coat);
@@ -669,32 +661,13 @@ void Maker::legs(V3 hip, V3 chest, float hipRound, float chestRound)
                                       side * (chestRound * 0.55F + 6.5F));
             foot = mix(foot, out, std::min(reach, 1.0F));
         }
-        float struck = 0.0F;
-        if (front && side == p.hand && p.points > 0.0F && in < 1.0F)
-        {
-            struck = std::min(p.points, 1.0F) * p.hit;
-            // Where that place of the screen is in its own directions (the other way round of `see`), no
-            // farther than its arm goes. Down on the glass it is nearer to us, and larger.
-            const float kTowardsUs = 15.0F + (9.0F * std::max(struck, 0.0F));
-            const float up = std::cos(kFromAbove);
-            const float down = std::sin(kFromAbove);
-            const float high = ((p.handY - p.lift) * up) + (kTowardsUs * down);
-            const float deep = (kTowardsUs * up) - ((p.handY - p.lift) * down);
-            V3 hand{(p.handX * std::sin(p.yaw)) + (deep * std::cos(p.yaw)), high,
-                    (deep * std::sin(p.yaw)) - (p.handX * std::cos(p.yaw))};
-            const V3 arm = hand - root;
-            const float length = std::sqrt(dot(arm, arm));
-            constexpr float kLongest = 36.0F;
-            hand = length > kLongest ? root + arm * (kLongest / length) : hand;
-            foot = mix(foot, hand, std::min(p.points, 1.0F) * (1.0F - in));
-        }
         if (in > 0.0F)
         {
             root = mix(root, hip, in);
             foot = mix(foot, hip + at(front ? 5.0F : -2.0F, -3.0F, side * 4.0F), in);
         }
-        const float pawRound = mix(b.paw * (1.0F + (0.46F * std::max(struck, 0.0F))), b.paw * 0.6F, in);
-        const float round = mix(b.legRound * (1.0F + (0.10F * std::max(struck, 0.0F))), b.legRound * 0.6F, in);
+        const float pawRound = mix(b.paw, b.paw * 0.6F, in);
+        const float round = mix(b.legRound, b.legRound * 0.6F, in);
         if (!front)
         {
             // The thigh: round, most of all when it sits.
@@ -707,7 +680,7 @@ void Maker::legs(V3 hip, V3 chest, float hipRound, float chestRound)
         const float away = std::sqrt(dot(whole, whole));
         const float bones = front ? (b.leg + chestRound * 0.9F) : (b.leg + hipRound * 0.8F);
         const float folds = std::sqrt(std::max((bones * bones) - (away * away), 0.0F)) * 0.34F * (1.0F - p.sit) *
-                            (1.0F - p.lie) * (1.0F - in) * (front ? 1.0F - p.points : 1.0F);
+                            (1.0F - p.lie) * (1.0F - in);
         const V3 joint = mix(root, foot, 0.52F) + at(front ? -folds : folds * 0.9F, 0, 0);
         add(root, joint, front ? round * 1.16F : round * 1.25F, round * 1.02F, fur, fur, 2.0F, kLimb);
         // (The wolf's stockings go all the way up.)
@@ -723,12 +696,6 @@ void Maker::legs(V3 hip, V3 chest, float hipRound, float chestRound)
         else
         {
             add(foot, foot + at(1.7F, -0.2F, 0), pawRound, pawRound * 0.95F, foots, kLimb);
-        }
-        if (front && side == p.hand)
-        {
-            m_palm = foot;
-            m_palmRound = pawRound;
-            m_palmSeen = p.points * (1.0F - in);
         }
     }
 }
@@ -1251,12 +1218,6 @@ void Maker::see()
     m_figure.bodyAt = place(m_bodyAt);
     m_figure.bodyAt.y += raise;
     m_figure.ground = p.lift;
-    m_figure.palm = place(m_palm);
-    m_figure.palm.y += raise;
-    m_figure.palmRound = m_palmRound;
-    m_figure.palmSeen = m_palmSeen;
-    const V3 out = m_figure.palm - m_figure.bodyAt;
-    m_figure.palmTurn = std::atan2(out.y, out.x);
 }
 
 void Maker::toy()
@@ -1414,7 +1375,7 @@ public:
     void eyes(const Figure& figure);
     void mouth(const Figure& figure);
     void whiskers(const Figure& figure);
-    void pads(const Figure& figure);
+    void arrow();
     void mark(const Mark& mark);
     void into(Picture& picture) const;
 
@@ -1994,36 +1955,40 @@ void Canvas::whiskers(const Figure& figure)
     }
 }
 
-void Canvas::pads(const Figure& figure)
+// Where a click falls: small, white, with the look's color at its edge.
+void Canvas::arrow()
 {
-    if (figure.palmSeen < 0.5F || m_look.kind == Kind::Rabbit || m_look.kind == Kind::Brasa)
+    const Pose& p = m_pose;
+    if (p.arrow <= 0.02F)
     {
         return;
     }
-    // Its palm is on the glass, on our side of it: one large pad and the toes', towards where it reaches.
-    const float r = figure.palmRound;
-    const float seen = smooth(0.5F, 0.95F, figure.palmSeen);
-    const Tone color = mix(m_colors.inner, tone(0xFF8FA0), 0.45F);
-    const float c = std::cos(figure.palmTurn);
-    const float s = std::sin(figure.palmTurn);
-    around(figure.palm.x, figure.palm.y, r, r, [&](float x, float y, Pixel& pixel, const Cell& cell) {
-        if (cell.tinted <= 0.0F || cell.groups[kLimb] < cell.tinted * 0.5F)
+    constexpr std::array<std::array<float, 2>, 4> kShape = {{{0.0F, 0.0F}, {3.3F, -12.2F}, {6.1F, -7.0F}, {11.6F, -5.4F}}};
+    constexpr float kSoft = 0.9F; // its corners are round
+    around(p.arrowX + 5.5F, p.arrowY - 6.0F, 11.0F, 11.0F, [&](float x, float y, Pixel& pixel, const Cell&) {
+        const float qx = x - p.arrowX - 0.9F;
+        const float qy = y - p.arrowY + 1.0F;
+        float near = 1e9F;
+        bool in = false;
+        for (std::size_t i = 0, j = kShape.size() - 1; i < kShape.size(); j = i++)
         {
-            return;
+            const float ax = kShape[i][0];
+            const float ay = kShape[i][1];
+            const float bx = kShape[j][0];
+            const float by = kShape[j][1];
+            if ((ay > qy) != (by > qy) && qx < ((bx - ax) * (qy - ay) / (by - ay)) + ax)
+            {
+                in = !in;
+            }
+            const float t = std::clamp((((qx - ax) * (bx - ax)) + ((qy - ay) * (by - ay))) /
+                                           (((bx - ax) * (bx - ax)) + ((by - ay) * (by - ay))),
+                                       0.0F, 1.0F);
+            near = std::min(near, std::hypot(qx - ax - ((bx - ax) * t), qy - ay - ((by - ay) * t)));
         }
-        const float qx = x - figure.palm.x;
-        const float qy = y - figure.palm.y;
-        const float u = ((qx * c) + (qy * s)) / r; // towards its toes
-        const float v = ((qy * c) - (qx * s)) / r;
-        const float bean = std::sqrt(((u + 0.24F) * (u + 0.24F) * 1.5F) + (v * v)) - 0.36F;
-        float all = bean;
-        for (const float toe : {-0.95F, 0.0F, 0.95F})
-        {
-            const float tx = (std::cos(toe) * 0.60F) - 0.10F;
-            const float ty = std::sin(toe) * 0.62F;
-            all = std::min(all, std::sqrt(((u - tx) * (u - tx)) + ((v - ty) * (v - ty))) - 0.165F);
-        }
-        pixel.over(color, seen * inside(all * r));
+        const float apart = (in ? -near : near) - kSoft;
+        pixel.over(tone(0x1A1430), p.arrow * 0.16F * smooth(2.6F, 0.4F, apart));
+        pixel.over({1.0F, 1.0F, 1.0F}, p.arrow * inside(apart - 0.75F));
+        pixel.over(tone(m_look.scarf), p.arrow * inside(apart + 0.35F));
     });
 }
 
@@ -2131,7 +2096,7 @@ void Canvas::mark(const Mark& mark)
         case Mark::Shape::Spark:
             return (std::pow(std::sqrt(std::abs(x)) + std::sqrt(std::abs(y)), 2.0F) - 0.95F) * 0.42F;
         case Mark::Shape::Ring:
-            return std::abs(std::sqrt((x * x) + (y * y)) - 0.86F) - 0.07F;
+            return std::abs(std::sqrt((x * x) + (y * y * 6.2F)) - 0.86F) - 0.07F; // on the ground, seen from above
         case Mark::Shape::Dust:
             return std::sqrt((x * x) + (y * y)) - 0.7F;
         case Mark::Shape::Dash: {
@@ -2160,46 +2125,15 @@ void Canvas::mark(const Mark& mark)
             return std::min({stroke(0.28F, 0.95F, -0.30F, 0.08F), stroke(-0.30F, 0.08F, 0.30F, 0.08F),
                              stroke(0.30F, 0.08F, -0.28F, -0.95F)});
         }
-        case Mark::Shape::Swipe:
-            break; // drawn by itself, below
         }
         return 1.0F;
     };
-    constexpr std::array<std::uint32_t, 13> kColors = {0xFF5C7A, 0xFFC93C, 0x8E9BFF, 0x7C5CFF, 0x5CB8FF,
-                                                       0xFFD966, 0xFFFFFF, 0xE9E2D6, 0xFFFFFF, 0xFFFFFF,
+    constexpr std::array<std::uint32_t, 12> kColors = {0xFF5C7A, 0xFFC93C, 0x8E9BFF, 0x7C5CFF, 0x5CB8FF,
+                                                       0xFFD966, 0xFFFFFF, 0xE9E2D6, 0xFFFFFF,
                                                        0xFF8A2B, 0x7CC653, 0xB79CFF};
     const bool own = mark.shape == Mark::Shape::Ring || mark.shape == Mark::Shape::Note ||
                      mark.shape == Mark::Shape::Dash;
     const Tone color = own ? tone(m_look.scarf) : tone(kColors[static_cast<std::size_t>(mark.shape)]);
-    if (mark.shape == Mark::Shape::Swipe)
-    {
-        // Three streaks through the air, from above and behind down to the tip: where its claws were.
-        const float way = mark.turn < 0.0F ? -1.0F : 1.0F;
-        around(mark.x, mark.y, size * 2.2F, size * 2.2F, [&](float px, float py, Pixel& pixel, const Cell&) {
-            const float qx = (px - mark.x) * way / size; // 0 at the tip, growing to where it came from
-            const float qy = (py - mark.y) / size;
-            for (int i = -1; i <= 1; ++i)
-            {
-                // Each on a circle of its own.
-                const float round = 1.5F + (static_cast<float>(i) * 0.27F);
-                const float cx = 1.45F;
-                const float cy = -0.35F;
-                const float dx = qx - cx;
-                const float dy = qy - cy;
-                const float turn = std::atan2(dy, -dx); // 0 towards the tip, up as it grows
-                const float along = (turn + 0.10F) / 1.25F;
-                if (along <= 0.0F || along >= 1.0F)
-                {
-                    continue;
-                }
-                const float thick = (i == 0 ? 0.115F : 0.085F) * std::sin(std::min(along * 1.25F, 1.0F) * kPi);
-                const float apart = (std::abs(std::sqrt((dx * dx) + (dy * dy)) - round) - thick) * size;
-                pixel.over(color, mark.seen * 0.35F * inside(apart - 0.9F) * (1.0F - (along * 0.6F)));
-                pixel.over({1.0F, 1.0F, 1.0F}, mark.seen * inside(apart) * (1.0F - (along * 0.5F)));
-            }
-        });
-        return;
-    }
     around(mark.x, mark.y, size + 2.5F, size + 2.5F, [&](float px, float py, Pixel& pixel, const Cell&) {
         const float qx = (px - mark.x) / size;
         const float qy = (py - mark.y) / size;
@@ -2266,7 +2200,6 @@ void draw(const Look& look, const Pose& pose, std::span<const Mark> marks, float
     canvas.eyes(figure);
     canvas.mouth(figure);
     canvas.whiskers(figure);
-    canvas.pads(figure);
     canvas.wheel(true);
     for (const Mark& mark : marks)
     {
@@ -2275,6 +2208,7 @@ void draw(const Look& look, const Pose& pose, std::span<const Mark> marks, float
             canvas.mark(mark);
         }
     }
+    canvas.arrow();
     canvas.into(into);
 }
 

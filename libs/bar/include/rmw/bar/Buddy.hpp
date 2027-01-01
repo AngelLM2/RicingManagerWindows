@@ -85,11 +85,11 @@ struct Pose
     float reachLeft = 0.0F;    // a front paw put out, 0..1
     float reachRight = 0.0F;
     float reachUp = 0.5F; // how high the paws go
-    float points = 0.0F;  // a front paw is at a place of the screen: the very tip of the pointer
-    float hand = 1.0F;    // which one: 1, its right; -1, its left
-    float hit = 0.0F;     // that paw is down on the glass; under 0, it is drawn back to strike
-    float handX = 0.0F;   // that place, from its feet, up is positive
-    float handY = 0.0F;
+    float leaps = 0.0F;  // in the air: its front paws out, its hind ones behind
+    float hit = 0.0F;    // it has just landed on what was clicked
+    float arrow = 0.0F;  // the small arrow that says where a click falls is seen
+    float arrowX = 0.0F; // its tip, from the feet, up is positive
+    float arrowY = 0.0F;
     float headYaw = 0.0F; // over the body's
     float headPitch = 0.0F;
     float headRoll = 0.0F;
@@ -130,8 +130,7 @@ struct Mark
         Spark,
         Ring, // where a click fell
         Dust,
-        Swipe, // where a paw went through the air
-        Dash,  // what a strike throws around
+        Dash, // what a landing throws around
         Ember,
         Leaf,
         Bolt,
