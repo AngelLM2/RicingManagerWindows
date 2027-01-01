@@ -17,7 +17,7 @@ namespace
 
 using json::Json;
 
-constexpr std::size_t kDrawn = 24'000; // triangles: more of them than pixels says nothing
+constexpr std::size_t kDrawn = 20'000; // triangles: more of them than pixels says nothing
 constexpr float kTall = 60.0F;         // units, as the others are
 constexpr float kWide = 33.0F;         // from its middle
 constexpr std::size_t kNowhere = ~std::size_t{0};
