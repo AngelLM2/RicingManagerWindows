@@ -463,7 +463,7 @@ Check 'tiler:toggle-on-tiles-again' (Wait-Until { Tiled $allSix } 5) (Describe $
 $astray = @()
 foreach ($turn in 1..16) {
     Chord @($Ctrl, $Alt, 0x54)
-    if (-not (Wait-Until { @($rest | Where-Object { "$(Outer $_)" -ne "$($before[[int64]$_])" }).Count -eq 0 } 3)) { $astray += "turn $turn, off: $(($rest | ForEach-Object { "$(Title $_): $(Outer $_)" }) -join '; ')"; break }
+    if (-not (Wait-Until { @($windows | Where-Object { "$(Outer $_)" -ne "$($before[[int64]$_])" }).Count -eq 0 } 3)) { $astray += "turn $turn, off: $(($windows | ForEach-Object { "$(Title $_): $(Outer $_)" }) -join '; ')"; break }
     Chord @($Ctrl, $Alt, 0x54); Start-Sleep -Milliseconds (30 + 14 * $turn)
 }
 Check 'tiler:off-in-the-middle-of-a-move' ($astray.Count -eq 0) ($astray -join ' | ')
