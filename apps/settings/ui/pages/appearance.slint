@@ -245,6 +245,7 @@ component WindowsSettings inherits VerticalLayout {
 export component AppearancePage inherits ScrollView {
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
+        padding-top: Api.editing ? 0px : self.padding; // under the strip that says what is edited
         spacing: 24px;
         alignment: start;
 

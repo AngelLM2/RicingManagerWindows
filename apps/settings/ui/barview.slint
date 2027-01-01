@@ -517,8 +517,9 @@ export component BarView inherits Rectangle {
             lines: root.bar.lines;
             x: root.upright ? 0px : root.middle;
             y: root.upright ? root.middle : 0px;
-            width: root.upright ? root.thickness : self.length;
-            height: root.upright ? self.length : root.thickness;
+            width: root.upright ? root.thickness : min(self.length, max(0px, root.last - root.middle));
+            height: root.upright ? min(self.length, max(0px, root.last - root.middle)) : root.thickness;
+            clip: self.length > root.last - root.middle;
             widgets: root.bar.center;
             upright: root.upright;
             cover: root.cover;

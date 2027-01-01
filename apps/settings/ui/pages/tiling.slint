@@ -182,6 +182,7 @@ component Playground inherits VerticalLayout {
                 Text {
                     x: 11px;
                     width: parent.width - 16px;
+                    visible: i < root.count && !root.drawing;
                     text: app.name;
                     color: Theme.ink;
                     font-size: 13px;

@@ -11,6 +11,21 @@ global Tones {
     }
 }
 
+component OpenLogs inherits Button {
+    text: @tr("Open the logs folder");
+    clicked => {
+        Api.open-logs();
+    }
+}
+
+component MakeBundle inherits Button {
+    primary: true;
+    text: @tr("Make a support bundle");
+    clicked => {
+        Api.support-bundle();
+    }
+}
+
 export component DiagnosticsPage inherits ScrollView {
     VerticalLayout {
         padding: Api.narrow ? 20px : Metrics.page-padding;
@@ -29,7 +44,7 @@ export component DiagnosticsPage inherits ScrollView {
                     font-size: 88px;
                     font-weight: 700;
                     letter-spacing: -3px;
-                    height: 80px;
+                    height: 94px;
                     vertical-alignment: center;
                 }
 
@@ -154,28 +169,29 @@ export component DiagnosticsPage inherits ScrollView {
                     Hint {
                         text: Api.recent-problems.length == 0 ? Api.data-folder : @tr("Warnings and errors from the logs, newest first.");
                     }
-                }
 
-                VerticalLayout {
-                    alignment: center;
-                    Button {
-                        text: @tr("Open the logs folder");
-                        clicked => {
-                            Api.open-logs();
-                        }
+                    if Api.narrow: HorizontalLayout {
+                        padding-top: 10px;
+                        spacing: 10px;
+                        alignment: start;
+                        MakeBundle { }
+                        OpenLogs { }
                     }
                 }
 
-                VerticalLayout {
-                    alignment: center;
-                    Button {
-                        primary: true;
-                        text: @tr("Make a support bundle");
-                        clicked => {
-                            Api.support-bundle();
-                        }
+                if !Api.narrow: HorizontalLayout {
+                    spacing: 24px;
+                    VerticalLayout {
+                        alignment: center;
+                        OpenLogs { }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        MakeBundle { }
                     }
                 }
+
             }
         }
 

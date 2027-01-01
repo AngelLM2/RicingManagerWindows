@@ -66,6 +66,7 @@ void replaceAll(std::string& text, std::string_view what, std::string_view with)
 struct Seen
 {
     bool text = false; // or a place that takes a click
+    bool frame = false; // of the window itself: the places at its foot lie over the page, which goes on under them
     std::string words;
     float x = 0;
     float y = 0;
@@ -77,14 +78,14 @@ struct Seen
 
 constexpr std::string_view kProbe =
     "export global Probe {\n    in-out property <bool> on;\n"
-    "    callback seen(bool, string, float, float, float, float, float, float);\n}\n";
+    "    callback seen(bool, bool, string, float, float, float, float, float, float);\n}\n";
 
-std::string probeOf(bool text)
+std::string probeOf(bool text, bool frame)
 {
     return std::format(
-        " property <bool> zz-on: Probe.on; changed zz-on => {{ if (self.zz-on && self.visible) {{ Probe.seen({}, {}, "
+        " property <bool> zz-on: Probe.on; changed zz-on => {{ if (self.zz-on && self.visible) {{ Probe.seen({}, {}, {}, "
         "self.absolute-position.x / 1px, self.absolute-position.y / 1px, self.width / 1px, self.height / 1px, {}); }} }} ",
-        text, text ? "self.text" : "\"\"",
+        text, frame, text ? "self.text" : "\"\"",
         text ? "self.wrap == TextWrap.no-wrap ? self.preferred-width / 1px : 0, self.preferred-height / 1px" : "0, 0");
 }
 
@@ -134,7 +135,7 @@ std::string translated(const std::string& text, const Words& words)
     return out;
 }
 
-std::string probed(std::string text, std::string_view toProbe)
+std::string probed(std::string text, std::string_view toProbe, bool frame)
 {
     // What measures words without showing them is not on the page.
     std::string ruler;
@@ -147,8 +148,8 @@ std::string probed(std::string text, std::string_view toProbe)
     }
     static const std::regex kText(R"((^|[^\w-])Text \{)");
     static const std::regex kTouch(R"((^|[^\w-])TouchArea \{)");
-    std::string out = std::regex_replace(text, kText, "$1Text {" + probeOf(true));
-    out = std::regex_replace(out, kTouch, "$1TouchArea {" + probeOf(false));
+    std::string out = std::regex_replace(text, kText, "$1Text {" + probeOf(true, frame));
+    out = std::regex_replace(out, kTouch, "$1TouchArea {" + probeOf(false, frame));
     if (out == text)
     {
         replaceAll(out, "RULER", ruler);
@@ -212,7 +213,7 @@ void prepare(const fs::path& to, bool portuguese, const std::vector<std::string>
             }
             // What is folded away is looked at too.
             replaceAll(text, "property <bool> more;       //", "property <bool> more: true; //");
-            write(entry.path(), probed(std::move(text), up + "/"));
+            write(entry.path(), probed(std::move(text), up + "/", entry.path().filename() == "app.slint"));
         }
     }
     fs::copy(kRoot / "apps" / "resources", to / "apps" / "resources", fs::copy_options::recursive);
@@ -259,7 +260,7 @@ Value valueOf(const json& j)
     Struct fields;
     for (const auto& [name, item] : j.items())
     {
-        if (name != "page" && name != "kind-of-notice")
+        if (name != "page")
         {
             fields.set_field(name, valueOf(item));
         }
@@ -355,7 +356,7 @@ std::string complaints(const std::vector<Seen>& seen, float width, const std::ve
         {
             const Seen& a = texts[i];
             const Seen& b = texts[j];
-            if (std::min(a.x + a.width, b.x + b.width) - std::max(a.x, b.x) > 3 &&
+            if (a.frame == b.frame && std::min(a.x + a.width, b.x + b.width) - std::max(a.x, b.x) > 3 &&
                 std::min(a.y + a.height, b.y + b.height) - std::max(a.y, b.y) > 4)
             {
                 all += std::format("  {} lies over {} at {:.0f},{:.0f}\n", called(a), called(b), a.x, a.y);
@@ -404,8 +405,9 @@ void listen(const Instance& window, std::vector<Seen>& seen)
 {
     ASSERT_TRUE(window->set_global_callback("Probe", "seen", [&seen](std::span<const Value> said) {
         const auto number = [&](std::size_t i) { return static_cast<float>(said[i].to_number().value_or(0.0)); };
-        seen.push_back({said[0].to_bool().value_or(false), std::string(*said[1].to_string()), number(2), number(3),
-                        number(4), number(5), number(6), number(7)});
+        seen.push_back({said[0].to_bool().value_or(false), said[1].to_bool().value_or(false),
+                        std::string(*said[2].to_string()), number(3), number(4), number(5), number(6), number(7),
+                        number(8)});
         return Value();
     }));
 }
@@ -481,11 +483,11 @@ INSTANTIATE_TEST_SUITE_P(Languages, Fit, testing::Bool(),
 TEST(FitCheck, SaysWhatIsWrong)
 {
     const std::vector<std::string> own = {"A name the person gave"};
-    EXPECT_EQ(complaints({{true, "Fine", 10, 10, 50, 20, 40, 18}}, 720, own), "");
-    EXPECT_NE(complaints({{true, "Cut", 10, 10, 50, 20, 90, 18}}, 720, own), "");
-    EXPECT_EQ(complaints({{true, own[0], 10, 10, 50, 20, 90, 18}}, 720, own), "");
-    EXPECT_NE(complaints({{false, "", 700, 10, 44, 44, 0, 0}}, 720, own), "");
-    EXPECT_NE(complaints({{true, "One", 10, 10, 50, 20, 40, 18}, {true, "Two", 30, 12, 50, 20, 40, 18}}, 720, own), "");
+    EXPECT_EQ(complaints({{true, false, "Fine", 10, 10, 50, 20, 40, 18}}, 720, own), "");
+    EXPECT_NE(complaints({{true, false, "Cut", 10, 10, 50, 20, 90, 18}}, 720, own), "");
+    EXPECT_EQ(complaints({{true, false, own[0], 10, 10, 50, 20, 90, 18}}, 720, own), "");
+    EXPECT_NE(complaints({{false, false, "", 700, 10, 44, 44, 0, 0}}, 720, own), "");
+    EXPECT_NE(complaints({{true, false, "One", 10, 10, 50, 20, 40, 18}, {true, false, "Two", 30, 12, 50, 20, 40, 18}}, 720, own), "");
 }
 
 } // namespace

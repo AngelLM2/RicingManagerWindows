@@ -82,14 +82,14 @@ component Hero inherits Rectangle {
                 y: 0px;
                 height: 84px;
                 border-radius: 28px;
-                background: Theme.bg.with-alpha(0.35);
+                background: Theme.bg.with-alpha(0.66);
             }
         }
 
         upper := Rectangle {
             y: 28px;
             height: floor((parent.height - 56px) * 0.6 / 1px) * 1px;
-            background: @linear-gradient(180deg, Theme.bg.with-alpha(0.35) 0%, Theme.bg.with-alpha(0.86) 100%);
+            background: @linear-gradient(180deg, Theme.bg.with-alpha(0.66) 0%, Theme.bg.with-alpha(0.86) 100%);
         }
 
         middle := Rectangle {
@@ -532,6 +532,7 @@ export component HomePage inherits VerticalLayout {
     property <RiceRow> rice: Api.rices[root.index];
 
     page := ScrollView {
+        most: Metrics.gallery-most;
         VerticalLayout {
             padding: Api.narrow ? 20px : Metrics.page-padding;
             padding-top: 16px;
@@ -696,7 +697,7 @@ export component HomePage inherits VerticalLayout {
                 }
 
                 switches := Grid {
-                    item-min: Api.narrow ? 156px : 190px;
+                    item-min: 190px;
                     count: Api.parts.length;
                     item-height: 52px;
                     gap: 10px;

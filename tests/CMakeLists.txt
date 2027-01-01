@@ -156,6 +156,8 @@ endif()
 
 # The pages of the settings window at the sizes screens have: nothing cut, nothing over something else.
 if(TARGET rmw_settings)
+    get_property(slint_dir GLOBAL PROPERTY RMW_SLINT_DIR)
+    find_package(Slint CONFIG REQUIRED PATHS "${slint_dir}/lib/cmake/Slint" NO_DEFAULT_PATH)
     add_executable(rmw_fit_tests settings/FitTests.cpp)
     target_include_directories(rmw_fit_tests PRIVATE support)
     target_link_libraries(rmw_fit_tests PRIVATE rmw::json Slint::Slint GTest::gtest GTest::gtest_main)

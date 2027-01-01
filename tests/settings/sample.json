@@ -476,30 +476,30 @@
   "lock-cards": [
    {
     "id": "calendar",
-    "x": 0.536,
+    "x": 0.716,
     "y": 0.13,
-    "width": 0.42,
+    "width": 0.24,
     "height": 0.2
    },
    {
     "id": "weather",
-    "x": 0.536,
+    "x": 0.716,
     "y": 0.35,
-    "width": 0.42,
+    "width": 0.24,
     "height": 0.2
    },
    {
     "id": "moon",
-    "x": 0.536,
+    "x": 0.716,
     "y": 0.57,
-    "width": 0.2,
+    "width": 0.11,
     "height": 0.2
    },
    {
     "id": "countdown",
-    "x": 0.756,
+    "x": 0.846,
     "y": 0.57,
-    "width": 0.2,
+    "width": 0.11,
     "height": 0.2
    }
   ],

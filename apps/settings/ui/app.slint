@@ -145,6 +145,7 @@ component SideBar inherits Rectangle {
     width: Api.slim ? 68px : 272px;
 
     ScrollView {
+        quiet: true;
         VerticalLayout {
             alignment: start;
             padding-left: Api.slim ? 12px : Metrics.page-padding;
@@ -484,7 +485,7 @@ export component AppWindow inherits Window {
         }
 
         if root.editing-page: HorizontalLayout {
-            padding-left: Api.narrow ? 20px : Metrics.page-padding;
+            padding-left: root.beyond + (Api.narrow ? 20px : Metrics.page-padding);
             padding-right: self.padding-left;
             padding-top: 4px;
             padding-bottom: 8px;
@@ -669,7 +670,8 @@ export component AppWindow inherits Window {
 
         // The original Windows is kept, and one click brings it back: always in sight. In words where they fit whole.
         kept := HorizontalLayout {
-            visible: self.preferred-width <= foot.beside;
+            property <bool> fits: self.preferred-width <= foot.beside;
+            visible: self.fits;
             x: foot.edge;
             y: 8px;
             width: self.preferred-width;
@@ -686,6 +688,7 @@ export component AppWindow inherits Window {
             }
 
             Text {
+                visible: kept.fits;
                 text: Api.original-captured ? @tr("Your original Windows is saved")
                     : Api.connected ? @tr("Your Windows is saved before the first change")
                     : @tr("Waiting for Ricing Manager's core.");

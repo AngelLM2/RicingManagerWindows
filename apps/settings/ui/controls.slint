@@ -791,6 +791,7 @@ export component Segmented inherits Rectangle {
 export component ScrollView inherits Rectangle {
     in property <length> room: Metrics.nav-room;
     in property <length> most: Metrics.page-most;    // as wide as what it holds gets: lines are still read on a wide screen
+    in property <bool> quiet;                        // its bar shows only under the pointer
     in property <length> beyond: 0px;                // what is left beside the page at its right, where the wheel scrolls it too
     property <length> spare: max(0px, root.width - root.beyond - root.most) / 2;
     in-out property <length> content-y <=> area.content-y;
@@ -827,6 +828,7 @@ export component ScrollView inherits Rectangle {
             property <length> hidden: max(1px, area.content-height - area.height);
             x: (parent.width - self.width) / 2;
             y: 4px + self.run * clamp(-area.content-y / self.hidden, 0, 1);
+            opacity: root.quiet && !grab.has-hover && !grab.pressed ? 0 : 1;
             width: grab.has-hover || grab.pressed ? 6px : 4px;
             height: max(36px, (parent.height - 8px - root.room * 0.9) * min(1, area.height / max(1px, area.content-height)));
             border-radius: self.width / 2;
