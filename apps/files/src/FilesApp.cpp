@@ -100,19 +100,18 @@ Result<std::wstring> askedLook(const fs::path& dataDirectory, std::chrono::milli
 
 settings::Theme themeIn(const std::wstring& rice, bool dark)
 {
-    if (!rice.empty())
+    if (rice.empty())
     {
-        if (const auto loaded = settings::loadRice(rice))
-        {
-            return settings::themeOf(loaded->rice, dark);
-        }
-        else
-        {
-            log::warn("files: the look {} does not read: {}",
-                      utf16To8Lossy(fs::path(rice).filename().native()), loaded.error().toString());
-        }
+        return settings::themeOf({}, dark);
     }
-    return settings::themeOf({}, dark);
+    const auto loaded = settings::loadRice(rice);
+    if (!loaded)
+    {
+        log::warn("files: the look {} does not read: {}", utf16To8Lossy(fs::path(rice).filename().native()),
+                  loaded.error().toString());
+        return settings::themeOf({}, dark);
+    }
+    return settings::themeOf(loaded->rice, dark);
 }
 
 // The winit window its loop listens on counts as visible, and who asks a program to close may ask that one:

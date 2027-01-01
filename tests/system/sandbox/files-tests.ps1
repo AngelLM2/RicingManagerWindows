@@ -227,6 +227,13 @@ Keys '{ESC}'
 Keys '^z'; Keys '^z'
 Check 'rename:undone' (Wait-Until { Test-Path "$pics\budget.csv" }) ((Get-ChildItem $pics -Filter *.csv).Name -join ',')
 
+# One after the other, as fast as each shows: the next name is not lost while Windows ends the one before.
+Click-File 'budget.csv'
+foreach ($name in 'one', 'two', 'three', 'four', 'five') { Keys "{F2}"; Keys $name; Keys '{ENTER}'; if (-not (Wait-Until { $null -ne (File-Item "$name.csv") } 5)) { break } }
+Check 'rename:one-after-another' (Test-Path "$pics\five.csv") ((Get-ChildItem $pics -Filter *.csv).Name -join ',')
+foreach ($n in 1..5) { Keys '^z'; Start-Sleep -Milliseconds 500 }
+Check 'rename:all-undone' (Wait-Until { Test-Path "$pics\budget.csv" }) ((Get-ChildItem $pics -Filter *.csv).Name -join ',')
+
 # ---- the bin, and back ----------------------------------------------------------------------------------------------------
 Click-File 'notes.txt'; Keys '{DEL}'
 Check 'delete:gone' (Wait-Until { -not (Test-Path "$pics\notes.txt") })

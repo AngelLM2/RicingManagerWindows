@@ -1919,7 +1919,8 @@ void FilesWindow::newFolder()
     order.act = Act::NewFolder;
     order.folder = here;
     order.name = name;
-    order.owner = handle();
+    // No owner: as it ends, the keyboard would leave the window for a moment, and the next name being written
+    // would be taken for left.
     m_app.carryOut(std::move(order), weak_from_this());
 }
 
@@ -1949,6 +1950,10 @@ void FilesWindow::renamed(const std::string& typed, bool left)
     if (m_renaming < 0 || static_cast<std::size_t>(m_renaming) >= m_entries.size())
     {
         return; // answered already: the box goes, and it is left as it goes
+    }
+    if (left && (GetForegroundWindow() != handle() || IsWindowEnabled(handle()) == FALSE))
+    {
+        return; // it is the window that was left, not the box: it goes on when the person comes back
     }
     const auto index = static_cast<std::size_t>(m_renaming);
     std::wstring name = utf8To16Lossy(typed);
@@ -1998,7 +2003,8 @@ void FilesWindow::renamed(const std::string& typed, bool left)
     order.act = Act::Rename;
     order.files = {path};
     order.name = name;
-    order.owner = handle();
+    // No owner: as it ends, the keyboard would leave the window for a moment, and the next name being written
+    // would be taken for left.
     m_app.carryOut(std::move(order), weak_from_this());
 }
 
