@@ -348,6 +348,9 @@ export global Words {
             : id == "io.github.angellm2.now-playing" ? @tr("Now playing")
             : id == "io.github.angellm2.weather" ? @tr("Weather on the bar")
             : id == "io.github.angellm2.window-list" ? @tr("Open windows")
+            : id == "io.github.angellm2.net-speed" ? @tr("Internet speed")
+            : id == "io.github.angellm2.clipboard" ? @tr("Copied texts")
+            : id == "io.github.angellm2.volume-mixer" ? @tr("Volume of each app")
             : own;
     }
 
@@ -360,7 +363,89 @@ export global Words {
             : id == "io.github.angellm2.now-playing" ? @tr("The song that is playing, with its buttons.")
             : id == "io.github.angellm2.weather" ? @tr("The temperature and the sky of your city.")
             : id == "io.github.angellm2.window-list" ? @tr("Your open windows as small buttons: a click brings one to the front.")
+            : id == "io.github.angellm2.net-speed" ? @tr("How fast things come and go over the internet.")
+            : id == "io.github.angellm2.clipboard" ? @tr("The last texts you copied, one click from being copied again. Kept in memory only.")
+            : id == "io.github.angellm2.volume-mixer" ? @tr("A louder game, a quieter call: each app with its own volume.")
+            : id == "io.github.angellm2.brasa" ? @tr("A maned wolf of fire. It walks, sits, and jumps when you click it.")
+            : id == "io.github.angellm2.broto" ? @tr("An armadillo of leaves. It walks, sits, and jumps when you click it.")
+            : id == "io.github.angellm2.faisca" ? @tr("A lion tamarin of lightning. It walks, sits, and jumps when you click it.")
+            : id == "io.github.angellm2.mare" ? @tr("A capybara of water. It walks, sits, and jumps when you click it.")
             : own;
+    }
+
+    public pure function plugin-category(id: string) -> string {
+        return id == "all" ? @tr("All")
+            : id == "time" ? @tr("Time and weather")
+            : id == "system" ? @tr("The PC")
+            : id == "media" ? @tr("Music and sound")
+            : id == "windows" ? @tr("Windows and apps")
+            : id == "tools" ? @tr("Tools")
+            : id == "creatures" ? @tr("Creatures")
+            : @tr("Others");
+    }
+
+    // Why one does not work, and what may help.
+    public pure function plugin-trouble(key: string) -> string {
+        return key == "slow" ? @tr("It took too long to answer, several times.")
+            : key == "memory" ? @tr("It used more memory than it may.")
+            : key == "drawing" ? @tr("Its drawing has a mistake, so the bar left it out.")
+            : key == "files" ? @tr("Some of its files are missing or damaged.")
+            : key == "version" ? @tr("It was made for another version of Ricing Manager.")
+            : key == "permissions" ? @tr("What it asks for cannot be read, so it cannot be allowed.")
+            : @tr("It failed several times.");
+    }
+
+    public pure function plugin-state(state: string) -> string {
+        return state == "ready" ? @tr("On no bar yet")
+            : state == "placed" ? @tr("On the bar")
+            : state == "off" ? @tr("Off")
+            : state == "on" ? @tr("On")
+            : state == "approve" ? @tr("Waits for your permission")
+            : state == "stopped" ? @tr("Stopped")
+            : state == "broken" ? @tr("Does not open")
+            : "";
+    }
+
+    // A setting of the ones that come with the app; another's is as its author wrote it.
+    public pure function plugin-setting(key: string, own: string) -> string {
+        return own == "Hours" ? @tr("Hours")
+            : own == "Show the seconds" ? @tr("Show the seconds")
+            : own == "Date" ? @tr("Date")
+            : own == "City" ? @tr("City")
+            : own == "Temperature in" ? @tr("Temperature in")
+            : own == "Look again every (minutes)" ? @tr("Look again every (minutes)")
+            : own == "Low below (%)" ? @tr("Warn below (%)")
+            : own == "Color when low" ? @tr("Color of the warning")
+            : own == "Samples shown" ? @tr("How many columns")
+            : own == "Bar color" ? @tr("Color of the columns")
+            : own == "Show the percentage" ? @tr("Show the percentage")
+            : own == "Every icon (not only those Windows shows)" ? @tr("The hidden icons, too")
+            : own == "Icons at most" ? @tr("Icons at most")
+            : own == "Show the artist" ? @tr("Show the artist")
+            : own == "Width at most (px)" ? @tr("Width at most")
+            : own == "Show the titles" ? @tr("Show the titles")
+            : own == "Windows shown at most" ? @tr("Windows at most")
+            : own == "Title length at most" ? @tr("Letters of a title")
+            : own == "Show what is sent, too" ? @tr("What is sent, too")
+            : own == "How many to keep" ? @tr("How many to keep")
+            : own == "Room to walk" ? @tr("Room to walk")
+            : own;
+    }
+
+    public pure function plugin-choice(own: string) -> string {
+        return own == "celsius" ? @tr("Celsius")
+            : own == "fahrenheit" ? @tr("Fahrenheit")
+            : own == "numbers" ? @tr("In numbers")
+            : own == "words" ? @tr("In words")
+            : own == "none" ? @tr("None")
+            : own == "24" ? "24 h"
+            : own == "12" ? "12 h"
+            : own;
+    }
+
+    public pure function bar-place(position: int) -> string {
+        return position == 0 ? @tr("Bar at the top") : position == 1 ? @tr("Bar at the bottom")
+            : position == 2 ? @tr("Bar on the left") : @tr("Bar on the right");
     }
 
     public pure function permission(name: string) -> string {
@@ -370,6 +455,10 @@ export global Words {
             : name == "network.stats" ? @tr("read how much the network sends and receives")
             : name == "battery" ? @tr("read the battery level and whether the PC is plugged in")
             : name == "audio.volume" ? @tr("read the speaker volume")
+            : name == "audio.apps" ? @tr("see which apps play sound, and how loud")
+            : name == "audio.app" ? @tr("change the volume of an app")
+            : name == "clipboard" ? @tr("see the texts you copy, never the ones marked as secret")
+            : name == "clipboard.set" ? @tr("copy a text again, when you click it")
             : name == "monitors" ? @tr("read the list of monitors")
             : name == "virtual-desktops" ? @tr("read how many virtual desktops there are and which one is shown")
             : name == "media" ? @tr("see what is playing (title, artist, app)")
@@ -455,6 +544,7 @@ export global Words {
             : key == "program" ? @tr("Write the program's file name, like firefox.exe.")
             : key == "file-type" ? @tr("Write the file type, like txt.")
             : key == "value" ? @tr("That value does not fit this setting.")
+            : key == "bar-full" ? @tr("There is no room for one more on that bar.")
             : key == "no-rice-toml" ? @tr("That folder has no rice.toml.")
             : key == "no-sound" ? @tr("Windows could not play this sound.")
             : key == "no-cursors" ? @tr("No install.inf and no file named like a cursor role (normal.cur, link.cur…).")

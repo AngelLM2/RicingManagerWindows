@@ -917,6 +917,12 @@ msgstr "Clima na barra"
 msgid "Open windows"
 msgstr "Janelas abertas"
 
+msgid "Internet speed"
+msgstr "Velocidade da internet"
+
+msgid "Copied texts"
+msgstr "Textos copiados"
+
 msgid "How full the battery is, in a color that warns when it is low."
 msgstr "A carga da bateria, com uma cor que avisa quando está baixa."
 
@@ -941,6 +947,180 @@ msgstr "A temperatura e o céu da sua cidade."
 msgid "Your open windows as small buttons: a click brings one to the front."
 msgstr "Suas janelas abertas como botõezinhos: um clique traz uma para a frente."
 
+msgid "How fast things come and go over the internet."
+msgstr "A velocidade do que chega e do que sai pela internet."
+
+msgid "The last texts you copied, one click from being copied again. Kept in memory only."
+msgstr "Os últimos textos que você copiou, a um clique de copiar de novo. Ficam só na memória."
+
+msgid "A louder game, a quieter call: each app with its own volume."
+msgstr "O jogo mais alto, a chamada mais baixa: cada app com o seu volume."
+
+msgid "A maned wolf of fire. It walks, sits, and jumps when you click it."
+msgstr "Um lobo-guará de fogo. Passeia, senta e pula quando você clica."
+
+msgid "An armadillo of leaves. It walks, sits, and jumps when you click it."
+msgstr "Um tatu-bola de folhas. Passeia, senta e pula quando você clica."
+
+msgid "A lion tamarin of lightning. It walks, sits, and jumps when you click it."
+msgstr "Um mico-leão de raio. Passeia, senta e pula quando você clica."
+
+msgid "A capybara of water. It walks, sits, and jumps when you click it."
+msgstr "Uma capivara de água. Passeia, senta e pula quando você clica."
+
+msgid "All"
+msgstr "Todos"
+
+msgid "Time and weather"
+msgstr "Hora e clima"
+
+msgid "The PC"
+msgstr "O PC"
+
+msgid "Music and sound"
+msgstr "Música e som"
+
+msgid "Windows and apps"
+msgstr "Janelas e apps"
+
+msgid "Tools"
+msgstr "Ferramentas"
+
+msgid "Creatures"
+msgstr "Bichinhos"
+
+msgid "Others"
+msgstr "Outros"
+
+msgid "It took too long to answer, several times."
+msgstr "Demorou demais para responder, várias vezes."
+
+msgid "It used more memory than it may."
+msgstr "Usou mais memória do que pode."
+
+msgid "Its drawing has a mistake, so the bar left it out."
+msgstr "O desenho dele tem um erro, e a barra o deixou de fora."
+
+msgid "Some of its files are missing or damaged."
+msgstr "Alguns arquivos dele sumiram ou estão com defeito."
+
+msgid "It was made for another version of Ricing Manager."
+msgstr "Foi feito para outra versão do Ricing Manager."
+
+msgid "What it asks for cannot be read, so it cannot be allowed."
+msgstr "Não dá para ler o que ele pede, então não dá para permitir."
+
+msgid "It failed several times."
+msgstr "Falhou várias vezes."
+
+msgid "On no bar yet"
+msgstr "Ainda em nenhuma barra"
+
+msgid "On the bar"
+msgstr "Na barra"
+
+msgid "Off"
+msgstr "Desligado"
+
+msgid "On"
+msgstr "Ligado"
+
+msgid "Waits for your permission"
+msgstr "Espera a sua permissão"
+
+msgid "Stopped"
+msgstr "Parado"
+
+msgid "Does not open"
+msgstr "Não abre"
+
+msgid "Hours"
+msgstr "Horas"
+
+msgid "Show the seconds"
+msgstr "Mostrar os segundos"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "City"
+msgstr "Cidade"
+
+msgid "Temperature in"
+msgstr "Temperatura em"
+
+msgid "Look again every (minutes)"
+msgstr "Olhar de novo a cada (minutos)"
+
+msgid "Warn below (%)"
+msgstr "Avisar abaixo de (%)"
+
+msgid "Color of the warning"
+msgstr "Cor do aviso"
+
+msgid "How many columns"
+msgstr "Quantas colunas"
+
+msgid "Color of the columns"
+msgstr "Cor das colunas"
+
+msgid "Show the percentage"
+msgstr "Mostrar a porcentagem"
+
+msgid "The hidden icons, too"
+msgstr "Também os ícones escondidos"
+
+msgid "Icons at most"
+msgstr "Máximo de ícones"
+
+msgid "Show the artist"
+msgstr "Mostrar o artista"
+
+msgid "Width at most"
+msgstr "Largura máxima"
+
+msgid "Show the titles"
+msgstr "Mostrar os títulos"
+
+msgid "Windows at most"
+msgstr "Máximo de janelas"
+
+msgid "Letters of a title"
+msgstr "Letras de um título"
+
+msgid "What is sent, too"
+msgstr "Também o que sai"
+
+msgid "How many to keep"
+msgstr "Quantos guardar"
+
+msgid "Room to walk"
+msgstr "Espaço para passear"
+
+msgid "Celsius"
+msgstr "Celsius"
+
+msgid "Fahrenheit"
+msgstr "Fahrenheit"
+
+msgid "In numbers"
+msgstr "Em números"
+
+msgid "In words"
+msgstr "Por extenso"
+
+msgid "Bar at the top"
+msgstr "Barra de cima"
+
+msgid "Bar at the bottom"
+msgstr "Barra de baixo"
+
+msgid "Bar on the left"
+msgstr "Barra da esquerda"
+
+msgid "Bar on the right"
+msgstr "Barra da direita"
+
 msgid "read the local time"
 msgstr "ler a hora local"
 
@@ -958,6 +1138,18 @@ msgstr "ler o nível da bateria e se o PC está na tomada"
 
 msgid "read the speaker volume"
 msgstr "ler o volume do som"
+
+msgid "see which apps play sound, and how loud"
+msgstr "ver quais apps tocam som, e em que volume"
+
+msgid "change the volume of an app"
+msgstr "mudar o volume de um app"
+
+msgid "see the texts you copy, never the ones marked as secret"
+msgstr "ver os textos que você copia, nunca os marcados como secretos"
+
+msgid "copy a text again, when you click it"
+msgstr "copiar um texto de novo, quando você clica nele"
 
 msgid "read the list of monitors"
 msgstr "ler a lista de monitores"
@@ -1130,6 +1322,9 @@ msgstr "Escreva o tipo de arquivo, como txt."
 msgid "That value does not fit this setting."
 msgstr "Esse valor não serve para esta configuração."
 
+msgid "There is no room for one more on that bar."
+msgstr "Não cabe mais um nessa barra."
+
 msgid "That folder has no rice.toml."
 msgstr "Essa pasta não tem rice.toml."
 
@@ -1237,12 +1432,6 @@ msgstr "Cantos das janelas"
 
 msgid "Dark title bars"
 msgstr "Barras de título escuras"
-
-msgid "On"
-msgstr "Ligado"
-
-msgid "Off"
-msgstr "Desligado"
 
 msgid "Light or dark"
 msgstr "Claro ou escuro"
@@ -1809,7 +1998,7 @@ msgid "It is your pointer: its paw is the tip. It runs with your hand, taps with
 msgstr "Ele é o seu ponteiro: a patinha é a ponta. Corre com a sua mão, bate a patinha a cada clique, rola com a rodinha e cochila quando você descansa. Em jogos e vídeos em tela cheia, a seta volta."
 
 msgid "Where it is"
-msgstr "Onde ele fica"
+msgstr "Onde ele está"
 
 msgid "It is the pointer"
 msgstr "Ele é o ponteiro"
@@ -2126,89 +2315,122 @@ msgstr "{} na tela de bloqueio"
 msgid "A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight."
 msgstr "Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows."
 
-msgid "It can {}."
-msgstr "Pode {}."
+msgid "Thu, Dec 31"
+msgstr "qui, 31 dez"
+
+msgid "Use"
+msgstr "Usar"
+
+msgid "Update"
+msgstr "Atualizar"
 
 msgid "Put on the bar"
 msgstr "Colocar na barra"
 
-msgid "Install"
-msgstr "Instalar"
+msgid "Try again"
+msgstr "Tentar de novo"
 
-msgid "Use {}"
-msgstr "Usar {}"
+msgid "See what it asks"
+msgstr "Ver o que pede"
+
+msgid "See why"
+msgstr "Ver por quê"
+
+msgid "Adjust"
+msgstr "Ajustar"
+
+msgid "Name of the city"
+msgstr "Nome da cidade"
+
+msgid "Another city"
+msgstr "Outra cidade"
+
+msgid "Look for it"
+msgstr "Procurar"
+
+msgid "Looking…"
+msgstr "Procurando…"
+
+msgid "No city with that name was found."
+msgstr "Nenhuma cidade com esse nome foi encontrada."
+
+msgid "No answer from the internet. Try again in a moment."
+msgstr "A internet não respondeu. Tente de novo daqui a pouco."
+
+msgid "The look's accent"
+msgstr "A cor de destaque do look"
+
+msgid "All plugins"
+msgstr "Todos os plugins"
+
+msgid "By {}"
+msgstr "Por {}"
 
 msgid "from its folder"
 msgstr "da pasta dele"
 
-msgid "What it can do"
-msgstr "O que ele pode fazer"
+msgid "Uninstall it, and install it again from its file."
+msgstr "Desinstale e instale de novo pelo arquivo."
 
-msgid "sensitive"
-msgstr "sensível"
+msgid "There is a newer version. Yours was changed, or the new one asks for something more, so it waits for you."
+msgstr "Há uma versão mais nova. A sua foi alterada, ou a nova pede algo a mais, então ela espera por você."
 
-msgid "Approve"
-msgstr "Aprovar"
+msgid "It asks to"
+msgstr "Ele pede para"
 
-msgid "Approve what {} asks for"
-msgstr "Aprovar o que {} pede"
+msgid "It may"
+msgstr "Ele pode"
 
-msgid "Turn on {}"
-msgstr "Ligar {}"
+msgid "Allow and use"
+msgstr "Permitir e usar"
 
-msgid "Turn off"
-msgstr "Desligar"
+msgid "Keep what I copy"
+msgstr "Guardar o que eu copio"
 
-msgid "Turn off {}"
-msgstr "Desligar {}"
+msgid "Turned on"
+msgstr "Ligado"
+
+msgid "In memory only, until the PC or Ricing Manager is closed. Off, nothing is kept."
+msgstr "Só na memória, até o PC ou o Ricing Manager fechar. Desligado, nada é guardado."
+
+msgid "Choose its keys in Shortcuts."
+msgstr "Escolha as teclas dele em Atalhos."
+
+msgid "In the look “{}”, which is not the one on the screen."
+msgstr "No look “{}”, que não é o que está na tela."
+
+msgid "The bars are switched off, so it does not show."
+msgstr "As barras estão desligadas, por isso ele não aparece."
+
+msgid "Show the bars"
+msgstr "Mostrar as barras"
+
+msgid "This look has no bar yet."
+msgstr "Este look ainda não tem barra."
+
+msgid "Make a bar with it"
+msgstr "Criar uma barra com ele"
 
 msgid "Uninstall {}"
 msgstr "Desinstalar {}"
 
-msgid "Remove from this rice"
-msgstr "Tirar deste look"
-
-msgid "Use in this rice"
-msgstr "Usar neste look"
-
-msgid "Remove {} from this rice"
-msgstr "Tirar {} deste look"
-
-msgid "Use {} in this rice"
-msgstr "Usar {} neste look"
-
-msgid "Settings in “{}”"
-msgstr "Configurações em “{}”"
-
-msgid "Each rice can set its plugins differently. Press Enter in a text box to save it."
-msgstr "Cada look pode configurar os plugins do seu jeito. Aperte Enter em um campo de texto para salvar."
-
-msgid "Its settings belong to a rice: edit one to change them."
-msgstr "As configurações dele são de um look: edite um para mudar."
-
-msgid "Each plugin runs apart, with only what you approve. If it fails three times in a row, it stops by itself."
-msgstr "Cada plugin roda separado, só com o que você aprovar. Se falhar três vezes seguidas, ele para sozinho."
-
-msgid "Install from a folder…"
-msgstr "Instalar de uma pasta…"
+msgid "Small things that live on your bar. Pick one, and it is there."
+msgstr "Coisinhas que moram na sua barra. Escolha uma e ela aparece lá."
 
 msgid "Install from a file…"
 msgstr "Instalar de um arquivo…"
 
-msgid "No plugins installed"
-msgstr "Nenhum plugin instalado"
+msgid "Look for a plugin"
+msgstr "Procurar um plugin"
 
-msgid "A plugin adds something new to the bar. Install one somebody made from its file."
-msgstr "Um plugin acrescenta algo novo à barra. Instale um que alguém fez a partir do arquivo dele."
+msgid "What to show"
+msgstr "O que mostrar"
 
-msgid "A plugin adds something new to the bar: another clock, the song that plays, a graph. Pick one below; it runs apart, with only what its card says."
-msgstr "Um plugin acrescenta algo novo à barra: outro relógio, a música que toca, um gráfico. Escolha um abaixo; ele roda separado, só com o que o cartão diz."
+msgid "Nothing by that name"
+msgstr "Nada com esse nome"
 
-msgid "Ready to use"
-msgstr "Prontos para usar"
-
-msgid "They come with Ricing Manager. One click puts it on the bar of the look you are editing; drag it from there to where you like."
-msgstr "Já vêm com o Ricing Manager. Um clique coloca na barra do look que você está editando; de lá, arraste para onde quiser."
+msgid "Look for another word, or install one from its file."
+msgstr "Procure outra palavra, ou instale um pelo arquivo."
 
 msgid "Forget this folder"
 msgstr "Esquecer esta pasta"
@@ -2293,9 +2515,6 @@ msgstr "Versões novas do Ricing Manager"
 
 msgid "You have the newest version."
 msgstr "Você está na versão mais nova."
-
-msgid "Looking…"
-msgstr "Procurando…"
 
 msgid "Downloading…"
 msgstr "Baixando…"
@@ -2807,8 +3026,8 @@ msgstr "Minutos entre as imagens"
 msgid "Shuffle"
 msgstr "Ordem aleatória"
 
-msgid "Use"
-msgstr "Usar"
+msgid "Use {}"
+msgstr "Usar {}"
 
 msgid "The wallpapers Wallpaper Engine has on this computer. Videos play as they are; scenes and web wallpapers only play inside it, so their picture is used, with a slow zoom."
 msgstr "Os wallpapers que o Wallpaper Engine tem neste computador. Vídeos tocam como são; cenas e wallpapers web só tocam dentro dele, então a imagem deles é usada, com um zoom lento."

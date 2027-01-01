@@ -16,6 +16,8 @@
 
 #include <app.h>
 
+#include <Personal.hpp> // rmw-bar's: a city and where it is
+
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -117,9 +119,21 @@ private:
     // The edited rice's colors and its selected bar, as they are now (unsaved changes too).
     void showEditedLook();
     void refreshPlugins();
-    void showSamples();
+    // ---- the plugins page (PluginsPage.cpp)
+    void bindPlugins();
+    void openPlugins();  // the page came: its look is the one being edited, or the one on the screen
+    void showPlugins();  // the gallery and the chosen one, from what was last read
+    void showPlugin(const PluginRow& row);
+    void readSamples();  // the plugins that come with the app
+    void addPlugin(const std::string& id);
+    void putPlugin(const std::string& id, std::size_t bar, bool on);
+    void dropPlugin(const std::string& id); // uninstalled: off the look, too
+    void configPlugin(const std::string& key, domain::Value value);
+    void withLook(std::function<void()> then); // with a look to change: the one on the screen when none is open
+    [[nodiscard]] PluginRow rowOf(const ipc::Json& entry);
+    [[nodiscard]] std::optional<domain::PluginManifest> selectedManifest() const;
+    [[nodiscard]] std::string pluginColor(std::string_view key) const; // for the color window
     [[nodiscard]] std::vector<Permission> permissionRows(const domain::PluginPermissions& asked) const;
-    void usePlugin(const std::string& plugin, bool use); // in the rice being edited, on its bar
     void refreshMonitors();
     void refreshSettings();
     void refreshDiagnostics();
@@ -200,7 +214,6 @@ private:
     [[nodiscard]] std::string appName(std::string_view id) const;
     void matchChoices();
     void widgetChoices();
-    void pluginConfig();
     [[nodiscard]] std::string pluginName(std::string_view id) const;
     // The selected plugin's entry in m_plugins (by its id: the list's order changes), or null.
     [[nodiscard]] const ipc::Json* selectedPlugin() const;
@@ -247,6 +260,17 @@ private:
     };
     std::vector<Sample> m_samples;
     bool m_samplesRead = false;
+    std::shared_ptr<slint::VectorModel<PluginRow>> m_pluginRows = std::make_shared<slint::VectorModel<PluginRow>>();
+    std::vector<std::string> m_pluginTexts; // what each row says: only the ones that change are changed
+    std::shared_ptr<slint::VectorModel<PluginPlace>> m_pluginPlaces =
+        std::make_shared<slint::VectorModel<PluginPlace>>();
+    std::shared_ptr<slint::VectorModel<ConfigField>> m_pluginFields =
+        std::make_shared<slint::VectorModel<ConfigField>>();
+    std::map<std::string, slint::Image, std::less<>> m_pluginPictures; // by file
+    std::vector<barapp::WeatherPlace> m_cities; // the ones Api.cities names
+    int m_cityAsked = 0;                        // the last search: an older one's answer is not shown
+    std::function<void()> m_afterEdit;
+    bool m_portuguese = false;
     ipc::Json m_monitors = ipc::Json::array();
     std::vector<std::string> m_actionNames;
     std::vector<std::string> m_matchChoices;

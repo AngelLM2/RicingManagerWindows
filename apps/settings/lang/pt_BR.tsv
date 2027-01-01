@@ -217,19 +217,8 @@ History	Histórico
 Go back to how things were before any of these.	Volte a como tudo estava antes de qualquer um destes.
 Go back to before this	Voltar para antes disto
 from its folder	da pasta dele
-sensitive	sensível
-Approve	Aprovar
-Approve what {} asks for	Aprovar o que {} pede
 Turn on	Ligar
-Turn on {}	Ligar {}
-Turn off	Desligar
-Turn off {}	Desligar {}
-Remove from this rice	Tirar deste look
-Use in this rice	Usar neste look
-Remove {} from this rice	Tirar {} deste look
-Use {} in this rice	Usar {} neste look
 Uninstall {}	Desinstalar {}
-Install from a folder…	Instalar de uma pasta…
 Close	Fechar
 applied	aplicado
 by {}	por {}
@@ -644,12 +633,6 @@ Windows' tips show here	As dicas do Windows aparecem aqui
 A picture	Uma imagem
 Lock screen picture	Imagem da tela de bloqueio
 Change…	Trocar…
-What it can do	O que ele pode fazer
-Settings in “{}”	Configurações em “{}”
-Each rice can set its plugins differently. Press Enter in a text box to save it.	Cada look pode configurar os plugins do seu jeito. Aperte Enter em um campo de texto para salvar.
-Its settings belong to a rice: edit one to change them.	As configurações dele são de um look: edite um para mudar.
-Each plugin runs apart, with only what you approve. If it fails three times in a row, it stops by itself.	Cada plugin roda separado, só com o que você aprovar. Se falhar três vezes seguidas, ele para sozinho.
-No plugins installed	Nenhum plugin instalado
 No rices yet	Nenhum look ainda
 Save your current look, import a .rice, or add a folder with a rice.toml.	Salve seu visual atual, importe um .rice ou adicione uma pasta com um rice.toml.
 Back to the Windows of before	Restaurar o Windows original
@@ -922,7 +905,7 @@ Cinnamon	Canela
 Open folders in our own window	Abrir pastas na nossa janela
 From our bar and our Start, and with Win+E while the Win key is ours. Windows' Explorer stays for everything else.	Pela nossa barra e pelo nosso Iniciar, e com Win+E enquanto a tecla Win for nossa. O Explorador do Windows continua para todo o resto.
 It is your pointer: its paw is the tip. It runs with your hand, taps with each click, rolls with the wheel and naps when you rest. In games and full-screen videos the arrow is back.	Ele é o seu ponteiro: a patinha é a ponta. Corre com a sua mão, bate a patinha a cada clique, rola com a rodinha e cochila quando você descansa. Em jogos e vídeos em tela cheia, a seta volta.
-Where it is	Onde ele fica
+Where it is	Onde ele está
 It is the pointer	Ele é o ponteiro
 Beside the arrow	Ao lado da seta
 A collar in the look's color	Uma coleira na cor do look
@@ -944,10 +927,100 @@ The song that is playing, with its buttons.	A música que está tocando, com os 
 The temperature and the sky of your city.	A temperatura e o céu da sua cidade.
 Your open windows as small buttons: a click brings one to the front.	Suas janelas abertas como botõezinhos: um clique traz uma para a frente.
 Put on the bar	Colocar na barra
-Install	Instalar
-Ready to use	Prontos para usar
-They come with Ricing Manager. One click puts it on the bar of the look you are editing; drag it from there to where you like.	Já vêm com o Ricing Manager. Um clique coloca na barra do look que você está editando; de lá, arraste para onde quiser.
-A plugin adds something new to the bar. Install one somebody made from its file.	Um plugin acrescenta algo novo à barra. Instale um que alguém fez a partir do arquivo dele.
-A plugin adds something new to the bar: another clock, the song that plays, a graph. Pick one below; it runs apart, with only what its card says.	Um plugin acrescenta algo novo à barra: outro relógio, a música que toca, um gráfico. Escolha um abaixo; ele roda separado, só com o que o cartão diz.
 You are told on the screen when there is one. By itself: it goes in while nobody is using the PC. Your look and your settings stay.	Você é avisado na tela quando houver uma. Sozinhas: entram enquanto ninguém usa o PC. Seu visual e suas escolhas ficam.
-It can {}.	Pode {}.
+Internet speed	Velocidade da internet
+Copied texts	Textos copiados
+How fast things come and go over the internet.	A velocidade do que chega e do que sai pela internet.
+The last texts you copied, one click from being copied again. Kept in memory only.	Os últimos textos que você copiou, a um clique de copiar de novo. Ficam só na memória.
+A louder game, a quieter call: each app with its own volume.	O jogo mais alto, a chamada mais baixa: cada app com o seu volume.
+A maned wolf of fire. It walks, sits, and jumps when you click it.	Um lobo-guará de fogo. Passeia, senta e pula quando você clica.
+An armadillo of leaves. It walks, sits, and jumps when you click it.	Um tatu-bola de folhas. Passeia, senta e pula quando você clica.
+A lion tamarin of lightning. It walks, sits, and jumps when you click it.	Um mico-leão de raio. Passeia, senta e pula quando você clica.
+A capybara of water. It walks, sits, and jumps when you click it.	Uma capivara de água. Passeia, senta e pula quando você clica.
+Time and weather	Hora e clima
+The PC	O PC
+Music and sound	Música e som
+Windows and apps	Janelas e apps
+Tools	Ferramentas
+Creatures	Bichinhos
+Others	Outros
+All	Todos
+It took too long to answer, several times.	Demorou demais para responder, várias vezes.
+It used more memory than it may.	Usou mais memória do que pode.
+Its drawing has a mistake, so the bar left it out.	O desenho dele tem um erro, e a barra o deixou de fora.
+Some of its files are missing or damaged.	Alguns arquivos dele sumiram ou estão com defeito.
+It was made for another version of Ricing Manager.	Foi feito para outra versão do Ricing Manager.
+What it asks for cannot be read, so it cannot be allowed.	Não dá para ler o que ele pede, então não dá para permitir.
+It failed several times.	Falhou várias vezes.
+On no bar yet	Ainda em nenhuma barra
+On the bar	Na barra
+Waits for your permission	Espera a sua permissão
+Stopped	Parado
+Does not open	Não abre
+Hours	Horas
+Show the seconds	Mostrar os segundos
+Date	Data
+City	Cidade
+Temperature in	Temperatura em
+Look again every (minutes)	Olhar de novo a cada (minutos)
+Warn below (%)	Avisar abaixo de (%)
+Color of the warning	Cor do aviso
+How many columns	Quantas colunas
+Color of the columns	Cor das colunas
+Show the percentage	Mostrar a porcentagem
+The hidden icons, too	Também os ícones escondidos
+Icons at most	Máximo de ícones
+Show the artist	Mostrar o artista
+Width at most	Largura máxima
+Show the titles	Mostrar os títulos
+Windows at most	Máximo de janelas
+Letters of a title	Letras de um título
+What is sent, too	Também o que sai
+How many to keep	Quantos guardar
+Room to walk	Espaço para passear
+In numbers	Em números
+In words	Por extenso
+Bar at the top	Barra de cima
+Bar at the bottom	Barra de baixo
+Bar on the left	Barra da esquerda
+Bar on the right	Barra da direita
+see which apps play sound, and how loud	ver quais apps tocam som, e em que volume
+change the volume of an app	mudar o volume de um app
+see the texts you copy, never the ones marked as secret	ver os textos que você copia, nunca os marcados como secretos
+copy a text again, when you click it	copiar um texto de novo, quando você clica nele
+There is no room for one more on that bar.	Não cabe mais um nessa barra.
+Thu, Dec 31	qui, 31 dez
+Update	Atualizar
+See what it asks	Ver o que pede
+See why	Ver por quê
+Adjust	Ajustar
+Name of the city	Nome da cidade
+Another city	Outra cidade
+Look for it	Procurar
+No city with that name was found.	Nenhuma cidade com esse nome foi encontrada.
+No answer from the internet. Try again in a moment.	A internet não respondeu. Tente de novo daqui a pouco.
+The look's accent	A cor de destaque do look
+All plugins	Todos os plugins
+By {}	Por {}
+Uninstall it, and install it again from its file.	Desinstale e instale de novo pelo arquivo.
+There is a newer version. Yours was changed, or the new one asks for something more, so it waits for you.	Há uma versão mais nova. A sua foi alterada, ou a nova pede algo a mais, então ela espera por você.
+It asks to	Ele pede para
+It may	Ele pode
+Allow and use	Permitir e usar
+Keep what I copy	Guardar o que eu copio
+Turned on	Ligado
+In memory only, until the PC or Ricing Manager is closed. Off, nothing is kept.	Só na memória, até o PC ou o Ricing Manager fechar. Desligado, nada é guardado.
+Choose its keys in Shortcuts.	Escolha as teclas dele em Atalhos.
+In the look “{}”, which is not the one on the screen.	No look “{}”, que não é o que está na tela.
+The bars are switched off, so it does not show.	As barras estão desligadas, por isso ele não aparece.
+Show the bars	Mostrar as barras
+This look has no bar yet.	Este look ainda não tem barra.
+Make a bar with it	Criar uma barra com ele
+Small things that live on your bar. Pick one, and it is there.	Coisinhas que moram na sua barra. Escolha uma e ela aparece lá.
+Look for a plugin	Procurar um plugin
+What to show	O que mostrar
+Nothing by that name	Nada com esse nome
+Look for another word, or install one from its file.	Procure outra palavra, ou instale um pelo arquivo.
+Celsius	Celsius
+Fahrenheit	Fahrenheit
+Try again	Tentar de novo
