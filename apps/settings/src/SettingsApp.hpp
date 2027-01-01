@@ -116,6 +116,9 @@ private:
     // The edited rice's colors and its selected bar, as they are now (unsaved changes too).
     void showEditedLook();
     void refreshPlugins();
+    void showSamples();
+    [[nodiscard]] std::vector<Permission> permissionRows(const domain::PluginPermissions& asked) const;
+    void usePlugin(const std::string& plugin, bool use); // in the rice being edited, on its bar
     void refreshMonitors();
     void refreshSettings();
     void refreshDiagnostics();
@@ -236,6 +239,13 @@ private:
     std::optional<settings::ReadSettings> m_settingsRead;
     ipc::Json m_status;
     ipc::Json m_plugins = ipc::Json::array();
+    struct Sample // a plugin that comes with the app
+    {
+        std::filesystem::path folder;
+        domain::PluginManifest manifest;
+    };
+    std::vector<Sample> m_samples;
+    bool m_samplesRead = false;
     ipc::Json m_monitors = ipc::Json::array();
     std::vector<std::string> m_actionNames;
     std::vector<std::string> m_matchChoices;

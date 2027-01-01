@@ -658,7 +658,23 @@ function Choose-Buddy([string] $Lines) {
     "schema = 1`n$(if ($Lines) { "`n[buddy]`n$Lines`n" })" | Out-File $settingsFile -Encoding ascii
     Invoke-Rmw @('settings', 'reload') | Out-Null
 }
-# It sits down a little to the right of the pointer and below it: the place its feet are on.
+# It is the pointer: the tip of its raised paw is where a click falls.
+function Buddy-Is-The-Pointer([int] $X, [int] $Y) {
+    $it = @(Ours 'Buddy')[0]
+    $zoom = if ($it) { $it.Width / 136.0 } else { 1 }
+    $it -and [Math]::Abs($it.Left + (68 - 27) * $zoom - $X) -le 2 -and [Math]::Abs($it.Top + (104 - 33) * $zoom - $Y) -le 2
+}
+# Where Windows' arrow points, in its own picture: the corner of an arrow, the middle of our dot.
+Add-Type -Namespace Rmw -Name Cursor -MemberDefinition @'
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+public struct INFO { public int Icon; public int X; public int Y; public System.IntPtr Mask; public System.IntPtr Color; }
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr LoadCursorW(System.IntPtr app, System.IntPtr name);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetIconInfo(System.IntPtr icon, out INFO info);
+[System.Runtime.InteropServices.DllImport("gdi32.dll")] public static extern bool DeleteObject(System.IntPtr what);
+public static int PointsAt() { INFO i; if (!GetIconInfo(LoadCursorW(System.IntPtr.Zero, (System.IntPtr)32512), out i)) return -1; DeleteObject(i.Mask); DeleteObject(i.Color); return i.X; }
+'@
+function Arrow-Is-Ours { [Rmw.Cursor]::PointsAt() -ge 15 }
+# Beside the arrow it sits down a little to the right of it and below: the place its feet are on.
 function Buddy-Beside([int] $X, [int] $Y) {
     $it = @(Ours 'Buddy')[0]
     $zoom = if ($it) { $it.Width / 136.0 } else { 1 }
@@ -671,7 +687,8 @@ Check 'buddy:none-until-chosen' (@(Ours 'Buddy').Count -eq 0) ''
 $planned = @([regex]::Matches((Bar-Log), 'bar window\(s\) shown')).Count
 Choose-Buddy "kind = `"cat`"`ncoat = `"ginger`""
 Check 'buddy:comes' (Wait-Until { @(Ours 'Buddy').Count -eq 1 } 10) "$((Ours 'Buddy') -join ' ')"
-Check 'buddy:sits-beside-the-pointer' (Wait-Until { Buddy-Beside $spot[0] $spot[1] } 6) "pointer $($spot -join ','), it $((Ours 'Buddy') -join ' ')"
+Check 'buddy:is-the-pointer' (Wait-Until { Buddy-Is-The-Pointer $spot[0] $spot[1] } 6) "pointer $($spot -join ','), it $((Ours 'Buddy') -join ' ')"
+Check 'buddy:the-arrow-is-a-dot' (Wait-Until { Arrow-Is-Ours } 4) "it points at $([Rmw.Cursor]::PointsAt())"
 $it = @(Ours 'Buddy')[0]
 if ($it) {
     $body = @(($it.Left + [int]($it.Width / 2)), ($it.Top + [int]($it.Height * 0.68)))
@@ -683,7 +700,7 @@ Shot 'screen-14-buddy'
 $spot = @([int]($middle.Width * 0.7), [int]($middle.Height * 0.6))
 foreach ($step in 1..20) { [void][Rmw.Win]::SetCursorPos([int]($middle.Width * (0.45 + 0.0125 * $step)), [int]($middle.Height * (0.4 + 0.01 * $step))); Start-Sleep -Milliseconds 16 }
 Shot 'screen-15-buddy-runs'
-Check 'buddy:runs-after-the-pointer' (Wait-Until { Buddy-Beside $spot[0] $spot[1] } 6) "pointer $($spot -join ','), it $((Ours 'Buddy') -join ' ')"
+Check 'buddy:goes-where-the-hand-goes' (Wait-Until { Buddy-Is-The-Pointer $spot[0] $spot[1] } 6) "pointer $($spot -join ','), it $((Ours 'Buddy') -join ' ')"
 Down; Shot 'screen-16-buddy-taps'; Up
 [Rmw.Win]::mouse_event(0x0800, 0, 0, [uint32]120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200
 Shot 'screen-17-buddy-rolls'
@@ -698,8 +715,21 @@ Check 'buddy:the-bar-is-not-made-again-much' (@([regex]::Matches((Bar-Log), 'bar
 # In a game or a film it is not there; after it, it is.
 $full = Start-Process (Join-Path $Bin 'rmw_tiler_test_app.exe') @('FULL', '--fullscreen-after', '300') -PassThru
 Check 'buddy:hides-in-full-screen' (Wait-Until { @(Ours 'Buddy').Count -eq 0 } 8) "$((Ours 'Buddy') -join ' ')"
+Check 'buddy:the-arrow-is-back-in-full-screen' (Wait-Until { -not (Arrow-Is-Ours) } 4) "it points at $([Rmw.Cursor]::PointsAt())"
 Stop-Process -Id $full.Id -Force -ErrorAction SilentlyContinue
-Check 'buddy:is-back-after-it' (Wait-Until { @(Ours 'Buddy').Count -eq 1 } 8) ''
+Check 'buddy:is-back-after-it' (Wait-Until { @(Ours 'Buddy').Count -eq 1 -and (Arrow-Is-Ours) } 8) "it points at $([Rmw.Cursor]::PointsAt())"
+# The bar killed with the arrow in its hands: the core gives it back, and the next bar takes it again.
+$badly = { @(Select-String -Path (Join-Path $data 'logs\core*.log') -Pattern "pointer: a bar that ended badly" -ErrorAction SilentlyContinue).Count }
+$badlyBefore = & $badly
+Bar-Process | Stop-Process -Force
+Check 'buddy:the-core-gives-the-arrow-back' (Wait-Until { (& $badly) -gt $badlyBefore } 10) ''
+Check 'buddy:comes-again' (Wait-Until { @(Ours 'Buddy').Count -eq 1 -and (Arrow-Is-Ours) } 20) ''
+Start-Sleep -Seconds 3
+# Or beside the arrow, which is then the person's.
+Choose-Buddy "kind = `"cat`"`nplace = `"beside`""
+Check 'buddy:sits-beside-the-arrow' (Wait-Until { -not (Arrow-Is-Ours) -and (Buddy-Beside $spot[0] $spot[1]) } 10) "pointer $($spot -join ','), it $((Ours 'Buddy') -join ' ')"
+Choose-Buddy "kind = `"cat`""
+[void](Wait-Until { Arrow-Is-Ours } 8)
 # Left alone it falls asleep, and then does next to nothing.
 Start-Sleep -Seconds 27
 $bar = Bar-Process
@@ -712,7 +742,7 @@ if ($bar) {
     Shot 'screen-19-buddy-asleep'
 }
 Choose-Buddy ''
-Check 'buddy:leaves' (Wait-Until { @(Ours 'Buddy').Count -eq 0 } 8) ''
+Check 'buddy:leaves' (Wait-Until { @(Ours 'Buddy').Count -eq 0 -and -not (Arrow-Is-Ours) } 8) "it points at $([Rmw.Cursor]::PointsAt())"
 Check 'buddy:the-look-stays' (@(Bar-Rects).Count -eq 1 -and @(Ours 'Widget').Count -ge 1 -and @(Ours 'Pet').Count -eq 1) ''
 Choose-Buddy "kind = `"rabbit`""
 [void](Wait-Until { @(Ours 'Buddy').Count -eq 1 } 8)

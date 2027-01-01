@@ -34,7 +34,7 @@ constexpr float kPlaceIcon = 48;
 constexpr float kRecentIcon = 88;
 constexpr float kRecentWidth = 132;
 constexpr float kRecentHeight = 99;
-constexpr int kThumbCorner = 12;
+constexpr float kThumbCorner = 12;
 
 std::string text(const slint::SharedString& value)
 {
@@ -68,8 +68,7 @@ void setRows(slint::VectorModel<Row>& model, std::vector<Row> rows)
 
 } // namespace
 
-// ---- a folder that changes
-// ------------------------------------------------------------------------------------
+// ---- a folder that changes ----------------------------------------------------------------------
 
 FolderWatch::FolderWatch(const std::wstring& folder, std::function<void()> changed)
 {
@@ -102,8 +101,7 @@ FolderWatch::~FolderWatch()
     m_stop.SetEvent();
 }
 
-// ---- the window
-// --------------------------------------------------------------------------------------------------
+// ---- the window ---------------------------------------------------------------------------------
 
 struct FilesWindow::Access
 {
@@ -177,6 +175,12 @@ FilesWindow::~FilesWindow()
 HWND FilesWindow::handle() const
 {
     return static_cast<HWND>(m_ui->window().win32_hwnd());
+}
+
+bool FilesWindow::isMinimized() const
+{
+    HWND window = handle();
+    return window != nullptr && IsIconic(window) != FALSE;
 }
 
 void FilesWindow::bind()
@@ -443,8 +447,18 @@ std::optional<LRESULT> FilesWindow::message(HWND window, UINT message, WPARAM wP
             later([narrow, full = wParam == SIZE_MAXIMIZED](FilesWindow& self) {
                 self.m_ui->set_narrow(narrow);
                 self.m_ui->set_fills_screen(full);
+                self.showCells(); // it may come back from the taskbar, where it held none
             });
             repaintAll();
+        }
+        else if (wParam == SIZE_MINIMIZED)
+        {
+            later([](FilesWindow& self) {
+                self.m_cells->clear();
+                self.m_cellPictures.clear();
+                self.m_recent->clear();
+                self.m_app.outOfSight();
+            });
         }
         break;
     case WM_DPICHANGED:
@@ -513,8 +527,8 @@ void FilesWindow::wear(const Look& look)
 void FilesWindow::notice(std::string_view what, const std::string& detail, bool bad, bool undo)
 {
     const auto& files = m_ui->global<Files>();
-    files.set_notice({what});
-    files.set_notice_detail({detail});
+    files.set_notice(shared(what));
+    files.set_notice_detail(shared(detail));
     files.set_notice_bad(bad);
     files.set_notice_undo(undo);
     if (what.empty())
@@ -526,8 +540,7 @@ void FilesWindow::notice(std::string_view what, const std::string& detail, bool 
                        [this] { notice("", {}, false); });
 }
 
-// ---- where it is
-// ---------------------------------------------------------------------------------------------------
+// ---- where it is --------------------------------------------------------------------------------
 
 void FilesWindow::go(const std::wstring& path)
 {
@@ -656,7 +669,7 @@ void FilesWindow::listed(std::uint64_t, bool again, Listing listing)
     m_reading = false;
     m_slow.stop();
     files.set_loading(false);
-    files.set_problem({listing.problem});
+    files.set_problem(shared(listing.problem));
     const bool same = again && samePath(m_shown, m_trail.here());
     m_shown = m_trail.here();
     m_all = std::move(listing.entries);
@@ -798,9 +811,9 @@ void FilesWindow::showWhere()
             title = samePath(disk.path, here) ? disk.name : title;
         }
     }
-    files.set_what({what});
+    files.set_what(shared(what));
     files.set_title(shared(title));
-    m_ui->set_caption(title.empty() ? m_ui->global<Words>().invoke_place({what}) : shared(title));
+    m_ui->set_caption(title.empty() ? m_ui->global<Words>().invoke_place(shared(what)) : shared(title));
     showCrumbs();
 }
 
@@ -842,8 +855,7 @@ void FilesWindow::showCrumbs()
     }
 }
 
-// ---- the start page and the places at the side
-// ------------------------------------------------------------------------
+// ---- the start page and the places at the side --------------------------------------------------
 
 void FilesWindow::placesChanged()
 {
@@ -870,7 +882,7 @@ void FilesWindow::placesChanged()
     for (const KnownPlace& place : places.known)
     {
         rows.push_back(
-            {.path = shared(place.path), .what = {place.what}, .icon = iconOf(place.path), .used = -1});
+            {.path = shared(place.path), .what = shared(place.what), .icon = iconOf(place.path), .used = -1});
     }
     rows.push_back({.path = "bin", .what = "bin", .used = -1});
     setRows(*m_places, std::move(rows));
@@ -885,8 +897,8 @@ void FilesWindow::placesChanged()
                                      ? -1.0F
                                      : static_cast<float>(1.0 - (static_cast<double>(disk.free) /
                                                                  static_cast<double>(disk.whole))),
-                         .room = {sizeText(disk.free, comma)},
-                         .whole = {sizeText(disk.whole, comma)}});
+                         .room = shared(sizeText(disk.free, comma)),
+                         .whole = shared(sizeText(disk.whole, comma))});
     }
     setRows(*m_disks, std::move(disks));
     showHome();
@@ -909,9 +921,9 @@ void FilesWindow::showHome()
         entry.name = nameOf(file.path);
         entry.modified = file.opened;
         Recent row{};
-        row.name = {nameShown(entry)};
+        row.name = shared(nameShown(entry));
         row.path = shared(file.path);
-        row.when = {dateText(file.opened)};
+        row.when = shared(dateText(file.opened));
         if (m_attached)
         {
             const auto want = wantOf(file.path, entry, kRecentIcon, kRecentWidth, kRecentHeight);
@@ -935,8 +947,7 @@ void FilesWindow::iconsChanged()
     showCells();
 }
 
-// ---- searching
-// ------------------------------------------------------------------------------------------------------------
+// ---- searching ----------------------------------------------------------------------------------
 
 void FilesWindow::search(const std::string& typed)
 {
@@ -1026,8 +1037,7 @@ void FilesWindow::leaveSearch()
     list(false);
 }
 
-// ---- what it shows
-// -----------------------------------------------------------------------------------------------------------
+// ---- what it shows ------------------------------------------------------------------------------
 
 Cells FilesWindow::cells() const
 {
@@ -1080,13 +1090,13 @@ Pictures::Want FilesWindow::wantOf(const std::wstring& path, const Entry& entry,
     want.icon = pixels(icon);
     want.width = pixels(width);
     want.height = pixels(height);
-    want.corner = pixels(width > 60 ? kThumbCorner : 5);
+    want.corner = pixels(width > 60 ? kThumbCorner : 5.0F);
     return want;
 }
 
 void FilesWindow::showCells()
 {
-    if (m_gone || !m_attached)
+    if (m_gone || !m_attached || isMinimized())
     {
         return;
     }
@@ -1130,9 +1140,9 @@ void FilesWindow::showCells()
         Cell cell{};
         cell.there = true;
         cell.index = static_cast<int>(index);
-        cell.name = {nameShown(entry)};
-        cell.date = {dateText(entry.modified)};
-        cell.size = entry.folder ? slint::SharedString() : slint::SharedString(sizeText(entry.size, comma));
+        cell.name = shared(nameShown(entry));
+        cell.date = shared(dateText(entry.modified));
+        cell.size = entry.folder ? slint::SharedString() : shared(sizeText(entry.size, comma));
         cell.under = shared(entry.under);
         cell.video = want.kind == Kind::Video;
         cell.chosen = m_selection.has(index);
@@ -1186,8 +1196,7 @@ void FilesWindow::showCounts()
     {
         size += m_entries[index].size;
     }
-    files.set_chosen_size(size == 0 ? slint::SharedString()
-                                    : slint::SharedString(sizeText(size, decimalComma())));
+    files.set_chosen_size(size == 0 ? slint::SharedString() : shared(sizeText(size, decimalComma())));
 }
 
 void FilesWindow::sortBy(SortBy by, bool descending)
@@ -1215,8 +1224,7 @@ void FilesWindow::reveal(std::size_t index, bool softly)
     m_ui->invoke_scroll_to(cells().reveal(index, m_ui->get_view_seen(), m_ui->get_view_height()), softly);
 }
 
-// ---- the hand
-// -----------------------------------------------------------------------------------------------------------------
+// ---- the hand -----------------------------------------------------------------------------------
 
 void FilesWindow::pressed(float x, float y, bool control, bool shift, bool right)
 {
@@ -1415,8 +1423,7 @@ std::wstring FilesWindow::dropAt(POINT screen)
     return folder;
 }
 
-// ---- the keys
-// ---------------------------------------------------------------------------------------------------------------------
+// ---- the keys -----------------------------------------------------------------------------------
 
 bool FilesWindow::key(std::string_view text, bool control, bool shift, bool alt)
 {
@@ -1597,8 +1604,7 @@ void FilesWindow::type(std::string_view text)
     }
 }
 
-// ---- acts
-// ----------------------------------------------------------------------------------------------------------------------------
+// ---- acts ---------------------------------------------------------------------------------------
 
 std::string FilesWindow::what(const std::vector<std::wstring>& files) const
 {
@@ -2095,8 +2101,7 @@ void FilesWindow::properties()
     });
 }
 
-// ---- the menus
-// -------------------------------------------------------------------------------------------------------------------------
+// ---- the menus ----------------------------------------------------------------------------------
 
 void FilesWindow::menuAt(float x, float y)
 {
@@ -2104,7 +2109,7 @@ void FilesWindow::menuAt(float x, float y)
     const bool inFolder = !m_trail.here().empty() && !m_found;
     std::vector<MenuRow> rows;
     const auto add = [&](std::string_view id, bool enabled = true) {
-        rows.push_back({{id}, enabled, false});
+        rows.push_back({shared(id), enabled, false});
     };
     if (chosen.empty())
     {
@@ -2165,11 +2170,11 @@ void FilesWindow::sortMenu(float x, float y)
     std::vector<MenuRow> rows;
     for (int i = 0; i < 4; ++i)
     {
-        rows.push_back({{std::format("sort-{}", i)}, true, static_cast<int>(habits.sort) == i});
+        rows.push_back({shared(std::format("sort-{}", i)), true, static_cast<int>(habits.sort) == i});
     }
-    rows.push_back({{""}, true, false});
-    rows.push_back({{"sort-up"}, true, !habits.descending});
-    rows.push_back({{"sort-down"}, true, habits.descending});
+    rows.push_back({"", true, false});
+    rows.push_back({"sort-up", true, !habits.descending});
+    rows.push_back({"sort-down", true, habits.descending});
     openMenu(std::move(rows), x, y);
 }
 

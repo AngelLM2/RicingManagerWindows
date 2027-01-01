@@ -143,4 +143,11 @@ if(TARGET rmw_bar_ui)
     rmw_use_slint_runtime(rmw_bar_tests)
     rmw_configure_target(rmw_bar_tests)
     gtest_discover_tests(rmw_bar_tests DISCOVERY_MODE PRE_TEST)
+
+    # Apart: these windows are another platform of Slint's, and a process has one.
+    add_executable(rmw_built_ui_tests bar/BuiltUiTests.cpp)
+    target_link_libraries(rmw_built_ui_tests PRIVATE rmw_bar_ui GTest::gtest GTest::gtest_main)
+    rmw_use_slint_runtime(rmw_built_ui_tests)
+    rmw_configure_target(rmw_built_ui_tests)
+    gtest_discover_tests(rmw_built_ui_tests DISCOVERY_MODE PRE_TEST)
 endif()

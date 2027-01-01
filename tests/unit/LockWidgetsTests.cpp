@@ -51,6 +51,17 @@ TEST(LockWidgets, GoThroughTheFile)
     EXPECT_EQ(again->lockscreen->widgets, rice->lockscreen->widgets);
     EXPECT_EQ(again->lockscreen->side, LockSide::Left);
 
+    // Each where it was put.
+    const auto placed = riceOf("[lockscreen]\nwidgets = [\"weather\", \"moon\"]\nplaces = { moon = [0.25, "
+                               "0.5], weather = [1, 0] }\n");
+    ASSERT_TRUE(placed.has_value());
+    ASSERT_EQ(placed->lockscreen->places.size(), 2U);
+    const auto reread = parseRice(writeRice(*placed), diagnostics);
+    ASSERT_TRUE(reread.has_value()) << writeRice(*placed);
+    EXPECT_EQ(reread->lockscreen->places, placed->lockscreen->places);
+    EXPECT_FALSE(riceOf("[lockscreen]\nwidgets = [\"moon\"]\nplaces = { moon = [2, 0.5] }\n").has_value());
+    EXPECT_FALSE(riceOf("[lockscreen]\nwidgets = [\"moon\"]\nplaces = { clock = [0.1, 0.5] }\n").has_value());
+
     // Off unless it is asked for, and then on the right.
     EXPECT_TRUE(riceOf("[lockscreen]\ntips = false\n")->lockscreen->widgets.empty());
     EXPECT_FALSE(riceOf("[lockscreen]\ntips = false\n")->lockscreen->setsPicture());
@@ -89,6 +100,7 @@ TEST(LockWidgets, WearTheLookOfTheDesktops)
     plan.lock->side = LockSide::Left;
     plan.lock->source = "C:\\rices\\a";
     plan.lock->turn = 7;
+    plan.lock->places = {{"photos", 0.2, 0.75}};
     EXPECT_FALSE(rmw::bar::isEmpty(plan)) << "somebody has to draw it";
     const auto read = rmw::bar::planFromJson(rmw::bar::toJson(plan));
     ASSERT_TRUE(read.has_value()) << read.error().toString();
@@ -98,6 +110,7 @@ TEST(LockWidgets, WearTheLookOfTheDesktops)
     EXPECT_EQ(read->lock->side, LockSide::Left);
     EXPECT_EQ(read->lock->source, plan.lock->source);
     EXPECT_EQ(read->lock->turn, 7);
+    EXPECT_EQ(read->lock->places, plan.lock->places);
     // It is Windows': a rice's file saved, and not applied, leaves it.
     EXPECT_TRUE(rmw::bar::after(plan, {}, L"C:\\rices\\b").lock.has_value());
 
@@ -171,6 +184,66 @@ TEST(LockPlace, NeverWhereWindowsDraws)
     EXPECT_NEAR(rmw::bar::lockPlaces(ordinary, LockSide::Right, one).scale, 1.4, 1e-9);
     EXPECT_TRUE(rmw::bar::lockPlaces({}, LockSide::Right, one).rects.empty());
     EXPECT_TRUE(rmw::bar::lockPlaces(ordinary, LockSide::Right, {}).rects.empty());
+}
+
+TEST(LockPlace, EachGoesWhereItIsPutAndNeverUnderTheClock)
+{
+    const LockCanvas ordinary{1920, 1080, 1.0, true};
+    const auto windows = rmw::bar::lockReserve(ordinary);
+    const std::vector<std::string> kinds = {"weather", "calendar", "moon"};
+    const auto middle = [](const Rect& at) {
+        return std::pair((at.left + at.right) / 2.0, (at.top + at.bottom) / 2.0);
+    };
+    // With none put by hand it is the column there was.
+    const std::vector<DeskSize> sizes = {DeskSize::Medium, DeskSize::Medium, DeskSize::Small};
+    EXPECT_EQ(rmw::bar::lockLayout(ordinary, LockSide::Right, kinds, {}).rects,
+              rmw::bar::lockPlaces(ordinary, LockSide::Right, sizes).rects);
+    // One on the other side; the others stay in their column.
+    const std::vector<LockPlace> one = {{"weather", 0.2, 0.5}};
+    const auto layout = rmw::bar::lockLayout(ordinary, LockSide::Right, kinds, one);
+    ASSERT_EQ(layout.rects.size(), 3U);
+    EXPECT_NEAR(middle(layout.rects[0]).first, 384.0, 1.0);
+    EXPECT_NEAR(middle(layout.rects[0]).second, 540.0, 1.0);
+    EXPECT_GT(layout.rects[1].left, 960);
+    // On the clock, on the strip, out of the screen, all at one place: as near as there is room, none on
+    // another.
+    for (const auto& [x, y] :
+         std::vector<std::pair<double, double>>{{0.5, 0.1}, {0.5, 0.99}, {0.0, 0.0}, {1.0, 1.0}, {0.5, 0.5}})
+    {
+        const std::vector<LockPlace> all = {{"weather", x, y}, {"calendar", x, y}, {"moon", x, y}};
+        const auto put = rmw::bar::lockLayout(ordinary, LockSide::Left, kinds, all);
+        for (std::size_t i = 0; i < put.rects.size(); ++i)
+        {
+            const Rect& card = put.rects[i];
+            ASSERT_FALSE(card.empty());
+            EXPECT_TRUE(card.left >= 0 && card.top >= 0 && card.right <= 1920 && card.bottom <= 1080);
+            EXPECT_FALSE(touch(card, windows.clock)) << x << " " << y;
+            EXPECT_FALSE(touch(card, windows.strip)) << x << " " << y;
+            for (std::size_t j = 0; j < i; ++j)
+            {
+                EXPECT_FALSE(touch(card, put.rects[j])) << x << " " << y << ": " << i << " " << j;
+            }
+        }
+        // Where they ended up is a place they stay at.
+        std::vector<LockPlace> again;
+        for (std::size_t i = 0; i < kinds.size(); ++i)
+        {
+            again.push_back(
+                {kinds[i], middle(put.rects[i]).first / 1920.0, middle(put.rects[i]).second / 1080.0});
+        }
+        const auto same = rmw::bar::lockLayout(ordinary, LockSide::Left, kinds, again);
+        for (std::size_t i = 0; i < kinds.size(); ++i)
+        {
+            EXPECT_NEAR(same.rects[i].left, put.rects[i].left, 1);
+            EXPECT_NEAR(same.rects[i].top, put.rects[i].top, 1);
+        }
+    }
+    // The first of two at one place has it.
+    const auto first = rmw::bar::lockLayout(
+        ordinary, LockSide::Right, kinds, std::vector<LockPlace>{{"moon", 0.2, 0.5}, {"weather", 0.2, 0.5}});
+    EXPECT_NEAR(middle(first.rects[2]).first, 384.0, 1.0);
+    EXPECT_NEAR(middle(first.rects[2]).second, 540.0, 1.0);
+    EXPECT_TRUE(rmw::bar::lockLayout({}, LockSide::Left, kinds, one).rects.empty());
 }
 
 TEST(LockPlace, ACardIsLaidOverThePicture)

@@ -3,6 +3,7 @@
 #include "Carry.hpp"
 #include "FilesWindow.hpp"
 #include "Shell.hpp"
+#include "Trim.hpp"
 
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
@@ -95,7 +96,12 @@ LRESULT CALLBACK loopProc(HWND window, UINT message, WPARAM wParam, LPARAM lPara
 
 slint::SharedString shared(std::wstring_view text)
 {
-    return {utf16To8Lossy(text)};
+    return shared(std::string_view(utf16To8Lossy(text)));
+}
+
+slint::SharedString shared(std::string_view text)
+{
+    return {text};
 }
 
 struct FilesApp::Access
@@ -189,7 +195,10 @@ void FilesApp::eachWindow(Each each)
 FilesApp::FilesApp(fs::path dataDirectory)
     : m_dataDirectory(std::move(dataDirectory))
     , m_look(lookOf(settings::themeOf({}, settingsapp::windowsUsesDarkApps())))
-    , m_pictures([this] { eachWindow([](FilesWindow& window) { window.showCells(); }); })
+    , m_pictures([this] {
+        eachWindow([](FilesWindow& window) { window.showCells(); });
+        rest();
+    })
 {
     const Json habits = readHabits(m_dataDirectory);
     m_habits.asList = json::boolOr(habits, "list", false);
@@ -317,6 +326,7 @@ void FilesApp::closeAll()
 void FilesApp::closed(const FilesWindow* window)
 {
     std::erase_if(m_windows, [&](const auto& one) { return one.get() == window; });
+    rest();
     leaveIfDone();
 }
 
@@ -348,8 +358,7 @@ void FilesApp::keepHabits()
     }
 }
 
-// ---- the look
-// -------------------------------------------------------------------------------------------------
+// ---- the look -----------------------------------------------------------------------------------
 
 void FilesApp::lookAgain()
 {
@@ -434,8 +443,7 @@ void FilesApp::watchLook(const std::stop_token& stop)
     }
 }
 
-// ---- the places
-// ------------------------------------------------------------------------------------------------
+// ---- the places ---------------------------------------------------------------------------------
 
 void FilesApp::readPlaces()
 {
@@ -461,8 +469,21 @@ void FilesApp::iconsChanged()
     eachWindow([](FilesWindow& window) { window.iconsChanged(); });
 }
 
-// ---- work
-// -----------------------------------------------------------------------------------------------------------
+// ---- work ---------------------------------------------------------------------------------------
+
+void FilesApp::outOfSight()
+{
+    if (std::ranges::all_of(m_windows, [](const auto& window) { return window->isMinimized(); }))
+    {
+        m_pictures.clear();
+    }
+    rest();
+}
+
+void FilesApp::rest()
+{
+    m_resting.start(slint::TimerMode::SingleShot, 2s, [] { barapp::giveBackMemory(); });
+}
 
 void FilesApp::outside(std::function<void()> work)
 {
@@ -551,8 +572,7 @@ void FilesApp::undo(const std::weak_ptr<FilesWindow>& who, HWND owner)
     carryOut(std::move(order), who);
 }
 
-// ---- what was cut
-// ------------------------------------------------------------------------------------------------------
+// ---- what was cut -------------------------------------------------------------------------------
 
 void FilesApp::cut(const std::vector<std::wstring>& files)
 {

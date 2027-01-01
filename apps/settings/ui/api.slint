@@ -186,8 +186,8 @@ export struct DeskKind {
     count: int,
 }
 
-// A widget there may be on the lock screen, and one that is, where the picture has it: in heights of the
-// picture, "edge" from the side the widgets are on.
+// A widget there may be on the lock screen, and one that is, where the picture has it: in parts of the picture's
+// width and height.
 export struct LockKind {
     id: string,
     on: bool,
@@ -195,8 +195,8 @@ export struct LockKind {
 
 export struct LockCard {
     id: string,
-    edge: float,
-    top: float,
+    x: float,
+    y: float,
     width: float,
     height: float,
 }
@@ -608,9 +608,11 @@ export global Api {
     in property <[LockKind]> lock-kinds;       // [lockscreen] widgets: drawn into the picture
     in property <[LockCard]> lock-cards;
     in property <bool> lock-widgets;           // whether there is any
-    in property <int> lock-side;               // 0 left, 1 right
+    in property <int> lock-side;               // 0 left, 1 right, 2 each where it was put
+    in property <float> lock-shape: 0.5625;    // the screen's height, in widths
     callback lock-widget(string, bool);
     callback lock-side-chosen(int);
+    callback lock-moved(string, float, float); // its middle, in parts of the picture
 
     // ---- icons (M14) -----------------------------------------------------------------------
     in property <[IconPackRow]> icon-packs;
@@ -681,17 +683,19 @@ export global Api {
     in property <string> pet-color;             // of the eyes
     callback pet-chosen(string /* id */);
     callback pet-color-chosen(string /* value */);
-    // The companion of the mouse: the person's, for every look (settings.toml [buddy]).
+    // The animal of the mouse: the person's, for every look (settings.toml [buddy]).
     in property <[BuddyChoice]> buddies;        // the first: none
     in property <[BuddyChoice]> buddy-coats;    // of the one there is
     in property <int> buddy-size: 1;            // 0 small, 1 medium, 2 large
     in property <int> buddy-sound: 2;           // 0 none, 1 soft, 2 as it is, 3 loud
     in property <bool> buddy-scarf: true;
+    in property <bool> buddy-pointer: true;     // it is the pointer; else it runs after the arrow
     callback buddy-chosen(string /* id */);
     callback buddy-coat-chosen(string /* id */);
     callback buddy-sized(int);
     callback buddy-sounded(int);
     callback buddy-scarfed(bool);
+    callback buddy-placed(bool /* the pointer */);
     in property <bool> island;
     in property <[string]> island-shows;        // which of its parts, all five: "music", "volume"...
     in property <int> island-shape;             // 0 cut out of the edge, 1 a pill
@@ -703,6 +707,8 @@ export global Api {
     in property <[PluginRow]> plugins;
     in property <int> selected-plugin: -1;      // where the selected plugin sits in `plugins` now
     in property <[ConfigField]> plugin-config;  // the selected plugin's settings in the edited rice
+    in property <[PluginRow]> plugin-samples;   // the ones that come with the app and are not installed
+    callback plugin-add(string /* id */);       // one of those: installed, with what its card says it uses, and used
     callback plugin-selected(string /* id; empty: none */);
     callback plugin-install();
     callback plugin-install-file();     // a .rmwp

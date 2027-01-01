@@ -124,6 +124,97 @@ Wave finished(Wave wave, double peak)
     return wave;
 }
 
+// The little room it is in: a few walls close by, and the soft rest of it. Without one a sound is inside of
+// the ear, and sounds made.
+Wave inRoom(const Wave& dry, double much)
+{
+    Wave out = dry;
+    out.resize(dry.size() + static_cast<std::size_t>(0.11 * kRate), 0.0F);
+    constexpr std::array<Point, 4> walls = {
+        {{0.0041, 0.34}, {0.0073, -0.27}, {0.0117, 0.21}, {0.0169, -0.15}}};
+    for (const Point& wall : walls)
+    {
+        const auto late = static_cast<std::size_t>(wall.at * kRate);
+        for (std::size_t i = 0; i < dry.size(); ++i)
+        {
+            out[i + late] += static_cast<float>(dry[i] * wall.value * much);
+        }
+    }
+    constexpr std::array<std::size_t, 4> echoes = {503, 613, 743, 859}; // samples; they share nothing
+    for (std::size_t n = 0; n < echoes.size(); ++n)
+    {
+        Wave line(echoes[n], 0.0F);
+        std::size_t at = 0;
+        double dull = 0.0;
+        for (std::size_t i = 0; i < out.size(); ++i)
+        {
+            const double back = line[at];
+            dull += (back - dull) * 0.42; // walls take the high parts first
+            line[at] = static_cast<float>((i < dry.size() ? dry[i] : 0.0F) + (dull * 0.62));
+            at = (at + 1) % line.size();
+            out[i] += static_cast<float>(back * much * (n % 2 == 0 ? 0.16 : -0.16));
+        }
+    }
+    return out;
+}
+
+// A soft button under a paw: what it is made of rings for a moment (a few tones, each with its own end), a
+// tiny tick where the two meet, and the cushion under the paw.
+struct Click
+{
+    double body = 240.0;  // Hz, the lowest of its tones
+    double cushion = 0.5; // how much of the paw there is
+    double tick = 0.2;    // and of the meeting
+    double length = 1.0;
+};
+Wave pressed(const Click& button, std::uint32_t seed)
+{
+    struct Tone
+    {
+        double at; // times the body
+        double loud;
+        double rings; // seconds
+    };
+    constexpr std::array<Tone, 6> kTones = {{{1.0, 1.0, 0.0260},
+                                             {1.83, 0.62, 0.0170},
+                                             {2.71, 0.40, 0.0115},
+                                             {4.16, 0.22, 0.0072},
+                                             {6.05, 0.11, 0.0046},
+                                             {8.90, 0.06, 0.0030}}};
+    Wave wave = silence(0.17 * button.length);
+    Noise noise(seed);
+    std::array<double, kTones.size()> phases{};
+    std::array<double, kTones.size()> where{};
+    std::array<double, kTones.size()> loud{};
+    for (std::size_t k = 0; k < kTones.size(); ++k)
+    {
+        // Not hit at the very same spot twice.
+        where[k] = button.body * kTones[k].at * (1.0 + (0.022 * noise.next()));
+        loud[k] = kTones[k].loud * (1.0 + (0.26 * noise.next()));
+        phases[k] = noise.next() * 0.5;
+    }
+    Filter meets;
+    Filter fur;
+    double low = 0.0;
+    for (std::size_t i = 0; i < wave.size(); ++i)
+    {
+        const double t = static_cast<double>(i) / kRate;
+        const double air = noise.next();
+        double sum = 0.0;
+        for (std::size_t k = 0; k < kTones.size(); ++k)
+        {
+            phases[k] += kTau * where[k] * (1.0 + (0.05 * std::exp(-t / 0.004))) / kRate;
+            sum += std::sin(phases[k]) * loud[k] * std::exp(-t / (kTones[k].rings * button.length));
+        }
+        low += kTau * (button.body * 0.47) * (1.0 + (0.5 * std::exp(-t / 0.012))) / kRate;
+        const double cushion = std::sin(low) * button.cushion * std::exp(-t / (0.030 * button.length));
+        const double tick = meets.band(air, 3'400.0, 0.9) * button.tick * std::exp(-t / 0.0011);
+        const double brush = fur.low(air, 900.0) * button.cushion * 0.5 * std::exp(-t / 0.010);
+        wave[i] = static_cast<float>(((sum * 0.52) + cushion + tick + brush) * smooth(0.0, 0.0011, t));
+    }
+    return wave;
+}
+
 // A paw on the desk: a low, short, round knock, and a breath of fur. `deep` in Hz; a hamster's is a
 // fingertip.
 Wave pawTap(double deep, double length, double fur, std::uint32_t seed)
@@ -429,43 +520,45 @@ Wave munch()
 
 } // namespace
 
-std::vector<float> soundOf(Kind kind, Sound sound)
+std::vector<float> soundOf(Kind kind, Sound sound, int take)
 {
-    // How heavy its paws are.
-    struct Paw
-    {
-        double deep;
-        double length;
-        double fur;
+    // How each one clicks.
+    constexpr std::array<Click, kKinds> kPaws = {
+        {{.body = 262.0, .cushion = 0.62, .tick = 0.50, .length = 1.0},
+         {.body = 214.0, .cushion = 0.80, .tick = 0.40, .length = 1.12},
+         {.body = 300.0, .cushion = 0.70, .tick = 0.34, .length = 0.92},
+         {.body = 430.0, .cushion = 0.42, .tick = 0.55, .length = 0.74}}};
+    const Click& paw = kPaws[static_cast<std::size_t>(kind)];
+    const auto seed = static_cast<std::uint32_t>(3 + static_cast<int>(kind) + (take * 97));
+    const auto like = [&](double higher, double shorter, double softer) {
+        return Click{paw.body * higher, paw.cushion * softer, paw.tick, paw.length * shorter};
     };
-    constexpr std::array<Paw, kKinds> kPaws = {
-        {{84.0, 1.0, 0.85}, {72.0, 1.12, 1.0}, {96.0, 0.95, 0.9}, {148.0, 0.62, 0.7}}};
-    const Paw& paw = kPaws[static_cast<std::size_t>(kind)];
-    const auto seed = static_cast<std::uint32_t>(3 + static_cast<int>(kind));
     switch (sound)
     {
     case Sound::TapLeft:
-        return finished(pawTap(paw.deep, paw.length, paw.fur, seed), 0.62);
+        return finished(inRoom(pressed(paw, seed), 0.55), 0.58);
     case Sound::TapRight:
-        return finished(pawTap(paw.deep * 1.14, paw.length * 0.94, paw.fur, seed + 20U), 0.60);
+        return finished(inRoom(pressed(like(1.17, 0.94, 0.9), seed + 20U), 0.55), 0.56);
     case Sound::TapBoth: {
-        Wave wave = pawTap(paw.deep * 0.96, paw.length, paw.fur, seed + 40U);
-        add(wave, pawTap(paw.deep * 1.10, paw.length, paw.fur, seed + 41U), 0.052, 0.85);
-        return finished(std::move(wave), 0.64);
+        Wave wave = pressed(like(0.94, 1.05, 1.0), seed + 40U);
+        add(wave, pressed(like(1.12, 1.0, 0.9), seed + 41U), 0.034, 0.8);
+        return finished(inRoom(wave, 0.55), 0.60);
     }
+    case Sound::Lift:
+        return finished(inRoom(pressed(like(1.52, 0.60, 0.25), seed + 60U), 0.55), 0.24);
     case Sound::Voice:
         switch (kind)
         {
         case Kind::Cat:
-            return finished(meow(), 0.42);
+            return finished(inRoom(meow(), 0.30), 0.42);
         case Kind::Dog:
-            return finished(woof(), 0.46);
+            return finished(inRoom(woof(), 0.34), 0.46);
         case Kind::Rabbit:
-            return finished(hum(), 0.34);
+            return finished(inRoom(hum(), 0.30), 0.34);
         case Kind::Hamster: {
             Wave wave = squeak(1.0, 0.085);
             add(wave, squeak(1.16, 0.075), 0.115, 0.85);
-            return finished(std::move(wave), 0.26);
+            return finished(inRoom(wave, 0.35), 0.26);
         }
         }
         break;
@@ -483,18 +576,18 @@ std::vector<float> soundOf(Kind kind, Sound sound)
             add(wave, squeak(1.02, 0.06), 0.095, 0.9);
             add(wave, squeak(1.14, 0.06), 0.185, 0.9);
             add(wave, squeak(1.28, 0.09), 0.275, 1.0);
-            return finished(std::move(wave), 0.24);
+            return finished(inRoom(wave, 0.35), 0.24);
         }
         }
         break;
     case Sound::Whoosh:
         return finished(whoosh(), 0.34);
     case Sound::Bonk:
-        return finished(bonk(), 0.60);
+        return finished(inRoom(bonk(), 0.40), 0.60);
     case Sound::Bounce:
-        return finished(bounce(), 0.55);
+        return finished(inRoom(bounce(), 0.45), 0.55);
     case Sound::Munch:
-        return finished(munch(), 0.26);
+        return finished(inRoom(munch(), 0.35), 0.26);
     }
     return {};
 }

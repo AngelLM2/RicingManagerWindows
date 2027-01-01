@@ -2,7 +2,6 @@
 
 #include "AppFaces.hpp"
 #include "Backdrop.hpp"
-#include "EmbeddedUi.hpp"
 #include "Folders.hpp"
 #include "Glass.hpp"
 #include "Personal.hpp"
@@ -383,7 +382,7 @@ Island::~Island()
     }
     if (m_instance)
     {
-        (*m_instance)->hide();
+        m_instance->hide();
     }
     m_instance.reset();
     if (m_ole)
@@ -413,20 +412,9 @@ bool Island::ensure()
     {
         return true;
     }
-    slint::interpreter::ComponentCompiler compiler;
-    const auto definition = compiler.build_from_source(std::string(uiSource("island")), "island.slint");
-    if (!definition)
-    {
-        for (const auto& diagnostic : compiler.diagnostics())
-        {
-            log::error("island {}:{}: {}", diagnostic.line, diagnostic.column,
-                       std::string_view(diagnostic.message));
-        }
-        return false;
-    }
     g_wantsWindow = true;
     g_created = nullptr;
-    Instance instance = definition->create();
+    const Ui instance = makeUi("island");
     g_wantsWindow = false;
     m_window = std::exchange(g_created, nullptr);
     if (m_window == nullptr)
@@ -530,7 +518,7 @@ bool Island::ensure()
     });
 
     IslandWindow::Events events;
-    events.opening = [this](double open) { (*m_instance)->set_property("open", Value(open)); };
+    events.opening = [this](double open) { m_instance->set_property("open", Value(open)); };
     events.hovered = [this](bool over) { hovered(over); };
     events.pressed = [this] {
         if (!m_open)
@@ -563,7 +551,7 @@ bool Island::ensure()
             {"lyrics-on", text(pt ? "Mostrar a letra" : "Show the words")}}));
     m_levelRows =
         std::make_shared<slint::VectorModel<Value>>(std::vector<Value>(m_levels.size(), Value(0.0)));
-    instance->set_property("levels", Value(std::shared_ptr<slint::Model<Value>>(m_levelRows)));
+    instance->set_rows("levels", m_levelRows);
 
     // Files dragged from anywhere are left on it.
     m_ole = SUCCEEDED(OleInitialize(nullptr));
@@ -615,7 +603,7 @@ void Island::show(const domain::IslandConfig& config, const Place& place)
     const bool first = m_place.monitor == nullptr;
     m_config = config;
     m_place = place;
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     const auto known = tabs();
     std::vector<Value> rows;
     for (const std::string_view id : known)
@@ -684,7 +672,7 @@ void Island::dress()
     {
         m_look.accent = colorOf(*accent);
     }
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     instance->set_property("tint", Value(slint::Brush(m_look.tint)));
     instance->set_property("foreground", Value(slint::Brush(m_look.foreground)));
     instance->set_property("accent", Value(slint::Brush(m_look.accent)));
@@ -716,7 +704,7 @@ void Island::shine()
                         {m_place.middle - half, m_place.line, m_place.middle + half, m_place.line + tall});
         glow = behind ? standingOut(*behind, kLight, kBlack, 10.5) : ground;
     }
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     instance->set_property("tone", Value(slint::Brush(colorOf(tone))));
     instance->set_property("tone-on", Value(slint::Brush(colorOf(inkOver(tone)))));
     instance->set_property("glow", Value(slint::Brush(colorOf(glow))));
@@ -810,7 +798,7 @@ void Island::beat()
     }
     if (m_open)
     {
-        (*m_instance)->set_property("now", text(timeText()));
+        m_instance->set_property("now", text(timeText()));
         if (m_tab == "music")
         {
             tellMusic();
@@ -835,7 +823,7 @@ double Island::gap() const
         return kGap;
     }
     // In the middle of its bar, open too: it grows down from there.
-    const auto height = m_instance ? (*m_instance)->get_property("rest-height") : std::nullopt;
+    const auto height = m_instance ? m_instance->get_property("rest-height") : std::nullopt;
     return std::clamp((m_place.bar - (height ? height->to_number().value_or(28.0) : 28.0)) / 2.0, 0.0, 14.0);
 }
 
@@ -853,7 +841,7 @@ void Island::settle()
     {
         return;
     }
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     const bool plays = m_music.session && m_music.playing;
     const std::string_view rest = m_filesOver                                           ? "drop"
                                   : m_clock == Clock::Running || m_clock == Clock::Held ? "timer"
@@ -930,14 +918,14 @@ void Island::open(std::string_view tab)
     if (!tab.empty())
     {
         m_tab = std::string(tab);
-        (*m_instance)->set_property("tab", text(m_tab));
+        m_instance->set_property("tab", text(m_tab));
     }
     m_hover.stop();
     if (!std::exchange(m_open, true))
     {
         SetWindowPos(static_cast<HWND>(m_window->hwnd()), HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        (*m_instance)->set_property("now", text(timeText()));
+        m_instance->set_property("now", text(timeText()));
         tellMusic();
         tellClock();
     }
@@ -1019,7 +1007,7 @@ void Island::dance()
 
 void Island::restless()
 {
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     if (m_pace < 90ms)
     {
         dance();
@@ -1171,7 +1159,7 @@ void Island::tellMusic()
             ? (pt ? "Sem internet agora. Tento de novo daqui a pouco."
                   : "No internet now. Trying again in a while.")
             : (pt ? "Esta m\u00FAsica n\u00E3o tem letra por l\u00E1" : "Nobody wrote this one's words down");
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     instance->set_property(
         "music",
         Value(Struct{{"title", text(nothing ? m_music.artist : m_music.title)},
@@ -1226,7 +1214,7 @@ void Island::mixed(const providers::MixerState& state)
 
 void Island::tellApps()
 {
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     instance->set_property("has-volume", Value(m_mix.device));
     instance->set_property("level", Value(static_cast<double>(m_mix.level)));
     instance->set_property("muted", Value(m_mix.muted));
@@ -1258,7 +1246,7 @@ void Island::tellApps()
         return;
     }
     m_appRows = std::make_shared<slint::VectorModel<Value>>(std::move(rows));
-    instance->set_property("apps", Value(std::shared_ptr<slint::Model<Value>>(m_appRows)));
+    instance->set_rows("apps", m_appRows);
     settle(); // the page is as long as its rows
 }
 
@@ -1283,7 +1271,7 @@ std::chrono::seconds Island::remaining() const
 
 void Island::tellClock()
 {
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     const int minutes = std::max(1, Personal::instance().data().timerMinutes);
     const auto left = remaining();
     instance->set_property("remaining", text(lengthText(static_cast<double>(left.count()))));
@@ -1384,7 +1372,7 @@ void Island::tellTasks()
     {
         rows.emplace_back(Struct{{"text", text(task.text)}, {"done", Value(task.done)}});
     }
-    (*m_instance)->set_property("tasks", modelOf(std::move(rows)));
+    m_instance->set_property("tasks", modelOf(std::move(rows)));
 }
 
 void Island::addTask()
@@ -1461,7 +1449,7 @@ void Island::tellFiles()
                                  {"picture", Value(picture)},
                                  {"has-picture", Value(picture.size().width > 0)}});
     }
-    (*m_instance)->set_property("files", modelOf(std::move(rows)));
+    m_instance->set_property("files", modelOf(std::move(rows)));
 }
 
 void Island::over(bool files)
@@ -1471,7 +1459,7 @@ void Island::over(bool files)
         return;
     }
     m_filesOver = files;
-    (*m_instance)->set_property("files-over", Value(files));
+    m_instance->set_property("files-over", Value(files));
     if (files)
     {
         const auto known = tabs();

@@ -163,7 +163,7 @@ std::size_t rootLength(std::wstring_view path) noexcept
 
 } // namespace
 
-// ---- what a folder holds --------------------------------------------------------------------------------
+// ---- what a folder holds ------------------------------------------------------------------------
 
 std::wstring extensionOf(std::wstring_view name)
 {
@@ -339,7 +339,7 @@ std::optional<std::size_t> jumpTo(const std::vector<Entry>& entries, std::wstrin
     return std::nullopt;
 }
 
-// ---- what is chosen --------------------------------------------------------------------------------------
+// ---- what is chosen -----------------------------------------------------------------------------
 
 void Selection::reset(std::size_t count)
 {
@@ -510,7 +510,7 @@ void Selection::band(const std::vector<std::size_t>& covered)
     }
 }
 
-// ---- where things are -------------------------------------------------------------------------------------
+// ---- where things are ---------------------------------------------------------------------------
 
 float Cells::total() const noexcept
 {
@@ -642,8 +642,7 @@ std::size_t stepped(const Cells& cells, std::optional<std::size_t> from, Step st
     return at;
 }
 
-// ---- paths
-// ----------------------------------------------------------------------------------------------------
+// ---- paths --------------------------------------------------------------------------------------
 
 std::optional<std::wstring> plainPath(std::wstring_view text)
 {
@@ -849,8 +848,7 @@ bool Trail::forward()
     return true;
 }
 
-// ---- names and figures
-// --------------------------------------------------------------------------------------------
+// ---- names and figures --------------------------------------------------------------------------
 
 NameProblem nameProblem(std::wstring_view name)
 {
@@ -900,8 +898,7 @@ std::string sizeText(std::uint64_t bytes, char comma)
     return text + " " + std::string(kUnits[unit]);
 }
 
-// ---- dropping
-// ---------------------------------------------------------------------------------------------------------
+// ---- dropping -----------------------------------------------------------------------------------
 
 Drop dropOn(const std::vector<std::wstring>& files, std::wstring_view folder, DropKeys keys,
             DropAllows allows)

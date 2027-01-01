@@ -226,14 +226,15 @@ enum class UpdateMode : std::uint8_t
 };
 [[nodiscard]] std::string_view toString(UpdateMode mode) noexcept;
 
-// The little companion that follows the mouse ([buddy]): the person's, whatever the look.
+// The animal of the mouse ([buddy]): the person's, whatever the look.
 struct BuddySettings
 {
     std::string kind; // one of buddyKinds(); "": none
     std::string coat; // "": its first
     DeskSize size = DeskSize::Medium;
-    int volume = 60;   // of its sounds, 0 (none) to 100
-    bool scarf = true; // in the look's accent
+    int volume = 60;     // of its sounds, 0 (none) to 100
+    bool scarf = true;   // a collar, in the look's accent
+    bool pointer = true; // it is the pointer itself; else it runs after the arrow
 
     [[nodiscard]] bool there() const noexcept { return !kind.empty(); }
     friend bool operator==(const BuddySettings&, const BuddySettings&) = default;

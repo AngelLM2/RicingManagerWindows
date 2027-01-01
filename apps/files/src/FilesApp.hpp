@@ -50,6 +50,7 @@ inline constexpr const wchar_t* kMessageWindowClass = L"RicingManagerWindows.Fil
 inline constexpr ULONG_PTR kOpenMessage = 0x524D5746; // "RMWF"
 
 [[nodiscard]] slint::SharedString shared(std::wstring_view text);
+[[nodiscard]] slint::SharedString shared(std::string_view text);
 
 // The process: its windows, and what they share (the look, the pictures, what was done). Everything but the
 // constructor's own thread and the operations runs on the UI's.
@@ -77,6 +78,10 @@ public:
     void lookAgain();
     void readPlaces();
     void iconsChanged();
+    // A window went to the taskbar: with no other in sight, nothing that can be made again is held.
+    void outOfSight();
+    // A moment after the last thing was done, what is free goes back to Windows.
+    void rest();
 
     // Runs on this thread, but not inside of the event Slint or winit is telling of: what opens a loop of its
     // own (dragging, a dialog) would leave the windows still.
@@ -111,6 +116,7 @@ private:
     std::vector<std::shared_ptr<FilesWindow>> m_windows;
     std::vector<Done> m_done; // the last one last
     std::set<std::wstring> m_cut;
+    slint::Timer m_resting;
     int m_busy = 0; // operations going on
     bool m_running = false;
 

@@ -78,6 +78,7 @@ TEST(Buddy, RunsAfterThePointerAndSitsBesideIt)
     for (std::size_t i = 0; i < kKinds; ++i)
     {
         Mind mind(static_cast<Kind>(i), 5);
+        mind.stand(Place::Beside);
         mind.pointer(200, 200);
         pass(mind, 1.0F);
         const float fromX = mind.x();
@@ -94,9 +95,57 @@ TEST(Buddy, RunsAfterThePointerAndSitsBesideIt)
     }
 }
 
+// How much of it is there, around a place given from its feet (up is positive).
+bool drawnAt(const Picture& picture, float x, float y)
+{
+    const int column = static_cast<int>(kFeetX + x);
+    const int row = static_cast<int>(kFeetY - y);
+    return column >= 0 && row >= 0 && column < picture.width && row < picture.height &&
+           (picture.bgra[(static_cast<std::size_t>(row) * static_cast<std::size_t>(picture.width)) +
+                         static_cast<std::size_t>(column)] >>
+            24U) > 200;
+}
+
+TEST(Buddy, IsThePointerItsPawTheVeryTip)
+{
+    for (std::size_t i = 0; i < kKinds; ++i)
+    {
+        Mind mind(static_cast<Kind>(i), 5);
+        mind.pointer(300, 300);
+        pass(mind, 1.0F);
+        EXPECT_NEAR(mind.x() + kTipX, 300.0F, 0.1F);
+        EXPECT_NEAR(mind.y() - kTipY, 300.0F, 0.1F);
+        EXPECT_GT(mind.pose().points, 0.95F);
+        Look look;
+        look.kind = static_cast<Kind>(i);
+        Picture picture;
+        draw(look, mind.pose(), {}, 1.0F, picture);
+        EXPECT_TRUE(drawnAt(picture, kTipX, kTipY)) << idOf(look.kind) << ": the paw is where a click falls";
+        EXPECT_FALSE(drawnAt(picture, kTipX - 12.0F, kTipY + 6.0F))
+            << "nothing of it is over what is pointed at";
+        // It goes where the hand goes, at once, and never far from it.
+        for (int step = 1; step <= 30; ++step)
+        {
+            mind.pointer(300.0F + (static_cast<float>(step) * 24.0F), 300.0F);
+            mind.step(kFrame);
+            EXPECT_NEAR(mind.x() + kTipX, 300.0F + (static_cast<float>(step) * 24.0F), 22.0F);
+        }
+        EXPECT_LT(mind.pose().points, 0.2F) << "on the run its paws are on the ground";
+        EXPECT_EQ(mind.pace(), 60);
+        pass(mind, 1.5F);
+        EXPECT_NEAR(mind.x() + kTipX, 1020.0F, 0.1F);
+        EXPECT_GT(mind.pose().points, 0.95F);
+        // Over a text the tip is Windows' own.
+        mind.point(false);
+        pass(mind, 0.6F);
+        EXPECT_LT(mind.pose().points, 0.05F);
+    }
+}
+
 TEST(Buddy, AnswersEachClickWithItsPawAndASound)
 {
     Mind mind(Kind::Cat, 5);
+    mind.stand(Place::Beside);
     mind.pointer(200, 200);
     pass(mind, 1.0F);
     static_cast<void>(mind.heard());
@@ -196,6 +245,7 @@ TEST(Buddy, TheSameHandGivesTheSameDance)
     EXPECT_NEAR(dance(kFrame), dance(1.0F / 20.0F), 14.0F) << "a slow PC too";
     // A frame that took a second: nothing flies away.
     Mind mind(Kind::Dog, 1);
+    mind.stand(Place::Beside);
     mind.pointer(0, 0);
     mind.pointer(4'000, 2'000);
     for (int i = 0; i < 40; ++i)
@@ -212,6 +262,11 @@ TEST(Buddy, ItsSoundsAreSoftAndClean)
         for (std::size_t s = 0; s < kSounds; ++s)
         {
             const auto wave = soundOf(static_cast<Kind>(k), static_cast<Sound>(s));
+            if (static_cast<Sound>(s) == Sound::TapLeft || static_cast<Sound>(s) == Sound::Lift)
+            {
+                EXPECT_NE(wave, soundOf(static_cast<Kind>(k), static_cast<Sound>(s), 1))
+                    << "not the same click twice";
+            }
             ASSERT_GT(wave.size(), 2'000U);
             EXPECT_LT(wave.size(), static_cast<std::size_t>(kSoundRate) * 2U);
             EXPECT_TRUE(

@@ -1497,6 +1497,71 @@ void SettingsApp::showEditedLook()
     }
 }
 
+std::vector<Permission> SettingsApp::permissionRows(const domain::PluginPermissions& asked) const
+{
+    const auto& words = m_ui->global<Words>();
+    std::vector<Permission> permissions;
+    for (const auto& provider : asked.providers)
+    {
+        const auto* info = domain::findPluginProvider(provider);
+        permissions.push_back({shared(provider), words.invoke_permission(shared(provider)),
+                               info != nullptr && info->sensitive});
+    }
+    for (const auto& action : asked.actions)
+    {
+        const auto* info = domain::findPluginAction(action);
+        permissions.push_back(
+            {shared(action), words.invoke_permission(shared(action)), info != nullptr && info->sensitive});
+    }
+    for (const auto& domain : asked.network)
+    {
+        permissions.push_back({shared("network:" + domain), words.invoke_network(shared(domain)), true});
+    }
+    if (asked.storage)
+    {
+        permissions.push_back({shared("storage"), words.invoke_permission(shared("storage")), false});
+    }
+    return permissions;
+}
+
+// The plugins that come with the app and are not installed: a card each, ready to be used.
+void SettingsApp::showSamples()
+{
+    if (!m_samplesRead)
+    {
+        m_samplesRead = true;
+        std::error_code ec;
+        const auto self = platform::currentExecutable();
+        const fs::path folder = self ? self->parent_path() / L"plugins" / L"examples" : fs::path();
+        for (const auto& entry : fs::directory_iterator(folder, ec))
+        {
+            if (auto manifest = plugins::readPluginManifest(entry.path()))
+            {
+                m_samples.push_back({entry.path(), std::move(manifest->manifest)});
+            }
+        }
+    }
+    std::vector<PluginRow> rows;
+    for (const auto& sample : m_samples)
+    {
+        if (std::ranges::any_of(m_plugins, [&](const Json& entry) {
+                return json::stringOr(entry, "id", "") == sample.manifest.id;
+            }))
+        {
+            continue;
+        }
+        PluginRow row{};
+        row.id = shared(sample.manifest.id);
+        row.name = shared(sample.manifest.name);
+        row.description = shared(sample.manifest.description);
+        row.can_enable = sample.manifest.hasKind(domain::PluginKind::Action) ||
+                         sample.manifest.hasKind(domain::PluginKind::Rule);
+        row.permissions = modelOf(permissionRows(sample.manifest.permissions));
+        rows.push_back(std::move(row));
+    }
+    m_ui->global<Api>().set_plugin_samples(modelOf(std::move(rows)));
+}
+
 void SettingsApp::refreshPlugins()
 {
     call("plugin.list", Json::object(), [this](Reply reply) {
@@ -1569,28 +1634,7 @@ void SettingsApp::refreshPlugins()
             }
             else
             {
-                for (const auto& provider : asked->providers)
-                {
-                    const auto* info = domain::findPluginProvider(provider);
-                    permissions.push_back({shared(provider), words.invoke_permission(shared(provider)),
-                                           info != nullptr && info->sensitive});
-                }
-                for (const auto& action : asked->actions)
-                {
-                    const auto* info = domain::findPluginAction(action);
-                    permissions.push_back({shared(action), words.invoke_permission(shared(action)),
-                                           info != nullptr && info->sensitive});
-                }
-                for (const auto& domain : asked->network)
-                {
-                    permissions.push_back(
-                        {shared("network:" + domain), words.invoke_network(shared(domain)), true});
-                }
-                if (asked->storage)
-                {
-                    permissions.push_back(
-                        {shared("storage"), words.invoke_permission(shared("storage")), false});
-                }
+                permissions = permissionRows(*asked);
             }
             row.permissions = modelOf(std::move(permissions));
             const fs::path folder(utf8To16Lossy(json::stringOr(entry, "folder", "")));
@@ -1617,6 +1661,7 @@ void SettingsApp::refreshPlugins()
         }
         api.set_selected_plugin(selected == rows.end() ? -1 : static_cast<int>(selected - rows.begin()));
         api.set_plugins(modelOf(std::move(rows)));
+        showSamples();
         widgetChoices();
         refreshSettings(); // plugins' actions
         pluginConfig();
@@ -1718,6 +1763,58 @@ void SettingsApp::widgetChoices()
     const auto& api = m_ui->global<Api>();
     api.set_widget_choices(modelOf(std::move(choices)));
     api.set_widget_labels(modelOf(std::move(labels)));
+}
+
+void SettingsApp::usePlugin(const std::string& plugin, bool use)
+{
+    domain::Rice* rice = edited();
+    if (rice == nullptr)
+    {
+        return;
+    }
+    auto& requirements = rice->pluginRequirements;
+    std::erase_if(requirements, [&](const auto& r) { return r.id == plugin; });
+    // A widget is used by being on the bar: next to the clock, from where it can be dragged anywhere; no
+    // longer used, it leaves it (the rice would warn of a widget nobody has).
+    const auto isIt = [&](const domain::BarItem& item) { return item.id == plugin; };
+    const bool widget = std::ranges::any_of(m_plugins, [&](const Json& entry) {
+        const auto kinds = json::memberOr(entry, "kinds", Json::array());
+        return json::stringOr(entry, "id", "") == plugin &&
+               std::ranges::find(kinds, Json("bar.widget")) != kinds.end();
+    });
+    if (use)
+    {
+        requirements.push_back({plugin, {}});
+        const bool there = std::ranges::any_of(rice->bars, [&](const domain::BarConfig& bar) {
+            const domain::BarConfig shown = domain::withStyle(bar);
+            return std::ranges::any_of(shown.left, isIt) || std::ranges::any_of(shown.center, isIt) ||
+                   std::ranges::any_of(shown.right, isIt);
+        });
+        if (widget && !there && !rice->bars.empty())
+        {
+            domain::BarConfig& bar = rice->bars.front();
+            const bool ends = !domain::withStyle(bar).right.empty();
+            settings::addItem(bar, ends ? settings::Zone::Right : settings::Zone::Center, plugin);
+            auto& items = ends ? bar.right : bar.center;
+            if (const auto hour = std::ranges::find(items, "clock", &domain::BarItem::id);
+                hour != items.end())
+            {
+                std::rotate(hour, std::prev(items.end()),
+                            items.end()); // from the end to before the clock
+            }
+        }
+    }
+    else if (widget)
+    {
+        for (domain::BarConfig& bar : rice->bars)
+        {
+            std::erase_if(bar.left, isIt);
+            std::erase_if(bar.center, isIt);
+            std::erase_if(bar.right, isIt);
+        }
+    }
+    saveEdited();
+    refreshPlugins();
 }
 
 std::string SettingsApp::pluginName(std::string_view id) const
@@ -2743,6 +2840,7 @@ void SettingsApp::showBuddy()
     api.set_buddy_size(static_cast<int>(buddy.size));
     api.set_buddy_sound(buddy.volume == 0 ? 0 : buddy.volume < 45 ? 1 : buddy.volume < 80 ? 2 : 3);
     api.set_buddy_scarf(buddy.scarf);
+    api.set_buddy_pointer(buddy.pointer);
 }
 
 void SettingsApp::changeBuddy(const std::function<void(domain::BuddySettings&)>& how)
@@ -3222,8 +3320,32 @@ void SettingsApp::engineScan()
         });
 }
 
-// The widgets of the lock screen, and a sketch of where they go: worked out as rmw-bar does it, for a picture
-// twice as wide as it is high.
+// The lock screen's picture as rmw-bar draws it: as large as the main monitor.
+bar::LockCanvas lockCanvas()
+{
+    return {std::max(1, GetSystemMetrics(SM_CXSCREEN)), std::max(1, GetSystemMetrics(SM_CYSCREEN)),
+            GetDpiForSystem() / 96.0, platform::isWindows11()};
+}
+
+// Writes down where each of them is now.
+void keepLockPlaces(domain::LockScreenConfig& config)
+{
+    const bar::LockCanvas canvas = lockCanvas();
+    const bar::LockLayout layout = bar::lockLayout(canvas, config.side, config.widgets, config.places);
+    std::vector<domain::LockPlace> places;
+    for (std::size_t i = 0; i < layout.rects.size() && i < config.widgets.size(); ++i)
+    {
+        const bar::Rect& at = layout.rects[i];
+        if (!at.empty())
+        {
+            places.push_back({config.widgets[i], (at.left + at.right) / 2.0 / canvas.width,
+                              (at.top + at.bottom) / 2.0 / canvas.height});
+        }
+    }
+    config.places = std::move(places);
+}
+
+// The widgets of the lock screen, and a sketch of where they go: worked out as rmw-bar does it.
 void SettingsApp::showLockWidgets(const domain::Rice& rice)
 {
     const auto& api = m_ui->global<Api>();
@@ -3233,28 +3355,27 @@ void SettingsApp::showLockWidgets(const domain::Rice& rice)
     {
         kinds.push_back({shared(kind), std::ranges::find(config.widgets, kind) != config.widgets.end()});
     }
-    std::vector<domain::DeskSize> sizes;
-    for (const std::string& kind : config.widgets)
-    {
-        sizes.push_back(bar::lockSize(kind));
-    }
-    const bar::LockCanvas canvas{2160, 1080, 1.0, platform::isWindows11()};
-    const bar::LockLayout layout = bar::lockPlaces(canvas, config.side, sizes);
-    const auto share = [&](std::int32_t length) {
-        return static_cast<float>(length) / static_cast<float>(canvas.height);
+    const bar::LockCanvas canvas = lockCanvas();
+    const bar::LockLayout layout = bar::lockLayout(canvas, config.side, config.widgets, config.places);
+    const auto share = [](std::int32_t length, std::int32_t whole) {
+        return static_cast<float>(length) / static_cast<float>(whole);
     };
     std::vector<LockCard> cards;
     for (std::size_t i = 0; i < layout.rects.size() && i < config.widgets.size(); ++i)
     {
         const bar::Rect& at = layout.rects[i];
-        const std::int32_t edge = config.side == domain::LockSide::Right ? canvas.width - at.right : at.left;
-        cards.push_back(
-            {shared(config.widgets[i]), share(edge), share(at.top), share(at.width()), share(at.height())});
+        if (!at.empty())
+        {
+            cards.push_back({shared(config.widgets[i]), share(at.left, canvas.width),
+                             share(at.top, canvas.height), share(at.width(), canvas.width),
+                             share(at.height(), canvas.height)});
+        }
     }
     api.set_lock_kinds(modelOf(std::move(kinds)));
     api.set_lock_cards(modelOf(std::move(cards)));
     api.set_lock_widgets(!config.widgets.empty());
-    api.set_lock_side(config.side == domain::LockSide::Left ? 0 : 1);
+    api.set_lock_shape(share(canvas.height, canvas.width));
+    api.set_lock_side(!config.places.empty() ? 2 : config.side == domain::LockSide::Left ? 0 : 1);
 }
 
 void SettingsApp::saveEdited(bool show)
@@ -5049,6 +5170,8 @@ void SettingsApp::bind()
             buddy.volume = kLoud[static_cast<std::size_t>(std::clamp(sound, 0, 3))];
         });
     });
+    api.on_buddy_placed(
+        [this](bool on) { changeBuddy([&](domain::BuddySettings& buddy) { buddy.pointer = on; }); });
     api.on_buddy_scarfed(
         [this](bool on) { changeBuddy([&](domain::BuddySettings& buddy) { buddy.scarf = on; }); });
     api.on_pet_drawn([this](int drawing) {
@@ -5500,6 +5623,11 @@ void SettingsApp::bind()
             }
         }
         rice->lockscreen->widgets = std::move(widgets);
+        if (!on)
+        {
+            std::erase_if(rice->lockscreen->places,
+                          [&](const domain::LockPlace& place) { return place.kind == text(id); });
+        }
         tidyLock();
         saveEdited();
     });
@@ -5509,7 +5637,35 @@ void SettingsApp::bind()
         {
             return;
         }
-        rice->lockscreen->side = side == 0 ? domain::LockSide::Left : domain::LockSide::Right;
+        if (side == 2)
+        {
+            keepLockPlaces(*rice->lockscreen); // as they are: from here each goes alone
+        }
+        else
+        {
+            rice->lockscreen->places.clear();
+            rice->lockscreen->side = side == 0 ? domain::LockSide::Left : domain::LockSide::Right;
+        }
+        saveEdited();
+    });
+    api.on_lock_moved([this](const slint::SharedString& id, float x, float y) {
+        domain::Rice* rice = edited();
+        if (rice == nullptr || !rice->lockscreen)
+        {
+            return;
+        }
+        auto& places = rice->lockscreen->places;
+        // The others stay where they were: the column would close up without this one.
+        keepLockPlaces(*rice->lockscreen);
+        const auto one = std::ranges::find(places, text(id), &domain::LockPlace::kind);
+        if (one != places.end())
+        {
+            one->x = std::clamp(static_cast<double>(x), 0.0, 1.0);
+            one->y = std::clamp(static_cast<double>(y), 0.0, 1.0);
+            // The one just put has the place; what was under it makes room.
+            std::rotate(places.begin(), one, one + 1);
+            keepLockPlaces(*rice->lockscreen); // and where all of them ended up is where they are
+        }
         saveEdited();
     });
 
@@ -6082,56 +6238,43 @@ void SettingsApp::bind()
         m_ui->global<Api>().set_confirm_what("remove-plugin");
         m_ui->global<Api>().set_confirm_arg(id);
     });
-    api.on_plugin_use([this](const slint::SharedString& id, bool use) {
-        domain::Rice* rice = edited();
-        if (rice == nullptr)
+    api.on_plugin_use([this](const slint::SharedString& id, bool use) { usePlugin(text(id), use); });
+    api.on_plugin_add([this](const slint::SharedString& id) {
+        const auto sample =
+            std::ranges::find_if(m_samples, [&](const Sample& one) { return one.manifest.id == text(id); });
+        if (sample == m_samples.end())
         {
             return;
         }
-        const std::string plugin = text(id);
-        auto& requirements = rice->pluginRequirements;
-        std::erase_if(requirements, [&](const auto& r) { return r.id == plugin; });
-        // A widget is used by being on the bar: next to the clock, from where it can be dragged anywhere; no
-        // longer used, it leaves it (the rice would warn of a widget nobody has).
-        const auto isIt = [&](const domain::BarItem& item) { return item.id == plugin; };
-        const bool widget = std::ranges::any_of(m_plugins, [&](const Json& entry) {
-            const auto kinds = json::memberOr(entry, "kinds", Json::array());
-            return json::stringOr(entry, "id", "") == plugin &&
-                   std::ranges::find(kinds, Json("bar.widget")) != kinds.end();
-        });
-        if (use)
-        {
-            requirements.push_back({plugin, {}});
-            const bool there = std::ranges::any_of(rice->bars, [&](const domain::BarConfig& bar) {
-                const domain::BarConfig shown = domain::withStyle(bar);
-                return std::ranges::any_of(shown.left, isIt) || std::ranges::any_of(shown.center, isIt) ||
-                       std::ranges::any_of(shown.right, isIt);
-            });
-            if (widget && !there && !rice->bars.empty())
-            {
-                domain::BarConfig& bar = rice->bars.front();
-                const bool ends = !domain::withStyle(bar).right.empty();
-                settings::addItem(bar, ends ? settings::Zone::Right : settings::Zone::Center, plugin);
-                auto& items = ends ? bar.right : bar.center;
-                if (const auto hour = std::ranges::find(items, "clock", &domain::BarItem::id);
-                    hour != items.end())
+        // Its card says what it uses, and it is ours: the click is the approval.
+        const bool acts = sample->manifest.hasKind(domain::PluginKind::Action) ||
+                          sample->manifest.hasKind(domain::PluginKind::Rule);
+        call(
+            "plugin.install", Json{{"path", utf8(sample->folder)}, {"approve", true}},
+            [this, plugin = sample->manifest.id, acts](Reply reply) {
+                if (!reply)
                 {
-                    std::rotate(hour, std::prev(items.end()),
-                                items.end()); // from the end to before the clock
+                    failed(reply.error());
+                    refreshPlugins();
+                    return;
                 }
-            }
-        }
-        else if (widget)
-        {
-            for (domain::BarConfig& bar : rice->bars)
-            {
-                std::erase_if(bar.left, isIt);
-                std::erase_if(bar.center, isIt);
-                std::erase_if(bar.right, isIt);
-            }
-        }
-        saveEdited();
-        refreshPlugins();
+                m_selectedPlugin = plugin;
+                m_plugins.push_back(*reply); // what it is, until the list is read again
+                if (acts)
+                {
+                    m_ui->global<Api>().invoke_plugin_enable(shared(plugin), true);
+                }
+                else if (m_edit)
+                {
+                    usePlugin(plugin, true);
+                }
+                else
+                {
+                    notice(NoticeKind::Installed, pluginName(plugin));
+                    refreshPlugins();
+                }
+            },
+            true);
     });
     api.on_plugin_config_edited([this](const slint::SharedString& key, const slint::SharedString& value) {
         domain::Rice* rice = edited();

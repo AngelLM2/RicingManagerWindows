@@ -26,82 +26,111 @@ export component LockScreenPage inherits ScrollView {
 
         EditingBanner { }
 
-        if Api.editing: view := Picture {
-            height: min(470px, self.width * 0.5);
-            border-radius: 18px;
-            source: Api.has-lock-picture ? Api.lock-picture : Api.edit-picture;
-            has-picture: (root.kind == 1 && Api.has-lock-picture) || root.over-wallpaper;
-            stand-in: root.kind == 2 ? Icons.star : Icons.lock;
-            background: root.kind == 1 ? Theme.panel : Theme.accent.mix(Theme.bg, 34%);
+        // As wide as the screen is for its height: a widget is put where it is seen here.
+        if Api.editing: stage := Rectangle {
+            height: min(470px, self.width * Api.lock-shape);
 
-            Rectangle {
-                border-radius: 18px; // the picture's own
-                background: #0a0b1247;
-            }
+            view := Picture {
+                width: min(stage.width, stage.height / Api.lock-shape);
+                height: stage.height;
+                x: (stage.width - self.width) / 2;
+                border-radius: 18px;
+                source: Api.has-lock-picture ? Api.lock-picture : Api.edit-picture;
+                has-picture: (root.kind == 1 && Api.has-lock-picture) || root.over-wallpaper;
+                stand-in: root.kind == 2 ? Icons.star : Icons.lock;
+                background: root.kind == 1 ? Theme.panel : Theme.accent.mix(Theme.bg, 34%);
 
-            // Where Windows has it: on 10 at the bottom, on the left.
-            clock := Text {
-                x: Api.windows-10 ? parent.height * 0.06 : (parent.width - self.width) / 2;
-                y: parent.height * (Api.windows-10 ? 0.6 : 0.04);
-                text: "23:47";
-                color: white;
-                font-family: Theme.title-font;
-                font-size: parent.height * 0.24;
-                font-weight: 700;
-                letter-spacing: -3px;
-            }
-
-            if Api.lock-widgets: Text {
-                x: Api.windows-10 ? clock.x : (parent.width - self.width) / 2;
-                y: clock.y + clock.height;
-                text: @tr("Windows draws the clock");
-                color: white;
-                font-size: 13px;
-                font-weight: 500;
-            }
-
-            // A sketch: the pictures themselves are drawn when the rice is applied.
-            for card in Api.lock-cards: Rectangle {
-                x: Api.lock-side == 1 ? view.width - (card.edge + card.width) * view.height : card.edge * view.height;
-                y: card.top * view.height;
-                width: card.width * view.height;
-                height: card.height * view.height;
-                border-radius: self.height * 0.17;
-                background: Theme.panel.transparentize(14%);
-
-                Icon {
-                    x: (parent.width - self.width) / 2;
-                    y: parent.height * 0.18;
-                    size: parent.height * 0.34;
-                    source: root.picture(card.id);
-                    color: Theme.accent;
+                Rectangle {
+                    border-radius: 18px; // the picture's own
+                    background: #0a0b1247;
                 }
 
-                Text {
-                    x: 4px;
-                    y: parent.height * 0.6;
-                    width: parent.width - 8px;
-                    text: Words.desk-kind(card.id);
-                    color: Theme.ink;
-                    font-size: max(9px, parent.height * 0.17);
-                    font-weight: 600;
-                    horizontal-alignment: center;
-                    overflow: elide;
-                }
-            }
-
-            if Api.lock-tips != 2: Rectangle {
-                x: 24px;
-                y: parent.height - 66px;
-                width: tip.preferred-width + 32px;
-                height: 42px;
-                border-radius: 12px;
-                background: #0a0b12c8;
-                tip := Text {
-                    text: @tr("Windows' tips show here");
+                // Where Windows has it: on 10 at the bottom, on the left.
+                clock := Text {
+                    x: Api.windows-10 ? parent.height * 0.06 : (parent.width - self.width) / 2;
+                    y: parent.height * (Api.windows-10 ? 0.6 : 0.04);
+                    text: "23:47";
                     color: white;
-                    font-size: 14px;
+                    font-family: Theme.title-font;
+                    font-size: parent.height * 0.24;
+                    font-weight: 700;
+                    letter-spacing: -3px;
+                }
+
+                if Api.lock-widgets: Text {
+                    x: Api.windows-10 ? clock.x : (parent.width - self.width) / 2;
+                    y: clock.y + clock.height;
+                    text: @tr("Windows draws the clock");
+                    color: white;
+                    font-size: 13px;
                     font-weight: 500;
+                }
+
+                // A sketch: the pictures themselves are drawn when the rice is applied.
+                for card in Api.lock-cards: piece := Rectangle {
+                    property <length> gone-x; // in the hand, from where it was
+                    property <length> gone-y;
+                    x: clamp(card.x * view.width + self.gone-x, 0px, view.width - self.width);
+                    y: clamp(card.y * view.height + self.gone-y, 0px, view.height - self.height);
+                    width: card.width * view.width;
+                    height: card.height * view.height;
+                    border-radius: self.height * 0.17;
+                    background: Theme.panel.transparentize(hand.pressed ? 0% : 14%);
+                    border-width: hand.has-hover || hand.pressed ? 2px : 0px;
+                    border-color: Theme.accent;
+
+                    hand := TouchArea {
+                        property <bool> moves;
+                        mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+                        accessible-role: button;
+                        accessible-label: Words.desk-kind(card.id);
+                        moved => {
+                            self.moves = true;
+                            piece.gone-x += self.mouse-x - self.pressed-x;
+                            piece.gone-y += self.mouse-y - self.pressed-y;
+                        }
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.up && self.moves) {
+                                self.moves = false;
+                                Api.lock-moved(card.id, (piece.x + piece.width / 2) / view.width, (piece.y + piece.height / 2) / view.height);
+                            }
+                        }
+                    }
+
+                    Icon {
+                        x: (parent.width - self.width) / 2;
+                        y: parent.height * 0.18;
+                        size: parent.height * 0.34;
+                        source: root.picture(card.id);
+                        color: Theme.accent;
+                    }
+
+                    Text {
+                        x: 4px;
+                        y: parent.height * 0.6;
+                        width: parent.width - 8px;
+                        text: Words.desk-kind(card.id);
+                        color: Theme.ink;
+                        font-size: max(9px, parent.height * 0.17);
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                if Api.lock-tips != 2: Rectangle {
+                    x: 24px;
+                    y: parent.height - 66px;
+                    width: tip.preferred-width + 32px;
+                    height: 42px;
+                    border-radius: 12px;
+                    background: #0a0b12c8;
+                    tip := Text {
+                        text: @tr("Windows' tips show here");
+                        color: white;
+                        font-size: 14px;
+                        font-weight: 500;
+                    }
                 }
             }
         }
@@ -151,13 +180,13 @@ export component LockScreenPage inherits ScrollView {
 
         if Api.editing && root.kind != 2: SettingRow {
             label: @tr("Widgets in the picture");
-            description: @tr("They are part of the photo: nothing runs on the lock screen, and whoever turns the PC on sees what is there.");
+            description: @tr("Drag each one above to where you want it. They are part of the photo: nothing runs on the lock screen, and whoever turns the PC on sees what is there.");
             if Api.lock-widgets: VerticalLayout {
                 alignment: center;
                 Choice {
-                    model: [@tr("Left"), @tr("Right")];
+                    model: [@tr("Left"), @tr("Right"), @tr("Where I put them")];
                     shown: Api.lock-side;
-                    label: @tr("Side of the widgets");
+                    label: @tr("Where the widgets are");
                     selected(i) => {
                         Api.lock-side-chosen(i);
                     }

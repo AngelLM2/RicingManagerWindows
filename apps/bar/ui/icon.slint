@@ -1,0 +1,12 @@
+// One line icon and nothing else, for a picture of it (Offscreen.cpp).
+export component RmwIconShot inherits Window {
+    in property <color> matte;
+    in property <color> ink;
+    in property <string> name;
+    background: root.matte;
+    RmwIcon {
+        name: root.name;
+        size: root.width;
+        colorize: root.ink;
+    }
+}

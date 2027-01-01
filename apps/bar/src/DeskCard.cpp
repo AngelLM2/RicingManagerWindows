@@ -1,6 +1,5 @@
 #include "DeskCard.hpp"
 
-#include "EmbeddedUi.hpp"
 #include "Glass.hpp"
 
 #include "rmw/base/Log.hpp"
@@ -36,31 +35,6 @@ int sizeNumber(domain::DeskSize size) noexcept
 
 } // namespace
 
-std::shared_ptr<const slint::interpreter::ComponentDefinition> deskDefinition()
-{
-    static std::weak_ptr<const slint::interpreter::ComponentDefinition> made;
-    if (auto there = made.lock())
-    {
-        return there;
-    }
-    slint::interpreter::ComponentCompiler compiler;
-    auto definition = compiler.build_from_source(uiSource("desk"), "desk.slint");
-    for (const auto& diagnostic : compiler.diagnostics())
-    {
-        if (diagnostic.level == slint::interpreter::DiagnosticLevel::Error)
-        {
-            log::error("desk: line {}: {}", diagnostic.line, std::string_view(diagnostic.message));
-        }
-    }
-    if (!definition)
-    {
-        return nullptr;
-    }
-    auto fresh = std::make_shared<const slint::interpreter::ComponentDefinition>(std::move(*definition));
-    made = fresh;
-    return fresh;
-}
-
 CardColors cardColors(const domain::DeskWidget& widget, const domain::Color& behind,
                       const std::optional<domain::Color>& accent, double scale)
 {
@@ -92,7 +66,7 @@ CardColors cardColors(const domain::DeskWidget& widget, const domain::Color& beh
     return out;
 }
 
-void setKind(const Instance& card, const domain::DeskWidget& widget)
+void setKind(const Ui& card, const domain::DeskWidget& widget)
 {
     card->set_property("kind", Value(slint::SharedString(widget.kind)));
     card->set_property("size", Value(static_cast<double>(sizeNumber(widget.size))));
@@ -100,7 +74,7 @@ void setKind(const Instance& card, const domain::DeskWidget& widget)
     card->set_property("radius", Value(kCardRadius));
 }
 
-void setColors(const Instance& card, const CardColors& colors)
+void setColors(const Ui& card, const CardColors& colors)
 {
     card->set_property("tint", brushOf(colors.ground));
     card->set_property("ink", brushOf(colors.ink));

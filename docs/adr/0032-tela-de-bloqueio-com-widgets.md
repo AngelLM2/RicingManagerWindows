@@ -24,6 +24,12 @@ A tela de bloqueio recebe uma imagem JPEG pela API pública do Windows, como qua
 
 **O que recusamos:** rodar código na tela de bloqueio ou de entrada, provedores de credenciais, injetar no `LockApp`, políticas de `HKLM` (`PersonalizationCSP`) e mostrar conteúdo particular.
 
+## Desde a 3.3: cada um onde a pessoa quiser
+
+`[lockscreen] places = { moon = [0.12, 0.5] }` diz onde é o meio de cada um, em partes da foto (0 a 1), e vale em
+qualquer monitor. Na janela, arrasta-se no desenho da tela. `bar::lockLayout` põe ali, ou no lugar livre mais perto que
+não fique sob o relógio do Windows, a faixa de baixo nem outro cartão; os que não têm lugar continuam na coluna.
+
 ## Consequências
 
 - A foto é a de quando foi feita: um PC que dormiu a noite toda mostra o dia anterior até o `rmw-bar` acordar.

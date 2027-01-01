@@ -803,28 +803,18 @@ std::intptr_t MenuWindow::handle(unsigned message, std::uintptr_t wParam, std::i
     return DefWindowProcW(hwnd, message, wParam, lParam);
 }
 
-Menu makeMenu(const std::string& source, std::string_view what, MenuWindow::Kind kind)
+Menu makeMenu(std::string_view screen, MenuWindow::Kind kind)
 {
-    slint::interpreter::ComponentCompiler compiler;
-    auto definition = compiler.build_from_source(source, "menu.slint");
-    if (!definition)
-    {
-        for (const auto& diagnostic : compiler.diagnostics())
-        {
-            log::error("{}: line {}: {}", what, diagnostic.line, std::string_view(diagnostic.message));
-        }
-        return {};
-    }
     Menu menu;
     g_wantsWindow = true;
     g_wantedKind = kind;
     g_created = nullptr;
-    menu.instance = definition->create();
+    menu.instance = makeUi(screen);
     g_wantsWindow = false;
     menu.window = std::exchange(g_created, nullptr);
     if (menu.window == nullptr)
     {
-        log::error("{}: no window", what);
+        log::error("{}: no window", screen);
         return {};
     }
     return menu;
@@ -842,8 +832,7 @@ std::unique_ptr<slint::platform::WindowAdapter> makeMenuWindow()
     return window;
 }
 
-std::int32_t pixelsOf(const slint::interpreter::ComponentInstance& instance, const char* property,
-                      double scale)
+std::int32_t pixelsOf(const BuiltUi& instance, const char* property, double scale)
 {
     const auto length = instance.get_property(property);
     return static_cast<std::int32_t>(std::lround((length ? length->to_number().value_or(0.0) : 0.0) * scale));

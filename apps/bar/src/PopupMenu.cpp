@@ -1,7 +1,5 @@
 #include "PopupMenu.hpp"
 
-#include "EmbeddedUi.hpp"
-
 #include "rmw/base/Log.hpp"
 
 #include <algorithm>
@@ -31,14 +29,14 @@ bool PopupMenu::ensure()
     {
         return true;
     }
-    Menu made = makeMenu(std::string(uiSource("popup")), "popup menu");
+    Menu made = makeMenu("popup");
     if (made.window == nullptr)
     {
         return false;
     }
     m_instance = std::move(made.instance);
     m_window = made.window;
-    (*m_instance)->set_callback("choose", [this](std::span<const Value> arguments) {
+    m_instance->set_callback("choose", [this](std::span<const Value> arguments) {
         const auto id = arguments.empty() ? std::nullopt : arguments[0].to_string();
         const auto chosen = std::exchange(m_chosen, {});
         m_window->hide();
@@ -54,11 +52,11 @@ bool PopupMenu::ensure()
         }
         return Value();
     });
-    (*m_instance)->set_callback("dismiss", [this](std::span<const Value>) {
+    m_instance->set_callback("dismiss", [this](std::span<const Value>) {
         m_window->hide();
         return Value();
     });
-    (*m_instance)->show(); // prepared, not shown: MenuWindow shows it
+    m_instance->show(); // prepared, not shown: MenuWindow shows it
     return true;
 }
 
@@ -67,9 +65,8 @@ void PopupMenu::warmUp()
     static_cast<void>(ensure());
 }
 
-void PopupMenu::show(const slint::interpreter::ComponentInstance& bar, void* barWindow,
-                     std::vector<PopupRow> rows, std::function<void(std::string_view id)> chosen,
-                     const void* owner)
+void PopupMenu::show(const BuiltUi& bar, void* barWindow, std::vector<PopupRow> rows,
+                     std::function<void(std::string_view id)> chosen, const void* owner)
 {
     show(lookOf(bar), anchorOf(barWindow), barWindow, std::move(rows), std::move(chosen), owner);
 }
@@ -94,7 +91,7 @@ void PopupMenu::show(const PanelLook& look, const PanelAnchor& anchor, void* bar
                                                           {"danger", Value(row.danger)},
                                                           {"heading", Value(row.heading)}}));
     }
-    auto& instance = *m_instance;
+    const Ui& instance = m_instance;
     const double radius = std::clamp(look.radius, 10.0, 14.0);
     wear(*instance, look, radius);
     instance->set_property("current", Value(-1.0));
@@ -136,7 +133,7 @@ void PopupMenu::shutdown()
     m_chosen = {};
     if (m_instance)
     {
-        (*m_instance)->hide();
+        m_instance->hide();
     }
     m_instance.reset();
     m_window = nullptr;

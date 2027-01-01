@@ -21,7 +21,7 @@ inline constexpr std::size_t kFolderMaxEntries = 200'000;
 inline constexpr std::size_t kPathMaxChars = 32'000;
 inline constexpr std::size_t kNameMaxChars = 255;
 
-// ---- what a folder holds ------------------------------------------------------------------------------
+// ---- what a folder holds ------------------------------------------------------------------------
 
 struct Entry
 {
@@ -83,7 +83,7 @@ private:
 [[nodiscard]] std::optional<std::size_t> jumpTo(const std::vector<Entry>& entries, std::wstring_view typed,
                                                 std::size_t from);
 
-// ---- what is chosen ------------------------------------------------------------------------------------
+// ---- what is chosen -----------------------------------------------------------------------------
 
 class Selection
 {
@@ -121,7 +121,7 @@ private:
     std::optional<std::size_t> m_anchor;
 };
 
-// ---- where things are ---------------------------------------------------------------------------------
+// ---- where things are ---------------------------------------------------------------------------
 
 struct Box
 {
@@ -168,7 +168,7 @@ enum class Step : std::uint8_t
 [[nodiscard]] std::size_t stepped(const Cells& cells, std::optional<std::size_t> from, Step step,
                                   std::size_t page);
 
-// ---- paths ---------------------------------------------------------------------------------------------
+// ---- paths --------------------------------------------------------------------------------------
 
 // A path somebody gave (the command line, another program, typed): a full one on a drive or a share, its "."
 // and ".." worked out, without the last \. Nothing for any other (a device, a stream, a web page...).
@@ -211,7 +211,7 @@ private:
     std::size_t m_at = 0;
 };
 
-// ---- names and figures ------------------------------------------------------------------------------------
+// ---- names and figures --------------------------------------------------------------------------
 
 enum class NameProblem : std::uint8_t
 {
@@ -229,8 +229,7 @@ enum class NameProblem : std::uint8_t
 // "3,4 MB"; `comma`: what stands between the units and the tenths.
 [[nodiscard]] std::string sizeText(std::uint64_t bytes, char comma);
 
-// ---- dropping
-// ----------------------------------------------------------------------------------------------
+// ---- dropping -----------------------------------------------------------------------------------
 
 enum class Drop : std::uint8_t
 {

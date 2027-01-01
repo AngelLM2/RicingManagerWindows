@@ -59,7 +59,7 @@ private:
     void accepted();
     void refit();
 
-    std::optional<slint::ComponentHandle<slint::interpreter::ComponentInstance>> m_instance;
+    Ui m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     PanelLook m_look;
     PanelAnchor m_near;

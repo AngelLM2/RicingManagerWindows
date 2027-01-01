@@ -45,7 +45,7 @@ struct Asked
 
 struct Playing
 {
-    const std::vector<float>* wave = nullptr;
+    const std::vector<std::int16_t>* wave = nullptr;
     double at = 0.0;
     double step = 1.0;
     float loud = 1.0F;
@@ -165,7 +165,23 @@ void BuddyVoice::Shared::run(const std::stop_token& stop)
     }
     SetThreadPriority(GetCurrentThread(),
                       THREAD_PRIORITY_HIGHEST); // a click late is a click wrong; it does little
-    std::map<std::pair<buddy::Kind, buddy::Sound>, std::vector<float>> waves; // each made once
+    // Each made once; of one animal at a time.
+    std::map<std::pair<buddy::Sound, int>, std::vector<std::int16_t>> waves;
+    std::optional<buddy::Kind> whose;
+    const auto waveOf = [&](buddy::Kind kind, buddy::Sound sound, int take) -> std::vector<std::int16_t>& {
+        const bool click = sound == buddy::Sound::TapLeft || sound == buddy::Sound::TapRight ||
+                           sound == buddy::Sound::TapBoth || sound == buddy::Sound::Lift;
+        auto& wave = waves[{sound, click ? take : 0}];
+        if (wave.empty())
+        {
+            const std::vector<float> made = buddy::soundOf(kind, sound, take);
+            wave.resize(made.size());
+            std::ranges::transform(made, wave.begin(), [](float v) {
+                return static_cast<std::int16_t>(std::lround(std::clamp(v, -1.0F, 1.0F) * 32'767.0F));
+            });
+        }
+        return wave;
+    };
     std::vector<Playing> playing;
     Output output;
     auto last = std::chrono::steady_clock::now();
@@ -182,23 +198,29 @@ void BuddyVoice::Shared::run(const std::stop_token& stop)
             fresh.swap(asked);
             warm = std::exchange(ahead, std::nullopt);
         }
-        for (std::size_t i = 0; warm && i < buddy::kSounds; ++i)
-        {
-            const auto sound = static_cast<buddy::Sound>(i);
-            if (auto& wave = waves[{*warm, sound}]; wave.empty())
+        const auto of = [&](buddy::Kind kind) {
+            if (whose != kind)
             {
-                wave = buddy::soundOf(*warm, sound);
+                playing.clear();
+                waves.clear();
+                whose = kind;
+            }
+        };
+        if (warm)
+        {
+            of(*warm);
+            for (std::size_t i = 0; i < buddy::kSounds * buddy::kTakes; ++i)
+            {
+                static_cast<void>(waveOf(*warm, static_cast<buddy::Sound>(i / buddy::kTakes),
+                                         static_cast<int>(i % buddy::kTakes)));
             }
         }
         const auto now = std::chrono::steady_clock::now();
         last = warm ? now : last;
         for (const Asked& one : fresh)
         {
-            auto& wave = waves[{one.kind, one.heard.sound}];
-            if (wave.empty())
-            {
-                wave = buddy::soundOf(one.kind, one.heard.sound);
-            }
+            of(one.kind);
+            const auto& wave = waveOf(one.kind, one.heard.sound, one.heard.take);
             if (playing.size() >= kMostAtOnce)
             {
                 playing.erase(playing.begin());
@@ -238,7 +260,8 @@ void BuddyVoice::Shared::run(const std::stop_token& stop)
                     if (i + 1 < one.wave->size())
                     {
                         const double part = one.at - static_cast<double>(i);
-                        sum += (((*one.wave)[i] * (1.0 - part)) + ((*one.wave)[i + 1] * part)) * one.loud;
+                        sum += (((*one.wave)[i] * (1.0 - part)) + ((*one.wave)[i + 1] * part)) / 32'767.0 *
+                               one.loud;
                         one.at += one.step;
                     }
                 }

@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace rmw::bar
 {
@@ -142,6 +144,119 @@ LockLayout lockPlaces(const LockCanvas& canvas, domain::LockSide side,
                                      std::min(y + px(card.extent.height * scale), top + height)});
             }
             return out;
+        }
+    }
+    return out;
+}
+
+namespace
+{
+
+bool touches(const Rect& a, const Rect& b, std::int32_t apart) noexcept
+{
+    return a.left < b.right + apart && b.left < a.right + apart && a.top < b.bottom + apart &&
+           b.top < a.bottom + apart;
+}
+
+// The place nearest to `wanted` where it touches nothing of `taken`, inside of `room`.
+Rect nearest(const Rect& wanted, std::span<const Rect> taken, const Rect& room, std::int32_t apart)
+{
+    const std::int32_t width = wanted.width();
+    const std::int32_t height = wanted.height();
+    if (width > room.width() || height > room.height())
+    {
+        return {};
+    }
+    // It may stay, or stop at a side of something: nothing nearer is free.
+    std::vector<std::int32_t> across = {wanted.left, room.left, room.right - width};
+    std::vector<std::int32_t> down = {wanted.top, room.top, room.bottom - height};
+    for (const Rect& one : taken)
+    {
+        across.insert(across.end(), {one.left - apart - width, one.right + apart});
+        down.insert(down.end(), {one.top - apart - height, one.bottom + apart});
+    }
+    Rect best;
+    double least = 0.0;
+    for (const std::int32_t x : across)
+    {
+        for (const std::int32_t y : down)
+        {
+            const std::int32_t left = std::clamp(x, room.left, room.right - width);
+            const std::int32_t top = std::clamp(y, room.top, room.bottom - height);
+            const Rect here{left, top, left + width, top + height};
+            const double away = std::hypot(left - wanted.left, top - wanted.top);
+            if ((best.empty() || away < least) &&
+                std::ranges::none_of(taken, [&](const Rect& one) { return touches(here, one, apart); }))
+            {
+                best = here;
+                least = away;
+            }
+        }
+    }
+    return best;
+}
+
+} // namespace
+
+LockLayout lockLayout(const LockCanvas& canvas, domain::LockSide side, std::span<const std::string> kinds,
+                      std::span<const domain::LockPlace> places)
+{
+    std::vector<domain::DeskSize> sizes;
+    sizes.reserve(kinds.size());
+    for (const std::string& kind : kinds)
+    {
+        sizes.push_back(lockSize(kind));
+    }
+    LockLayout column = lockPlaces(canvas, side, sizes);
+    const auto placeOf = [&](const std::string& kind) {
+        return std::ranges::find(places, kind, &domain::LockPlace::kind);
+    };
+    if (canvas.width <= 0 || canvas.height <= 0 || canvas.scale <= 0.0 ||
+        std::ranges::none_of(kinds, [&](const std::string& kind) { return placeOf(kind) != places.end(); }))
+    {
+        return column;
+    }
+    const double unit = std::max(canvas.scale, std::min(canvas.width, canvas.height) / kScreen);
+    LockLayout out;
+    out.scale =
+        column.rects.size() == kinds.size() ? column.scale : unit * (kLargest - (kStep * (kSteps - 1)));
+    out.rects.resize(kinds.size());
+    const std::int32_t edge = px(kApart * unit);
+    const Rect room{edge, edge, canvas.width - edge, canvas.height - edge};
+    const LockReserve windows = lockReserve(canvas);
+    std::vector<Rect> taken = {windows.clock, windows.strip};
+    const auto put = [&](std::size_t i, double middleX, double middleY) {
+        const DeskExtent extent = deskExtent(sizes[i]);
+        const std::int32_t width = px(extent.width * out.scale);
+        const std::int32_t height = px(extent.height * out.scale);
+        const std::int32_t left = px(middleX - (width / 2.0));
+        const std::int32_t top = px(middleY - (height / 2.0));
+        out.rects[i] = nearest({left, top, left + width, top + height}, taken, room, edge / 2);
+        if (!out.rects[i].empty())
+        {
+            taken.push_back(out.rects[i]);
+        }
+    };
+    // The first of them has its place; the next make room.
+    for (const domain::LockPlace& place : places)
+    {
+        const auto kind = std::ranges::find(kinds, place.kind);
+        const auto i = static_cast<std::size_t>(kind - kinds.begin());
+        if (kind != kinds.end() && out.rects[i].empty())
+        {
+            put(i, place.x * canvas.width, place.y * canvas.height);
+        }
+    }
+    for (std::size_t i = 0; i < kinds.size(); ++i)
+    {
+        if (placeOf(kinds[i]) == places.end())
+        {
+            const bool there = i < column.rects.size();
+            const Rect at = there ? column.rects[i] : Rect{};
+            put(i,
+                there ? (at.left + at.right) / 2.0
+                      : canvas.width * (side == domain::LockSide::Left ? 0.15 : 0.85),
+                there ? (at.top + at.bottom) / 2.0 : canvas.height / 2.0);
         }
     }
     return out;

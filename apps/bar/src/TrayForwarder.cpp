@@ -18,7 +18,7 @@ namespace tray = bar::tray;
 
 constexpr UINT kTimeoutMs = 5000; // nobody waits for this thread: Explorer may take its time
 constexpr auto kRetryEvery = 2s;
-constexpr int kMaxAttempts = 60; // two minutes
+constexpr int kMaxAttempts = 60;       // two minutes
 constexpr std::size_t kMaxWaiting = 8; // per icon, while Explorer refuses it
 
 HICON iconOf(std::uint32_t handle) noexcept

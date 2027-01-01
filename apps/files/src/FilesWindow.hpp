@@ -55,6 +55,7 @@ public:
 
     void show(const std::wstring& folder);
     void close();
+    [[nodiscard]] bool isMinimized() const;
 
     void wear(const Look& look);
     void placesChanged();

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BuiltUi.hpp"
 #include "Material.hpp"
 #include "Widgets.hpp"
 
@@ -20,10 +21,6 @@ inline constexpr double kCardRadius = 26.0; // logical pixels
 inline constexpr double kCardShadow = 18.0; // logical pixels around it
 inline constexpr double kCardShadowDepth = 0.34;
 
-// The component every card is made of, compiled once for all who hold it; null when Slint refuses it.
-// UI thread.
-[[nodiscard]] std::shared_ptr<const slint::interpreter::ComponentDefinition> deskDefinition();
-
 // What it is made of, and the colors it is written in, over `behind`: what is there on the whole.
 struct CardColors
 {
@@ -39,7 +36,7 @@ struct CardColors
                                     const std::optional<domain::Color>& accent, double scale);
 
 // Tells a new card what it is; its colors.
-void setKind(const Instance& card, const domain::DeskWidget& widget);
-void setColors(const Instance& card, const CardColors& colors);
+void setKind(const Ui& card, const domain::DeskWidget& widget);
+void setColors(const Ui& card, const CardColors& colors);
 
 } // namespace rmw::barapp

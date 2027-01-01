@@ -2,6 +2,7 @@
 
 #include "rmw/base/Log.hpp"
 
+#include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <wil/resource.h>

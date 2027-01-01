@@ -1606,7 +1606,7 @@ private:
             return;
         }
         m_model = std::make_shared<slint::VectorModel<Value>>(std::move(rows));
-        set("meters", Value(std::shared_ptr<slint::Model<Value>>(m_model)));
+        m_context.instance->set_rows("meters", m_model);
     }
 
     providers::CpuSampler m_cpu;

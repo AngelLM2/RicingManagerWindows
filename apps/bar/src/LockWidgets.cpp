@@ -416,35 +416,31 @@ void LockWidgets::begin()
 void LockWidgets::layOut()
 {
     m_cards.clear();
-    if (!m_definition)
-    {
-        m_definition = deskDefinition();
-    }
-    if (!m_definition)
-    {
-        return;
-    }
-    std::vector<domain::DeskSize> sizes;
+    std::vector<std::string> kinds;
     for (const auto& widget : m_widgets)
     {
-        sizes.push_back(widget.size);
+        kinds.push_back(widget.kind);
     }
     const bar::LockCanvas& canvas = m_screen.canvas;
-    const bar::LockLayout layout = bar::lockPlaces(canvas, m_plan->side, sizes);
+    const bar::LockLayout layout = bar::lockLayout(canvas, m_plan->side, kinds, m_plan->places);
     for (std::size_t i = 0; i < layout.rects.size() && i < m_widgets.size(); ++i)
     {
+        if (layout.rects[i].empty())
+        {
+            continue; // no room was left for it
+        }
         Card card;
         card.widget = m_widgets[i];
         card.rect = layout.rects[i];
         card.factor =
             layout.scale < 1.75 ? 2 : 1; // as on the desktop: from there on the pixels are small enough
-        card.view = OffscreenView::make(*m_definition);
+        card.view = OffscreenView::make("desk");
         if (!card.view)
         {
             log::warn("lock screen: a {} cannot be drawn", card.widget.kind);
             continue;
         }
-        const Instance& instance = card.view->instance();
+        const Ui& instance = card.view->instance();
         const double drawn = layout.scale * card.factor;
         const int width = card.rect.width() * static_cast<int>(card.factor);
         const int height = card.rect.height() * static_cast<int>(card.factor);
@@ -544,7 +540,7 @@ LockWidgets::Shot LockWidgets::shoot(Card& card) const
     {
         Surface surface;
         surface.resize(width, height, card.factor);
-        const Instance& instance = card.view->instance();
+        const Ui& instance = card.view->instance();
         surface.paint(
             [&](std::span<slint::Rgb8Pixel> buffer, std::size_t stride) { card.view->draw(buffer, stride); },
             true,

@@ -23,6 +23,7 @@ enum class Sound : std::uint8_t
     TapLeft,
     TapRight,
     TapBoth,
+    Lift,  // the button comes back up
     Voice, // a meow, a woof, a squeak
     Purr,  // glad, in its own way
     Whoosh,
@@ -30,14 +31,27 @@ enum class Sound : std::uint8_t
     Bounce,
     Munch,
 };
-inline constexpr std::size_t kSounds = 9;
+inline constexpr std::size_t kSounds = 10;
 
 struct Heard
 {
     Sound sound = Sound::TapLeft;
     float pitch = 1.0F;
     float loud = 1.0F;
+    int take = 0; // of kTakes: no two clicks in a row are the same
 };
+inline constexpr int kTakes = 4;
+
+// Where it is: it is the pointer itself, its paw the tip of it; or it stays beside the arrow and runs after
+// it.
+enum class Place : std::uint8_t
+{
+    Pointer,
+    Beside,
+};
+// The tip, from its feet (up is positive), when it is the pointer.
+inline constexpr float kTipX = -27.0F;
+inline constexpr float kTipY = 33.0F;
 
 // What it does and how it moves, from what the hand does. All of it in units (Buddy.hpp), x to the right and
 // y down as on a screen; the time is given to it, so the same hand gives the same dance.
@@ -47,6 +61,11 @@ public:
     Mind(Kind kind, std::uint32_t seed);
 
     void become(Kind kind); // another animal: it shows itself
+    void stand(Place place);
+    // As the pointer: whether the tip is its paw now; over a text or an edge Windows' own cursor is.
+    void point(bool tip) { m_tip = tip; }
+    // Where it goes to, in units a second: for what moves it between two steps.
+    [[nodiscard]] bool isPointer() const noexcept { return m_place == Place::Pointer; }
     // Where the pointer is.
     void pointer(float x, float y);
     void press(Button button);
@@ -107,11 +126,17 @@ private:
     [[nodiscard]] float chance() noexcept; // 0..1
     void feelShake(float dx, float dy);
     void walk(float seconds, float speed);
-    void set(float seconds); // the pose, from all that
+    void carried(float seconds); // it is the pointer: it goes where the hand goes, at once
+    void set(float seconds);     // the pose, from all that
     [[nodiscard]] float voicePitch() noexcept;
 
     Kind m_kind;
     std::uint32_t m_seed;
+    Place m_place = Place::Pointer;
+    bool m_tip = true;
+    float m_wasX = 0.0F; // the pointer, a step before
+    float m_wasY = 0.0F;
+    float m_slow = 0.0F; // how long the hand has been slow
     Doing m_doing = Doing::Sit;
     float m_since = 0.0F; // doing it
     float m_time = 0.0F;
@@ -148,6 +173,7 @@ private:
     float m_level = -1.0F;
     bool m_muted = false;
     bool m_waits = false;
+    int m_take = 0;
     float m_blink = 9.0F;
     float m_nextBlink = 2.0F;
     float m_nextWhim = 6.0F; // something it does by itself
@@ -183,6 +209,9 @@ private:
     Spring m_lookY;
     Spring m_lift;
     Spring m_pupils;
+    Spring m_points;
+    Spring m_trailX; // its body, a little late
+    Spring m_trailY;
 
     Pose m_pose;
     std::vector<Flying> m_flying;

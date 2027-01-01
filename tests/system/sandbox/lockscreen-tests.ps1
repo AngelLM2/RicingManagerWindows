@@ -105,6 +105,24 @@ if ($on) {
 $r = Invoke-Rmw @('inspect', 'lockscreen')
 Check 'ours' ($r.output -match '"picture"') $r.output
 
+# One of them put on the other side: it is there, and only it.
+"schema = 1`n`n[meta]`nname = `"widgets`"`n`n[lockscreen]`nwidgets = [`"calendar`", `"moon`", `"countdown`", `"photos`"]`nside = `"right`"`nplaces = { moon = [0.12, 0.5] }`n" | Out-File (Join-Path $widgets 'rice.toml') -Encoding ascii
+$r = Invoke-Rmw @('apply', $widgets, '--wait')
+Check 'placed:apply' ($r.code -eq 0) $r.output
+$on = Wait-Until { (Lock-Image) -ne $drawn -and (Drawn-Is-On) } 90
+$drawn = Lock-Image
+Check 'placed:drawn-again' $on "image=$drawn"
+if ($on) {
+    Copy-Item $drawn (Join-Path $Out 'lockscreen-placed.jpg') -Force
+    $picture = [System.Drawing.Image]::FromFile($drawn)
+    $bitmap = New-Object System.Drawing.Bitmap $picture
+    $picture.Dispose()
+    $left = @(& $colors ([int]($bitmap.Width * 0.12))).Count
+    $right = @(& $colors ([int]($bitmap.Width * 0.88))).Count
+    Check 'placed:where-it-was-put' ($right -gt 3 -and $left -gt 3) "shades: left $left, right $right"
+    $bitmap.Dispose()
+}
+
 # ---- 2. drawn once, it is left alone ---------------------------------------------------------------------
 Start-Sleep -Seconds 10
 Check 'stays' ((Lock-Image) -eq $drawn) (Lock-Image)

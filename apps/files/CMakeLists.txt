@@ -26,6 +26,8 @@ add_executable(rmw_files WIN32
     # The settings window's own: its frame without a title bar, what it asks of Windows.
     "${PROJECT_SOURCE_DIR}/apps/settings/src/Frame.cpp"
     "${PROJECT_SOURCE_DIR}/apps/settings/src/Shell.cpp"
+    # What gives free memory back to Windows, as rmw-bar does.
+    "${PROJECT_SOURCE_DIR}/apps/bar/src/Trim.cpp"
     resources/files.rc
 )
 set_target_properties(rmw_files PROPERTIES
@@ -36,7 +38,7 @@ set_target_properties(rmw_files PROPERTIES
     SLINT_NO_DEFAULT_TRANSLATION_CONTEXT ON
 )
 slint_target_sources(rmw_files ui/app.slint COMPILATION_UNITS 2)
-target_include_directories(rmw_files PRIVATE "${PROJECT_SOURCE_DIR}/apps/settings/src")
+target_include_directories(rmw_files PRIVATE "${PROJECT_SOURCE_DIR}/apps/settings/src" "${PROJECT_SOURCE_DIR}/apps/bar/src")
 target_link_libraries(rmw_files PRIVATE
     rmw::base
     rmw::client

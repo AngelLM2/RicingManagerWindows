@@ -116,7 +116,7 @@ export component FriendsPage inherits ScrollView {
         // Not of one look either: it stays whatever is on the screen.
         Section {
             title: @tr("A friend for the mouse");
-            subtitle: @tr("It runs after the pointer, taps with each click, rolls with the wheel and naps when you rest. Clicks go through it, and it hides in full screen.");
+            subtitle: @tr("It is your pointer: its paw is the tip. It runs with your hand, taps with each click, rolls with the wheel and naps when you rest. In games and full-screen videos the arrow is back.");
 
             buddies := Grid {
                 item-min: 108px;
@@ -154,6 +154,21 @@ export component FriendsPage inherits ScrollView {
             }
 
             if Api.buddy-coats.length > 0: SettingRow {
+                label: @tr("Where it is");
+                VerticalLayout {
+                    alignment: center;
+                    Choice {
+                        model: [@tr("It is the pointer"), @tr("Beside the arrow")];
+                        shown: Api.buddy-pointer ? 0 : 1;
+                        label: @tr("Where it is");
+                        selected(i) => {
+                            Api.buddy-placed(i == 0);
+                        }
+                    }
+                }
+            }
+
+            if Api.buddy-coats.length > 0: SettingRow {
                 label: @tr("Its size");
                 VerticalLayout {
                     alignment: center;
@@ -185,10 +200,10 @@ export component FriendsPage inherits ScrollView {
             }
 
             if Api.buddy-coats.length > 0: SettingRow {
-                label: @tr("A scarf in the look's color");
+                label: @tr("A collar in the look's color");
                 ValueSwitch {
                     shown: Api.buddy-scarf;
-                    accessible-label: @tr("A scarf in the look's color");
+                    accessible-label: @tr("A collar in the look's color");
                     toggled => {
                         Api.buddy-scarfed(self.checked);
                     }

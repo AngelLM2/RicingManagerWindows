@@ -41,6 +41,7 @@ Add-Type -Namespace Rmw -Name Hand -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool MoveWindow(System.IntPtr window, int x, int y, int width, int height, bool paint);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr window);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr window, int command);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PostMessageW(System.IntPtr window, uint message, System.IntPtr w, System.IntPtr l);
 [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern System.IntPtr FindWindowExW(System.IntPtr parent, System.IntPtr after, string type, string title);
 [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern int GetWindowTextW(System.IntPtr window, System.Text.StringBuilder text, int most);
@@ -185,6 +186,9 @@ Start-Process $filesExe -ArgumentList '--data-dir', "`"$data`"", "`"$many`"" | O
 $script:window = @(Our-Windows)[0]; Shot 'many'
 $manyMemory = Memory
 Check 'many:memory' ($manyMemory -lt 60) "$manyMemory MB with 10,000 files"
+[void][Rmw.Hand]::ShowWindow($window, 6); Start-Sleep -Seconds 4; $low = Memory
+[void][Rmw.Hand]::ShowWindow($window, 9); Start-Sleep -Seconds 2; Shot 'many-back'
+Check 'many:gives-back-when-minimized' ($low -le $manyMemory) "$low MB in the taskbar, $(Memory) MB back from it"
 $script:root = $UIA::FromHandle($window)
 Check 'many:counted' (Wait-Until { Says '10000 items' } 8)
 $drawn = (Files-Shown).Count
