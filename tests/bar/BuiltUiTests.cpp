@@ -212,7 +212,7 @@ TEST(BuiltUi, AMenuLongerThanItsPlaceScrolls)
     window->resize(220, 300);
     static_cast<void>(window->picture());
     EXPECT_GT(menu->get_property("want-height")->to_number().value_or(0.0), 800.0);
-    const slint::LogicalPosition low({100.0F, 278.0F});
+    const slint::LogicalPosition low({100.0F, 290.0F});
     const auto press = [&] {
         window->window().dispatch_pointer_move_event(low);
         window->window().dispatch_pointer_press_event(low, slint::PointerEventButton::Left);
@@ -225,7 +225,7 @@ TEST(BuiltUi, AMenuLongerThanItsPlaceScrolls)
     EXPECT_TRUE(menu->invoke("top"));
     static_cast<void>(window->picture());
     press();
-    EXPECT_EQ(chosen, "row7");
+    EXPECT_EQ(chosen, "row8") << "six pixels, and 34 for each row";
     menu->hide();
 }
 
