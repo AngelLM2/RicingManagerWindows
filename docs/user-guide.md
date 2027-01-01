@@ -71,6 +71,9 @@ and island follow each change by themselves.
   panel. Pull the bar's inner edge to make it thicker and its ends to make it longer or shorter; carry the bar along
   its edge, a little away from it, or to another side of the screen. Styles and colors are chosen by looking. **Undo** goes back one step at
   a time.
+- **What you write in the widgets:** click the button of an empty one (*Choose the city*, *Create a habit*...), the **+** of a
+  list, or what is there already (the city's name, the countdown, the note) to change it. The **x** at the end of a line
+  takes it off the list, and the water has a **+** and a **-** while the mouse is on it.
 - **Widgets:** drag one anywhere (they line up with each other); a right click changes its size, what it is made of
   (glass, crystal, smoke, metal, pearl, Aero, a plain color or nothing) and what it shows, or takes it off. Photos without a
   card are prints left on the desktop: a click brings another one. What you write in them is yours: it stays in

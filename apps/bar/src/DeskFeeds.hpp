@@ -81,6 +81,11 @@ protected:
     {
         set(property, slint::interpreter::Value(slint::SharedString(words)));
     }
+    // What its first button says: in a small card, a word.
+    void setStart(std::string_view whole, std::string_view word) const
+    {
+        setText("start", m_context.widget.size == domain::DeskSize::Small ? word : whole);
+    }
     [[nodiscard]] std::string setting(std::string_view key, std::string_view otherwise) const;
     void changeSetting(std::string_view key, domain::Value value);
 

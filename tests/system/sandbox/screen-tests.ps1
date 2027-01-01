@@ -613,6 +613,44 @@ $reads = @([regex]::Matches((Bar-Log), 'glass: the wallpaper of')).Count - $read
 Check 'screen:glass-follows-the-wallpaper' ($r.code -eq 0 -and $light) "$($r.output) light=$(Light-Widgets) read again=$reads"
 Shot 'screen-13-white'
 
+# ---- 7a. what a person writes in the widgets --------------------------------------------------------------------------
+# (v3.2.0: the form did not open at all, in any of them, and no test had ever clicked on one.)
+Add-Type -Namespace Rmw -Name Front -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern System.IntPtr GetForegroundWindow();
+'@
+$own = Join-Path $data 'widgets.json'
+function Own-Text { Get-Content $own -Raw -Encoding UTF8 -ErrorAction SilentlyContinue }
+function Form-Open { @(Ours 'Start').Count -eq 1 -and (Class-Of ([Rmw.Front]::GetForegroundWindow())) -eq 'Start' }
+$list = @(Ours 'Widget' | Where-Object { $_.Left -gt (Screen-Bounds).Width - 440 -and $_.Top -gt 180 -and $_.Top -lt 240 -and $_.Width -gt 300 })[0]
+Check 'write:the-tasks-are-there' ($null -ne $list) "$((Ours 'Widget') -join ' ')"
+if ($list) {
+    # Its card stands 16 px inside of its window; the "+" is at the card's top right.
+    $plus = @(($list.Right - 16 - 30), ($list.Top + 16 + 28))
+    Click $plus[0] $plus[1]
+    Check 'write:the-form-opens' (Wait-Until { Form-Open } 5) "ours: $((Ours 'Start') -join ' '); front: $(Class-Of ([Rmw.Front]::GetForegroundWindow()))"
+    Shot 'screen-7a-form'
+    [System.Windows.Forms.SendKeys]::SendWait('Comprar pao'); Start-Sleep -Milliseconds 300
+    Shot 'screen-7a-written'
+    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+    Check 'write:a-task-is-kept' (Wait-Until { (Own-Text) -match 'Comprar pao' } 6) "$(Own-Text)"
+    Check 'write:the-form-closes' (Wait-Until { -not (Form-Open) } 4) ''
+    Start-Sleep -Milliseconds 600
+    Shot 'screen-7a-task'
+    # Done; then off the list, by the "x" at the end of its line.
+    $line = @(($list.Left + 16 + 120), ($list.Top + 16 + 66))
+    Click $line[0] $line[1]
+    Check 'write:a-click-does-it' (Wait-Until { (Own-Text) -match '"done":\s*true' } 5) "$(Own-Text)"
+    Move-To ($list.Right - 16 - 60) $line[1]; Start-Sleep -Milliseconds 400
+    Click ($list.Right - 16 - 30) $line[1]
+    Check 'write:the-x-takes-it-off' (Wait-Until { (Own-Text) -notmatch 'Comprar pao' } 5) "$(Own-Text)"
+    # Esc: nothing is written.
+    Click $plus[0] $plus[1]
+    [void](Wait-Until { Form-Open } 5)
+    [System.Windows.Forms.SendKeys]::SendWait('nada{ESC}')
+    Check 'write:esc-leaves-it' ((Wait-Until { -not (Form-Open) } 4) -and (Own-Text) -notmatch 'nada') "$(Own-Text)"
+}
+
 # ---- 7b. the companion of the mouse: the person's, whatever the look ------------------------------------------------
 $settingsFile = Join-Path $data 'config\settings.toml'
 function Choose-Buddy([string] $Lines) {

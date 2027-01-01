@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cwctype>
@@ -244,6 +245,7 @@ public:
     CountdownFeed(CountdownFeed&&) = delete;
     CountdownFeed& operator=(CountdownFeed&&) = delete;
 
+    void act(std::string_view /*what*/) override { m_context.ask(0); }
     [[nodiscard]] std::vector<PopupRow> rows() const override
     {
         const bool pt = portuguese();
@@ -1056,7 +1058,7 @@ private:
     {
         if (m_name.empty())
         {
-            return pt ? "Toque para escolher a cidade" : "Click to choose the city";
+            return {}; // its button says it
         }
         if (m_failed == 0)
         {
@@ -1080,6 +1082,9 @@ private:
                                       {"icon", text(weatherIcon(hour.code, hour.day))},
                                       {"degrees", text(degrees(hour.degrees))}});
         }
+        setStart(m_name.empty() ? (pt ? "Escolher a cidade" : "Choose the city")
+                                : (pt ? "Trocar a cidade" : "Another city"),
+                 pt ? "Cidade" : "City");
         const std::string city = m_name.substr(0, m_name.find(','));
         set("weather",
             Value(Struct{{"city", text(city)},
@@ -1107,6 +1112,14 @@ private:
 // ---- the person's own
 // ----------------------------------------------------------------------------------------
 
+// "3", of a row; none: farther than any.
+std::size_t numberIn(std::string_view words) noexcept
+{
+    std::size_t number = 0;
+    const auto read = std::from_chars(words.data(), words.data() + words.size(), number);
+    return read.ec == std::errc{} ? number : static_cast<std::size_t>(-1);
+}
+
 class HabitsFeed final : public DeskFeed
 {
 public:
@@ -1115,7 +1128,8 @@ public:
     {
         const bool pt = portuguese();
         setText("heading", pt ? "H\u00E1bitos" : "Habits");
-        setText("empty", pt ? "Toque em + para criar o primeiro." : "Click + for the first one.");
+        setText("empty", pt ? "O que voc\u00EA quer fazer todo dia?" : "What do you want to do every day?");
+        setStart(pt ? "Criar um h\u00E1bito" : "Create a habit", pt ? "Criar" : "New");
         show();
         m_subscription = Personal::instance().subscribe([this] { show(); });
         m_timer.start(slint::TimerMode::Repeated, 30s, [this] {
@@ -1131,7 +1145,7 @@ public:
     HabitsFeed(HabitsFeed&&) = delete;
     HabitsFeed& operator=(HabitsFeed&&) = delete;
 
-    void act(std::string_view /*what*/) override { m_context.ask(0); }
+    void act(std::string_view what) override { chosen(what); }
     void toggle(int index) override
     {
         Personal::instance().change([&](PersonalData& data) {
@@ -1174,7 +1188,7 @@ public:
         }
         else if (id.starts_with("drop:"))
         {
-            const auto which = static_cast<std::size_t>(id[5] - '0');
+            const std::size_t which = numberIn(id.substr(5));
             Personal::instance().change([&](PersonalData& data) {
                 if (which < data.habits.size())
                 {
@@ -1249,8 +1263,8 @@ public:
     {
         const bool pt = portuguese();
         setText("heading", pt ? "Tarefas" : "Tasks");
-        setText("empty", pt ? "Nada por fazer. Toque em + para anotar algo."
-                            : "Nothing to do. Click + to write something down.");
+        setText("empty", pt ? "Nada por fazer." : "Nothing to do.");
+        setStart(pt ? "Anotar uma tarefa" : "Write one down", pt ? "Anotar" : "Write");
         show();
         m_subscription = Personal::instance().subscribe([this] { show(); });
     }
@@ -1260,7 +1274,7 @@ public:
     TasksFeed(TasksFeed&&) = delete;
     TasksFeed& operator=(TasksFeed&&) = delete;
 
-    void act(std::string_view /*what*/) override { m_context.ask(0); }
+    void act(std::string_view what) override { chosen(what); }
     void toggle(int index) override
     {
         Personal::instance().change([&](PersonalData& data) {
@@ -1282,6 +1296,16 @@ public:
         if (id == "add")
         {
             m_context.ask(0);
+        }
+        else if (id.starts_with("drop:"))
+        {
+            const std::size_t which = numberIn(id.substr(5));
+            Personal::instance().change([&](PersonalData& data) {
+                if (which < data.tasks.size())
+                {
+                    data.tasks.erase(data.tasks.begin() + static_cast<std::ptrdiff_t>(which));
+                }
+            });
         }
         else if (id == "clear")
         {
@@ -1344,7 +1368,7 @@ public:
     WaterFeed(WaterFeed&&) = delete;
     WaterFeed& operator=(WaterFeed&&) = delete;
 
-    void act(std::string_view /*what*/) override { drink(1); }
+    void act(std::string_view what) override { drink(what == "less" ? -1 : 1); }
     void dressed(const domain::Color& ink, const domain::Color& accent) override
     {
         m_ink = ink;
@@ -1482,7 +1506,7 @@ public:
     explicit NoteFeed(Context context)
         : DeskFeed(std::move(context))
     {
-        setText("empty", portuguese() ? "Toque para escrever um recado" : "Click to write a note");
+        setStart(portuguese() ? "Escrever um recado" : "Write a note", portuguese() ? "Escrever" : "Write");
         show();
         m_subscription = Personal::instance().subscribe([this] { show(); });
     }

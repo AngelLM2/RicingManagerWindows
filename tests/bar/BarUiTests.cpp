@@ -409,6 +409,78 @@ TEST(BarSurface, AnAppIsCarriedToAnotherPlaceOfTheDock)
     EXPECT_EQ(carried, (std::vector<std::pair<int, int>>{{0, 3}}));
 }
 
+TEST(BarSurface, TheFormTakesWhatIsWritten)
+{
+    // (Up to v3.2.0 it did not compile, and nobody was told: no widget could be given a city, a task or a
+    // note.)
+    auto instance = compile(std::string(rmw::barapp::uiSource("prompt")));
+    const auto words = [](std::string_view text) { return Value(slint::SharedString(text)); };
+    ASSERT_TRUE(instance->set_property("heading", words("Which city?")));
+    ASSERT_TRUE(instance->set_property("sign", words("partly")));
+    ASSERT_TRUE(instance->set_property("label-1", words("City")));
+    ASSERT_TRUE(instance->set_property("save", words("Save")));
+    int accepted = 0;
+    int dismissed = 0;
+    std::vector<int> chosen;
+    ASSERT_TRUE(instance->set_callback("accepted", [&](std::span<const Value>) {
+        ++accepted;
+        return Value();
+    }));
+    ASSERT_TRUE(instance->set_callback("dismiss", [&](std::span<const Value>) {
+        ++dismissed;
+        return Value();
+    }));
+    ASSERT_TRUE(instance->set_callback("chosen", [&](std::span<const Value> arguments) {
+        chosen.push_back(static_cast<int>(arguments[0].to_number().value_or(-1.0)));
+        return Value();
+    }));
+    instance->show();
+    const auto length = [&](const char* property) {
+        return static_cast<std::uint32_t>(instance->get_property(property)->to_number().value_or(0.0));
+    };
+    EXPECT_GT(length("want-height"), 100U);
+    HeadlessPlatform::last->resize(length("want-width"), length("want-height"));
+    Surface surface;
+    HeadlessPlatform::last->draw(surface, false, matteOf(instance, "tint"));
+    auto& window = HeadlessPlatform::last->window();
+    window.dispatch_window_active_changed_event(true);
+    ASSERT_TRUE(instance->invoke("start", {}).has_value());
+    const auto press = [&](const slint::SharedString& key) {
+        window.dispatch_key_press_event(key);
+        window.dispatch_key_release_event(key);
+    };
+    const auto named = [](std::u8string_view key) {
+        return slint::SharedString(std::string_view(reinterpret_cast<const char*>(key.data()), key.size()));
+    };
+    for (const char* const letter : {"S", "\u00e3", "o", " ", "P", "a", "u", "l", "o"})
+    {
+        press(slint::SharedString(letter));
+    }
+    EXPECT_EQ(std::string(*instance->get_property("value-1")->to_string()), "S\u00e3o Paulo");
+    press(named(slint::platform::key_codes::Return));
+    EXPECT_EQ(accepted, 1) << "Enter is enough, with one field";
+    // The cities of that name: one is clicked.
+    auto cities = std::make_shared<slint::VectorModel<Value>>();
+    cities->push_back(words("Sao Paulo, Brazil"));
+    cities->push_back(words("Sao Paulo, Portugal"));
+    const auto before = length("want-height");
+    ASSERT_TRUE(instance->set_property("choices", Value(std::shared_ptr<slint::Model<Value>>(cities))));
+    HeadlessPlatform::last->draw(surface, false, matteOf(instance, "tint"));
+    EXPECT_GT(length("want-height"), before + 60U);
+    HeadlessPlatform::last->resize(length("want-width"), length("want-height"));
+    HeadlessPlatform::last->draw(surface, false, matteOf(instance, "tint"));
+    for (float y = 100.0F; y < static_cast<float>(length("want-height")) - 70.0F && chosen.empty(); y += 8.0F)
+    {
+        const slint::LogicalPosition at({160.0F, y});
+        window.dispatch_pointer_move_event(at);
+        window.dispatch_pointer_press_event(at, slint::PointerEventButton::Left);
+        window.dispatch_pointer_release_event(at, slint::PointerEventButton::Left);
+    }
+    EXPECT_EQ(chosen, std::vector<int>{0});
+    press(named(slint::platform::key_codes::Escape));
+    EXPECT_EQ(dismissed, 1);
+}
+
 TEST(BarSurface, ADockBeingEditedIsAsLongAsItsPieces)
 {
     // On a desktop PC the battery shows nothing on the bar, and has a tile while the bar is edited: the first

@@ -79,7 +79,7 @@ void Prompt::open(const PanelLook& look, const PanelAnchor& anchor, Ask ask, con
     const domain::Color on = inkOver({look.accent.red(), look.accent.green(), look.accent.blue(), 255});
     instance->set_property("on", Value(slint::Brush(slint::Color::from_rgb_uint8(on.r, on.g, on.b))));
     instance->set_property("heading", text(m_ask.heading));
-    instance->set_property("icon", text(m_ask.icon));
+    instance->set_property("sign", text(m_ask.icon));
     instance->set_property("save",
                            text(m_ask.save.empty() ? (portuguese() ? "Salvar" : "Save") : m_ask.save));
     instance->set_property("label-1", text(m_ask.label1));
