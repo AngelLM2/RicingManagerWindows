@@ -47,7 +47,7 @@ Result<OpenedPicture> openPicture(std::span<const std::byte> file, std::uint32_t
     {
         return fail(ErrorCode::LimitExceeded, "the picture is too large");
     }
-    wil::com_ptr_nothrow<IWICBitmapSource> source = frame.query<IWICBitmapSource>();
+    wil::com_ptr_nothrow<IWICBitmapSource> source = frame.try_query<IWICBitmapSource>();
     OpenedPicture picture;
     const UINT longest = std::max(width, height);
     picture.width = longest > enough ? std::max(1U, width * enough / longest) : width;
@@ -59,7 +59,7 @@ Result<OpenedPicture> openPicture(std::span<const std::byte> file, std::uint32_t
         hr = SUCCEEDED(hr)
                  ? scaler->Initialize(source.get(), picture.width, picture.height, WICBitmapInterpolationModeFant)
                  : hr;
-        source = SUCCEEDED(hr) ? scaler.query<IWICBitmapSource>() : source;
+        source = SUCCEEDED(hr) ? scaler.try_query<IWICBitmapSource>() : source;
     }
     wil::com_ptr_nothrow<IWICFormatConverter> converter;
     hr = SUCCEEDED(hr) ? factory->CreateFormatConverter(&converter) : hr;
