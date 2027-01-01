@@ -670,7 +670,7 @@ export component AppWindow inherits Window {
 
         // The original Windows is kept, and one click brings it back: always in sight. In words where they fit whole.
         kept := HorizontalLayout {
-            property <bool> fits: self.preferred-width <= foot.beside;
+            property <bool> fits: !Api.slim && self.preferred-width <= foot.beside; // (over the icons at the side, no)
             visible: self.fits;
             x: foot.edge;
             y: 8px;
