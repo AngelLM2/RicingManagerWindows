@@ -216,7 +216,8 @@ void run(const std::shared_ptr<Shared>& shared)
     wil::com_ptr<IMMDeviceEnumerator> devices;
     wil::com_ptr<DeviceCallback> deviceCallback;
     deviceCallback.attach(new DeviceCallback(shared));
-    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(devices.put()))) ||
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(devices.put()))) ||
         FAILED(devices->RegisterEndpointNotificationCallback(deviceCallback.get())))
     {
         devices.reset(); // a lost device is still noticed, when its volume cannot be read
@@ -230,8 +231,9 @@ void run(const std::shared_ptr<Shared>& shared)
         std::function<void(const VolumeState&)> listener;
         {
             std::unique_lock lock(shared->mutex);
-            shared->wake.wait_for(
-                lock, 10s, [&] { return !shared->alive || shared->changed || shared->otherDevice || !shared->commands.empty(); });
+            shared->wake.wait_for(lock, 10s, [&] {
+                return !shared->alive || shared->changed || shared->otherDevice || !shared->commands.empty();
+            });
             if (!shared->alive)
             {
                 break;

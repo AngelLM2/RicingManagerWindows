@@ -14,6 +14,7 @@
 #include <cstring>
 #include <mutex>
 #include <span>
+#include <type_traits>
 #include <utility>
 
 // Windows' Native Wifi. Nothing here writes a network's name or its password to the log.
@@ -101,7 +102,6 @@ bool soundsLikeTheKey(DWORD reason) noexcept
     case WLAN_REASON_CODE_MSMSEC_KEY_SUCCESS_TIMEOUT:
     case WLAN_REASON_CODE_MSMSEC_PROFILE_PASSPHRASE_CHAR:
     case WLAN_REASON_CODE_MSMSEC_PROFILE_PSK_LENGTH:
-    case WLAN_REASON_CODE_MSM_SECURITY_MISSING:
     case WLAN_REASON_CODE_SECURITY_TIMEOUT:
         return true;
     default:

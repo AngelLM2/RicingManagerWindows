@@ -45,7 +45,7 @@ public:
         {
             return std::nullopt;
         }
-        return std::clamp(static_cast<int>(V_I4(&number)), 0, 100);
+        return std::clamp(static_cast<int>(number.lVal), 0, 100);
     }
 
     bool set(int percent) override
@@ -58,7 +58,7 @@ public:
         const auto name = wil::make_bstr_nothrow(L"WmiMonitorBrightnessMethods");
         const auto method = wil::make_bstr_nothrow(L"WmiSetBrightness");
         if (!screen || !name || !method ||
-            FAILED(screen->Get(L"__PATH", 0, path.addressof(), nullptr, nullptr)) || V_VT(&path) != VT_BSTR ||
+            FAILED(screen->Get(L"__PATH", 0, path.addressof(), nullptr, nullptr)) || path.vt != VT_BSTR ||
             FAILED(m_services->GetObject(name.get(), 0, nullptr, methods.put(), nullptr)) ||
             FAILED(methods->GetMethod(method.get(), 0, signature.put(), nullptr)) || !signature ||
             FAILED(signature->SpawnInstance(0, arguments.put())))
@@ -74,7 +74,7 @@ public:
         V_UI1(&level) = static_cast<BYTE>(std::clamp(percent, 0, 100));
         return SUCCEEDED(arguments->Put(L"Timeout", 0, &timeout, 0)) &&
                SUCCEEDED(arguments->Put(L"Brightness", 0, &level, 0)) &&
-               SUCCEEDED(m_services->ExecMethod(V_BSTR(&path), method.get(), 0, nullptr, arguments.get(),
+               SUCCEEDED(m_services->ExecMethod(path.bstrVal, method.get(), 0, nullptr, arguments.get(),
                                                 nullptr, nullptr));
     }
 
