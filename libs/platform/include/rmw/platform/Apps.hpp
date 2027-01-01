@@ -35,6 +35,14 @@ void launchAppInBackground(std::string id, std::string who);
 // thread of its own, like launchAppInBackground().
 void launchAnotherInBackground(std::wstring identity, std::string who);
 
+// The same, as administrator: Windows asks first, in front of everything, and a "no" is nobody's failure.
+// `id`: installedApps()'s, or "" for what runs without being in Start, by its `identity`.
+void launchAsAdminInBackground(std::string id, std::wstring identity, std::string who);
+// Whether Windows would open it so (most Store apps it would not), for a menu that cannot wait for the answer:
+// what is known, or a good guess the first time. askAdmin() finds out meanwhile, once for each.
+void askAdmin(std::string id, std::wstring identity);
+[[nodiscard]] bool opensAsAdmin(std::string_view id, std::wstring_view identity);
+
 // The id installedApps() has for the app `identity` names, or "": told to `found` on a thread of its own.
 void findAppInBackground(std::wstring identity, std::function<void(std::string id)> found);
 

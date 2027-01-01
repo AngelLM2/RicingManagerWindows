@@ -691,11 +691,17 @@ void StartMenu::more(std::string_view id)
     std::vector<PopupRow> rows = {
         {.label = app->name, .heading = true},
         {.id = "open", .label = pt ? "Abrir" : "Open", .icon = "play"},
+        {.id = "admin", .label = pt ? "Abrir como administrador" : "Open as administrator", .icon = "shield"},
         {.id = "pin",
          .label = pinned ? (pt ? "Tirar dos fixados" : "Unpin") : (pt ? "Fixar" : "Pin"),
          .icon = "pin",
          .checked = pinned},
     };
+    platform::askAdmin(std::string(id), {});
+    if (!platform::opensAsAdmin(id, {}))
+    {
+        std::erase_if(rows, [](const PopupRow& row) { return row.id == "admin"; });
+    }
     PanelLook look = m_look;
     const PanelAnchor anchor = anchorAtMouse(look.edge);
     m_asking = true;
@@ -705,6 +711,12 @@ void StartMenu::more(std::string_view id)
             if (chosen == "open")
             {
                 launch(id);
+                return;
+            }
+            if (chosen == "admin")
+            {
+                hide();
+                platform::launchAsAdminInBackground(id, {}, "start menu");
                 return;
             }
             if (pinned)

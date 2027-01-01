@@ -83,6 +83,12 @@ public:
             {
                 m_hovered = m_keys[static_cast<std::size_t>(*number)];
                 Tooltip::instance().rest([this] { return tip(); });
+                // (Known by the time its menu is asked for.)
+                if (static_cast<std::size_t>(*number) < m_groups.size())
+                {
+                    const Group& under = m_groups[static_cast<std::size_t>(*number)];
+                    platform::askAdmin(under.pinnedId, under.raw);
+                }
             }
             else if (!over)
             {
@@ -378,6 +384,13 @@ private:
 
     void open(const Group& group)
     {
+        // As on Windows' taskbar: with Ctrl and Shift held, as administrator.
+        if (GetKeyState(VK_CONTROL) < 0 && GetKeyState(VK_SHIFT) < 0 &&
+            platform::opensAsAdmin(group.pinnedId, group.raw))
+        {
+            platform::launchAsAdminInBackground(group.pinnedId, group.raw, "bar: dock");
+            return;
+        }
         if (group.windows.empty())
         {
             folders::launch(group.pinnedId, "bar: dock");
@@ -441,6 +454,13 @@ private:
                         .label = group.windows.empty() ? (pt ? "Abrir" : "Open")
                                                        : (pt ? "Abrir outra janela" : "Open another window"),
                         .icon = "plus"});
+        platform::askAdmin(group.pinnedId, group.raw);
+        if (platform::opensAsAdmin(group.pinnedId, group.raw))
+        {
+            rows.push_back({.id = "admin",
+                            .label = pt ? "Abrir como administrador" : "Open as administrator",
+                            .icon = "shield"});
+        }
         if (!group.pinnedId.empty())
         {
             rows.push_back(
@@ -470,6 +490,10 @@ private:
         if (id == "new")
         {
             openAnother(group);
+        }
+        else if (id == "admin")
+        {
+            platform::launchAsAdminInBackground(group.pinnedId, group.raw, "bar: dock");
         }
         else if (id == "close")
         {

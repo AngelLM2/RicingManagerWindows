@@ -1,4 +1,5 @@
 #include "rmw/domain/MonitorSelector.hpp"
+#include "rmw/platform/Apps.hpp"
 #include "rmw/platform/FileSystem.hpp"
 #include "rmw/platform/Win32Ports.hpp"
 
@@ -8,7 +9,9 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
@@ -127,6 +130,22 @@ std::vector<std::byte> edidSample(std::uint32_t serial, std::string_view serialT
         descriptor(72, 0xFF, serialText);
     }
     return edid;
+}
+
+TEST(OpenAsAdministrator, IsOfferedForWhatWindowsWouldOpenSo)
+{
+    using namespace std::chrono_literals;
+    // A guess, before anybody asked: programs yes, the Store's apps no, and never a way to somewhere.
+    EXPECT_TRUE(rmw::platform::opensAsAdmin("Some.Program", L""));
+    EXPECT_FALSE(rmw::platform::opensAsAdmin("Some.App_abcdef!App", L""));
+    EXPECT_FALSE(rmw::platform::opensAsAdmin("", LR"(..\..\somewhere)"));
+    EXPECT_FALSE(rmw::platform::opensAsAdmin("", L""));
+    std::array<wchar_t, MAX_PATH> system{};
+    ASSERT_GT(GetSystemDirectoryW(system.data(), static_cast<UINT>(system.size())), 0U);
+    const std::wstring folder(system.data());
+    rmw::platform::askAdmin("", folder + L"\\cmd.exe");
+    std::this_thread::sleep_for(4s); // the shell makes the whole menu
+    EXPECT_TRUE(rmw::platform::opensAsAdmin("", folder + L"\\cmd.exe"));
 }
 
 TEST(MonitorIdentity, FollowsTheLevelsOfAdr0004)

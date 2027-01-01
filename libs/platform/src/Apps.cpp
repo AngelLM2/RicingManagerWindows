@@ -19,6 +19,9 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <map>
+#include <mutex>
+#include <optional>
 #include <thread>
 
 namespace rmw::platform
@@ -249,6 +252,194 @@ void launchAnotherInBackground(std::wstring identity, std::string who)
         }
         return shellOpen(identity, {});
     });
+}
+
+namespace
+{
+
+// Its own program, when that is what it is known by.
+bool isProgram(std::wstring_view identity)
+{
+    const std::filesystem::path program(identity);
+    return program.is_absolute() && comparableAppId(program.extension().native()) == L".exe";
+}
+
+// What the shell opens for it: in Start by its id, else its own program.
+std::wstring targetOf(std::string_view id, const std::wstring& identity)
+{
+    if (!id.empty())
+    {
+        return L"shell:AppsFolder\\" + utf8To16Lossy(id);
+    }
+    if (isProgram(identity))
+    {
+        return identity;
+    }
+    // (A window says its own id: a name, and never a way to somewhere.)
+    const bool name = !identity.empty() && identity.find_first_of(L"\\/") == std::wstring::npos;
+    return name ? L"shell:AppsFolder\\" + identity : std::wstring();
+}
+
+// The verb is in its menu, as Explorer would show it.
+bool hasRunas(const std::wstring& target)
+{
+    wil::com_ptr_nothrow<IShellItem> item;
+    wil::com_ptr_nothrow<IContextMenu> menu;
+    if (FAILED(SHCreateItemFromParsingName(target.c_str(), nullptr, IID_PPV_ARGS(item.put()))) ||
+        FAILED(item->BindToHandler(nullptr, BHID_SFUIObject, IID_PPV_ARGS(menu.put()))))
+    {
+        return false;
+    }
+    const wil::unique_hmenu shown(CreatePopupMenu());
+    constexpr UINT kFirst = 1;
+    constexpr UINT kLast = 0x7FFF;
+    if (!shown || FAILED(menu->QueryContextMenu(shown.get(), 0, kFirst, kLast, CMF_NORMAL)))
+    {
+        return false;
+    }
+    for (int i = 0; i < GetMenuItemCount(shown.get()); ++i)
+    {
+        const UINT command = GetMenuItemID(shown.get(), i);
+        wchar_t verb[64] = {};
+        if (command >= kFirst && command <= kLast &&
+            SUCCEEDED(menu->GetCommandString(command - kFirst, GCS_VERBW, nullptr, reinterpret_cast<char*>(verb),
+                                             static_cast<UINT>(std::size(verb)))) &&
+            _wcsicmp(verb, L"runas") == 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+struct Known
+{
+    std::mutex mutex;
+    std::map<std::wstring, std::optional<bool>> answers; // nothing: being asked
+};
+Known& known()
+{
+    static Known one;
+    return one;
+}
+
+// Windows asks in front of everything only for a window that is there: without one its question waits behind,
+// as a light on a taskbar nobody sees. Invisible, under the mouse that has just clicked.
+class Front
+{
+public:
+    Front()
+    {
+        POINT at{};
+        GetCursorPos(&at);
+        m_window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT, L"Static", L"", WS_POPUP, at.x,
+                                   at.y, 1, 1, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+        if (m_window != nullptr)
+        {
+            SetLayeredWindowAttributes(m_window, 0, 0, LWA_ALPHA);
+            ShowWindow(m_window, SW_SHOW);
+            SetForegroundWindow(m_window);
+        }
+    }
+    ~Front()
+    {
+        if (m_window != nullptr)
+        {
+            DestroyWindow(m_window);
+        }
+    }
+    Front(const Front&) = delete;
+    Front& operator=(const Front&) = delete;
+    Front(Front&&) = delete;
+    Front& operator=(Front&&) = delete;
+    [[nodiscard]] HWND window() const noexcept { return m_window; }
+
+private:
+    HWND m_window = nullptr;
+};
+
+} // namespace
+
+void launchAsAdminInBackground(std::string id, std::wstring identity, std::string who)
+{
+    inBackground(std::move(who), [id = std::move(id), identity = std::move(identity)]() -> Result<void> {
+        std::string found = id;
+        if (!id.empty() || !isProgram(identity))
+        {
+            auto apps = enumerate();
+            if (!apps)
+            {
+                return std::unexpected(std::move(apps.error()));
+            }
+            const std::wstring wanted = comparableAppId(identity);
+            const auto app = std::ranges::find_if(*apps, [&](const InstalledApp& one) {
+                return id.empty() ? comparableAppId(utf8To16Lossy(one.id)) == wanted : one.id == id;
+            });
+            if (app == apps->end())
+            {
+                return fail(ErrorCode::NotFound, "Start does not list it");
+            }
+            found = app->id;
+        }
+        const std::wstring target = targetOf(found, identity);
+        if (target.empty())
+        {
+            return fail(ErrorCode::NotFound, "nobody knows what program it is");
+        }
+        const Front front;
+        SHELLEXECUTEINFOW info{};
+        info.cbSize = sizeof(info);
+        info.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+        info.hwnd = front.window();
+        info.lpVerb = L"runas";
+        info.lpFile = target.c_str();
+        info.nShow = SW_SHOWNORMAL;
+        if (ShellExecuteExW(&info) == FALSE && GetLastError() != ERROR_CANCELLED)
+        {
+            return std::unexpected(
+                win32Error(GetLastError(), std::format("open {} as administrator", utf16To8Lossy(target))));
+        }
+        return {};
+    });
+}
+
+void askAdmin(std::string id, std::wstring identity)
+{
+    std::wstring target = targetOf(id, identity);
+    if (target.empty())
+    {
+        return;
+    }
+    {
+        const std::scoped_lock lock(known().mutex);
+        if (!known().answers.try_emplace(target).second)
+        {
+            return;
+        }
+    }
+    inBackground("apps", [target = std::move(target)]() -> Result<void> {
+        const bool has = hasRunas(target);
+        const std::scoped_lock lock(known().mutex);
+        known().answers[target] = has;
+        return {};
+    });
+}
+
+bool opensAsAdmin(std::string_view id, std::wstring_view identity)
+{
+    const std::wstring target = targetOf(id, std::wstring(identity));
+    if (target.empty())
+    {
+        return false;
+    }
+    {
+        const std::scoped_lock lock(known().mutex);
+        if (const auto answer = known().answers.find(target); answer != known().answers.end() && answer->second)
+        {
+            return *answer->second;
+        }
+    }
+    return target.find(L'!') == std::wstring::npos; // "Package_family!App": from the Store
 }
 
 std::wstring comparableAppId(std::wstring_view id)
