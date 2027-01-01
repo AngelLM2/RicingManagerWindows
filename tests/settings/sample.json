@@ -1,0 +1,1536 @@
+{
+ "Api": {
+  "page": "home",
+  "version": "1.9.0",
+  "connected": true,
+  "look": {
+   "alert": "$#F7768E",
+   "dark": true,
+   "bg": "$#1A1B26",
+   "panel": "$#24283B",
+   "line": "$#3A4060",
+   "ink": "$#DDE3FB",
+   "dim": "$#A3ADD3",
+   "accent": "$#7AA2F7",
+   "on": "$#10131F",
+   "accent2": "$#BB9AF7",
+   "accent3": "$#F7768E"
+  },
+  "edit-look": {
+   "alert": "$#F7768E",
+   "dark": true,
+   "bg": "$#1A1B26",
+   "panel": "$#24283B",
+   "line": "$#3A4060",
+   "ink": "$#DDE3FB",
+   "dim": "$#A3ADD3",
+   "accent": "$#7AA2F7",
+   "on": "$#10131F",
+   "accent2": "$#BB9AF7",
+   "accent3": "$#F7768E"
+  },
+  "edit-name": "Tokyo Midnight",
+  "edit-folder": "C:\\Rices\\tokyo",
+  "edit-active": true,
+  "editing": true,
+  "active-name": "Tokyo Midnight",
+  "active-folder": "C:\\Rices\\tokyo",
+  "original-captured": true,
+  "original-when": "3 May, 21:10",
+  "managed": [
+   "appearance",
+   "wallpaper",
+   "cursors",
+   "bar"
+  ],
+  "managed-names": "Appearance \u00b7 Wallpaper \u00b7 Cursors \u00b7 Bar",
+  "can-undo": true,
+  "status-lines": [
+   {
+    "key": "bar",
+    "state": "running",
+    "detail": ""
+   },
+   {
+    "key": "video",
+    "state": "off",
+    "detail": ""
+   },
+   {
+    "key": "plugins",
+    "state": "running",
+    "detail": "3"
+   }
+  ],
+  "history": [
+   {
+    "id": 3,
+    "label": "Tokyo Midnight",
+    "when": "today, 20:14"
+   },
+   {
+    "id": 2,
+    "label": "Sakura Dawn",
+    "when": "yesterday, 09:02"
+   }
+  ],
+  "rices": [
+   {
+    "name": "Tokyo Midnight",
+    "folder": "C:\\Rices\\tokyo",
+    "author": "Ricing Manager",
+    "problem": "",
+    "active": true,
+    "shareable": true,
+    "remembered": false,
+    "description": "A quiet night city: deep blue, one bright moon.",
+    "look": {
+     "alert": "$#F7768E",
+     "dark": true,
+     "bg": "$#1A1B26",
+     "panel": "$#24283B",
+     "line": "$#3A4060",
+     "ink": "$#DDE3FB",
+     "dim": "$#A3ADD3",
+     "accent": "$#7AA2F7",
+     "on": "$#10131F",
+     "accent2": "$#BB9AF7",
+     "accent3": "$#F7768E"
+    },
+    "bar": {
+     "position": 1,
+     "thickness": 48,
+     "length": 1.0,
+     "auto": false,
+     "radius": 14,
+     "gap": 8,
+     "opacity": 0.88,
+     "left": [
+      "start",
+      "workspaces"
+     ],
+     "center": [
+      "windows"
+     ],
+     "right": [
+      "media",
+      "volume",
+      "battery",
+      "clock"
+     ],
+     "shown": true,
+     "tint": "$#1A1B26",
+     "ink": "$#DDE3FB"
+    },
+    "colors": [
+     "$#7AA2F7",
+     "$#BB9AF7",
+     "$#F7768E",
+     "$#DDE3FB",
+     "$#24283B"
+    ]
+   },
+   {
+    "name": "Diva Stage",
+    "folder": "C:\\Rices\\diva",
+    "author": "Ricing Manager",
+    "problem": "",
+    "active": false,
+    "shareable": true,
+    "remembered": false,
+    "description": "A stage of teal and pink, with a dock that grows under the pointer.",
+    "look": {
+     "alert": "$#7B5CFF",
+     "dark": true,
+     "bg": "$#0B1026",
+     "panel": "$#161D3D",
+     "line": "$#2C3768",
+     "ink": "$#E8FCFF",
+     "dim": "$#A4B6D6",
+     "accent": "$#2CD5C4",
+     "on": "$#04211E",
+     "accent2": "$#FF4FA3",
+     "accent3": "$#7B5CFF"
+    },
+    "bar": {
+     "position": 1,
+     "thickness": 62,
+     "length": 0.6,
+     "auto": true,
+     "radius": 22,
+     "gap": 10,
+     "opacity": 0.86,
+     "left": [
+      "start"
+     ],
+     "center": [
+      "dock"
+     ],
+     "right": [
+      "separator",
+      "tray"
+     ],
+     "shown": true,
+     "tint": "$#0B1026",
+     "ink": "$#E8FCFF"
+    },
+    "colors": [
+     "$#2CD5C4",
+     "$#FF4FA3",
+     "$#7B5CFF",
+     "$#E8FCFF",
+     "$#161D3D"
+    ]
+   },
+   {
+    "name": "Sakura Dawn",
+    "folder": "C:\\Rices\\sakura",
+    "author": "Ricing Manager",
+    "problem": "",
+    "active": false,
+    "shareable": true,
+    "remembered": false,
+    "description": "Paper, petals and a small island at the top.",
+    "look": {
+     "alert": "$#D7827E",
+     "dark": false,
+     "bg": "$#FAF4ED",
+     "panel": "$#FFFDF9",
+     "line": "$#E3D5CB",
+     "ink": "$#453F62",
+     "dim": "$#6A6484",
+     "accent": "$#A3506A",
+     "on": "$#FFFAF3",
+     "accent2": "$#286983",
+     "accent3": "$#D7827E"
+    },
+    "bar": {
+     "position": 0,
+     "thickness": 36,
+     "length": 0.5,
+     "auto": true,
+     "radius": 18,
+     "gap": 8,
+     "opacity": 0.95,
+     "left": [
+      "clock"
+     ],
+     "center": [
+      "media"
+     ],
+     "right": [
+      "battery"
+     ],
+     "shown": true,
+     "tint": "$#FAF4ED",
+     "ink": "$#453F62"
+    },
+    "colors": [
+     "$#A3506A",
+     "$#286983",
+     "$#D7827E",
+     "$#453F62",
+     "$#FFFDF9"
+    ]
+   },
+   {
+    "name": "Mocha Kawaii",
+    "folder": "C:\\Rices\\mocha",
+    "author": "Ricing Manager",
+    "problem": "",
+    "active": false,
+    "shareable": true,
+    "remembered": false,
+    "description": "Warm dark chocolate with a bar standing at the side.",
+    "look": {
+     "alert": "$#FAB387",
+     "dark": true,
+     "bg": "$#1E1E2E",
+     "panel": "$#2A2B40",
+     "line": "$#44465F",
+     "ink": "$#E4E9FB",
+     "dim": "$#ABB2CE",
+     "accent": "$#F5C2E7",
+     "on": "$#3A1F33",
+     "accent2": "$#94E2D5",
+     "accent3": "$#FAB387"
+    },
+    "bar": {
+     "position": 2,
+     "thickness": 56,
+     "length": 1.0,
+     "auto": false,
+     "radius": 16,
+     "gap": 8,
+     "opacity": 0.95,
+     "left": [
+      "start",
+      "workspaces"
+     ],
+     "center": [
+      "windows"
+     ],
+     "right": [
+      "volume",
+      "battery",
+      "clock"
+     ],
+     "shown": true,
+     "tint": "$#1E1E2E",
+     "ink": "$#E4E9FB"
+    },
+    "colors": [
+     "$#F5C2E7",
+     "$#94E2D5",
+     "$#FAB387",
+     "$#E4E9FB",
+     "$#2A2B40"
+    ]
+   }
+  ],
+  "seen-index": 0,
+  "accent": "#7AA2F7",
+  "theme-mode": 4,
+  "light-at": "07:00",
+  "dark-at": "19:00",
+  "palette-colors": [
+   {
+    "color": "$#7AA2F7",
+    "hex": "#7AA2F7"
+   },
+   {
+    "color": "$#BB9AF7",
+    "hex": "#BB9AF7"
+   },
+   {
+    "color": "$#F7768E",
+    "hex": "#F7768E"
+   },
+   {
+    "color": "$#DDE3FB",
+    "hex": "#DDE3FB"
+   },
+   {
+    "color": "$#A3ADD3",
+    "hex": "#A3ADD3"
+   },
+   {
+    "color": "$#3A4060",
+    "hex": "#3A4060"
+   },
+   {
+    "color": "$#24283B",
+    "hex": "#24283B"
+   },
+   {
+    "color": "$#1A1B26",
+    "hex": "#1A1B26"
+   }
+  ],
+  "transparency": 1,
+  "windows-corners": 1,
+  "windows-backdrop": 2,
+  "windows-border": "palette.blue",
+  "monitors": [
+   {
+    "key": "A",
+    "label": "DELL U2723",
+    "primary": true,
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1,
+    "rule": 0
+   }
+  ],
+  "match-choices": [
+   "all",
+   "primary"
+  ],
+  "match-labels": [
+   "Every monitor",
+   "Main monitor"
+  ],
+  "rules": [
+   {
+    "match": "all",
+    "match-index": 0,
+    "match-label": "Every monitor",
+    "kind": 0,
+    "source": "wallpapers/city.png",
+    "fit": 0,
+    "color": "#1A1B26",
+    "contrast": 1,
+    "saturation": 1,
+    "speed": 1,
+    "vignette": 0.2,
+    "parallax": 0.3,
+    "live": true,
+    "particles": [
+     {
+      "kind": 1,
+      "color": "",
+      "count": 60,
+      "size": 1,
+      "speed": 0.5,
+      "glow": true
+     }
+    ]
+   }
+  ],
+  "selected-rule": 0,
+  "has-wallpaper": true,
+  "cursors-managed": true,
+  "cursors-source": "cursors/Bibata (12 files)",
+  "cursor-previews": [
+   {
+    "role": "Normal",
+    "image": "img:apps/settings/ui/icons/cursor.svg"
+   },
+   {
+    "role": "Help",
+    "image": "img:apps/settings/ui/icons/cursor.svg"
+   },
+   {
+    "role": "Busy",
+    "image": "img:apps/settings/ui/icons/cursor.svg"
+   },
+   {
+    "role": "Text",
+    "image": "img:apps/settings/ui/icons/cursor.svg"
+   },
+   {
+    "role": "Link",
+    "image": "img:apps/settings/ui/icons/cursor.svg"
+   },
+   {
+    "role": "Move",
+    "image": "img:apps/settings/ui/icons/cursor.svg"
+   }
+  ],
+  "sound-pack": 0,
+  "sound-rows": [
+   {
+    "event": "notification",
+    "file": "sounds/ping.wav",
+    "silent": false,
+    "heard": 0
+   },
+   {
+    "event": "error",
+    "file": "",
+    "silent": true,
+    "heard": 2
+   },
+   {
+    "event": "warning",
+    "file": "",
+    "silent": false,
+    "heard": 1
+   },
+   {
+    "event": "device-connect",
+    "file": "sounds/in.wav",
+    "silent": false,
+    "heard": 0
+   },
+   {
+    "event": "device-disconnect",
+    "file": "sounds/out.wav",
+    "silent": false,
+    "heard": 0
+   },
+   {
+    "event": "logon",
+    "file": "",
+    "silent": false,
+    "heard": 1
+   }
+  ],
+  "lock-image": "wallpapers/city.png",
+  "lock-tips": 1,
+  "lock-kinds": [
+   {
+    "id": "calendar",
+    "on": true
+   },
+   {
+    "id": "weather",
+    "on": true
+   },
+   {
+    "id": "moon",
+    "on": true
+   },
+   {
+    "id": "countdown",
+    "on": true
+   },
+   {
+    "id": "photos",
+    "on": false
+   }
+  ],
+  "lock-widgets": true,
+  "lock-side": 1,
+  "lock-cards": [
+   {
+    "id": "calendar",
+    "x": 0.536,
+    "y": 0.13,
+    "width": 0.42,
+    "height": 0.2
+   },
+   {
+    "id": "weather",
+    "x": 0.536,
+    "y": 0.35,
+    "width": 0.42,
+    "height": 0.2
+   },
+   {
+    "id": "moon",
+    "x": 0.536,
+    "y": 0.57,
+    "width": 0.2,
+    "height": 0.2
+   },
+   {
+    "id": "countdown",
+    "x": 0.756,
+    "y": 0.57,
+    "width": 0.2,
+    "height": 0.2
+   }
+  ],
+  "icon-desktop-rows": [
+   {
+    "key": "this-pc",
+    "file": "icons/pc.ico"
+   },
+   {
+    "key": "recycle-bin",
+    "file": "icons/bin.ico"
+   },
+   {
+    "key": "recycle-bin-full",
+    "file": ""
+   },
+   {
+    "key": "network",
+    "file": ""
+   },
+   {
+    "key": "user-files",
+    "file": "icons/home.ico"
+   },
+   {
+    "key": "control-panel",
+    "file": ""
+   }
+  ],
+  "icon-folder-rows": [
+   {
+    "key": "desktop",
+    "file": ""
+   },
+   {
+    "key": "documents",
+    "file": "icons/doc.ico"
+   },
+   {
+    "key": "downloads",
+    "file": "icons/down.ico"
+   },
+   {
+    "key": "pictures",
+    "file": ""
+   },
+   {
+    "key": "music",
+    "file": ""
+   },
+   {
+    "key": "videos",
+    "file": ""
+   }
+  ],
+  "icon-app-rows": [
+   {
+    "key": "firefox.exe",
+    "file": "icons/fox.ico"
+   }
+  ],
+  "icon-type-rows": [],
+  "icon-machine-rows": [
+   {
+    "key": "folder",
+    "file": ""
+   },
+   {
+    "key": "drive",
+    "file": ""
+   }
+  ],
+  "bar-names": [
+   "Bottom bar \u00b7 Every monitor"
+  ],
+  "selected-bar": 0,
+  "bar-look": {
+   "position": 1,
+   "thickness": 48,
+   "length": 1.0,
+   "auto": false,
+   "radius": 14,
+   "gap": 8,
+   "opacity": 0.88,
+   "left": [
+    "start",
+    "workspaces"
+   ],
+   "center": [
+    "windows"
+   ],
+   "right": [
+    "media",
+    "volume",
+    "battery",
+    "clock"
+   ],
+   "shown": true,
+   "tint": "$#1A1B26",
+   "ink": "$#DDE3FB"
+  },
+  "bar": {
+   "monitor": "all",
+   "monitor-index": 0,
+   "position": 1,
+   "mode": 0,
+   "thickness": 48,
+   "length-percent": true,
+   "length": 100,
+   "margin-top": 0,
+   "margin-right": 8,
+   "margin-bottom": 8,
+   "margin-left": 8,
+   "radius": 14,
+   "background": 0,
+   "tint": "palette.base",
+   "opacity": 88,
+   "foreground": "",
+   "hide-native": true,
+   "style": 1,
+   "length-auto": false,
+   "left": [
+    {
+     "id": "start",
+     "label": "Start button",
+     "plugin": false
+    },
+    {
+     "id": "workspaces",
+     "label": "Workspaces (tiling)",
+     "plugin": false
+    }
+   ],
+   "center": [
+    {
+     "id": "windows",
+     "label": "Open windows",
+     "plugin": false
+    }
+   ],
+   "right": [
+    {
+     "id": "media",
+     "label": "Now playing",
+     "plugin": false
+    },
+    {
+     "id": "volume",
+     "label": "Volume",
+     "plugin": false
+    },
+    {
+     "id": "battery",
+     "label": "Battery",
+     "plugin": false
+    },
+    {
+     "id": "clock",
+     "label": "Clock",
+     "plugin": false
+    }
+   ]
+  },
+  "widget-choices": [
+   {
+    "id": "start",
+    "label": "Start button"
+   },
+   {
+    "id": "workspaces",
+    "label": "Workspaces (tiling)"
+   },
+   {
+    "id": "windows",
+    "label": "Open windows"
+   },
+   {
+    "id": "media",
+    "label": "Now playing"
+   },
+   {
+    "id": "volume",
+    "label": "Volume"
+   },
+   {
+    "id": "battery",
+    "label": "Battery"
+   },
+   {
+    "id": "clock",
+    "label": "Clock"
+   },
+   {
+    "id": "dock",
+    "label": "Dock"
+   },
+   {
+    "id": "separator",
+    "label": "Separator"
+   },
+   {
+    "id": "tray",
+    "label": "Tray"
+   },
+   {
+    "id": "cpu",
+    "label": "CPU"
+   },
+   {
+    "id": "memory",
+    "label": "Memory"
+   }
+  ],
+  "widget-labels": [
+   "Start button",
+   "Workspaces (tiling)",
+   "Open windows",
+   "Now playing",
+   "Volume",
+   "Battery",
+   "Clock",
+   "Dock",
+   "Separator",
+   "Tray",
+   "CPU",
+   "Memory"
+  ],
+  "plugins": [
+   {
+    "id": "io.github.angellm2.weather",
+    "name": "Weather",
+    "version": "1.0.0",
+    "author": "Ricing Manager",
+    "description": "The weather where you are, on the bar.",
+    "state": "running",
+    "detail": "",
+    "has-config": true,
+    "in-rice": true,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ]
+   },
+   {
+    "id": "io.github.angellm2.clock",
+    "name": "Clock",
+    "version": "1.0.0",
+    "author": "Ricing Manager",
+    "description": "A clock with the date as you like it.",
+    "state": "running",
+    "detail": "",
+    "has-config": true,
+    "in-rice": true,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ]
+   },
+   {
+    "id": "io.github.angellm2.cpu-graph",
+    "name": "CPU graph",
+    "version": "1.0.0",
+    "author": "Ricing Manager",
+    "description": "The last minute of the processor.",
+    "state": "enabled",
+    "detail": "",
+    "has-config": true,
+    "in-rice": true,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ]
+   },
+   {
+    "id": "io.github.angellm2.now-playing",
+    "name": "Now playing",
+    "version": "1.0.0",
+    "author": "Ricing Manager",
+    "description": "What is playing, with its cover.",
+    "state": "needs-approval",
+    "detail": "",
+    "has-config": true,
+    "in-rice": true,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ]
+   },
+   {
+    "id": "io.github.angellm2.focus-mode",
+    "name": "Focus mode",
+    "version": "1.0.0",
+    "author": "Ricing Manager",
+    "description": "Hides the bar while you work.",
+    "state": "disabled",
+    "detail": "",
+    "has-config": true,
+    "in-rice": true,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ]
+   },
+   {
+    "id": "io.github.angellm2.battery",
+    "name": "Battery",
+    "version": "1.0.0",
+    "author": "Ricing Manager",
+    "description": "What is left, in figures.",
+    "state": "running",
+    "detail": "",
+    "has-config": true,
+    "in-rice": true,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ]
+   },
+   {
+    "id": "io.github.angellm2.mini-tray",
+    "name": "Mini tray",
+    "version": "1.0.0",
+    "author": "Ricing Manager",
+    "description": "The tray's icons, folded.",
+    "state": "disabled",
+    "detail": "",
+    "has-config": true,
+    "in-rice": true,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ]
+   },
+   {
+    "id": "io.github.angellm2.window-list",
+    "name": "Window list",
+    "version": "1.0.0",
+    "author": "Ricing Manager",
+    "description": "The open windows by name.",
+    "state": "stopped",
+    "detail": "",
+    "has-config": true,
+    "in-rice": true,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ]
+   }
+  ],
+  "selected-plugin": 0,
+  "plugin-config": [
+   {
+    "key": "city",
+    "label": "City",
+    "kind": 0,
+    "value": "Lisbon",
+    "help": "Empty: where Windows says you are."
+   },
+   {
+    "key": "unit",
+    "label": "Unit",
+    "kind": 4,
+    "value": "celsius",
+    "choices": [
+     "celsius",
+     "fahrenheit"
+    ],
+    "choice": 0,
+    "help": ""
+   },
+   {
+    "key": "wind",
+    "label": "Show the wind",
+    "kind": 3,
+    "value": "true",
+    "help": ""
+   }
+  ],
+  "actions": [
+   {
+    "name": "rice.apply",
+    "label": "Apply a rice"
+   },
+   {
+    "name": "bar.toggle",
+    "label": "Show or hide the bar"
+   },
+   {
+    "name": "launch.app",
+    "label": "Open an app"
+   }
+  ],
+  "action-labels": [
+   "Apply a rice",
+   "Show or hide the bar",
+   "Open an app"
+  ],
+  "hotkeys": [
+   {
+    "keys": "Win+Alt+D",
+    "action": "rice.apply",
+    "rice": "Tokyo Midnight"
+   },
+   {
+    "keys": "Ctrl+Alt+B",
+    "action": "bar.toggle",
+    "problem": "Another program uses these keys."
+   }
+  ],
+  "rules-list": [
+   {
+    "when": 0,
+    "at": "19:00",
+    "action": "rice.apply",
+    "rice": "Tokyo Midnight"
+   },
+   {
+    "when": 1,
+    "action": "bar.toggle"
+   },
+   {
+    "when": 3,
+    "monitor": "primary",
+    "action": "bar.toggle"
+   }
+  ],
+  "tiling-enabled": true,
+  "tiling-layout": 1,
+  "tiling-workspaces": 5,
+  "tiling-gap": 10,
+  "tiling-outer-gap": 14,
+  "tiling-master": 55,
+  "tiling-border": true,
+  "tiling-animations": true,
+  "tiling-keys": [
+   {
+    "command": "focus-left",
+    "keys": "Ctrl+Alt+Left",
+    "problem": ""
+   },
+   {
+    "command": "focus-right",
+    "keys": "Ctrl+Alt+Right",
+    "problem": ""
+   },
+   {
+    "command": "workspace",
+    "keys": "Ctrl+Win+#",
+    "problem": ""
+   },
+   {
+    "command": "close",
+    "keys": "",
+    "problem": ""
+   }
+  ],
+  "tiling-rules": [
+   {
+    "app": "Calculator.exe",
+    "action": 0,
+    "workspace": 1
+   },
+   {
+    "app": "Spotify.exe",
+    "action": 2,
+    "workspace": 4
+   }
+  ],
+  "processes": [
+   {
+    "name": "rmw-settings",
+    "pid": 1,
+    "memory": "16.2 MB",
+    "cpu": "0.4%",
+    "role": "This window",
+    "part": 0.4263157894736842
+   },
+   {
+    "name": "rmw-bar",
+    "pid": 1,
+    "memory": "11.4 MB",
+    "cpu": "0.1%",
+    "role": "The bar",
+    "part": 0.3
+   },
+   {
+    "name": "rmw-core",
+    "pid": 1,
+    "memory": "5.1 MB",
+    "cpu": "0.0%",
+    "role": "The core",
+    "part": 0.13421052631578947
+   },
+   {
+    "name": "rmw-tiler",
+    "pid": 1,
+    "memory": "3.3 MB",
+    "cpu": "0.0%",
+    "role": "Organizes the windows",
+    "part": 0.08684210526315789
+   },
+   {
+    "name": "rmw-pluginhost",
+    "pid": 1,
+    "memory": "2.0 MB",
+    "cpu": "0.0%",
+    "role": "Weather",
+    "part": 0.05263157894736842
+   }
+  ],
+  "memory-total": 38,
+  "recent-problems": [],
+  "data-folder": "C:\\Users\\me\\AppData\\Local\\RicingManager",
+  "autostart": true,
+  "keep-in-tray": true,
+  "start-win-key": true,
+  "start-ours": true,
+  "start-pinned": [
+   {
+    "id": "1",
+    "name": "Firefox"
+   },
+   {
+    "id": "2",
+    "name": "Terminal"
+   }
+  ],
+  "dock-pinned": [
+   {
+    "id": "1",
+    "name": "Firefox"
+   }
+  ],
+  "bar-has-dock": false,
+  "notice": {
+   "kind": "none",
+   "detail": "Tokyo Midnight",
+   "can-undo": false
+  },
+  "parts": [
+   {
+    "id": "bar",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "widgets",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "pet",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "island",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "character",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "wallpaper",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "cursors",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "appearance",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "windows",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "icons",
+    "on": true,
+    "has": true
+   },
+   {
+    "id": "sounds",
+    "on": false,
+    "has": true
+   },
+   {
+    "id": "lockscreen",
+    "on": true,
+    "has": false
+   }
+  ],
+  "material": 0,
+  "material-samples": [
+   "img:apps/settings/ui/icons/photo.svg",
+   "img:apps/settings/ui/icons/photo.svg",
+   "img:apps/settings/ui/icons/photo.svg",
+   "img:apps/settings/ui/icons/photo.svg",
+   "img:apps/settings/ui/icons/photo.svg",
+   "img:apps/settings/ui/icons/photo.svg",
+   "img:apps/settings/ui/icons/photo.svg"
+  ],
+  "desk-count": 3,
+  "desk-kinds": [
+   {
+    "id": "clock",
+    "count": 1
+   },
+   {
+    "id": "calendar",
+    "count": 0
+   },
+   {
+    "id": "music",
+    "count": 1
+   },
+   {
+    "id": "photos",
+    "count": 0
+   },
+   {
+    "id": "weather",
+    "count": 1
+   },
+   {
+    "id": "countdown",
+    "count": 0
+   },
+   {
+    "id": "habits",
+    "count": 0
+   },
+   {
+    "id": "tasks",
+    "count": 0
+   },
+   {
+    "id": "water",
+    "count": 0
+   },
+   {
+    "id": "moon",
+    "count": 0
+   },
+   {
+    "id": "system",
+    "count": 0
+   },
+   {
+    "id": "note",
+    "count": 0
+   },
+   {
+    "id": "eyes",
+    "count": 0
+   }
+  ],
+  "pets": [
+   {
+    "id": "",
+    "name": "None",
+    "there": false
+   },
+   {
+    "id": "cat:orange",
+    "name": "Orange",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "cat:black",
+    "name": "Black",
+    "there": true,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "cat:white",
+    "name": "White",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "cat:gray",
+    "name": "Gray",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "cat:siamese",
+    "name": "Siamese",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "cat:calico",
+    "name": "Calico",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "cat:tuxedo",
+    "name": "Tuxedo",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "cat:tabby",
+    "name": "Tabby",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "eyes",
+    "name": "Eyes",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   }
+  ],
+  "buddies": [
+   {
+    "id": "",
+    "name": "None",
+    "there": false
+   },
+   {
+    "id": "cat",
+    "name": "Kitten",
+    "there": true,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "dog",
+    "name": "Puppy",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "rabbit",
+    "name": "Bunny",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "hamster",
+    "name": "Hamster",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   }
+  ],
+  "buddy-coats": [
+   {
+    "id": "ginger",
+    "name": "Ginger",
+    "there": true,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "gray",
+    "name": "Gray",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "night",
+    "name": "Night",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "cookie",
+    "name": "Cookie",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   },
+   {
+    "id": "mocha",
+    "name": "Mocha",
+    "there": false,
+    "picture": "img:apps/settings/ui/icons/paw.svg"
+   }
+  ],
+  "island": true,
+  "island-shows": [
+   "music",
+   "volume",
+   "timer"
+  ],
+  "cursor-style": 0,
+  "cursor-set": 1,
+  "cursor-sets": [
+   "img:apps/settings/ui/icons/cursor.svg",
+   "img:apps/settings/ui/icons/cursor.svg",
+   "img:apps/settings/ui/icons/cursor.svg",
+   "img:apps/settings/ui/icons/cursor.svg",
+   "img:apps/settings/ui/icons/cursor.svg",
+   "img:apps/settings/ui/icons/cursor.svg",
+   "img:apps/settings/ui/icons/cursor.svg",
+   "img:apps/settings/ui/icons/cursor.svg",
+   "img:apps/settings/ui/icons/cursor.svg"
+  ],
+  "cursor-looks": [
+   {
+    "kind": 0,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 1,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 2,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 3,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 4,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 5,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 6,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 7,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 8,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 9,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 10,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   },
+   {
+    "kind": 11,
+    "normal": "img:apps/settings/ui/icons/cursor.svg",
+    "link": "img:apps/settings/ui/icons/star.svg",
+    "busy": "img:apps/settings/ui/icons/refresh.svg",
+    "text": "img:apps/settings/ui/icons/edit.svg"
+   }
+  ],
+  "icon-pack": 1,
+  "icon-packs": [
+   {
+    "kind": 0,
+    "pictures": [
+     "img:apps/settings/ui/icons/files.svg",
+     "img:apps/settings/ui/icons/monitor.svg",
+     "img:apps/settings/ui/icons/binfull.svg"
+    ]
+   },
+   {
+    "kind": 1,
+    "pictures": [
+     "img:apps/settings/ui/icons/files.svg",
+     "img:apps/settings/ui/icons/monitor.svg",
+     "img:apps/settings/ui/icons/binfull.svg"
+    ]
+   },
+   {
+    "kind": 2,
+    "pictures": [
+     "img:apps/settings/ui/icons/files.svg",
+     "img:apps/settings/ui/icons/monitor.svg",
+     "img:apps/settings/ui/icons/binfull.svg"
+    ]
+   },
+   {
+    "kind": 3,
+    "pictures": [
+     "img:apps/settings/ui/icons/files.svg",
+     "img:apps/settings/ui/icons/monitor.svg",
+     "img:apps/settings/ui/icons/binfull.svg"
+    ]
+   },
+   {
+    "kind": 4,
+    "pictures": [
+     "img:apps/settings/ui/icons/files.svg",
+     "img:apps/settings/ui/icons/monitor.svg",
+     "img:apps/settings/ui/icons/binfull.svg"
+    ]
+   },
+   {
+    "kind": 5,
+    "pictures": [
+     "img:apps/settings/ui/icons/files.svg",
+     "img:apps/settings/ui/icons/monitor.svg",
+     "img:apps/settings/ui/icons/binfull.svg"
+    ]
+   }
+  ],
+  "plugin-samples": [
+   {
+    "id": "io.github.angellm2.weather",
+    "name": "Weather",
+    "description": "The temperature and the sky where you are, from Open-Meteo (no account needed).",
+    "detail": "Reach api.open-meteo.com, Show a widget on the bar"
+   },
+   {
+    "id": "io.github.angellm2.mini-tray",
+    "name": "Mini tray",
+    "description": "The system tray as a small pill: left click and right click go to the app, like the built-in tray.",
+    "detail": "Reach api.open-meteo.com, Show a widget on the bar"
+   }
+  ],
+  "bar-state": "running",
+  "update-state": "newest",
+  "update-version": "3.4.0",
+  "machine-icons": true
+ },
+ "window": {
+  "wide": 1280,
+  "own-frame": true
+ }
+}

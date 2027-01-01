@@ -76,6 +76,7 @@ def main():
     p.add_argument("--empty", action="store_true")
     p.add_argument("--notice", default="none")
     p.add_argument("--set", action="append", default=[])
+    p.add_argument("--relative", action="store_true", help="pictures by their place in the repository (tests/settings/sample.json)")
     a = p.parse_args()
 
     def pic(name):
@@ -115,7 +116,7 @@ def main():
                                 "contrast": 1, "saturation": 1, "speed": 1, "vignette": 0.2, "parallax": 0.3, "live": True,
                                 "particles": [dict(kind=1, color="", count=60, size=1, speed=0.5, glow=True)]}, "preview", "has-preview", a.rice)],
             "selected-rule": 0, "has-wallpaper": True,
-            "cursors-managed": True, "cursors-source": "cursors/Bibata (12 files)", "cursor-previews": [dict(role=r, image="img:" + os.path.join(HERE, "../../apps/settings/ui/icons/cursor.svg")) for r in ("Normal", "Help", "Busy", "Text", "Link", "Move")],
+            "cursors-managed": True, "cursors-source": "cursors/Bibata (12 files)", "cursor-previews": [dict(role=r, image="img:" + os.path.abspath(os.path.join(HERE, "../../apps/settings/ui/icons/cursor.svg"))) for r in ("Normal", "Help", "Busy", "Text", "Link", "Move")],
             "sound-pack": 0,
             "sound-rows": [{"event": e, "file": f, "silent": s, "heard": 2 if s else 0 if f else 1} for e, f, s in (("notification", "sounds/ping.wav", False), ("error", "", True), ("warning", "", False), ("device-connect", "sounds/in.wav", False), ("device-disconnect", "sounds/out.wav", False), ("logon", "", False))],
             "lock-image": "wallpapers/city.png", "lock-tips": 1,
@@ -153,7 +154,8 @@ def main():
     for s in a.set:
         k, v = s.split("=", 1)
         api[k] = json.loads(v)
-    print(json.dumps({"Api": api, "window": {"wide": 860 if a.narrow else 1280, "own-frame": True}}))
+    text = json.dumps({"Api": api, "window": {"wide": 860 if a.narrow else 1280, "own-frame": True}}, indent=1 if a.relative else None)
+    print(text.replace(os.path.abspath(os.path.join(HERE, "../..")) + os.sep, "") if a.relative else text)
 
 
 main()
