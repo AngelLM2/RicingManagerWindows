@@ -50,6 +50,7 @@ add_library(rmw_bar_ui STATIC
     src/PanelWords.cpp
     src/Panels.cpp
     src/Personal.cpp
+    src/StudyLink.cpp
     src/PetWindow.cpp
     src/PictureFile.cpp
     src/Pictures.cpp

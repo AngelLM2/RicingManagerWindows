@@ -39,14 +39,29 @@ export struct RmwIslandFile {
     has-picture: bool,
 }
 
+// The study timer: what it is at, of what, and how much of the day.
+export struct RmwIslandStudy {
+    phase: string,
+    subject: string,
+    has-color: bool,
+    color: color,
+    today: string,
+    runs: bool,
+    idle: bool,
+    rests: bool,
+    done: int,
+    rounds: int,
+}
+
 export struct RmwIslandWords {
     tasks-empty: string,
     files-empty: string,
     files-drop: string,
     start: string,
     pause: string,
-    again: string,
-    over: string,   // the time is up
+    go-on: string,
+    skip: string,
+    stop: string,
     all: string,    // the volume of everything
     lyrics: string,       // the button that asks for a song's words
     lyrics-why: string,   // where they come from, and what leaves the PC
@@ -294,60 +309,105 @@ component RmwIslandVolumeRow inherits Rectangle {
 component RmwIslandTimerTab inherits Rectangle {
     in property <string> remaining;
     in property <float> part;
-    in property <int> state; // 0 set, 1 running, 2 held, 3 over
+    in property <RmwIslandStudy> study;
     in property <int> minutes;
     in property <RmwIslandWords> words;
     in property <color> ink;
     in property <color> accent;
     in property <color> on;
     callback act(string);
+    property <color> tone: root.study.has-color ? root.study.color : root.accent;
+    property <length> beside: 146px;
+    property <length> wide: root.width - root.beside;
     RmwDeskRing {
         x: 4px;
         y: 0px;
         width: 118px;
         height: 118px;
-        part: root.state == 0 ? 1.0 : root.part;
+        part: root.part;
         ink: root.ink;
-        accent: root.accent;
+        accent: root.tone;
         stroke: 8px;
         RmwDeskText { width: 100%; height: 100%; ink: root.ink; text: root.remaining; font-size: 27px; font-weight: 700; horizontal-alignment: center; }
+        // How many focuses until the long break.
+        HorizontalLayout {
+            y: 78px;
+            height: 6px;
+            alignment: center;
+            spacing: 5px;
+            for i in root.study.rounds: Rectangle { width: 6px; border-radius: 3px; background: i < root.study.done ? root.tone : root.ink.with-alpha(18%); }
+        }
     }
-    property <length> beside: 146px;
-    if root.state == 3: RmwDeskText { x: root.beside; y: 14px; width: root.width - root.beside; height: 28px; ink: root.ink; text: root.words.over; font-size: 18px; font-weight: 700; }
-    if root.state != 3: HorizontalLayout {
+    // Of what: a click changes it.
+    subject := Rectangle {
         x: root.beside;
-        y: 12px;
-        width: root.width - root.beside;
+        y: 4px;
+        width: min(root.wide, row.preferred-width);
         height: 34px;
-        spacing: 7px;
-        for minutes in [5, 10, 15, 25, 45]: Rectangle {
+        border-radius: 17px;
+        background: root.ink.with-alpha(which.has-hover ? 14% : 8%);
+        animate background { duration: 120ms; }
+        accessible-role: button;
+        accessible-label: root.study.subject;
+        accessible-action-default => { root.act("subject"); }
+        row := HorizontalLayout {
+            padding-left: 13px;
+            padding-right: 11px;
+            spacing: 8px;
+            VerticalLayout { alignment: center; Rectangle { width: 10px; height: 10px; border-radius: 5px; background: root.study.has-color ? root.tone : root.ink.with-alpha(36%); } }
+            RmwDeskText { ink: root.ink; text: root.study.subject; font-size: 14px; font-weight: 700; horizontal-stretch: 1; }
+            VerticalLayout { alignment: center; RmwIcon { name: "down"; size: 14px; colorize: root.ink.with-alpha(60%); } }
+        }
+        which := TouchArea { mouse-cursor: pointer; clicked => { root.act("subject"); } }
+    }
+    if root.study.idle: HorizontalLayout {
+        x: root.beside;
+        y: 46px;
+        width: root.wide;
+        height: 26px;
+        spacing: 6px;
+        for minutes in [15, 25, 45, 60]: Rectangle {
             horizontal-stretch: 1;
-            border-radius: 11px;
-            background: root.minutes == minutes ? root.accent : root.ink.with-alpha(chip.has-hover ? 14% : 8%);
+            border-radius: 9px;
+            background: root.minutes == minutes ? root.ink.with-alpha(22%) : root.ink.with-alpha(chip.has-hover ? 12% : 6%);
             animate background { duration: 120ms; }
-            RmwDeskText { ink: root.minutes == minutes ? root.on : root.ink; text: minutes; font-size: 14px; font-weight: 700; horizontal-alignment: center; }
+            RmwDeskText { ink: root.ink.with-alpha(root.minutes == minutes ? 100% : 72%); text: minutes; font-size: 13px; font-weight: 700; horizontal-alignment: center; }
             chip := TouchArea { clicked => { root.act("set:" + minutes); } }
         }
     }
+    if !root.study.idle: HorizontalLayout {
+        x: root.beside + 2px;
+        y: 46px;
+        width: root.wide - 2px;
+        height: 26px;
+        spacing: 10px;
+        RmwDeskText { ink: root.ink.with-alpha(76%); text: root.study.phase; font-size: 13.5px; font-weight: 600; }
+        RmwDeskText { ink: root.ink.with-alpha(50%); text: root.study.today; font-size: 13.5px; font-weight: 600; horizontal-stretch: 1; }
+    }
     HorizontalLayout {
         x: root.beside;
-        y: 66px;
-        width: root.width - root.beside;
-        height: 40px;
-        spacing: 10px;
+        y: 80px;
+        width: root.wide;
+        height: 38px;
+        spacing: 9px;
         Rectangle {
             horizontal-stretch: 1;
-            border-radius: 20px;
+            border-radius: 19px;
             background: main.has-hover ? root.accent.mix(root.ink, 0.88) : root.accent;
+            animate background { duration: 120ms; }
+            accessible-role: button;
+            accessible-label: says.text;
+            accessible-action-default => { root.act("study"); }
             HorizontalLayout {
                 alignment: center;
                 spacing: 8px;
-                VerticalLayout { alignment: center; RmwIcon { name: root.state == 1 ? "pause" : root.state == 3 ? "restart" : "play"; size: 18px; colorize: root.on; } }
-                RmwDeskText { ink: root.on; text: root.state == 1 ? root.words.pause : root.state == 3 ? root.words.again : root.words.start; font-size: 14px; font-weight: 700; }
+                VerticalLayout { alignment: center; RmwIcon { name: root.study.runs ? "pause" : "play"; size: 17px; colorize: root.on; } }
+                says := RmwDeskText { ink: root.on; text: root.study.runs ? root.words.pause : root.study.idle ? root.words.start : root.words.go-on; font-size: 14px; font-weight: 700; }
             }
-            main := TouchArea { clicked => { root.act(root.state == 1 ? "pause" : "start"); } }
+            main := TouchArea { mouse-cursor: pointer; clicked => { root.act("study"); } }
         }
-        if root.state != 0: RmwDeskButton { icon: "close"; ink: root.ink; side: 40px; picture: 18px; clicked => { root.act("stop"); } }
+        if !root.study.idle: RmwDeskButton { icon: "next"; ink: root.ink; side: 38px; picture: 18px; clicked => { root.act("skip"); } }
+        if !root.study.idle: RmwDeskButton { icon: "close"; ink: root.ink; side: 38px; picture: 17px; clicked => { root.act("stop"); } }
     }
 }
 
@@ -483,7 +543,7 @@ export component RmwIsland inherits Window {
     in property <[RmwIslandApp]> apps;
     in property <string> remaining: "25:00";
     in property <float> part: 1.0;
-    in property <int> timer-state;
+    in property <RmwIslandStudy> study;
     in property <int> minutes: 25;
     in property <[RmwDeskTask]> tasks;
     in property <[RmwIslandFile]> files;
@@ -603,7 +663,7 @@ export component RmwIsland inherits Window {
                     mute => { root.mute(i); }
                 }
             }
-            if root.tab == "timer": RmwIslandTimerTab { width: 100%; height: 100%; remaining: root.remaining; part: root.part; state: root.timer-state; minutes: root.minutes; words: root.words; ink: root.foreground; accent: root.accent; on: root.on; act(what) => { root.act(what); } }
+            if root.tab == "timer": RmwIslandTimerTab { width: 100%; height: 100%; remaining: root.remaining; part: root.part; study: root.study; minutes: root.minutes; words: root.words; ink: root.foreground; accent: root.accent; on: root.on; act(what) => { root.act(what); } }
             if root.tab == "tasks": RmwIslandTasksTab { width: 100%; height: 100%; tasks: root.tasks; words: root.words; ink: root.foreground; accent: root.accent; on: root.on; toggle(i) => { root.toggle-task(i); } add => { root.add-task(); } remove(i) => { root.remove-task(i); } }
             if root.tab == "files": RmwIslandFilesTab { width: 100%; height: 100%; files: root.files; over: root.files-over; words: root.words; ink: root.foreground; accent: root.accent; open(i) => { root.open-file(i); } drag(i) => { root.drag-file(i); } remove(i) => { root.remove-file(i); } }
         }

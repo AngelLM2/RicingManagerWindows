@@ -4,6 +4,7 @@
 #include "IslandWindow.hpp"
 #include "Lyrics.hpp"
 #include "PanelLook.hpp"
+#include "Prompt.hpp"
 #include "Widgets.hpp"
 
 #include "rmw/domain/Color.hpp"
@@ -81,13 +82,6 @@ private:
         std::mutex mutex;
         Island* island = nullptr; // UI thread only, and only while it lives
     };
-    enum class Clock : std::uint8_t
-    {
-        Set,
-        Running,
-        Held,
-        Over,
-    };
 
     bool ensure();
     void dress();
@@ -113,8 +107,10 @@ private:
     void tellTasks();
     void tellFiles();
     void act(std::string_view what);
-    void ring();
-    [[nodiscard]] std::chrono::seconds remaining() const;
+    void studyChanged();
+    void chooseSubject();
+    void addSubject();
+    void openPrompt(Prompt::Ask ask);
     void addTask();
     void drag(int index);
     void dropped(const std::vector<std::wstring>& files);
@@ -165,9 +161,9 @@ private:
     providers::MixerState m_mix;
     std::shared_ptr<slint::VectorModel<slint::interpreter::Value>> m_appRows;
 
-    Clock m_clock = Clock::Set;
-    std::chrono::steady_clock::time_point m_ends;
-    std::chrono::seconds m_left{0};                 // held
+    std::size_t m_study = 0; // its subscription to the study timer
+    std::string m_studyPhase = "idle";
+    bool m_studyRan = false;
     std::map<std::string, slint::Image> m_pictures; // of the shelf's files
     bool m_ole = false;
     void* m_target = nullptr; // DropTarget

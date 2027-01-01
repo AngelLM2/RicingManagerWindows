@@ -550,6 +550,7 @@ std::span<const std::string_view> deskWidgetKinds() noexcept
         "system",
         "note",
         "eyes",
+        "study",
     });
     return kKinds;
 }

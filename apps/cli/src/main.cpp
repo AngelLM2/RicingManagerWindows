@@ -1075,14 +1075,26 @@ int partCommand(CoreClient& client, const Options& options)
 int studyCommand(CoreClient& client, const Options& options)
 {
     const auto& words = options.positional;
-    constexpr std::array<std::string_view, 7> kWhat = {"focus", "toggle", "pause", "resume", "skip", "stop", "choose"};
+    constexpr std::array<std::string_view, 9> kWhat = {"focus", "toggle", "pause",  "resume", "skip",
+                                                       "stop",  "choose", "add", "minutes"};
     if (words.empty() || words.size() > 2 || std::ranges::find(kWhat, words[0]) == kWhat.end())
     {
         err("rmw: usage: rmw study focus [subject] | toggle | skip | stop");
         return Usage;
     }
     Json asked = {{"what", words[0]}};
-    if (words.size() == 2)
+    if (words[0] == "minutes")
+    {
+        int minutes = 0;
+        if (words.size() != 2 ||
+            std::from_chars(words[1].data(), words[1].data() + words[1].size(), minutes).ec != std::errc{})
+        {
+            err("rmw: usage: rmw study minutes <how many>");
+            return Usage;
+        }
+        asked = {{"what", "lengths"}, {"focus", minutes}};
+    }
+    else if (words.size() == 2)
     {
         // "s12" is a subject as the bar says it; anything else, its name.
         const std::string& which = words[1];

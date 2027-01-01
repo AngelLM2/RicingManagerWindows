@@ -13,6 +13,7 @@
 #include "PopupMenu.hpp"
 #include "Prompt.hpp"
 #include "RiceEdits.hpp"
+#include "StudyLink.hpp"
 #include "Tooltip.hpp"
 #include "TrayHost.hpp"
 #include "Trim.hpp"
@@ -437,6 +438,7 @@ BarApp::BarApp(Win32Platform& loop, std::filesystem::path planFile, std::wstring
                                             });
     // <data>\bar\bars.json -> <data>\widgets.json
     Personal::instance().open(m_planFile.parent_path().parent_path() / L"widgets.json");
+    StudyLink::instance().open(m_planFile.parent_path().parent_path());
     setItemEditor([this](const Instance& instance, std::size_t zone, std::size_t index, ItemEdit how) {
         const auto shown =
             std::ranges::find_if(m_bars, [&](const auto& bar) { return bar->instance == instance; });
@@ -1232,6 +1234,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     setPortuguese(plan.start.language == "pt-BR");
     setOurPanels(plan.ourPanels);
     setCharacter(!plan.isOff("character"));
+    StudyLink::instance().tell(plan.study);
     Backdrop::instance().refresh(); // a look's wallpaper is on before its plan is written
 
     // The plugins' widgets. Loaded again, what a bar shows of the old ones is no more: every bar is made

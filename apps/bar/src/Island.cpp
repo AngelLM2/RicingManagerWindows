@@ -7,6 +7,7 @@
 #include "Personal.hpp"
 #include "Pictures.hpp"
 #include "PopupMenu.hpp"
+#include "StudyLink.hpp"
 #include "Prompt.hpp"
 #include "ScreenWatch.hpp"
 #include "SlintPlatform.hpp"
@@ -360,6 +361,10 @@ Island::~Island()
     {
         Personal::instance().unsubscribe(m_personal);
     }
+    if (m_study != 0)
+    {
+        StudyLink::instance().unsubscribe(m_study);
+    }
     if (m_faces != 0)
     {
         WindowTracker::instance().unsubscribe(m_faces);
@@ -539,9 +544,10 @@ bool Island::ensure()
                                     : "Drag files here, and take them back when you need them")},
             {"files-drop", text(pt ? "Solte aqui" : "Drop here")},
             {"start", text(pt ? "Come\u00E7ar" : "Start")},
+            {"go-on", text(pt ? "Continuar" : "Go on")},
+            {"skip", text(pt ? "Pular" : "Skip")},
+            {"stop", text(pt ? "Encerrar" : "End it")},
             {"pause", text(pt ? "Pausar" : "Pause")},
-            {"again", text(pt ? "De novo" : "Again")},
-            {"over", text(pt ? "Acabou o tempo!" : "Time is up!")},
             {"all", text(pt ? "Tudo" : "Everything")},
             {"lyrics", text(pt ? "Letra da m\u00FAsica" : "The song's words")},
             {"lyrics-why", text(pt ? "A letra vem de um site aberto, o lrclib.net. S\u00F3 o nome da "
@@ -568,6 +574,7 @@ bool Island::ensure()
             log::warn("island: files cannot be dropped on it");
         }
     }
+    m_study = StudyLink::instance().subscribe([this] { studyChanged(); });
     m_personal = Personal::instance().subscribe([this] {
         tellTasks();
         tellFiles();
@@ -792,10 +799,6 @@ void Island::beat()
     }
     m_away = fullscreenOn(m_place.monitor);
     m_window->showUp(!m_away);
-    if (m_clock == Clock::Running && SteadyClock::now() >= m_ends)
-    {
-        ring();
-    }
     if (m_open)
     {
         m_instance->set_property("now", text(timeText()));
@@ -804,7 +807,7 @@ void Island::beat()
             tellMusic();
         }
     }
-    if (m_clock == Clock::Running)
+    if (StudyLink::instance().runs())
     {
         tellClock();
     }
@@ -844,7 +847,7 @@ void Island::settle()
     const Ui& instance = m_instance;
     const bool plays = m_music.session && m_music.playing;
     const std::string_view rest = m_filesOver                                           ? "drop"
-                                  : m_clock == Clock::Running || m_clock == Clock::Held ? "timer"
+                                  : !StudyLink::instance().idle() && !StudyLink::instance().now().waits ? "timer"
                                   : plays                                               ? "music"
                                                                                         : "";
     instance->set_property("rest", text(rest));
@@ -937,11 +940,6 @@ void Island::close()
     m_leave.stop();
     if (std::exchange(m_open, false))
     {
-        if (m_clock == Clock::Over)
-        {
-            m_clock = Clock::Set; // seen
-            tellClock();
-        }
         m_tucked = covered() && SteadyClock::now() >= m_news;
         settle();
     }
@@ -1250,34 +1248,80 @@ void Island::tellApps()
     settle(); // the page is as long as its rows
 }
 
-// ---- the timer
+// ---- the study timer
 // ----------------------------------------------------------------------------------------------
-
-std::chrono::seconds Island::remaining() const
-{
-    switch (m_clock)
-    {
-    case Clock::Running:
-        return std::max(0s, std::chrono::ceil<std::chrono::seconds>(m_ends - SteadyClock::now()));
-    case Clock::Held:
-        return m_left;
-    case Clock::Over:
-        return 0s;
-    case Clock::Set:
-        break;
-    }
-    return std::chrono::minutes(Personal::instance().data().timerMinutes);
-}
 
 void Island::tellClock()
 {
     const Ui& instance = m_instance;
-    const int minutes = std::max(1, Personal::instance().data().timerMinutes);
-    const auto left = remaining();
-    instance->set_property("remaining", text(lengthText(static_cast<double>(left.count()))));
-    instance->set_property("part", Value(static_cast<double>(left.count()) / (minutes * 60.0)));
-    instance->set_property("timer-state", Value(static_cast<double>(static_cast<int>(m_clock))));
-    instance->set_property("minutes", Value(static_cast<double>(minutes)));
+    const auto& study = StudyLink::instance();
+    const auto* const subject = study.subject();
+    const domain::Color tone = subject != nullptr ? subject->color : domain::Color{};
+    instance->set_property("remaining", text(lengthText(static_cast<double>(study.left()))));
+    instance->set_property("part", Value(study.part()));
+    instance->set_property("minutes", Value(static_cast<double>(study.now().whole) / 60.0));
+    instance->set_property("study",
+                           Value(Struct{
+                               {"phase", text(study.phaseText())},
+                               {"subject", text(study.subjectText())},
+                               {"has-color", Value(subject != nullptr)},
+                               {"color", Value(slint::Brush(slint::Color::from_rgb_uint8(tone.r, tone.g, tone.b)))},
+                               {"today", text((portuguese() ? "Hoje " : "Today ") + study.todayText())},
+                               {"runs", Value(study.runs())},
+                               {"idle", Value(study.idle())},
+                               {"rests", Value(study.rests())},
+                               {"done", Value(static_cast<double>(study.now().round))},
+                               {"rounds", Value(static_cast<double>(study.now().rounds))},
+                           }));
+}
+
+// The core said something new of it. What ended by itself comes out to say so, and goes in again.
+void Island::studyChanged()
+{
+    const auto& now = StudyLink::instance().now();
+    const bool ended = m_studyPhase != now.phase && m_studyRan && now.phase != "idle" && !m_open;
+    m_studyPhase = now.phase;
+    m_studyRan = now.ends > 0;
+    tellClock();
+    if (ended && m_place.monitor != nullptr && std::ranges::find(tabs(), "timer") != tabs().end())
+    {
+        m_news = SteadyClock::now() + 9s;
+        open("timer");
+        m_leave.start(slint::TimerMode::SingleShot, 9'100ms, [this] {
+            if (!m_window->over())
+            {
+                close();
+            }
+        });
+    }
+    settle();
+}
+
+void Island::chooseSubject()
+{
+    PanelLook look = m_look;
+    PopupMenu::instance().show(
+        look, anchorAtMouse(look.edge), nullptr, StudyLink::instance().rows(),
+        [this](std::string_view id) { StudyLink::instance().chosen(id, [this] { addSubject(); }); }, this);
+}
+
+void Island::addSubject()
+{
+    const bool pt = portuguese();
+    Prompt::Ask ask;
+    ask.heading = pt ? "Nova mat\u00E9ria" : "New subject";
+    ask.icon = "text";
+    ask.label1 = pt ? "O que voc\u00EA vai estudar" : "What you will study";
+    ask.placeholder1 = pt ? "Matem\u00E1tica" : "Mathematics";
+    ask.accept = [pt](const std::string& words, const std::string&) -> std::string {
+        if (words.empty())
+        {
+            return pt ? "Escreva o nome da mat\u00E9ria." : "Write the subject's name.";
+        }
+        StudyLink::instance().add(words);
+        return {};
+    };
+    openPrompt(std::move(ask));
 }
 
 void Island::act(std::string_view what)
@@ -1311,21 +1355,21 @@ void Island::act(std::string_view what)
         Personal::instance().change([](PersonalData& data) { data.lyrics = true; });
         tellMusic();
     }
-    else if (what == "start")
+    else if (what == "study")
     {
-        m_ends = SteadyClock::now() +
-                 (m_clock == Clock::Over ? std::chrono::seconds(Personal::instance().data().timerMinutes * 60)
-                                         : remaining());
-        m_clock = Clock::Running;
+        StudyLink::instance().toggle();
     }
-    else if (what == "pause")
+    else if (what == "skip")
     {
-        m_left = remaining();
-        m_clock = Clock::Held;
+        StudyLink::instance().skip();
     }
     else if (what == "stop")
     {
-        m_clock = Clock::Set;
+        StudyLink::instance().stop();
+    }
+    else if (what == "subject")
+    {
+        chooseSubject();
     }
     else if (what.starts_with("set:"))
     {
@@ -1334,32 +1378,10 @@ void Island::act(std::string_view what)
         {
             minutes = c >= '0' && c <= '9' && minutes < 1000 ? (minutes * 10) + (c - '0') : minutes;
         }
-        m_clock = Clock::Set;
-        Personal::instance().change(
-            [minutes](PersonalData& data) { data.timerMinutes = std::clamp(minutes, 1, 600); });
+        StudyLink::instance().minutes(std::clamp(minutes, 1, 180));
     }
     tellClock();
     settle();
-}
-
-void Island::ring()
-{
-    m_clock = Clock::Over;
-    tellClock();
-    // Windows' own alarm, or else the sound of its notices (the look's, when it has one).
-    if (PlaySoundW(L"Notification.Looping.Alarm", nullptr, SND_ALIAS | SND_ASYNC | SND_NODEFAULT) == FALSE)
-    {
-        PlaySoundW(L"Notification.Default", nullptr, SND_ALIAS | SND_ASYNC);
-    }
-    m_news = SteadyClock::now() + 12s;
-    open("timer");
-    m_leave.start(slint::TimerMode::SingleShot, 12'100ms, [this] {
-        if (!m_window->over())
-        {
-            close();
-        }
-    });
-    log::info("island: the timer is over");
 }
 
 // ---- tasks and files
@@ -1391,6 +1413,11 @@ void Island::addTask()
         Personal::instance().change([&](PersonalData& data) { data.tasks.push_back({words, false}); });
         return {};
     };
+    openPrompt(std::move(ask));
+}
+
+void Island::openPrompt(Prompt::Ask ask)
+{
     PanelLook look = m_look;
     look.edge = domain::BarPosition::Top;
     PanelAnchor anchor;

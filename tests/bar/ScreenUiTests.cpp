@@ -224,7 +224,7 @@ TEST(ScreenUi, TheIslandAndThePanelAreWhole)
     compiles("island", {"tint",        "foreground",  "accent",     "on",         "open",        "rest",
                         "rest-text",   "levels",      "look-x",     "look-y",     "shut",        "tabs",
                         "tab",         "now",         "words",      "music",      "level",       "muted",
-                        "has-volume",  "apps",        "remaining",  "part",       "timer-state", "minutes",
+                        "has-volume",  "apps",        "remaining",  "part",       "study",       "minutes",
                         "tasks",       "files",       "files-over", "want-width", "want-height", "rest-width",
                         "rest-height", "page-height", "notch",      "glow",       "tone",        "tone-on",
                         "face",        "snug"},

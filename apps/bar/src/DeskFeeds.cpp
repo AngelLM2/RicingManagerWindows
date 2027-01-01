@@ -4,6 +4,7 @@
 #include "Glass.hpp"
 #include "Lyrics.hpp"
 #include "Personal.hpp"
+#include "StudyLink.hpp"
 #include "Pictures.hpp"
 #include "Prints.hpp"
 #include "Prompt.hpp"
@@ -1350,6 +1351,137 @@ private:
     std::size_t m_subscription = 0;
 };
 
+// The study timer on the desktop: what is left, of what, and how much was studied.
+class StudyFeed final : public DeskFeed
+{
+public:
+    explicit StudyFeed(Context context)
+        : DeskFeed(std::move(context))
+    {
+        m_subscription = StudyLink::instance().subscribe([this] { show(); });
+        show();
+    }
+    ~StudyFeed() override { StudyLink::instance().unsubscribe(m_subscription); }
+    StudyFeed(const StudyFeed&) = delete;
+    StudyFeed& operator=(const StudyFeed&) = delete;
+    StudyFeed(StudyFeed&&) = delete;
+    StudyFeed& operator=(StudyFeed&&) = delete;
+
+    void act(std::string_view what) override { chosen(what); }
+    [[nodiscard]] std::vector<PopupRow> rows() const override
+    {
+        const auto& study = StudyLink::instance();
+        const bool pt = portuguese();
+        std::vector<PopupRow> rows = study.rows();
+        if (!study.idle())
+        {
+            rows.push_back({.id = "skip", .label = pt ? "Pular" : "Skip", .icon = "next"});
+            rows.push_back({.id = "stop", .label = pt ? "Encerrar" : "End it", .icon = "close"});
+        }
+        return rows;
+    }
+    void chosen(std::string_view id) override
+    {
+        auto& study = StudyLink::instance();
+        if (id == "toggle")
+        {
+            study.toggle();
+        }
+        else if (id == "skip")
+        {
+            study.skip();
+        }
+        else if (id == "stop")
+        {
+            study.stop();
+        }
+        else if (id == "subject")
+        {
+            // The next one, each click; with none yet, the first is written.
+            const auto& subjects = study.now().subjects;
+            if (subjects.empty())
+            {
+                m_context.ask(0);
+                return;
+            }
+            const auto at = std::ranges::find(subjects, study.now().subject, &bar::StudySubject::id);
+            const auto next = at == subjects.end() || std::next(at) == subjects.end() ? subjects.begin() : std::next(at);
+            study.choose(next->id);
+        }
+        else
+        {
+            study.chosen(id, [this] { m_context.ask(0); });
+        }
+    }
+    [[nodiscard]] DeskForm form(int /*what*/) override
+    {
+        const bool pt = portuguese();
+        DeskForm form;
+        form.heading = pt ? "Nova mat\u00E9ria" : "New subject";
+        form.icon = "text";
+        form.label1 = pt ? "O que voc\u00EA vai estudar" : "What you will study";
+        form.placeholder1 = pt ? "Matem\u00E1tica" : "Mathematics";
+        form.accept = [pt](const std::string& words, const std::string&) -> std::string {
+            if (words.empty())
+            {
+                return pt ? "Escreva o nome da mat\u00E9ria." : "Write the subject's name.";
+            }
+            StudyLink::instance().add(words);
+            return {};
+        };
+        return form;
+    }
+
+private:
+    void show()
+    {
+        const auto& study = StudyLink::instance();
+        // While it runs, each second; else nothing wakes up for it.
+        if (study.runs() && !m_timer.running())
+        {
+            m_timer.start(slint::TimerMode::Repeated, 1s, [this] { show(); });
+        }
+        else if (!study.runs())
+        {
+            m_timer.stop();
+        }
+        const bool pt = portuguese();
+        const std::int64_t left = study.left();
+        const auto* const subject = study.subject();
+        const domain::Color color = subject != nullptr ? subject->color : domain::Color{};
+        std::vector<Value> week;
+        const auto& days = study.now().week;
+        const std::int64_t most =
+            std::max<std::int64_t>({*std::ranges::max_element(days), study.today(), study.now().goal, 60});
+        for (std::size_t i = 0; i < days.size(); ++i)
+        {
+            const std::int64_t day = i + 1 == days.size() ? study.today() : days[i];
+            week.emplace_back(Value(static_cast<double>(day) / static_cast<double>(most)));
+        }
+        set("study",
+            Value(Struct{
+                {"left", text(std::format("{}:{:02}", left / 60, left % 60))},
+                {"part", Value(study.part())},
+                {"phase", text(study.phaseText())},
+                {"subject", text(subject == nullptr && study.now().subjects.empty()
+                                     ? (pt ? "Escolher mat\u00E9ria" : "Choose a subject")
+                                     : study.subjectText())},
+                {"has-color", Value(subject != nullptr)},
+                {"color", Value(slint::Brush(slint::Color::from_rgb_uint8(color.r, color.g, color.b)))},
+                {"runs", Value(study.runs())},
+                {"idle", Value(study.idle())},
+                {"today", text((pt ? "Hoje " : "Today ") + study.todayText())},
+                {"goal", Value(study.now().goal > 0 ? std::min(1.0, static_cast<double>(study.today()) /
+                                                                        static_cast<double>(study.now().goal))
+                                                    : 0.0)},
+                {"week", modelOf(std::move(week))},
+            }));
+    }
+
+    std::size_t m_subscription = 0;
+    slint::Timer m_timer;
+};
+
 class WaterFeed final : public DeskFeed
 {
 public:
@@ -1743,6 +1875,10 @@ std::unique_ptr<DeskFeed> makeDeskFeed(DeskFeed::Context context)
     {
         return std::make_unique<EyesFeed>(std::move(context));
     }
+    if (kind == "study")
+    {
+        return std::make_unique<StudyFeed>(std::move(context));
+    }
     return nullptr;
 }
 
@@ -1752,7 +1888,7 @@ std::string_view deskName(std::string_view kind, bool pt) noexcept
     {
         std::string_view kind, pt, en;
     };
-    constexpr std::array<Name, 13> kNames = {{{"clock", "Rel\u00F3gio", "Clock"},
+    constexpr std::array<Name, 14> kNames = {{{"clock", "Rel\u00F3gio", "Clock"},
                                               {"calendar", "Calend\u00E1rio", "Calendar"},
                                               {"music", "M\u00FAsica", "Music"},
                                               {"photos", "Fotos", "Photos"},
@@ -1764,7 +1900,8 @@ std::string_view deskName(std::string_view kind, bool pt) noexcept
                                               {"moon", "Lua", "Moon"},
                                               {"system", "Computador", "Computer"},
                                               {"note", "Recado", "Note"},
-                                              {"eyes", "Olhinhos", "Eyes"}}};
+                                              {"eyes", "Olhinhos", "Eyes"},
+                                              {"study", "Estudo", "Study"}}};
     const auto known = std::ranges::find(kNames, kind, &Name::kind);
     return known == kNames.end() ? kind : pt ? known->pt : known->en;
 }
@@ -1784,7 +1921,8 @@ std::string_view deskIcon(std::string_view kind) noexcept
                                                                       {"moon", "moon"},
                                                                       {"system", "cpu"},
                                                                       {"note", "note"},
-                                                                      {"eyes", "eye"}});
+                                                                      {"eyes", "eye"},
+                                                                      {"study", "timer"}});
     const auto known = std::ranges::find(kIcons, kind, &std::pair<std::string_view, std::string_view>::first);
     return known == kIcons.end() ? std::string_view("window") : known->second;
 }

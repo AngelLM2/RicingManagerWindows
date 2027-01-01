@@ -1068,6 +1068,101 @@ component RmwDeskTasksFace inherits Rectangle {
     }
 }
 
+// ---- study: what is left of the focus, of what, and the days before ------------------------------------
+
+export struct RmwDeskStudy {
+    left: string,
+    part: float,
+    phase: string,
+    subject: string,
+    has-color: bool,
+    color: color,
+    runs: bool,
+    idle: bool,
+    today: string,
+    goal: float,   // of the day, 0 when there is none
+    week: [float],
+}
+
+component RmwDeskStudyFace inherits Rectangle {
+    in property <RmwDeskStudy> study;
+    in property <color> ink;
+    in property <color> accent;
+    in property <color> on;
+    in property <int> size;
+    callback act(string);
+    property <color> tone: root.study.has-color ? root.study.color : root.accent;
+    property <length> ring: root.size == 0 ? 92px : root.size == 1 ? 124px : 150px;
+    property <length> beside: root.ring + 20px;
+    RmwDeskRing {
+        x: root.size == 0 ? (root.width - root.ring) / 2 : 0px;
+        y: root.size == 1 ? (root.height - root.ring) / 2 : 0px;
+        width: root.ring;
+        height: root.ring;
+        part: root.study.part;
+        ink: root.ink;
+        accent: root.tone;
+        stroke: root.size == 0 ? 7px : 9px;
+        RmwDeskText { y: root.size == 0 ? 0px : -4px; width: 100%; height: 100%; ink: root.ink; text: root.study.left; font-size: root.size == 0 ? 21px : root.size == 1 ? 27px : 34px; font-weight: 700; horizontal-alignment: center; }
+        // The ring is its button too.
+        turn := TouchArea { clicked => { root.act("toggle"); } }
+        RmwIcon { y: root.ring * (root.size == 0 ? 0.70 : 0.66); name: root.study.runs ? "pause" : "play"; size: root.size == 0 ? 14px : 18px; colorize: root.ink.with-alpha(turn.has-hover ? 96% : 56%); }
+    }
+    if root.size == 0: RmwDeskText {
+        y: root.height - 22px;
+        width: root.width;
+        height: 20px;
+        ink: root.ink.with-alpha(82%);
+        text: root.study.subject;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        TouchArea { clicked => { root.act("subject"); } }
+    }
+    if root.size > 0: VerticalLayout {
+        x: root.beside;
+        y: root.size == 1 ? (root.height - self.height) / 2 : 6px;
+        width: root.width - root.beside;
+        height: self.preferred-height;
+        spacing: 6px;
+        RmwDeskText { ink: root.ink.with-alpha(62%); text: root.study.phase; font-size: 13px; font-weight: 600; }
+        which := Rectangle {
+            height: 26px;
+            HorizontalLayout {
+                spacing: 7px;
+                if root.study.has-color: VerticalLayout { alignment: center; Rectangle { width: 10px; height: 10px; border-radius: 5px; background: root.tone; } }
+                RmwDeskText { ink: root.ink; text: root.study.subject; font-size: 17px; font-weight: 700; horizontal-stretch: 1; }
+            }
+            TouchArea { clicked => { root.act("subject"); } }
+        }
+        RmwDeskText { ink: root.ink.with-alpha(62%); text: root.study.today; font-size: 13px; font-weight: 600; }
+        HorizontalLayout {
+            padding-top: 2px;
+            spacing: 8px;
+            alignment: start;
+            RmwDeskButton { side: 34px; icon: root.study.runs ? "pause" : "play"; ink: root.on; ground: root.accent; clicked => { root.act("toggle"); } }
+            if !root.study.idle: RmwDeskButton { side: 34px; picture: 17px; icon: "next"; ink: root.ink; clicked => { root.act("skip"); } }
+            if !root.study.idle: RmwDeskButton { side: 34px; picture: 16px; icon: "close"; ink: root.ink; clicked => { root.act("stop"); } }
+        }
+    }
+    // The last seven days, today the last one.
+    if root.size == 2: Rectangle {
+        y: root.ring + 22px;
+        width: root.width;
+        height: root.height - self.y;
+        for day[i] in root.study.week: Rectangle {
+            property <length> step: parent.width / 7;
+            x: i * self.step + 5px;
+            width: self.step - 10px;
+            height: max(6px, parent.height * clamp(day, 0, 1));
+            y: parent.height - self.height;
+            border-radius: min(9px, self.height / 2);
+            background: i == 6 ? root.tone : root.ink.with-alpha(day > 0.001 ? 26% : 12%);
+            animate height { duration: 400ms; easing: ease-out; }
+        }
+    }
+}
+
 // ---- water: a heart (or a drop) that fills ------------------------------------------------------------
 
 component RmwDeskWaterFace inherits Rectangle {
@@ -1274,6 +1369,7 @@ export component RmwDesk inherits Window {
     in property <string> start; // what its first button says
     in property <[RmwDeskMeter]> meters;
     in property <string> text;
+    in property <RmwDeskStudy> study;
     in property <float> look-x;
     in property <float> look-y;
     in property <bool> blink;
@@ -1309,6 +1405,7 @@ export component RmwDesk inherits Window {
         if root.kind == "countdown": RmwDeskCountFace { count: root.count; digits: root.digits; ink: root.ink; accent: root.accent; size: root.size; act(what) => { root.act(what); } }
         if root.kind == "habits": RmwDeskHabitsFace { habits: root.habits; names: root.names; now: root.now; heading: root.heading; empty: root.empty; start: root.start; ink: root.ink; accent: root.accent; size: root.size; act(what) => { root.act(what); } toggle(i) => { root.toggle(i); } }
         if root.kind == "tasks": RmwDeskTasksFace { tasks: root.tasks; heading: root.heading; left: root.left; empty: root.empty; start: root.start; ink: root.ink; accent: root.accent; on: root.on; size: root.size; act(what) => { root.act(what); } toggle(i) => { root.toggle(i); } }
+        if root.kind == "study": RmwDeskStudyFace { study: root.study; ink: root.ink; accent: root.accent; on: root.on; size: root.size; act(what) => { root.act(what); } }
         if root.kind == "water": RmwDeskWaterFace { water: root.water; words: root.words; unit: root.heading; ink: root.ink; size: root.size; act(what) => { root.act(what); } }
         if root.kind == "moon": RmwDeskMoonFace { moon: root.moon; name: root.heading; lit: root.words; ink: root.ink; size: root.size; }
         if root.kind == "system": RmwDeskSystemFace { meters: root.meters; ink: root.ink; accent: root.accent; size: root.size; }

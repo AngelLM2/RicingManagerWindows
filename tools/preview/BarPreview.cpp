@@ -1654,7 +1654,17 @@ void drawIsland(Canvas& canvas, const Look& look, double middle, double top, con
     set(island, "apps", modelOf(apps));
     set(island, "remaining", text("17:42"));
     set(island, "part", Value(0.71));
-    set(island, "timer-state", Value(1.0));
+    set(island, "study",
+        Value(Struct{{"phase", text("Foco")},
+                     {"subject", text("Matemática")},
+                     {"has-color", Value(true)},
+                     {"color", Value(slint::Brush(slint::Color::from_rgb_uint8(0x7C, 0x6C, 0xF0)))},
+                     {"today", text("Hoje 1h20")},
+                     {"runs", Value(true)},
+                     {"idle", Value(false)},
+                     {"rests", Value(false)},
+                     {"done", Value(2.0)},
+                     {"rounds", Value(4.0)}}));
     set(island, "minutes", Value(25.0));
     const auto task = [](const char* words, bool done) {
         return Value(Struct{{"text", text(words)}, {"done", Value(done)}});
