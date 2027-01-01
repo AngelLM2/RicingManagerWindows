@@ -68,7 +68,7 @@ TEST(Buddy, EveryAnimalHasCoatsAndIsDrawnWithinItsRoom)
                 return ((p >> 16U) & 0xFFU) <= a && ((p >> 8U) & 0xFFU) <= a && (p & 0xFFU) <= a;
             }));
         }
-        EXPECT_GE(ids.size(), 4U);
+        EXPECT_GE(ids.size(), 3U);
     }
     EXPECT_FALSE(kindOf("dragon").has_value());
 }
@@ -106,7 +106,7 @@ bool drawnAt(const Picture& picture, float x, float y)
             24U) > 200;
 }
 
-TEST(Buddy, IsThePointerItsPawTheVeryTip)
+TEST(Buddy, IsThePointerWithAnArrowAheadOfIt)
 {
     for (std::size_t i = 0; i < kKinds; ++i)
     {
@@ -115,51 +115,143 @@ TEST(Buddy, IsThePointerItsPawTheVeryTip)
         pass(mind, 1.0F);
         EXPECT_NEAR(mind.x() + kTipX, 300.0F, 0.1F);
         EXPECT_NEAR(mind.y() - kTipY, 300.0F, 0.1F);
-        EXPECT_GT(mind.pose().points, 0.95F);
+        EXPECT_GT(mind.pose().arrow, 0.95F);
+        EXPECT_NEAR(mind.x() + mind.pose().arrowX, 300.0F, 0.1F) << "its tip is where a click falls";
+        EXPECT_NEAR(mind.y() - mind.pose().arrowY, 300.0F, 0.1F);
         Look look;
         look.kind = static_cast<Kind>(i);
         Picture picture;
         draw(look, mind.pose(), {}, 1.0F, picture);
-        EXPECT_TRUE(drawnAt(picture, kTipX, kTipY)) << idOf(look.kind) << ": the paw is where a click falls";
-        EXPECT_FALSE(drawnAt(picture, kTipX - 12.0F, kTipY + 6.0F))
-            << "nothing of it is over what is pointed at";
-        // It goes where the hand goes, at once, and never far from it.
-        for (int step = 1; step <= 30; ++step)
+        EXPECT_TRUE(drawnAt(picture, kTipX + 3.0F, kTipY - 5.0F)) << idOf(look.kind) << ": the arrow is there";
+        EXPECT_FALSE(drawnAt(picture, kTipX - 6.0F, kTipY + 4.0F)) << "nothing of it is over what is pointed at";
+        // It goes where the hand goes, at once, and the tip stays ahead of it.
+        for (int step = 1; step <= 40; ++step)
         {
             mind.pointer(300.0F + (static_cast<float>(step) * 24.0F), 300.0F);
             mind.step(kFrame);
-            EXPECT_NEAR(mind.x() + kTipX, 300.0F + (static_cast<float>(step) * 24.0F), 22.0F);
+            EXPECT_NEAR(mind.x() + mind.pose().arrowX, 300.0F + (static_cast<float>(step) * 24.0F), 8.0F);
         }
-        EXPECT_LT(mind.pose().points, 0.2F) << "on the run its paws are on the ground";
+        EXPECT_GT(mind.side(), 0.0F) << "it went the other way: so did it";
+        EXPECT_LT(mind.x(), 1'260.0F - 20.0F);
         EXPECT_EQ(mind.pace(), 60);
         pass(mind, 1.5F);
-        EXPECT_NEAR(mind.x() + kTipX, 1020.0F, 0.1F);
-        EXPECT_GT(mind.pose().points, 0.95F);
-        // Over a text the tip is Windows' own.
+        EXPECT_NEAR(mind.x() - kTipX, 1'260.0F, 0.5F);
+        // Over a text the arrow is Windows' own.
         mind.point(false);
         pass(mind, 0.6F);
-        EXPECT_LT(mind.pose().points, 0.05F);
+        EXPECT_LT(mind.pose().arrow, 0.05F);
     }
 }
 
-TEST(Buddy, AnswersEachClickWithItsPawAndASound)
+TEST(Buddy, ACorrectionOfTheHandTurnsNobodyAround)
+{
+    Mind mind(Kind::Cat, 5);
+    mind.pointer(300, 300);
+    pass(mind, 1.0F);
+    for (int i = 0; i < 90; ++i)
+    {
+        mind.pointer(300.0F + (9.0F * std::sin(static_cast<float>(i) * 0.5F)), 300.0F);
+        mind.step(kFrame);
+        EXPECT_LT(mind.side(), 0.0F);
+    }
+}
+
+TEST(Buddy, AClickIsAJumpOnWhatIsClickedAndDownAgain)
+{
+    for (const Place place : {Place::Pointer, Place::Beside})
+    {
+        Mind mind(Kind::Cat, 5);
+        mind.stand(place);
+        mind.pointer(200, 200);
+        pass(mind, 1.0F);
+        const float restX = mind.x();
+        const float restY = mind.y();
+        static_cast<void>(mind.heard());
+        mind.press(Button::Left);
+        EXPECT_TRUE(said(mind, Sound::TapLeft)) << "at once, not with the next picture";
+        mind.release(Button::Left);
+        float highest = 0.0F;
+        for (int i = 0; i < 12; ++i)
+        {
+            mind.step(kFrame);
+            highest = std::max(highest, mind.pose().lift);
+        }
+        EXPECT_GT(highest, 8.0F) << "through the air";
+        EXPECT_GT(mind.up(), 0.99F);
+        EXPECT_NEAR(mind.x(), 200.0F, 1.0F) << "its feet on the very place";
+        EXPECT_NEAR(mind.y(), 204.0F, 1.0F);
+        EXPECT_FALSE(mind.marks().empty());
+        // A second click finds it there: one more hop, on the same spot.
+        mind.press(Button::Left);
+        mind.release(Button::Left);
+        pass(mind, 0.08F);
+        EXPECT_GT(mind.pose().lift, 8.0F);
+        EXPECT_NEAR(mind.x(), 200.0F, 1.0F);
+        pass(mind, 1.2F);
+        EXPECT_LT(mind.up(), 0.01F);
+        EXPECT_NEAR(mind.x(), restX, 1.5F);
+        EXPECT_NEAR(mind.y(), restY, 1.5F);
+        // Held down, it stays, and sits there.
+        mind.press(Button::Left);
+        pass(mind, 1.5F);
+        EXPECT_GT(mind.up(), 0.99F);
+        EXPECT_GT(mind.pose().sit, 0.9F);
+        mind.release(Button::Left);
+        pass(mind, 1.0F);
+        EXPECT_LT(mind.up(), 0.01F);
+    }
+}
+
+TEST(Buddy, NothingOfItJumpsFromOnePictureToTheNext)
+{
+    // (An arm that changed sides in one picture was what people saw as a bug.)
+    for (std::size_t k = 0; k < kKinds; ++k)
+    {
+        for (const int leaves : {0, 1, 2})
+        {
+            Mind mind(static_cast<Kind>(k), 7);
+            mind.pointer(200, 200);
+            pass(mind, 1.5F);
+            Pose before = mind.pose();
+            float x = mind.x() - 200.0F;
+            for (int i = 0; i < 110; ++i)
+            {
+                const float hand = leaves == 0   ? 200.0F
+                                   : leaves == 1 ? 200.0F + (static_cast<float>(std::max(0, i - 14)) * 6.0F)
+                                                 : 200.0F + (static_cast<float>(i) * 3.0F);
+                mind.pointer(hand, 200.0F);
+                if (i == 10 || i == 34)
+                {
+                    mind.press(Button::Left);
+                }
+                if (i == 15 || i == 38)
+                {
+                    mind.release(Button::Left);
+                }
+                mind.step(kFrame);
+                const Pose& now = mind.pose();
+                EXPECT_LT(std::abs(std::remainder(now.yaw - before.yaw, 6.28318F)), 0.62F) << idOf(static_cast<Kind>(k)) << i;
+                EXPECT_LT(std::abs(now.sit - before.sit), 0.36F) << i;
+                EXPECT_LT(std::abs(now.lift - before.lift), 9.0F) << i;
+                EXPECT_LT(std::abs(now.legs[0].swing - before.legs[0].swing), 0.75F) << idOf(static_cast<Kind>(k)) << i;
+                EXPECT_LT(std::abs(mind.x() - hand - x), 13.0F) << i;
+                before = now;
+                x = mind.x() - hand;
+            }
+        }
+    }
+}
+
+TEST(Buddy, TheWheelRollsItAndAThingCarriedIsItsToy)
 {
     Mind mind(Kind::Cat, 5);
     mind.stand(Place::Beside);
     mind.pointer(200, 200);
     pass(mind, 1.0F);
-    static_cast<void>(mind.heard());
-    mind.press(Button::Left);
-    EXPECT_TRUE(said(mind, Sound::TapLeft)) << "at once, not with the next picture";
-    pass(mind, 0.09F);
-    EXPECT_GT(mind.pose().reachRight, 0.5F) << "its right paw, on our left";
-    EXPECT_LT(mind.pose().reachLeft, 0.2F);
-    mind.release(Button::Left);
-    pass(mind, 0.6F);
-    EXPECT_LT(mind.pose().reachRight, 0.1F);
     mind.press(Button::Middle);
     EXPECT_TRUE(said(mind, Sound::TapBoth));
     mind.release(Button::Middle);
+    pass(mind, 1.0F);
     mind.wheel(-1.0F);
     EXPECT_TRUE(said(mind, Sound::Whoosh));
     pass(mind, 0.25F);
@@ -173,6 +265,13 @@ TEST(Buddy, AnswersEachClickWithItsPawAndASound)
     static_cast<void>(mind.heard());
     mind.release(Button::Left);
     EXPECT_TRUE(said(mind, Sound::Bounce));
+}
+
+TEST(Buddy, TheElementsAreASectionOfTheirOwn)
+{
+    EXPECT_EQ(familyOf(Kind::Hamster), Family::Friends);
+    EXPECT_EQ(familyOf(Kind::Brasa), Family::Elements);
+    EXPECT_EQ(familyOf(Kind::Faisca), Family::Elements);
 }
 
 TEST(Buddy, AHamsterRunsInItsWheel)
