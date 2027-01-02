@@ -151,13 +151,13 @@ void DeskWindow::create()
     DwmSetWindowAttribute(static_cast<HWND>(m_window), DWMWA_EXCLUDED_FROM_PEEK, &stays, sizeof(stays));
 }
 
-void DeskWindow::settle()
+bool DeskWindow::settle()
 {
     const auto hwnd = static_cast<HWND>(m_window);
     const HWND icons = iconsWindow();
     if (hwnd == nullptr || icons == nullptr || IsWindowVisible(hwnd) == FALSE)
     {
-        return;
+        return true;
     }
     // There already: nothing that shows between it and them, but other widgets.
     constexpr int kFar = 200;
@@ -170,7 +170,7 @@ void DeskWindow::settle()
     }
     if (below == icons)
     {
-        return;
+        return true;
     }
     // Right after what is over the icons now. While the desktop is shown (Win+D) that is the last of the
     // windows that stay over all the others: HWND_TOP would say the same, but from a program that is not in
@@ -180,6 +180,7 @@ void DeskWindow::settle()
     SetWindowPos(hwnd, above != nullptr ? above : HWND_TOP, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     m_settling = false;
+    return false;
 }
 
 DeskWindow::~DeskWindow()

@@ -495,4 +495,71 @@ TEST(FitCheck, SaysWhatIsWrong)
     EXPECT_NE(complaints({{true, false, "One", 10, 10, 50, 20, 40, 18}, {true, false, "Two", 30, 12, 50, 20, 40, 18}}, 720, own), "");
 }
 
+// A number is saved as it is typed, and each answer comes a moment later: the one to an earlier digit must not
+// take the place of what is there by then (999 typed fast was kept as 99).
+TEST(NumberBox, KeepsWhatIsTypedWhileAnEarlierAnswerComes)
+{
+    rmw::test::ensureHeadless();
+    slint::interpreter::ComponentCompiler compiler;
+    compiler.set_style("fluent");
+    const auto made = compiler.build_from_source(
+        "import { NumberBox } from \"common.slint\";\n"
+        "export component Typed inherits Window {\n"
+        "    in-out property <int> kept: 5;\n"
+        "    callback asked(int);\n"
+        "    public function begin() { box.focus(); }\n"
+        "    box := NumberBox { width: 140px; maximum: 9999; value: root.kept; edited(n) => { root.asked(n); } }\n"
+        "}\n",
+        (kRoot / "apps/settings/ui/typed.slint").string());
+    ASSERT_TRUE(made.has_value());
+    const auto instance = made->create();
+    std::vector<int> asked;
+    ASSERT_TRUE(instance->set_callback("asked", [&](std::span<const Value> arguments) {
+        asked.push_back(static_cast<int>(arguments[0].to_number().value_or(-1)));
+        return Value();
+    }));
+    instance->show();
+    auto* const window = rmw::test::HeadlessPlatform::last;
+    const auto settle = [&] {
+        window->resize(200, 60);
+        static_cast<void>(window->picture());
+        slint::platform::update_timers_and_animations();
+    };
+    const auto press = [&](std::u8string_view pressed) {
+        const slint::SharedString key(
+            std::string_view(reinterpret_cast<const char*>(pressed.data()), pressed.size()));
+        window->window().dispatch_key_press_event(key);
+        window->window().dispatch_key_release_event(key);
+        settle();
+    };
+    const auto answer = [&](int kept) {
+        EXPECT_TRUE(instance->set_property("kept", Value(static_cast<double>(kept))));
+        settle();
+    };
+    window->window().dispatch_window_active_changed_event(true);
+    EXPECT_TRUE(instance->invoke("begin").has_value());
+    settle();
+    press(slint::platform::key_codes::End);
+    press(slint::platform::key_codes::Backspace);
+    press(u8"9");
+    press(u8"9");
+    answer(9); // to the first digit, with two there
+    press(u8"9");
+    ASSERT_FALSE(asked.empty());
+    EXPECT_EQ(asked.back(), 999);
+    answer(99);
+    answer(999);
+    // Back to what it was before the answer to the change came.
+    press(slint::platform::key_codes::Backspace);
+    EXPECT_EQ(asked.back(), 99);
+    press(u8"9");
+    EXPECT_EQ(asked.back(), 999);
+    answer(99);
+    answer(999);
+    // Nothing is waited for: what changes elsewhere shows, and is what the arrows go on from.
+    answer(40);
+    press(slint::platform::key_codes::UpArrow);
+    EXPECT_EQ(asked.back(), 41);
+}
+
 } // namespace

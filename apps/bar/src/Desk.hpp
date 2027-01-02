@@ -108,6 +108,8 @@ private:
     [[nodiscard]] std::vector<bar::Rect> othersThan(const Card* card) const;
     [[nodiscard]] std::vector<domain::DeskWidget> widgets() const;
     void number();
+    bool settleAll(); // whether they all were where they belong
+    void settleUntilStill(std::uint64_t turn, int left);
 
     Host m_host;
     std::vector<DeskScreen> m_screens;

@@ -72,23 +72,45 @@ std::unique_ptr<slint::platform::WindowAdapter> Desk::makeWindow()
     return window;
 }
 
+bool Desk::settleAll()
+{
+    bool there = true;
+    for (const auto& card : m_cards)
+    {
+        there = card->window->settle() && there;
+    }
+    return there;
+}
+
+// Explorer may bring the desktop up between one widget and the next, and leave the first ones under it:
+// after a look that had to move any, they are looked at again.
+void Desk::settleUntilStill(std::uint64_t turn, int left)
+{
+    using namespace std::chrono_literals;
+    if (settleAll() || left <= 0)
+    {
+        return;
+    }
+    slint::Timer::single_shot(120ms, [this, turn, left, alive = std::weak_ptr<int>(m_alive)] {
+        if (!alive.expired() && turn == m_settling)
+        {
+            settleUntilStill(turn, left - 1);
+        }
+    });
+}
+
 void Desk::settle()
 {
-    const auto now = [this] {
-        for (const auto& card : m_cards)
-        {
-            card->window->settle();
-        }
-    };
-    now();
-    ++m_settling;
     using namespace std::chrono_literals;
-    for (const auto later : {90ms, 350ms, 1000ms})
+    constexpr int kLooks = 5;
+    settleAll();
+    const std::uint64_t turn = ++m_settling;
+    for (const auto later : {90ms, 350ms, 1000ms, 2500ms})
     {
-        slint::Timer::single_shot(later, [this, now, turn = m_settling, alive = std::weak_ptr<int>(m_alive)] {
+        slint::Timer::single_shot(later, [this, turn, alive = std::weak_ptr<int>(m_alive)] {
             if (!alive.expired() && turn == m_settling)
             {
-                now();
+                settleUntilStill(turn, kLooks);
             }
         });
     }

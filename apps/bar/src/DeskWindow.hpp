@@ -66,8 +66,8 @@ public:
     void setLocked(bool locked) noexcept { m_locked = locked; }
     // Fades in, or out; what moves in it stands still while it is gone.
     void showUp(bool shown);
-    // Right over the desktop's icons, wherever Windows has them now. Nothing when it is there already.
-    void settle();
+    // Right over the desktop's icons, wherever Windows has them now. Whether it was there already.
+    bool settle();
     [[nodiscard]] const bar::Rect& rect() const noexcept { return m_rect; }
     // The person has it in the hand: nobody else moves it.
     [[nodiscard]] bool inHand() const noexcept { return m_pressed; }

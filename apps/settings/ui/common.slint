@@ -614,6 +614,11 @@ export component NumberBox inherits Rectangle {
     in property <string> label;     // for Narrator
     callback edited(int);
     property <int> refreshed: Api.refreshed;
+    // What was asked for last, until `value` is it: each digit is answered a moment after it is typed, and the
+    // answer to an earlier one ("9") must not take the place of what is there by then ("99").
+    property <int> asked;
+    property <bool> waiting;
+    property <int> quiet;           // how long nothing was asked for
     // The same width everywhere (a row's free space made them 190 or 340 px wide, each its own).
     min-width: 116px;
     preferred-width: 138px;
@@ -640,7 +645,13 @@ export component NumberBox inherits Rectangle {
     forward-focus: input;
 
     changed value => {
-        input.text = root.value;
+        if (root.waiting && input.has-focus) {
+            if (root.value == root.asked) {
+                root.waiting = false;
+            }
+        } else {
+            input.text = root.value;
+        }
     }
     changed refreshed => {
         if (!input.has-focus) {
@@ -648,10 +659,30 @@ export component NumberBox inherits Rectangle {
         }
     }
 
+    function ask(wanted: int) {
+        if (wanted != (root.waiting ? root.asked : root.value)) {
+            root.asked = wanted;
+            root.waiting = true;
+            root.quiet = 0;
+            root.edited(wanted);
+        }
+    }
+
     function set(wanted: int) {
         input.text = clamp(wanted, root.minimum, root.maximum);
-        if (clamp(wanted, root.minimum, root.maximum) != root.value) {
-            root.edited(clamp(wanted, root.minimum, root.maximum));
+        root.ask(clamp(wanted, root.minimum, root.maximum));
+    }
+
+    // An answer that never comes: it shows what there is.
+    Timer {
+        interval: 500ms;
+        running: root.waiting;
+        triggered => {
+            root.quiet += 1;
+            if (root.quiet >= 4) {
+                root.waiting = false;
+                input.text = root.value;
+            }
         }
     }
 
@@ -710,9 +741,8 @@ export component NumberBox inherits Rectangle {
                 accessible-role: AccessibleRole.none;
                 edited => {
                     // Saved as it is typed, once it is a number it may be (as Slint's SpinBox did).
-                    if (self.text.is-float() && self.text.to-float() >= root.minimum && self.text.to-float() <= root.maximum
-                            && Math.round(self.text.to-float()) != root.value) {
-                        root.edited(Math.round(self.text.to-float()));
+                    if (self.text.is-float() && self.text.to-float() >= root.minimum && self.text.to-float() <= root.maximum) {
+                        root.ask(Math.round(self.text.to-float()));
                     }
                 }
                 accepted => {
