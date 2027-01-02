@@ -483,7 +483,9 @@ Shot $app 'hotkeys-after'
 # Pressed in its box, a combination writes itself (it had to be typed: "Ctrl+Alt+K").
 $isEdit = New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
 $isKeys = New-Object System.Windows.Automation.PropertyCondition($UIA::NameProperty, 'Keys')
-$keysBox = $window.FindFirst($Scope::Descendants, (New-Object System.Windows.Automation.AndCondition($isEdit, $isKeys)))
+$isBox = New-Object System.Windows.Automation.AndCondition($isEdit, $isKeys)
+[void](Wait-Until { $null -ne $window.FindFirst($Scope::Descendants, $isBox) } 5)
+$keysBox = $window.FindFirst($Scope::Descendants, $isBox)
 [void][Rmw.Win]::SetForegroundWindow($app.MainWindowHandle)
 $clicked = Click-Element $keysBox
 Chord @(0x11, 0x12, 0x4B) # Ctrl+Alt+K

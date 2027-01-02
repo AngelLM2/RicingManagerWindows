@@ -6020,6 +6020,7 @@ void SettingsApp::bind()
             {
                 *m_settings = std::move(next);
                 saveSettings();
+                refreshSettings(); // it is on the page now, and not when the core has the time to answer
                 return;
             }
         }
@@ -6068,6 +6069,7 @@ void SettingsApp::bind()
         {
             m_settings->hotkeys.erase(m_settings->hotkeys.begin() + index);
             saveSettings();
+            refreshSettings(); // (a second click on what is gone would take away the next one)
         }
     });
     api.on_rule_list_add([this] {
@@ -6081,6 +6083,7 @@ void SettingsApp::bind()
         rule.action = {"appearance.dark", {}, {}};
         m_settings->rules.push_back(std::move(rule));
         saveSettings();
+        refreshSettings();
     });
     api.on_rule_list_edited([this, actionFor, pickAppFirst](int index, const RuleRow& row) {
         if (!m_settings || index < 0 || static_cast<std::size_t>(index) >= m_settings->rules.size())
@@ -6123,6 +6126,7 @@ void SettingsApp::bind()
         {
             m_settings->rules.erase(m_settings->rules.begin() + index);
             saveSettings();
+            refreshSettings(); // (a second click on what is gone would take away the next one)
         }
     });
     api.on_pick_rice_for([this](int kind, int index) {
@@ -6506,6 +6510,7 @@ void SettingsApp::bindTiling()
             domain::Settings next = *m_settings;
             next.tiling.rules.push_back({"Calculator.exe", {}, {}, domain::TilingRuleAction::Float, 1});
             saveTiling(std::move(next));
+            refreshSettings();
         }
     });
     api.on_tiling_rule_edited([this](int index, const TilingRuleRow& row) {
@@ -6531,6 +6536,7 @@ void SettingsApp::bindTiling()
             domain::Settings next = *m_settings;
             next.tiling.rules.erase(next.tiling.rules.begin() + index);
             saveTiling(std::move(next));
+            refreshSettings();
         }
     });
 }
