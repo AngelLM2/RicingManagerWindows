@@ -2,7 +2,7 @@
     M3 system tests (the custom taskbar). Run ONLY inside Windows Sandbox (run-in-sandbox.ps1
     -Suite bar): they hide the real (sandboxed) taskbar and reserve screen space.
 
-    Acceptance of M3 (docs/04): a bar of any size/position as the rice says; the native taskbar
+    Acceptance of M3 (docs/history/04): a bar of any size/position as the rice says; the native taskbar
     hidden, and restored in < 3 s if rmw-bar is killed; the emergency hotkey works; Explorer
     restarts; <= 30 MB and ~0% CPU idle. Screenshots go to the output folder for a visual check.
 #>

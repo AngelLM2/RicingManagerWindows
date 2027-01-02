@@ -2,7 +2,7 @@
     M7 system tests (rmw-settings). Run ONLY inside Windows Sandbox (run-in-sandbox.ps1 -Suite
     settings): it applies rices and changes the theme.
 
-    Acceptance of M7 (docs/04): what M1-M6 do can be done from the window; it opens in < 600 ms
+    Acceptance of M7 (docs/history/04): what M1-M6 do can be done from the window; it opens in < 600 ms
     (warm); closing it frees all it held (the process ends); Narrator can work the main pages (here:
     UI Automation, what Narrator reads, finds and presses the controls); 100%-200% scale.
     Every page is captured (settings-<page>.png) for a look.

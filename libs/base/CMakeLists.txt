@@ -1,4 +1,4 @@
-# rmw::base — portable utilities with no Windows headers (docs/03 §3).
+# rmw::base — portable utilities with no Windows headers (docs/history/03 §3).
 
 configure_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/include/rmw/base/Version.hpp.in"

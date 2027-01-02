@@ -9,7 +9,7 @@ project(
 )
 
 if(NOT WIN32 OR NOT MSVC)
-    message(FATAL_ERROR "Mira builds only on Windows with MSVC (see docs/08).")
+    message(FATAL_ERROR "Mira builds only on Windows with MSVC (see docs/history/08).")
 endif()
 
 set(CMAKE_CXX_STANDARD 23)
@@ -22,7 +22,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # Every executable side by side (rmw.exe looks for rmw-core.exe next to itself).
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-# Static CRT by choice (docs/06 §5). Must match the vcpkg triplet in cmake/triplets.
+# Static CRT by choice (docs/history/06 §5). Must match the vcpkg triplet in cmake/triplets.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 # Always produce PDBs, including Release (crash dumps need them).
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "ProgramDatabase")

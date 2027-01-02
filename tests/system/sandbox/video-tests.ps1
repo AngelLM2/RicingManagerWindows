@@ -2,7 +2,7 @@
     M6 system tests (video wallpapers). Run ONLY inside Windows Sandbox (run-in-sandbox.ps1
     -Suite video): it plays a video behind the desktop icons and restarts Explorer.
 
-    Acceptance of M6 (docs/04): the video shows behind the icons; the budget of docs/01 (here: the
+    Acceptance of M6 (docs/history/04): the video shows behind the icons; the budget of docs/history/01 (here: the
     Sandbox's GPU-PV; the user's PC is checked in the final real test); a fullscreen app -> the
     renderer pauses (0% CPU); killing rmw-wallpaper -> back in < 3 s; a hung window thread is found
     in < 2 s; Explorer restarting -> the video comes back by itself; restore -> gone.
@@ -141,7 +141,7 @@ Shot 'video-1-playing'
 $s = Invoke-Rmw @('status')
 Check 'video:status' ($s.output -match 'Live wallpaper: running' -and $s.output -match ': playing: 1920x1080') $s.output
 
-# ---- the budget (docs/01: ~100 MB and <= 3% CPU at 1080p; ADR-0006: stop at 150 MB / 5%) ------------
+# ---- the budget (docs/history/01: ~100 MB and <= 3% CPU at 1080p; ADR-0006: stop at 150 MB / 5%) ------------
 $process = Video-Process
 Start-Sleep -Seconds 3
 $cpu = Cpu-Percent $process 10
@@ -204,7 +204,7 @@ $detail = ''
 $quick = $false
 if ($hook.Success -and $detected.Count -gt 0) {
     $delay = ([datetime]$detected[$detected.Count - 1].Groups[1].Value - [datetime]$hook.Groups[1].Value).TotalSeconds
-    $quick = $delay -lt 2.0 # docs/04: < 2 s (1.5 s of silence, plus the checks)
+    $quick = $delay -lt 2.0 # docs/history/04: < 2 s (1.5 s of silence, plus the checks)
     $detail = '{0:N1} s' -f $delay
 }
 Check 'video:hang-detected' ($found -and $quick) $detail

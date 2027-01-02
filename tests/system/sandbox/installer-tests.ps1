@@ -2,7 +2,7 @@
     M8 system tests (the installer). Run ONLY inside Windows Sandbox (run-in-sandbox.ps1 -Suite
     installer): it installs, applies rices and uninstalls.
 
-    Acceptance of v1.0 (docs/04 M8): installs and uninstalls without admin (everything per user:
+    Acceptance of v1.0 (docs/history/04 M8): installs and uninstalls without admin (everything per user:
     files under %LOCALAPPDATA%, the uninstall entry in HKCU); the official rices land in the
     library, validate and apply in under 3 s; installing over it stops and restarts the core;
     uninstalling offers to restore the original Windows and always gives Windows' taskbar back,

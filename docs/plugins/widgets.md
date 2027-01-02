@@ -1,8 +1,10 @@
-# Widgets da barra (`.slint`)
+# Bar widgets (`.slint`)
 
-Um widget de plugin é um componente [Slint](https://slint.dev) — a mesma linguagem da barra. A barra **compila** o `.slint` do plugin dentro dela (o código Luau, não: ele fica no `rmw-plugin-host`). Por isso o arquivo passa por um validador antes: o que entra na barra é só **interface**, nunca acesso a arquivos ou janelas.
+> [Português](../pt-BR/plugins/widgets.md)
 
-## O contrato
+A plugin widget is a [Slint](https://slint.dev) component, the same language the bar is written in. The bar **compiles** the plugin's `.slint` inside itself (not the Luau code, which stays in `rmw-plugin-host`), so the file goes through a validator first: what enters the bar is only **interface**, never access to files or windows.
+
+## The contract
 
 ```toml
 # plugin.toml
@@ -21,9 +23,9 @@ clicked = []
 ```slint
 // widget.slint
 export component Cpu inherits Rectangle {
-    in property <color> foreground;   // da barra: a cor do texto do rice
-    in property <bool> vertical;      // da barra: true numa barra vertical
-    in property <string> text: "…";   // do script (w:set), com um valor inicial
+    in property <color> foreground;   // from the bar: the rice's text color
+    in property <bool> vertical;      // from the bar: true on a vertical bar
+    in property <string> text: "…";   // from the script (w:set), with a first value
     in property <float> load;
     callback clicked();
     min-width: 72px;
@@ -38,24 +40,24 @@ export component Cpu inherits Rectangle {
 }
 ```
 
-- O componente de `component` precisa ser **exportado** e declarar, como `in property`, cada propriedade do manifesto, e cada callback. A barra confere ao carregar (e `mira plugin validate` também).
-- `foreground` e `vertical` são opcionais: declare-os para recebê-los da barra.
-- Também da barra (v1.1): `in property <length> item-radius` (o raio dos destaques: segue os cantos da barra) e `in property <color> accent` (a cor de destaque do Windows, a que o rice aplica). Um destaque de passar o mouse que combina com a barra:
-  `background: touch.has-hover ? root.foreground.transparentize(89%) : transparent; border-radius: root.item-radius; animate background { duration: 120ms; }`. Se o seu manifesto já tem uma propriedade `accent` (configurável pelo rice), a barra não a sobrescreve.
-- Dê valores iniciais às propriedades (`: "…"`): a barra mostra o widget antes de o script responder.
-- O widget recebe a altura da barra (ou a largura, numa vertical); peça largura com `min-width`/`preferred-width`. Para sumir, `visible: false` e largura 0 (veja `now-playing`).
-- `vertical_component` (opcional) é usado em barras verticais: uma barra de lado tem uns 48 px, e um widget largo é cortado nela.
-- O que não aparece (largura 0, ou altura 0 numa barra de lado) também não deixa espaço vazio entre os vizinhos.
-- Um clique com o botão direito que o widget responde (um callback ao **soltar** o botão) não abre o menu da barra.
-- Listas mudam **no lugar**: uma linha que continua lá não é refeita, e o clique em andamento não se perde.
+- Write the component named in `component` as an `export component`. It must declare each property of the manifest as an `in property` (or `in-out`), and each callback. The bar checks this when it loads the widget; `mira plugin validate` checks it for `component`.
+- `foreground` and `vertical` are optional: declare them to get them from the bar. `mira plugin validate` warns when they are missing.
+- Two more come from the bar (API 1.1): `in property <length> item-radius` (the radius of highlights: it follows the bar's corners) and `in property <color> accent` (Windows' accent color, the one the rice applies). A hover highlight that matches the bar:
+  `background: touch.has-hover ? root.foreground.transparentize(89%) : transparent; border-radius: root.item-radius; animate background { duration: 120ms; }`. If your manifest already has a property `accent` or `item-radius` (set by the script), the bar does not overwrite it.
+- Give properties a first value (`: "…"`): the bar shows the widget before the script answers.
+- The widget gets the bar's height (or its width, on a vertical bar); ask for width with `min-width`/`preferred-width`. To disappear, use `visible: false` and width 0 (see `now-playing`).
+- `vertical_component` (optional) is used on vertical bars: a side bar is about 48 px wide, and a wide widget is cut there. It must declare the same properties and callbacks.
+- What does not show (width 0, or height 0 on a side bar) leaves no empty space between its neighbors.
+- A right click that the widget answers (a callback when the button is **released**) does not open the bar's menu.
+- Lists change **in place**: a row that is still there is not rebuilt, and a click in progress is not lost.
 
-## O painel
+## The panel
 
 ```toml
 [panel]
 ui        = "panel.slint"
-component = "Lista"
-width     = 320            # 160 a 480; a altura é a do conteúdo
+component = "List"
+width     = 320            # 160 to 480 (default 300); the height is that of the content
 
 [panel.properties]
 title = "string"
@@ -64,57 +66,61 @@ title = "string"
 pick = ["int"]
 ```
 
-O componente segue as mesmas regras e o mesmo validador do widget. A barra lhe dá `foreground`, `accent` e `on` (o que se lê sobre o `accent`), se ele os declarar; a janela, o fundo, os cantos, a margem de 14 px, a rolagem e o Esc são dela. Exige `[widget]` e `[entry]`. Exemplos: `clipboard`, `volume-mixer` e `weather`.
+The component follows the same rules, and the same validator, as the widget. The bar gives it `foreground`, `accent` and `on` (what is read over the `accent`), if it declares them. The window, the background, the corners, the 14 px margin, the scrolling and Esc belong to the bar. It needs `[widget]` and `[entry]`. The script side is in [api.md](api.md#panel-panel). Examples: `clipboard`, `volume-mixer` and `weather`.
 
-## Tipos
+`mira plugin validate` does not check the panel's `.slint`: the bar does, when the panel opens. Open it once under `mira plugin dev` and read the log.
 
-| Manifesto | Slint | No Luau (`w:set`) |
+## Types
+
+| Manifest | Slint | In Luau (`w:set`) |
 |---|---|---|
-| `string` | `string` | texto (até 4 KB) |
-| `int` | `int` | inteiro |
-| `float` | `float` | número |
-| `length` | `length` | número (pixels lógicos) |
+| `string` | `string` | text (up to 4 KB) |
+| `int` | `int` | integer |
+| `float` | `float` | number |
+| `length` | `length` | number (logical pixels) |
 | `bool` | `bool` | `true`/`false` |
-| `color` | `color` | `"#RRGGBB"` ou `"#RRGGBBAA"` |
-| `image` | `image` | `""` (nenhuma), um caminho **na pasta do plugin** (`"icons/sol.svg"`, png/jpg/svg), `"window:<id>"` — o ícone de uma janela de `windows.list` — ou `"tray:<id>"` — um ícone da bandeja de `tray` (cada um exige a permissão do seu provedor) |
-| `Nome` (struct) | `export struct Nome { ... }` com os mesmos campos | tabela `{ campo = valor }` |
-| `[T]` | `[T]` | lista (até 256 itens) |
+| `color` | `color` | `"#RRGGBB"` or `"#RRGGBBAA"` |
+| `image` | `image` | `""` (none), a path **in the plugin's folder** (`"icons/sun.svg"`, png/jpg/svg), `"window:<id>"` (the icon of a window of `windows.list`) or `"tray:<id>"` (an icon of `tray`). The last two need the permission of their provider |
+| `Name` (struct) | `export struct Name { ... }` with the same fields | table `{ field = value }` |
+| `[T]` | `[T]` | list (up to 256 items) |
 
-As structs do manifesto (`[widget.structs.Nome]`) e as do `.slint` precisam ter os mesmos campos e tipos. Veja `window-list` nos exemplos (`[Entry]` com `image`).
+The structs of the manifest (`[widget.structs.Name]`) and of the `.slint` must have the same fields and types. See `window-list` in the examples (`[Entry]` with an `image`).
 
-Callbacks levam até 4 argumentos `string`, `int`, `float` ou `bool`, que chegam ao Luau na mesma ordem: `callback pick(int);` ↔ `pick = ["int"]` ↔ `w:on("pick", function(id) ... end)`.
+Callbacks carry up to 4 arguments of type `string`, `int`, `float` or `bool`, which reach Luau in the same order: `callback pick(int);` ↔ `pick = ["int"]` ↔ `w:on("pick", function(id) ... end)`.
 
-## O que o validador permite
+## What the validator allows
 
-Tudo da linguagem Slint **menos**:
+All of the Slint language **except**:
 
-| Recusado | Por quê |
+| Refused | Why |
 |---|---|
-| `import` de arquivos; só `import { Button, ... } from "std-widgets.slint";` | arquivos e fontes ficam fora; os widgets padrão do Slint ficam disponíveis |
-| `@image-url` com algo além de um caminho relativo simples, ou fora da pasta | imagens só da pasta do plugin (até 32 por widget); `..`, absolutos e links que saem da pasta são recusados |
-| `Timer` | quem marca o ritmo é o host (≥ 250 ms entre atualizações) |
-| `Window`, `PopupWindow`, `Dialog`, `ContextMenu`, `ContextMenuArea`, `Menu`, `MenuBar`, `MenuItem`, `MenuSeparator` | a barra é a única janela |
-| `iteration-count` | animação infinita faz a barra redesenhar para sempre |
-| `for x in N` com `N` > 256 | |
-| nomes começando com `Rmw` | são da barra |
-| arquivos acima de 64 KB, 20 000 *tokens*, 32 níveis de aninhamento, textos acima de 4 KB | |
+| `import` of files; only `import { Button, ... } from "std-widgets.slint";`. Re-exports too | files and fonts stay out; Slint's standard widgets are available |
+| `@image-url` with anything but one plain relative path, or outside the folder | images come only from the plugin's folder (up to 32 per file); `..`, absolute paths and links that leave the folder are refused |
+| other `@` words than `@image-url`, `@linear-gradient`, `@radial-gradient`, `@conic-gradient`, `@children` and `@tr` | |
+| `Timer` | the host sets the pace (≥ 250 ms between updates) |
+| `Window`, `PopupWindow`, `Dialog`, `ContextMenu`, `ContextMenuArea`, `Menu`, `MenuBar`, `MenuItem`, `MenuSeparator` | the bar is the only window |
+| `iteration-count` | an endless animation makes the bar redraw forever |
+| `for x in` anything but a plain number up to 256 or a list property (`for item in root.items`); repeaters inside repeaters that make more than 4096 elements (a list counts as 256) | an expression could make millions of elements |
+| strings, `@` and braces inside a `\{ }` in a text | |
+| names starting with `Rmw` (in any case) | they belong to the bar |
+| files over 64 KB, 20,000 tokens, 32 levels of nesting, texts over 4 KB | |
 
-Animações com duração (`animate width { duration: 150ms; }`) e estados funcionam. Fontes: as instaladas no Windows, pelo nome. Para ícones, use `font-family: "Segoe MDL2 Assets"`: existe no Windows 10 e no 11 (a "Segoe Fluent Icons" é só do 11).
+Animations with a duration (`animate width { duration: 150ms; }`) and states work. Fonts: those installed in Windows, by name. For icons use `font-family: "Segoe MDL2 Assets"`: it exists in Windows 10 and 11 ("Segoe Fluent Icons" is only in 11).
 
-Os nomes de nível superior (`Chip`, `Entry`...) são renomeados internamente: dois plugins podem ter um `Chip` cada um. As mensagens de erro usam os nomes do seu arquivo, com a linha.
+Top-level names (`Chip`, `Entry`...) are renamed internally, so two plugins can each have a `Chip`. Error messages use the names of your file, with the line.
 
-## Desenvolvimento
+## Development
 
 ```powershell
-mira plugin dev C:\code\meu-widget
+mira plugin dev C:\code\my-widget
 ```
 
-Salvar o `.slint`, o `.luau` ou o `plugin.toml` recarrega o widget em menos de 1 s, sem reiniciar a barra. O `mira plugin dev` mostra o log do plugin e o da barra.
+Saving the `.slint`, the `.luau` or the `plugin.toml` reloads the widget in less than 1 s, without restarting the bar. `mira plugin dev` shows the plugin's lines of the host's log and of the bar's.
 
-Erros no `.slint` aparecem em duas etapas:
+Errors in the `.slint` show up in two steps:
 
-1. **O validador** (também no `mira plugin validate`): o que é proibido acima, e se o componente declara as propriedades e callbacks do manifesto — `widget.slint:12: 'Timer' is not allowed in a plugin widget`.
-2. **O compilador do Slint**, dentro da barra (a CLI não tem o Slint): erros de sintaxe, nomes que não existem, tipos que não batem com o `plugin.toml`. A barra tenta cada widget sozinho, deixa de fora só o que falhou e registra a linha do **seu** arquivo:
-   `bar: plugin widget io.github.voce.meu-widget: widget.slint:7:18: <a mensagem do Slint>`. Um tipo que não bate com o manifesto aparece como `does not fit plugin.toml: ...`.
+1. **The validator** (also in `mira plugin validate`): what is refused above, and whether the component declares the properties and callbacks of the manifest: `widget.slint:12: 'Timer' is not allowed in a plugin widget`.
+2. **The Slint compiler**, inside the bar (the CLI does not have Slint): syntax errors, names that do not exist, types that do not match `plugin.toml`. The bar tries each widget alone, leaves out only the one that failed and logs the line of **your** file:
+   `bar: plugin widget io.github.you.my-widget: widget.slint:7:18: <Slint's message>`. A type that does not match the manifest shows as `does not fit plugin.toml: ...`.
 
-Nos dois casos, o resto da barra continua aparecendo.
+In both cases the rest of the bar still shows.

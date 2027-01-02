@@ -33,7 +33,7 @@ VS Code with [luau-lsp](https://marketplace.visualstudio.com/items?itemName=John
 
 ## Docs
 
-- [Guide](https://github.com/AngelLM2/Mira/tree/main/docs/plugins) (in Portuguese): manifest, Luau API, widgets, tweaks, security.
+- [Guide](https://github.com/AngelLM2/Mira/tree/main/docs/plugins): manifest, Luau API, widgets, tweaks, security.
 - [Example plugins](https://github.com/AngelLM2/Mira/tree/main/plugins/examples).
 
 Files whose names start with `.` and `.d.luau` files stay out of the `.rmwp`.

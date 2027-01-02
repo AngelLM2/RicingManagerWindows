@@ -1,4 +1,4 @@
-# rmw.exe — command-line client of rmw-core (docs/04 M1).
+# rmw.exe — command-line client of rmw-core (docs/history/04 M1).
 
 # `rmw plugin new widget` writes the files of plugins/template (one source for both), with the API's
 # type definitions: embedded at build time, each as one MSVC string literal (under 16 KB).

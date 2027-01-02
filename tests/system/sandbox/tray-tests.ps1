@@ -2,7 +2,7 @@
     M5 system tests (the system tray in our bar). Run ONLY inside Windows Sandbox
     (run-in-sandbox.ps1 -Suite tray): our tray window takes every app's Shell_NotifyIcon calls.
 
-    Acceptance of M5 (docs/04): the apps' icons appear in the bar and answer clicks (left, right,
+    Acceptance of M5 (docs/history/04): the apps' icons appear in the bar and answer clicks (left, right,
     double; NOTIFYICON_VERSION 0, 3 and 4); icons added before the bar started are found (also from
     message-only windows); hiding, changing and deleting follow; Explorer restarting -> the tray
     comes back; the bar going away leaves every icon in Windows' tray; plugins see the tray and

@@ -1,4 +1,4 @@
-# rmw::scripting — the Luau runtime of rmw-plugin-host (docs/12 §3, P2): sandboxed VMs, the rmw.*
+# rmw::scripting — the Luau runtime of rmw-plugin-host (docs/history/12 §3, P2): sandboxed VMs, the rmw.*
 # API and its permission checks, without Windows (the host process supplies data and I/O). Only
 # the plugin host links it: no other process runs plugin code.
 

@@ -28,4 +28,4 @@ body:
     id: plugin
     attributes:
       label: Could this be a plugin?
-      description: Everything in the app is meant to be extensible (docs/12). If a plugin cannot do this today, which provider/action/permission is missing?
+      description: If a plugin cannot do this today, which provider/action/permission is missing?

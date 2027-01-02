@@ -1,5 +1,5 @@
 # rmw::domain — pure C++ model of a rice: parsing, validation, rules. Never includes <windows.h>
-# (docs/03 §3).
+# (docs/history/03 §3).
 
 find_package(tomlplusplus CONFIG REQUIRED)
 

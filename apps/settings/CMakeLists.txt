@@ -1,4 +1,4 @@
-# rmw-settings.exe — the settings and gallery of Mira (docs/04 M7, docs/07, ADR-0007):
+# rmw-settings.exe — the settings and gallery of Mira (docs/history/04 M7, docs/history/07, ADR-0007):
 # Slint with its software renderer, a client of rmw-core, gone when its window closes.
 
 # What it does with files and the rice model, without UI: always built (the unit tests use it).

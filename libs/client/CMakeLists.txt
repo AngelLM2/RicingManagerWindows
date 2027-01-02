@@ -1,4 +1,4 @@
-# rmw::client — a client of rmw-core over its pipe (docs/03 §8): the CLI and the settings app.
+# rmw::client — a client of rmw-core over its pipe (docs/history/03 §8): the CLI and the settings app.
 
 rmw_add_library(client
     SOURCES

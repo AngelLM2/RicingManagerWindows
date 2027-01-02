@@ -1,4 +1,4 @@
-# rmw::tiling — the tiler's decisions without Windows (docs/14 §M13): where windows go in each layout,
+# rmw::tiling — the tiler's decisions without Windows (docs/history/14 §M13): where windows go in each layout,
 # the workspaces of each monitor, which shortcut fires, which rule applies, the plan the core hands
 # rmw-tiler, the file that puts every window back and what the bars are told. rmw-tiler (apps/tiler)
 # does it on screen.

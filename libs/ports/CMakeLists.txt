@@ -1,4 +1,4 @@
-# rmw::ports — the interfaces modules use to reach Windows (docs/03 §3). Pure C++, header-only:
+# rmw::ports — the interfaces modules use to reach Windows (docs/history/03 §3). Pure C++, header-only:
 # rmw::platform implements them with Win32/COM, tests implement them with fakes.
 
 add_library(rmw_ports INTERFACE)

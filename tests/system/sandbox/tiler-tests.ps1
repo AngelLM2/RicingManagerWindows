@@ -2,7 +2,7 @@
     M13 system tests (tiling, workspaces, shortcuts). Run ONLY inside Windows Sandbox
     (scripts\sandbox.ps1 -Suite tiler): they move every window of the (sandboxed) desktop.
 
-    Acceptance (docs/14 §M13): 4 windows tiled and tiled again by shortcut; switching workspace in
+    Acceptance (docs/history/14 §M13): 4 windows tiled and tiled again by shortcut; switching workspace in
     < 100 ms; turning tiling off puts every window back; a crash of the tiler (or of the core) puts
     every window back. Screenshots go to the output folder for a visual check (the focus border).
 #>

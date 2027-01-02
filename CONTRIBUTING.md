@@ -1,17 +1,17 @@
 # Contributing
 
-Thanks for helping! Mira is GPL-3.0-or-later. By contributing you agree that your contribution is licensed under the same terms.
+Thanks for helping! What you contribute is licensed like Mira, under GPL-3.0-or-later.
 
 ## Ways to contribute
 
 | You are… | You can… | Needs C++? |
 |---|---|---|
 | a designer | make a **rice** (`rice.toml` + assets) | no |
-| a scripter | write a **plugin** in Luau (widgets, skins, tweaks, actions) — from milestone M4 | no |
+| a scripter | write a **plugin** in Luau (widgets, skins, tweaks, actions) | no |
 | a C++ developer | work on the engine, modules, bar, UI | yes |
 | anyone | report bugs, test on your Windows build, translate | no |
 
-## Ground rules for code (summary of [docs/08](docs/08-engenharia-build-testes-ci.md))
+## Rules for the code
 
 1. No manual `new`/`delete`/`malloc`; every Windows resource lives in a RAII wrapper (WIL).
 2. Raw pointers never own anything.
@@ -24,12 +24,14 @@ Thanks for helping! Mira is GPL-3.0-or-later. By contributing you agree that you
 
 ## Workflow
 
+You need Windows 10 or 11 and Visual Studio 2022 (or Build Tools) with *Desktop development with C++*, the *MSVC Spectre-mitigated libs*, *C++ Clang tools for Windows* and *vcpkg*.
+
 1. Build and test: `.\scripts\build.ps1 -Preset debug -Test` (and `-Preset asan -Test`).
 2. Format: `.\scripts\format.ps1`.
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/) (`feat(bar): …`, `fix(cursors): …`).
 4. Open a pull request against `main` and report the checks you ran.
 
-Significant design changes need an ADR in `docs/adr/`.
+A big change of design needs a short note of the decision in [docs/history/adr](docs/history/adr/).
 
 ## Security
 

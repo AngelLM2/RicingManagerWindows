@@ -1,4 +1,4 @@
-# Helpers that apply the project-wide build policy (docs/08 §3) to every first-party target.
+# Helpers that apply the project-wide build policy (docs/history/08 §3) to every first-party target.
 
 include_guard(GLOBAL)
 

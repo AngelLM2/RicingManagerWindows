@@ -1,4 +1,4 @@
-# Slint SDK (pinned, fetched by scripts/fetch-deps.ps1 -Name slint) — docs/adr/0007.
+# Slint SDK (pinned, fetched by scripts/fetch-deps.ps1 -Name slint) — docs/history/adr/0007.
 include_guard(GLOBAL)
 
 set(RMW_SLINT_DIR "${PROJECT_SOURCE_DIR}/build/.deps/slint-1.18.1")
@@ -18,7 +18,7 @@ else()
 endif()
 
 # Ships slint_cpp.dll and the app-local VC++ runtime it needs next to the executable, and lets
-# the executable load DLLs from its own folder (docs/06 §5).
+# the executable load DLLs from its own folder (docs/history/06 §5).
 function(rmw_use_slint_runtime target)
     set_target_properties(${target} PROPERTIES RMW_APP_DIR_DLLS ON)
     get_property(slint_dir GLOBAL PROPERTY RMW_SLINT_DIR)

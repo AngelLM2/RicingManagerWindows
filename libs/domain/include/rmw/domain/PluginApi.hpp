@@ -14,7 +14,6 @@ namespace rmw::domain
 {
 
 // The plugin API this build implements (docs/12 §7). A manifest's `api = "^1.0"` must match it.
-// Marked as preview until Mira 1.0.
 [[nodiscard]] SemVer pluginApiVersion() noexcept;
 
 struct PluginCapability

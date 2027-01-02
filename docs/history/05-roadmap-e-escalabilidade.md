@@ -88,7 +88,7 @@ Fundação         motor, wallpaper             GIF/WebP,         rice completo:
 
 ### Projeto (open source)
 
-1. **ADRs** (`docs/adr/`) para toda decisão relevante.
+1. **ADRs** (`docs/history/adr/`) para toda decisão relevante.
 2. Issues com rótulos `good first issue`, `module:*`, `plugin-api`, `windows-version:*`, `security`.
 3. **Contribuição de baixo atrito**: rices (designers) e plugins Luau (scripters) sem precisar mexer no C++.
 4. Repositórios separados: `rmw-rices` (oficiais), `rmw-plugin-template`, exemplos de plugins.

@@ -1,4 +1,4 @@
-# rmw::modules — what each feature does to Windows, written against rmw::ports (docs/03 §3-4).
+# rmw::modules — what each feature does to Windows, written against rmw::ports (docs/history/03 §3-4).
 
 rmw_add_library(modules
     SOURCES

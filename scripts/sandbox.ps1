@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Runs a test suite inside Windows Sandbox: a disposable Windows where tests may change real
-    system settings (cursors, wallpaper, theme, taskbar) without touching the host (docs/08 §4).
+    system settings (cursors, wallpaper, theme, taskbar) without touching the host (docs/history/08 §4).
 .DESCRIPTION
     The build output is mapped read-only, results come back through build\sandbox\<preset>.
     The sandbox shuts itself down when the suite finishes (unless -KeepOpen).

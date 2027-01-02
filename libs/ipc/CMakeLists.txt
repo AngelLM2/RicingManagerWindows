@@ -1,5 +1,5 @@
 # rmw::ipc — message framing and JSON-RPC 2.0 between the core and its clients/workers
-# (docs/03 §8). Pure C++: the pipe transport is in rmw::platform.
+# (docs/history/03 §8). Pure C++: the pipe transport is in rmw::platform.
 
 rmw_add_library(ipc
     SOURCES

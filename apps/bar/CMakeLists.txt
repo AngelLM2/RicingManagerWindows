@@ -1,5 +1,5 @@
-# rmw-bar.exe — the custom taskbar (docs/04 M3): a worker the core supervises; it never runs
-# plugin code (docs/12 §3). Needs the pinned Slint SDK (.\scripts\fetch-deps.ps1 -Name slint).
+# rmw-bar.exe — the custom taskbar (docs/history/04 M3): a worker the core supervises; it never runs
+# plugin code (docs/history/12 §3). Needs the pinned Slint SDK (.\scripts\fetch-deps.ps1 -Name slint).
 
 include(RmwSlint)
 include(RmwEmbed)

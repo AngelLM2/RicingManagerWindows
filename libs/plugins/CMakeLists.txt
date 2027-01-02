@@ -1,4 +1,4 @@
-# rmw::plugins — what the core, the bar, the CLI and the plugin host share about plugins (docs/12):
+# rmw::plugins — what the core, the bar, the CLI and the plugin host share about plugins (docs/history/12):
 # the plan the host runs, network addresses, reading a plugin's files with the same checks. No
 # Luau: only rmw::scripting runs plugin code.
 

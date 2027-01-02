@@ -16,7 +16,7 @@ if(RMW_SPECTRE)
     endif()
 endif()
 
-# Exploit mitigations (docs/06 §3 and §5). Not used with AddressSanitizer.
+# Exploit mitigations (docs/history/06 §3 and §5). Not used with AddressSanitizer.
 function(rmw_harden target)
     # Turns undefined behaviour in the STL (out-of-range operator[], etc.) into a fast fail.
     target_compile_definitions(${target} PRIVATE _MSVC_STL_HARDENING=1)
@@ -32,7 +32,7 @@ function(rmw_harden target)
         target_link_options(${target} PRIVATE /guard:cf /guard:ehcont /CETCOMPAT)
     endif()
     if(type STREQUAL "EXECUTABLE")
-        # Static imports resolve only from System32 (docs/06 §5). Executables that ship a DLL
+        # Static imports resolve only from System32 (docs/history/06 §5). Executables that ship a DLL
         # next to them (rmw-settings with slint_cpp.dll) set RMW_APP_DIR_DLLS to also allow
         # the application directory.
         get_target_property(app_dir_dlls ${target} RMW_APP_DIR_DLLS)

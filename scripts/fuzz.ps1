@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds the libFuzzer targets (fuzz/, docs/06 §4) and runs each for a while, seeded from the
+    Builds the libFuzzer targets (fuzz/, docs/history/06 §4) and runs each for a while, seeded from the
     repository's own files (rices, plugins, widgets) and Windows' own cursors.
 .DESCRIPTION
     Corpora grow in build\fuzz\corpus\<target> (kept between runs); a crash, leak or timeout lands

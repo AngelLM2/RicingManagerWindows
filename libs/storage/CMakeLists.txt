@@ -1,4 +1,4 @@
-# rmw::storage — SQLite databases (state.db, library.db) and config files (docs/03 §7).
+# rmw::storage — SQLite databases (state.db, library.db) and config files (docs/history/03 §7).
 
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
 

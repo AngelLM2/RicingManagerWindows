@@ -45,7 +45,7 @@ Na prática, cada feature nasce com:
 
 ## 4. Pacote e manifesto
 
-> Implementado no M4 (ADR-0011). A referência completa, para quem escreve plugins, está em [`docs/plugins/`](plugins/README.md).
+> Implementado no M4 (ADR-0011). A referência completa, para quem escreve plugins, está em [`docs/plugins/`](../pt-BR/plugins/README.md).
 
 Pacote `.rmwp` (zip) lido pelo **mesmo leitor seguro** dos `.rice` (doc 06 §4; instalar de `.rmwp` chega no M8 — até lá, de uma pasta). Manifesto `plugin.toml`:
 
@@ -118,7 +118,7 @@ Plugin que falha 3× em 5 min é parado (`rmw plugin status` diz por quê; `rmw 
 
 **O lugar de um widget** (3.4): o host conhece cada widget por um nome (`<barra>/<vaga>`), e a barra feita no lugar de outra herda os nomes dos widgets que estavam nela (`rmw::bar::PluginKeys`). Arrastar, mudar uma cor ou trocar de look não reinicia nenhum plugin.
 
-**Painéis** (3.4): um clique no widget pode abrir um painel (`[panel]`), desenhado e fechado pela barra. Ver [widgets.md](plugins/widgets.md#o-painel).
+**Painéis** (3.4): um clique no widget pode abrir um painel (`[panel]`), desenhado e fechado pela barra. Ver [widgets.md](../pt-BR/plugins/widgets.md#o-painel).
 
 ## 7. API de plugins
 
@@ -137,7 +137,7 @@ Plugin que falha 3× em 5 min é parado (`rmw plugin status` diz por quê; `rmw 
 | `rmw plugin pack <pasta>` | gera o `.rmwp` |
 | `rmw plugin install/approve/enable/disable/remove/list/status` | gerenciar os instalados |
 
-Mais: [repositório-modelo](../plugins/template), [documentação em `docs/plugins/`](plugins/README.md), 15 plugins que vêm com o app ([`plugins/examples`](../plugins/examples)) e o guia de publicação (licença, créditos, permissões mínimas).
+Mais: [repositório-modelo](../../plugins/template), [documentação em `docs/plugins/`](../pt-BR/plugins/README.md), 15 plugins que vêm com o app ([`plugins/examples`](../../plugins/examples)) e o guia de publicação (licença, créditos, permissões mínimas).
 
 ## 9. Distribuição
 

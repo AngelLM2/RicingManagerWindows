@@ -1,5 +1,7 @@
 # `plugin.toml` — referência
 
+> [English](../../plugins/manifest.md)
+
 Todo plugin é uma pasta com um `plugin.toml` na raiz. O validador é o mesmo na instalação, no `mira plugin validate` e no `mira plugin dev`: chaves desconhecidas são erro (um erro de digitação não passa calado), e cada mensagem diz o caminho (`widget.properties.title`) e o que era esperado.
 
 ```toml
@@ -48,7 +50,7 @@ show_artist = { type = "bool", default = true, label = "Mostrar o artista" }
 | `id` | sim | reverse-DNS (`io.github.voce.nome`): minúsculas, dígitos, `-` e `.`; o mesmo id de um widget numa `[[bar]]` |
 | `name` | sim | texto curto, não vazio |
 | `version` | sim | semver (`1.2.0`, `0.3.0-beta.1`) |
-| `api` | sim | requisito semver (`^1.0`, `>=1.0, <2.0`); se não aceitar a API deste Mira (**1.0**), o plugin não carrega e a mensagem diz as duas versões |
+| `api` | sim | requisito semver (`^1.0`, `>=1.0, <2.0`); se não aceitar a API deste Mira (**1.1**), o plugin não carrega e a mensagem diz as duas versões |
 | `kind` | sim | um texto ou uma lista; cada tipo exige sua tabela (abaixo) |
 | `authors`, `license`, `description` | não | textos; `description` aceita várias linhas |
 | `homepage` | não | `https://` |
@@ -106,7 +108,7 @@ O que um clique no widget abre. As mesmas chaves de `[widget]` (sem `vertical_co
 
 ## `[config]`
 
-Cada chave é uma configuração, com esquema — a interface gráfica (M7) gera o formulário dele. Até 64 configurações; nomes em `snake_case` (minúsculas, dígitos e `_`).
+Cada chave é uma configuração, com esquema — a janela gera o formulário dele. Até 64 configurações; nomes em `snake_case` (minúsculas, dígitos e `_`).
 
 | `type` | Chaves extras | `default` |
 |---|---|---|
@@ -116,7 +118,6 @@ Cada chave é uma configuração, com esquema — a interface gráfica (M7) gera
 | `color` | — | obrigatório: `"#RRGGBB"`, `"#RRGGBBAA"` ou `"palette.<nome>"` |
 | `choice` | `choices = [...]` (obrigatório, até 32) | um dos `choices` |
 | `string` | `max_length` (padrão e teto: o de textos longos) | texto |
-
 | `place` | — | sempre vazio: a pessoa procura a cidade pelo nome, na janela |
 
 Um `place` chega ao script como `{ name = "Recife, Pernambuco, Brasil", latitude = -8.05, longitude = -34.9 }`, ou uma tabela vazia enquanto ninguém escolheu.

@@ -1,4 +1,4 @@
-# libFuzzer targets for our own parsers (docs/06 §4, docs/08): everything that reads text or bytes
+# libFuzzer targets for our own parsers (docs/history/06 §4, docs/history/08): everything that reads text or bytes
 # from outside — rices, plugins, settings, cursor packs, packages, IPC, the plugin host, the tray,
 # the workers' plans. Built only by the fuzz preset (AddressSanitizer + coverage); run them with
 # scripts/fuzz.ps1, which seeds each one from the repository's own files.

@@ -1,73 +1,77 @@
-# Plugins — guia de quem escreve
+# Plugin author guide
 
-> API de plugins **1.1 (prévia até o Mira 1.0)**. A regra do projeto: *tudo é customizável pela comunidade* ([doc 12](../12-plugins.md)). Os widgets embutidos da barra e os plugins usam os mesmos dados e as mesmas ações — o relógio e a bateria de [`plugins/examples`](../../plugins/examples) são widgets embutidos reescritos como plugins, para provar que a API basta. Os de lá vêm com o app e aparecem na página Plugins da janela.
+> [Português](../pt-BR/plugins/README.md) · [Documentation index](../README.md)
 
-## O que um plugin pode ser
+Plugins can provide bar widgets and skins, tweaks, actions, and rules. The bar's built-in widgets and plugins use the same data and actions; the clock and battery in [plugin examples](../../plugins/examples) are built-in widgets rewritten as plugins. The examples come with the app and show on the Plugins page of its window.
 
-| Tipo (`kind`) | O que faz | Roda código? |
+The plugin API is at version **1.1**.
+
+## Plugin kinds
+
+| Kind | Purpose | Runs code? |
 |---|---|---|
-| `bar.widget` | um widget para a barra: um componente `.slint` + (opcional) um script Luau que o alimenta | sim, no `rmw-plugin-host` |
-| `bar.skin` | um "ponto de partida" para uma `[[bar]]`: tamanho, fundo, cantos, widgets | não (só dados) |
-| `tweak` | valores do registro (HKCU, de uma lista permitida) aplicados e desfeitos como qualquer mudança | não (só dados) |
-| `action` | ações com nome (`<id>:<ação>`) para atalhos, regras e a CLI | sim |
-| `rule` | um script que observa provedores e chama ações sozinho | sim |
+| `bar.widget` | A `.slint` component, optionally fed by a Luau script | Yes, in `rmw-plugin-host` |
+| `bar.skin` | Starting values for a `[[bar]]`: dimensions, background, corners, and widgets | No |
+| `tweak` | Allow-listed HKCU registry values applied and undone like other changes | No |
+| `action` | Named actions (`<id>:<action>`) for hotkeys, rules, and CLI | Yes |
+| `rule` | A script that observes providers and invokes actions | Yes |
 
-Um plugin pode ter mais de um tipo (um widget que também oferece ações, por exemplo).
+A plugin can combine kinds.
 
-## Onde o código roda (e onde não roda)
+## Where the code runs
 
-- **A barra e o core nunca executam código de plugin.** Scripts rodam no `rmw-plugin-host.exe`, num sandbox Luau por plugin: sem arquivos, sem rede direta, sem processos, sem `loadstring`, bibliotecas somente leitura.
-- **Três travas** em cada plugin: 16 MB de memória por VM, 50 ms de processador por callback (o Luau interrompe até padrões de string patológicos) e o vigia do processo (o host inteiro é reiniciado se travar; o plugin culpado é parado depois de derrubar o host duas vezes).
-- Um plugin que falha 3 vezes em 5 minutos é **parado** até você ligá-lo de novo (`mira plugin enable <id>`). Os outros plugins e a barra seguem.
-- O widget `.slint` passa por um **validador** antes de ser compilado na barra: nada de `import` (só nomes de `std-widgets.slint`), imagens só da pasta do plugin, sem `Timer`, sem janelas, sem animações infinitas.
+- **The bar and the core never run plugin code.** Scripts run in `rmw-plugin-host.exe`, in one Luau sandbox per plugin: no files, no direct network, no processes, no `loadstring`, read-only libraries.
+- **Three limits** hold each plugin: 16 MB of memory per VM, 50 ms of processor time per callback, and a process watchdog. If the whole host hangs it is restarted, and a plugin that brings it down twice in five minutes is stopped.
+- A plugin that fails three times in five minutes is **stopped** until it is enabled again (`mira plugin enable <id>`). The other plugins and the bar go on.
+- A widget's `.slint` goes through a **validator** before the bar compiles it: no `import` (only names from `std-widgets.slint`), images only from the plugin's folder, no `Timer`, no windows, no endless animations.
 
-Detalhes em [seguranca.md](seguranca.md).
+Details in the [security model](security.md).
 
-## Começar em 1 minuto
+## Get started
 
 ```powershell
-mira plugin new widget C:\code\meu-widget --id io.github.voce.meu-widget
-mira plugin dev C:\code\meu-widget          # roda da pasta; recarrega ao salvar (< 1 s); mostra o log
+mira plugin new widget C:\code\my-widget --id io.github.you.my-widget
+mira plugin dev C:\code\my-widget          # runs from the folder; reloads on save (< 1 s); shows the log
 ```
 
-Para ver o widget na barra, ponha-o num rice:
+To see the widget on the bar, add it to a rice:
 
 ```toml
 [plugins]
-requires = ["io.github.voce.meu-widget"]
+requires = ["io.github.you.my-widget"]
 
 [[bar]]
-right = ["io.github.voce.meu-widget", "clock"]
+right = ["io.github.you.my-widget", "clock"]
 ```
 
-e aplique o rice (`mira apply <pasta-do-rice>`). Salvar `main.luau` ou `widget.slint` recarrega na hora.
+and apply the rice (`mira apply <rice-folder>`). Saving `main.luau` or `widget.slint` reloads it.
 
-Outros comandos:
+Templates: `widget`, `action`, `rule`, `tweak`, and `skin`. Those with a script come with `rmw.d.luau` (the types of the API), `.luaurc`, and `.vscode/`, so the editor completes names and checks types with luau-lsp. The [template repository](../../plugins/template) is the `widget` template, ready to become a repository of yours.
 
-| Comando | Para quê |
+| Command | Purpose |
 |---|---|
-| `mira plugin validate <pasta>` | as mesmas checagens da instalação (manifesto, script compila, `.slint` validado, imagens) |
-| `mira plugin pack <pasta> [--out arquivo.rmwp]` | gera o pacote para compartilhar (sem os arquivos do editor) |
-| `mira plugin install <pasta> [--yes]` | instala uma pasta (mostra as permissões e pergunta). Instalar direto de um `.rmwp` chega no M8, com o leitor de pacotes |
-| `mira plugin remove <id>` | desinstala (e apaga o `storage` do plugin) |
-| `mira plugin approve <id>` | aprova as permissões (uma atualização que pede **mais** espera nova aprovação) |
-| `mira plugin enable/disable <id>` | liga ações e regras sem precisar de um rice; religa um plugin parado |
-| `mira plugin list` / `mira plugin status` | o que está instalado, aprovado, rodando, parado e por quê |
-| `mira action <id>:<ação>` | chama uma ação de plugin (o mesmo que um atalho faz) |
+| `mira plugin validate <folder>` | Check the manifest, that the script compiles, the widget's `.slint`, and the images it uses |
+| `mira plugin pack <folder> [--out file.rmwp]` | Create a package to share (without the editor's files) |
+| `mira plugin install <folder\|file.rmwp> [--yes]` | Install; shows the requested permissions and asks |
+| `mira plugin remove <id>` | Uninstall and delete plugin storage |
+| `mira plugin approve <id>` | Approve permissions; an update that asks for **more** waits for a new approval |
+| `mira plugin enable <id>` | Turn on actions and rules without a rice; start a stopped plugin again |
+| `mira plugin disable <id>` | Undo `enable`; a plugin the applied rice uses keeps running |
+| `mira plugin dev <id> --stop` | Stop running a plugin from its folder |
+| `mira plugin list` / `mira plugin status` | What is installed, approved, running or stopped, and why |
+| `mira action <id>:<action>` | Call a plugin action, as a hotkey does |
 
-Modelos: `widget`, `action`, `rule`, `tweak`, `skin`. Os de script vêm com `rmw.d.luau` (os tipos da API), `.luaurc` e `.vscode/` para o editor autocompletar e conferir tipos com o luau-lsp. O [repositório-modelo](../../plugins/template) é o mesmo modelo `widget`, pronto para virar um repositório seu.
+## Reference
 
-## Referência
+- [manifest.md](manifest.md): all of `plugin.toml`, [bar skins](manifest.md#skin-kind--barskin) included.
+- [api.md](api.md): the Luau `rmw.*` API, providers, and actions.
+- [widgets.md](widgets.md): the widget's `.slint`: what is allowed, types, images, callbacks, panels.
+- [tweaks.md](tweaks.md): allowed keys, what is always refused, how it is undone.
+- [security.md](security.md): the security model and the limits.
 
-- [manifesto.md](manifesto.md) — o `plugin.toml` inteiro.
-- [api.md](api.md) — a API `rmw.*` do Luau, provedores e ações.
-- [widgets.md](widgets.md) — o `.slint` do widget: o que é permitido, tipos, imagens, callbacks.
-- [tweaks.md](tweaks.md) — tweaks: chaves permitidas, o que é sempre recusado, como desfaz. (Skins de barra: [manifesto.md](manifesto.md#skin--kind--barskin).)
-- [seguranca.md](seguranca.md) — o modelo de segurança e os limites.
+## Publish
 
-## Publicar
-
-- Plugins da comunidade **não** ficam neste repositório (só os exemplos oficiais). Publique no seu repositório e compartilhe o `.rmwp`.
-- Peça **só as permissões que usa**: `media`, `windows.list`, rede e `window.close` aparecem destacadas na instalação.
-- Licença clara (`license` no manifesto), créditos de ícones e imagens, e um `homepage` (https).
-- Versões semânticas: aumentar permissões numa atualização faz o usuário aprovar de novo.
+- Community plugins are **not** kept in this repository (only the official examples). Publish in your own and share the `.rmwp`.
+- Ask **only for the permissions you use**: sensitive ones (such as `media`, `windows.list`, and `window.close`) and network access are highlighted at install.
+- Give a clear `license`, credit icons and images, and set a `homepage` (https).
+- Use semantic versions. An update that asks for more permissions makes the person approve again.

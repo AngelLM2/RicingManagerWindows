@@ -1,5 +1,5 @@
 # Puts the bar's look inside rmw-bar.exe: its .slint files, their icons and the font. One file to update and
-# nothing to miss at run time; Slint compiles the text when a bar is made (docs/adr/0028).
+# nothing to miss at run time; Slint compiles the text when a bar is made (docs/history/adr/0028).
 #
 #   rmw_embed_bar_ui(<target> <folder of the .slint files> <font>)
 #

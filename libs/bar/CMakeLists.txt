@@ -1,4 +1,4 @@
-# rmw::bar — what the custom taskbar draws and where (docs/04 M3), without Win32 or Slint: the
+# rmw::bar — what the custom taskbar draws and where (docs/history/04 M3), without Win32 or Slint: the
 # plan the core hands rmw-bar, the geometry of a bar on a monitor, and the Slint source generated
 # from the rice's zones, the system tray's messages (M5). rmw-bar (apps/bar) puts it on screen.
 

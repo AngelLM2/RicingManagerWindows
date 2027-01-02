@@ -1,4 +1,4 @@
-# rmw-wallpaper.exe — live wallpapers behind the desktop icons (docs/04 M6, M12), in a worker the core
+# rmw-wallpaper.exe — live wallpapers behind the desktop icons (docs/history/04 M6, M12), in a worker the core
 # supervises: Media Foundation (DXVA), the D3D11 video processor, Direct2D (effects, particles), WIC
 # (pictures) and DirectComposition.
 

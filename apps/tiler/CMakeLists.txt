@@ -1,4 +1,4 @@
-# rmw-tiler.exe — tiling, workspaces and their shortcuts (docs/14 §M13): a worker the core supervises,
+# rmw-tiler.exe — tiling, workspaces and their shortcuts (docs/history/14 §M13): a worker the core supervises,
 # off until the person turns it on. It moves other apps' windows from the outside (WinEvents out of
 # context, SetWindowPos, DWM's border color); nothing is injected.
 

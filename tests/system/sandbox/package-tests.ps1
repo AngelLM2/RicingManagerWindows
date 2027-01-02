@@ -2,7 +2,7 @@
     M8 system tests (packages). Run ONLY inside Windows Sandbox (run-in-sandbox.ps1 -Suite
     packages): it applies a rice.
 
-    Acceptance (docs/06 section 4, docs/04 M8): a rice packed by `rmw pack` comes back whole through
+    Acceptance (docs/history/06 section 4, docs/history/04 M8): a rice packed by `rmw pack` comes back whole through
     `rmw import` and applies; a plugin packed by `rmw plugin pack` installs from its .rmwp. Hostile
     packages - zip slip, alternate data streams, absolute names, a deflate bomb, a plugin script
     inside a rice, a renamed executable, something that is not a zip at all - are refused by the

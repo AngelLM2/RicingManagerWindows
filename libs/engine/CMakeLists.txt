@@ -1,4 +1,4 @@
-# rmw::engine — RiceEngine, journal, content store, module catalog (docs/03 §5).
+# rmw::engine — RiceEngine, journal, content store, module catalog (docs/history/03 §5).
 
 rmw_add_library(engine
     SOURCES

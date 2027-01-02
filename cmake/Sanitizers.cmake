@@ -1,6 +1,6 @@
 include_guard(GLOBAL)
 
-# AddressSanitizer (docs/08 §4). Incompatible with /RTC and incremental linking, so the
+# AddressSanitizer (docs/history/08 §4). Incompatible with /RTC and incremental linking, so the
 # asan preset is based on RelWithDebInfo. Memory budgets and Job limits do not apply.
 function(rmw_sanitize target)
     if(NOT RMW_ASAN)

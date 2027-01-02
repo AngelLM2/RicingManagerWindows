@@ -2,7 +2,7 @@
     M1 system tests. Run ONLY inside Windows Sandbox (run-in-sandbox.ps1 -Suite system): they
     apply a rice to the real (sandboxed) Windows and restore it.
 
-    Acceptance of M1 (docs/04): apply a rice with wallpaper + dark mode + accent + cursors +
+    Acceptance of M1 (docs/history/04): apply a rice with wallpaper + dark mode + accent + cursors +
     native taskbar; `rmw restore --original` brings everything back; killing the core in the
     middle of an apply is undone on the next start; a second concurrent apply gets `busy`.
 #>

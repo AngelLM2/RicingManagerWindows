@@ -1,4 +1,4 @@
-# rmw-plugin-host.exe — the Luau plugins of the community (docs/12 §3, P2), in a worker the core
+# rmw-plugin-host.exe — the Luau plugins of the community (docs/history/12 §3, P2), in a worker the core
 # supervises. The only process that runs plugin code.
 
 add_executable(rmw_plugin_host

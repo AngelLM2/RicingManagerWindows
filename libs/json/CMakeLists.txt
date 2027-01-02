@@ -1,5 +1,5 @@
 # rmw::json — JSON for snapshots, module configurations and IPC, on nlohmann-json, with input
-# limits and no exceptions crossing the API (docs/06 §4).
+# limits and no exceptions crossing the API (docs/history/06 §4).
 
 find_package(nlohmann_json CONFIG REQUIRED)
 

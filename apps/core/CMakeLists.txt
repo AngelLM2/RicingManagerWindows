@@ -1,4 +1,4 @@
-# rmw-core.exe — the single writer: engine, state, IPC server, apply helper (docs/03 §2).
+# rmw-core.exe — the single writer: engine, state, IPC server, apply helper (docs/history/03 §2).
 
 add_executable(rmw_core
     src/ApplyHelper.cpp

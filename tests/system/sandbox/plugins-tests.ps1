@@ -3,7 +3,7 @@
     they apply rices with a custom bar and plugin widgets, write tweak values and run hostile
     plugins.
 
-    Acceptance of M4 (docs/04): a plugin with an endless loop / a memory bomb -> the host is
+    Acceptance of M4 (docs/history/04): a plugin with an endless loop / a memory bomb -> the host is
     restarted (or the plugin stopped) and the bar stays up; a denied permission is blocked; a
     tweak that writes to Run is rejected at validation; automatic reload < 1 s; the 5 examples
     work. The example plugins come from C:\rmw\plugins (the repository's plugins folder).

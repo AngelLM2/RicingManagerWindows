@@ -1,12 +1,14 @@
 # Segurança dos plugins
 
-Plugins vêm de qualquer pessoa. O modelo parte daí: **um plugin malicioso não deve conseguir mais do que as permissões que o usuário aprovou**, e um plugin com defeito não deve derrubar a barra, o core ou o Windows. Este documento é para quem escreve plugins, para quem revisa e para quem quer saber o que está instalando. Vulnerabilidades: [SECURITY.md](../../SECURITY.md).
+> [English](../../plugins/security.md)
+
+Plugins vêm de qualquer pessoa. O modelo parte daí: **um plugin malicioso não deve conseguir mais do que as permissões que o usuário aprovou**, e um plugin com defeito não deve derrubar a barra, o core ou o Windows. Este documento é para quem escreve plugins, para quem revisa e para quem quer saber o que está instalando. Vulnerabilidades: [SECURITY.md](../../../SECURITY.md).
 
 ## Camadas
 
 | Camada | O que garante |
 |---|---|
-| **Níveis** ([doc 12 §3](../12-plugins.md)) | P0 (dados) e P1 (tweaks) nunca executam nada; só P2 (Luau) roda código, e só no `rmw-plugin-host` |
+| **Níveis** | P0 (dados) e P1 (tweaks) nunca executam nada; só P2 (Luau) roda código, e só no `rmw-plugin-host` |
 | **Regra de ouro** | a barra e o core **nunca** executam código de plugin. A barra recebe valores pelo pipe e os desenha; o core recebe pedidos de ação e os confere |
 | **Sandbox do Luau** | sem `io`, arquivos, processos, registro, rede direta, `loadstring`/`load`/`require`/`getfenv`/`setfenv`/`debug`; bibliotecas somente leitura; uma VM por plugin |
 | **Permissões** | cada provedor, ação, domínio de rede e o armazenamento são conferidos **a cada chamada** contra o que o usuário aprovou |

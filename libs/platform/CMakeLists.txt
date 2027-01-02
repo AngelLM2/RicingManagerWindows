@@ -1,4 +1,4 @@
-# rmw::platform — the only layer that talks to Win32/COM (docs/03 §3).
+# rmw::platform — the only layer that talks to Win32/COM (docs/history/03 §3).
 
 find_package(wil CONFIG REQUIRED)
 

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    The translations of the settings window (docs/04 M7) and of rmw-files: every @tr("...") of
+    The translations of the settings window (docs/history/04 M7) and of rmw-files: every @tr("...") of
     apps\<app>\ui, each language's apps\<app>\lang\<lang>.tsv (English<TAB>translation, one per line)
     turned into the gettext .po Slint builds in (lang\<lang>\LC_MESSAGES\rmw-<app>.po).
 .DESCRIPTION

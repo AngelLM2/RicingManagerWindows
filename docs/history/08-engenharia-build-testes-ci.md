@@ -132,4 +132,4 @@ Release (em tag `vX.Y.Z`): build `release`, assinatura de código, instalador, S
 
 ## 8. Arquivos de comunidade (Fase 0)
 
-`LICENSE`, `README.md` (en + pt-BR), `CONTRIBUTING.md`, `SECURITY.md` (como reportar vulnerabilidade), `CODE_OF_CONDUCT.md`, templates de issue/PR, `docs/adr/`.
+`LICENSE`, `README.md` (en + pt-BR), `CONTRIBUTING.md`, `SECURITY.md` (como reportar vulnerabilidade), `CODE_OF_CONDUCT.md`, templates de issue/PR, `docs/history/adr/`.

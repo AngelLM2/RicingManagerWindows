@@ -1,4 +1,4 @@
-# The official rices (docs/11). Each folder here holds a rice's sources (rice.toml, CREDITS.md);
+# The official rices (docs/history/11). Each folder here holds a rice's sources (rice.toml, CREDITS.md);
 # its pictures, video loop and cursors are drawn at build time by rmw-rice-art (original art from
 # code, nothing downloaded) and the whole rice is packed by `rmw pack`, which checks it like an
 # import would. Not part of `all` (the videos take a while):

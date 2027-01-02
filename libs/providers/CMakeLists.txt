@@ -1,6 +1,6 @@
 # rmw::providers — what the system is doing (CPU, memory, network, battery, volume, media, windows,
 # virtual desktops, monitors), read the same way for the bar's own widgets and for plugins
-# (docs/12 §1, dogfooding). Windows only; no UI toolkit.
+# (docs/history/12 §1, dogfooding). Windows only; no UI toolkit.
 
 find_package(wil CONFIG REQUIRED)
 

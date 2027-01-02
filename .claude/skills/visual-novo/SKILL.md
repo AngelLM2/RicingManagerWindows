@@ -1,54 +1,45 @@
 ---
 name: visual-novo
-description: Regras para mexer no visual e na lógica do Mira com qualidade de entrega, inclusive fora do Windows. Use em toda mudança de tela, tema, logo, barra, rice ou correção de bug deste repositório.
+description: Rules for changing how Mira looks and works, also away from Windows. Use for every change of a screen, theme, logo, bar or rice, and for every bug fix in this repository.
 ---
 
-# Visual novo: como trabalhar aqui
+# Working on Mira
 
-O alvo é o canvas "Mira: proposta visual". O plano e o estado de cada item ficam em
-`docs/18-plano-v2-visual.md`. As regras de código de `CONTRIBUTING.md` continuam valendo.
+The code rules of `CONTRIBUTING.md` apply here too.
 
-## Regras do visual
+## Looks
 
-1. **O app veste o rice.** Nenhuma tela escreve cor: tudo vem de `Theme` (`ui/theme.slint`), que o C++
-   preenche com `themeOf()` (`apps/settings/model`). Cor fixa só na logo (preto e branco) e em amostras.
-2. **Componentes de `ui/common.slint`**, não os de `std-widgets`: os do Slint seguem o Windows, não o rice.
-3. **Só cor chapada, degradê, canto redondo e imagem.** Sem desfoque e sem sombra: o renderizador é a CPU
-   e é isso que mantém a janela leve.
-4. **Nada de texto que explica o óbvio.** Uma frase por ajuste, e só quando ela evita um erro.
-5. **Nenhuma função some.** Antes de trocar uma página, liste o que ela lê e chama em `Api`; depois confira
-   com `tools/preview/coverage.py`. Uma função pode mudar de lugar, nunca desaparecer.
-6. **Contraste:** texto 4,5:1 no mínimo, controles 3:1. `themeOf()` garante, e o teste confere.
-7. **Teclado e Narrador:** todo controle recebe foco, mostra o foco, aceita Espaço/Enter e tem nome.
-8. **Texto novo** nasce em inglês dentro de `@tr()` e ganha a tradução em `apps/settings/lang/pt_BR.tsv` no mesmo
-   commit; `scripts/translations.ps1` acusa o que faltou e escreve o `.po`.
-9. **Logo:** bloco preto, dois olhos brancos olhando para a frente. O estado do app escolhe a expressão;
-   parada, ela só pisca e olha em volta de vez em quando. Sem animação quando o Windows pede menos movimento.
+1. **The app wears the rice.** No screen writes a color: all come from `Theme` (`ui/theme.slint`), filled by `themeOf()` (`apps/settings/model`). Only the logo (black and white) and samples have fixed ones.
+2. **Use the parts of `ui/common.slint`**, not those of `std-widgets`: Slint's own follow Windows, not the rice.
+3. **Flat color, gradients, round corners and pictures only.** No blur, no shadow: the CPU draws the window, and that keeps it light.
+4. **No text that explains the obvious.** One sentence for a setting, and only when it avoids a mistake.
+5. **Nothing disappears.** Before changing a page, list what it reads and calls in `Api`; check after with `tools/preview/coverage.py`.
+6. **Contrast:** 4.5:1 for text, 3:1 for controls. `themeOf()` sees to it, and a test checks it.
+7. **Keyboard and Narrator:** every control takes focus, shows it, answers Space and Enter, and has a name.
+8. **New text** is written in English inside `@tr()`, with its translation in `apps/settings/lang/pt_BR.tsv` in the same commit. `scripts/translations.ps1` says what is missing and writes the `.po`.
+9. **Logo:** the name alone, in leaning marker letters; the icon is its M. `apps/resources/icon.py` draws them all.
 
-## Regras da lógica
+## Logic
 
-1. Um bug só conta como bug com o caminho escrito: entrada, estado, resultado errado, linha.
-2. Correção vem com um teste que falha antes e passa depois. Se só o Windows pode provar, isso é dito no
-   plano, na lista "Falta conferir no Windows".
-3. O Windows da pessoa vem primeiro: nada muda sem ter como voltar (contrato `IModule`).
-4. `libs/domain` não conhece o Windows. O que dá para ser função pura vai para lá ou para `model`, e é testado.
+1. A bug is a bug once its path is written: input, state, wrong result, line.
+2. A fix comes with a test that fails before and passes after. If only Windows can prove it, say so.
+3. The person's Windows comes first: nothing changes without a way back (the `IModule` contract).
+4. `libs/domain` knows nothing of Windows. What can be a pure function goes there, or to `model`, and is tested.
 
-## Portões: nada é "pronto" sem passar
+## Before calling it done
 
-| Portão | Como | Prova |
-|---|---|---|
-| A. Compila | `slint-compiler` sem aviso; C++ para Windows | saída sem erro |
-| B. Aparece certo | desenhar cada tela com o renderizador do app, em 1280x800, 820x520 e 200% | olhar a imagem, comparar com o canvas |
-| C. Nada sumiu | `coverage.py` | toda função e valor de `Api` é usada |
-| D. Lógica | testes de unidade | todos passam |
-| E. Roda | abrir a janela de verdade | abre, troca de página, fecha |
-| F. Outros olhos | revisão do diff por quem não escreveu | cada achado corrigido ou anotado |
+| Check | How |
+|---|---|
+| It compiles | the Slint compiler without warnings, and C++ for Windows |
+| It looks right | draw each screen at 1280x800, 820x520 and 200%, and look at it |
+| Nothing is gone | `coverage.py` |
+| The logic holds | unit tests |
+| It runs | open the real window, change pages, close it |
+| Other eyes | someone who did not write it reads the diff |
 
-Em cada relato: o que foi **visto funcionando**, o que foi **só compilado** e o que **só o Windows prova**.
-Nunca juntar os três. Uma falha é contada como falha.
+Say apart what was **seen working**, what was **only compiled**, and what **only Windows can prove**.
 
-## Fora do Windows
+## Away from Windows
 
-- Ferramentas baixadas, builds e imagens de teste ficam fora do repositório, numa pasta só, com a
-  conferência do SHA-256. No fim, essa pasta é apagada.
-- Nada de `push`, release ou mudança no PC de alguém sem o dono pedir.
+- Tools, builds and test pictures stay outside the repository, in one folder, deleted at the end.
+- No push, release or change to someone's PC without the owner asking.

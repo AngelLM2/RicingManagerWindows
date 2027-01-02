@@ -1,5 +1,5 @@
 # Static CRT + static libraries, built with the same exploit mitigations as first-party code
-# (docs/06 §3). /sdl and /WX are intentionally NOT applied to third-party code.
+# (docs/history/06 §3). /sdl and /WX are intentionally NOT applied to third-party code.
 set(VCPKG_TARGET_ARCHITECTURE x64)
 set(VCPKG_CRT_LINKAGE static)
 set(VCPKG_LIBRARY_LINKAGE static)

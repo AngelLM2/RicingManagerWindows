@@ -1,5 +1,5 @@
 <#
-    v1.8 break-it suite (docs/16, "a campanha de quebra"): what an impatient or unlucky person does, and what
+    v1.8 break-it suite (docs/history/16, "a campanha de quebra"): what an impatient or unlucky person does, and what
     a hostile file or a damaged disk does. Run ONLY inside Windows Sandbox (scripts\sandbox.ps1 -Suite break):
     it applies rices, damages Mira's own files, kills its processes and changes the time zone.
 

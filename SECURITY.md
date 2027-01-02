@@ -4,7 +4,7 @@ Mira changes system settings and loads content made by other people (rices and p
 
 ## Supported versions
 
-Until 1.0, only the latest pre-release receives security fixes.
+Only the latest release receives security fixes.
 
 ## Reporting a vulnerability
 
@@ -22,13 +22,12 @@ You will get an acknowledgement within 7 days. We will agree on a disclosure dat
 - A tweak that writes outside the allowed registry list.
 - Any way for another user, a low-integrity or an AppContainer process to control the app through its IPC.
 - Anything that leaves Windows in a state that "Restore original Windows" cannot undo.
-
 - Anything that makes the app download or run a setup that is not the one named by the latest release's `SHA256SUMS.txt`.
 
 ## Updates
 
-The app updates itself from this repository's releases ([ADR-0031](docs/adr/0031-atualizacoes.md)). It trusts HTTPS, GitHub, and the SHA-256 in the release's `SHA256SUMS.txt`, checked after the download and again right before the setup runs; redirects are followed only over HTTPS and only to `github.com` and `*.githubusercontent.com`. The setups are **not code-signed yet**: whoever could publish a release here could publish an update. `settings.toml` `[updates] mode = "off"` turns it off.
+The app updates itself from this repository's releases ([ADR-0031](docs/history/adr/0031-atualizacoes.md)). It trusts HTTPS, GitHub, and the SHA-256 in the release's `SHA256SUMS.txt`, checked after the download and again right before the setup runs; redirects are followed only over HTTPS and only to `github.com` and `*.githubusercontent.com`. The setups are **not code-signed yet**: whoever could publish a release here could publish an update. `settings.toml` `[updates] mode = "off"` turns it off.
 
 ## Design references
 
-[docs/06 — Security, memory and stability](docs/06-seguranca-memoria-e-estabilidade.md) and [docs/12 — Plugins](docs/12-plugins.md).
+[Security, memory and stability](docs/history/06-seguranca-memoria-e-estabilidade.md) and [Plugins](docs/history/12-plugins.md), in Portuguese.

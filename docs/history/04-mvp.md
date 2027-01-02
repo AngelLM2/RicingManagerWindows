@@ -28,7 +28,7 @@ Objetivo: base sólida, build reproduzível, testes e CI. **Nenhuma feature nova
 
 ### Spikes (experimentos com prazo, código descartável em `spikes/`)
 
-Tiram dúvidas técnicas **antes** de investir. Cada um tem prazo, critério de "não seguir" escrito **antes** de começar, e termina num ADR em `docs/adr/`. **Quando o critério está escrito, eu aplico a decisão sozinho** e te reporto — só paro se o resultado cair fora de todas as opções previstas.
+Tiram dúvidas técnicas **antes** de investir. Cada um tem prazo, critério de "não seguir" escrito **antes** de começar, e termina num ADR em `docs/history/adr/`. **Quando o critério está escrito, eu aplico a decisão sozinho** e te reporto — só paro se o resultado cair fora de todas as opções previstas.
 
 **Máquinas de referência:** (1) este PC — Ryzen 5 5500, 16 GB, Radeon RX 6600, Win11 Pro 25H2; (2) notebook com bateria, se houver; (3) Windows Sandbox para testes que alteram o sistema.
 
