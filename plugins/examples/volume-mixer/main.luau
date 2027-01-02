@@ -22,7 +22,7 @@ local function draw(w: RmwWidget, apps: { RmwAudioApp })
     last = apps
     local rows = {}
     for _, app in apps do
-        local mine = held[app.id]
+        local mine: Held? = held[app.id]
         if mine and os.clock() - mine.at > HOLDS then
             held[app.id] = nil
             mine = nil

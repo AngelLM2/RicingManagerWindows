@@ -177,7 +177,7 @@ script = "main.luau"
     ASSERT_FALSE(result.has_value());
     const auto* api = find(diagnostics, "plugin.api");
     ASSERT_NE(api, nullptr) << dump(diagnostics);
-    EXPECT_NE(api->message.find("API 1.1.0"), std::string::npos) << api->message;
+    EXPECT_NE(api->message.find("API 1.2.0"), std::string::npos) << api->message;
 }
 
 TEST(PluginManifest, UnknownPermissionsAreErrors)
