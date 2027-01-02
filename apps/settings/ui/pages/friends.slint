@@ -7,7 +7,7 @@ import { Words } from "../words.slint";
 
 component PetCard inherits Pressable {
     in property <PetChoice> pet;
-    in property <bool> smooth;
+    in property <bool> fine; // drawn finely, not in large pixels
     label: root.pet.name;
     background: root.has-hover ? Theme.line : Theme.panel;
     animate background { duration: Theme.quick; }
@@ -32,7 +32,7 @@ component PetCard inherits Pressable {
         width: 72px;
         height: 72px;
         source: root.pet.picture;
-        image-rendering: root.smooth ? smooth : pixelated;
+        image-rendering: root.fine ? ImageRendering.smooth : ImageRendering.pixelated;
         accessible-role: AccessibleRole.none;
     }
 
@@ -324,7 +324,7 @@ export component FriendsPage inherits ScrollView {
                     width: pets.item-width;
                     height: pets.item-height;
                     pet: pet;
-                    smooth: Api.pet-drawing == 2;
+                    fine: Api.pet-drawing == 2;
                 }
             }
 
@@ -348,7 +348,7 @@ export component FriendsPage inherits ScrollView {
                         width: furs.item-width;
                         height: furs.item-height;
                         pet: coat;
-                        smooth: true;
+                        fine: true;
                     }
                 }
             }
