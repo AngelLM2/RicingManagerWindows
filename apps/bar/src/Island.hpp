@@ -27,8 +27,8 @@
 namespace rmw::barapp
 {
 
-// The island at the top of the screen (apps/bar/ui/island.slint): a pill with what is going on, or just its
-// two eyes, which opens under the mouse into what is playing, the volume of each app, a timer, the tasks of
+// The island at the top of the screen (apps/bar/ui/island.slint): a pill with what is going on, or a plain
+// one, which opens under the mouse into what is playing, the volume of each app, a timer, the tasks of
 // the day and a shelf where files are left to be picked up elsewhere. Behind the edge while a window is where
 // it would be.
 class Island
@@ -54,7 +54,6 @@ public:
         std::function<void(std::vector<std::string> shows)> show; // which of its parts, chosen in its menu
         std::function<void()> remove;
         std::function<void()> customize;
-        std::function<void(bool shown)> character; // the app's face, here and on the Start button
     };
 
     explicit Island(Host host);
@@ -91,7 +90,7 @@ private:
     void hovered(bool over);
     void leaving();
     void beat();     // every second
-    void restless(); // the eyes, or the bars of the music
+    void restless(); // the bars of the music
     void dance();
     void shine(); // the colors of what plays, or of the wallpaper
     [[nodiscard]] bool covered() const;
@@ -140,9 +139,6 @@ private:
     std::chrono::milliseconds m_pace{0}; // of m_restless
     slint::Timer m_hover;
     slint::Timer m_leave;
-    long m_mouseX = 0;
-    long m_mouseY = 0;
-    int m_wink = 0;
 
     providers::MediaState m_music;
     slint::Image m_cover;

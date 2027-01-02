@@ -634,7 +634,6 @@ void Island::show(const domain::IslandConfig& config, const Place& place)
     instance->set_property("snug", Value(place.bar <= 0.0 ? 0.0
                                          : place.notch    ? std::clamp(place.bar, 26.0, 40.0)
                                                           : std::clamp(place.bar - 8.0, 22.0, 34.0)));
-    instance->set_property("face", Value(characterShown()));
     dress();
     const auto width = instance->get_property("want-width");
     const auto height = instance->get_property("want-height");
@@ -893,11 +892,10 @@ void Island::settle()
     m_window->shapeTo(shape);
 
     // What moves by itself does so only where it is seen.
-    const bool eyes = !m_open && rest.empty() && !strip && !m_away && characterShown();
     const bool dances = plays && !m_away && (m_open ? m_tab == "music" : rest == "music" && !strip);
-    if (eyes || dances)
+    if (dances)
     {
-        const std::chrono::milliseconds pace = !dances ? 90ms : m_open ? 45ms : 55ms;
+        const std::chrono::milliseconds pace = m_open ? 45ms : 55ms;
         if (!m_restless.running() || m_pace != pace)
         {
             m_pace = pace;
@@ -1025,30 +1023,7 @@ void Island::dance()
 
 void Island::restless()
 {
-    const Ui& instance = m_instance;
-    if (m_pace < 90ms)
-    {
-        dance();
-        return;
-    }
-    // The eyes follow the mouse, and blink now and then.
-    POINT mouse{};
-    GetCursorPos(&mouse);
-    if (mouse.x != m_mouseX || mouse.y != m_mouseY)
-    {
-        m_mouseX = mouse.x;
-        m_mouseY = mouse.y;
-        const double dx = mouse.x - m_place.middle;
-        const double dy = mouse.y - m_place.line - (gap() * m_place.scale);
-        const double away = std::hypot(dx, dy) + (120.0 * m_place.scale);
-        instance->set_property("look-x", Value(std::round(dx / away * 40.0) / 10.0));
-        instance->set_property("look-y", Value(std::round(dy / away * 40.0) / 10.0));
-    }
-    m_wink = (m_wink + 1) % 47;
-    if (m_wink == 0 || m_wink == 2)
-    {
-        instance->set_property("shut", Value(m_wink == 0));
-    }
+    dance();
 }
 
 // ---- its menu
@@ -1067,10 +1042,6 @@ void Island::menu()
                         .checked = std::ranges::find(known, kind.id) != known.end()});
     }
     rows.emplace_back();
-    rows.push_back({.id = "character",
-                    .label = pt ? "Mostrar o personagem" : "Show the character",
-                    .icon = "eye",
-                    .checked = characterShown()});
     rows.push_back({.id = "customize", .label = pt ? "Personalizar" : "Customize", .icon = "paint"});
     rows.push_back({.id = "remove",
                     .label = pt ? "Tirar a ilha" : "Remove the island",
@@ -1089,11 +1060,6 @@ void Island::menu()
             if (id == "customize")
             {
                 m_host.customize();
-                return;
-            }
-            if (id == "character")
-            {
-                m_host.character(!characterShown());
                 return;
             }
             std::vector<std::string> shows;

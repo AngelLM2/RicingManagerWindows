@@ -1,6 +1,6 @@
 import { Api, CursorLook } from "../api.slint";
 import {
-    Button, Choice, ColorRow, Empty, Grid, Hint, Icon, Icons, Metrics, Mood, Pressable, ScrollView, Section, SettingRow, Theme,
+    Button, Choice, ColorRow, Empty, Grid, Hint, Icon, Icons, Metrics, Pressable, ScrollView, Section, SettingRow, Theme,
 } from "../common.slint";
 import { EditingBanner } from "editing.slint";
 
@@ -187,7 +187,6 @@ export component CursorsPage inherits ScrollView {
         }
 
         if Api.editing && Api.cursor-style == 100 && Api.cursor-previews.length == 0: Empty {
-            mood: Mood.thinking;
             title: Api.cursors-source;
             text: @tr("A scheme is a folder of .cur and .ani files, usually with an install.inf.");
         }

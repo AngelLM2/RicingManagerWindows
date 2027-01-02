@@ -1,22 +1,8 @@
 // A rice's bar as it will look, drawn from its settings: over a wallpaper, in its own colors. Home
 // shows the rice's; the bar editor shows the one being edited, at its real size.
 import { Api, BarLook } from "api.slint";
-import { Icon, Icons, Mascot, Metrics, Theme } from "common.slint";
+import { Icon, Icons, Metrics, Theme } from "common.slint";
 import { Words } from "words.slint";
-
-// Start without the character: four tiles.
-component Tiles inherits Rectangle {
-    in property <color> ink;
-    height: self.width;
-    for i in 4: Rectangle {
-        width: root.width * 0.44;
-        height: self.width;
-        x: mod(i, 2) == 0 ? 0px : root.width - self.width;
-        y: i < 2 ? 0px : root.height - self.height;
-        border-radius: self.width * 0.22;
-        background: root.ink;
-    }
-}
 
 // An app as the bar shows it: in its own colors, or as a line in the bar's. The second is the one in front.
 component AppFace inherits Rectangle {
@@ -88,15 +74,10 @@ component WidgetView inherits Rectangle {
 
         if root.id == "start": VerticalLayout {
             alignment: center;
-            if Api.character: Mascot {
-                width: root.size * 1.25;
-                alive: false;
-                playful: false;
-            }
-
-            if !Api.character: Tiles {
-                width: root.size * 0.62;
-                ink: root.ink;
+            Icon {
+                size: root.size * 0.9;
+                source: Icons.mira;
+                color: root.ink;
             }
         }
 
@@ -268,15 +249,10 @@ component WidgetView inherits Rectangle {
 
         if root.upright && root.id == "start": HorizontalLayout {
             alignment: center;
-            if Api.character: Mascot {
-                width: root.size * 1.1;
-                alive: false;
-                playful: false;
-            }
-
-            if !Api.character: Tiles {
-                width: root.size * 0.62;
-                ink: root.ink;
+            Icon {
+                size: root.size * 0.9;
+                source: Icons.mira;
+                color: root.ink;
             }
         }
 

@@ -1029,7 +1029,7 @@ Plan after(const Plan& before, Plan next, const std::filesystem::path& folder)
 std::span<const std::string_view> planParts() noexcept
 {
     static constexpr auto kParts =
-        std::to_array<std::string_view>({"bar", "widgets", "pet", "island", "character"});
+        std::to_array<std::string_view>({"bar", "widgets", "pet", "island"});
     return kParts;
 }
 

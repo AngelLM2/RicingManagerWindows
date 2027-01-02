@@ -1,5 +1,5 @@
 import { Api, Page, PartRow } from "../api.slint";
-import { Button, Empty, Hint, IconButton, Icons, LineEdit, Metrics, Mood, Problem, Theme } from "../common.slint";
+import { Button, Empty, Hint, IconButton, Icons, LineEdit, Metrics, Problem, Theme } from "../common.slint";
 import { Words } from "../words.slint";
 
 // The edited rice's name, and changing it: Enter keeps the new one, Esc leaves it as it was.
@@ -179,13 +179,11 @@ export component EditingBanner inherits VerticalLayout {
     }
 
     if !Api.editing && Api.preparing-edit: Empty {
-        mood: Mood.thinking;
         title: @tr("Getting your current look ready to edit…");
         text: @tr("It is saved as a rice of its own, so you can always go back.");
     }
 
     if !Api.editing && !Api.preparing-edit: Empty {
-        mood: Mood.curious;
         title: @tr("Pick a rice to change");
         text: @tr("These pages change a rice. Start from the one you use, or from a new one.");
 

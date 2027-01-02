@@ -44,9 +44,6 @@ void setStartOpener(std::function<bool()> opener);
 // The words of the bar's own panels: Portuguese or English, the app's choice (the plan's). Set by BarApp.
 void setPortuguese(bool on) noexcept;
 [[nodiscard]] bool portuguese() noexcept;
-// Whether the app's own face is on the Start button and in the island: the person's choice, for every look.
-void setCharacter(bool shown) noexcept;
-[[nodiscard]] bool characterShown() noexcept;
 
 // Changes a widget's settings where they come from, in the rice's file (a dock's pinned apps): `zone` and
 // `index` are its bar::Slot's. Set by BarApp.

@@ -3,7 +3,7 @@
 // where there is room, in its place where there is not.
 import { Api, ConfigField, PluginRow } from "../api.slint";
 import {
-    Button, ComboBox, Empty, Grid, Heading, Hint, Icon, IconButton, Icons, LabeledSlider, LineEdit, Metrics, Mood,
+    Button, ComboBox, Empty, Grid, Heading, Hint, Icon, IconButton, Icons, LabeledSlider, LineEdit, Metrics,
     PageHeader, Pressable, Problem, ScrollView, SettingRow, Theme, ValueComboBox, ValueLineEdit, ValueSwitch,
 } from "../common.slint";
 import { Words } from "../words.slint";
@@ -723,7 +723,6 @@ export component PluginsPage inherits ScrollView {
                 horizontal-stretch: 1;
                 alignment: start;
                 if root.count == 0: Empty {
-                    mood: Mood.sleepy;
                     title: @tr("Nothing by that name");
                     text: @tr("Look for another word, or install one from its file.");
                 }

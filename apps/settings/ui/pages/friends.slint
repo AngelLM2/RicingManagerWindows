@@ -389,23 +389,6 @@ export component FriendsPage inherits ScrollView {
             if Api.island: IslandPart { id: "files"; }
         }
 
-        // Not of one look: the person's, for all of them.
-        Section {
-            title: @tr("Our character");
-            subtitle: @tr("The two eyes on the Start button and at the top of the screen. Without them, a plain button and a clean cut-out.");
-
-            SettingRow {
-                label: @tr("Show the character");
-                ValueSwitch {
-                    shown: Api.character;
-                    accessible-label: @tr("Show the character");
-                    toggled => {
-                        Api.set-part("character", self.checked);
-                    }
-                }
-            }
-        }
-
         if Api.editing && !Api.edit-active: Hint {
             text: @tr("They show once this rice is applied.");
         }

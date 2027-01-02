@@ -11,10 +11,9 @@
 
 // ---- Start ---------------------------------------------------------------------------------------
 
-// The app's face, whose eyes open wide under the pointer and shut when pressed (ADR-0027); lengths in 1/96 of its
-// width, as the logo's. One eye is the star Mira: in the look's color here. Or, for who would rather not have it there, four tiles that spread a little; or a line icon.
+// The app's letter, in the bar's color, or the line icon the look asks for.
 export component RmwStart inherits Rectangle {
-    in property <string> icon;     // "": the face, "tiles", or an icon's name
+    in property <string> icon: "mira";
     in property <color> foreground;
     in property <color> on;
     in property <bool> vertical;
@@ -22,46 +21,23 @@ export component RmwStart inherits Rectangle {
     in property <length> size: 28px;
     in property <color> accent: #60cdff;
     callback clicked();
-    property <length> unit: root.size / 96;
     preferred-width: root.size;
     preferred-height: root.size;
     min-width: root.vertical ? 0px : root.size;
     min-height: root.vertical ? root.size : 0px;
 
-    if root.icon == "": RmwHead {
-        unit: root.unit;
-        edge: root.foreground.with-alpha(14%); // apart from a bar as black as it is
-        for i in 2: Rectangle {
-            width: 16.5 * root.unit;
-            height: (touch.pressed ? 4 : touch.has-hover ? 40 : 33) * root.unit;
-            x: (i == 0 ? 27 : 69) * root.unit - self.width / 2;
-            y: 36 * root.unit - self.height / 2;
-            border-radius: min(self.width, self.height) / 2;
-            background: i == 0 ? white : root.accent;
-            animate height { duration: 90ms; easing: ease-out; }
-        }
-    }
-    if root.icon != "": Rectangle {
+    Rectangle {
         width: root.size;
         height: root.size;
         border-radius: root.item-radius;
         background: touch.has-hover ? root.foreground.with-alpha(touch.pressed ? 16% : 10%) : transparent;
         animate background { duration: 140ms; easing: ease-out; }
-        if root.icon == "tiles": Rectangle {
-            property <length> apart: (touch.pressed ? 2.4 : touch.has-hover ? 6.4 : 4.6) * root.unit;
-            animate apart { duration: 170ms; easing: cubic-bezier(0.34, 1.4, 0.64, 1); }
-            width: 52 * root.unit;
-            height: 52 * root.unit;
-            for i in 4: Rectangle {
-                width: (parent.width - parent.apart) / 2 - 1.2 * root.unit;
-                height: self.width;
-                x: mod(i, 2) == 0 ? 0px : parent.width - self.width;
-                y: i < 2 ? 0px : parent.height - self.height;
-                border-radius: 5.5 * root.unit;
-                background: root.foreground;
-            }
+        RmwIcon {
+            name: root.icon;
+            size: root.size * (root.icon == "mira" ? 0.8 : 0.58);
+            colorize: root.icon == "mira" && touch.has-hover ? root.accent : root.foreground;
+            animate colorize { duration: 140ms; easing: ease-out; }
         }
-        if root.icon != "tiles": RmwIcon { name: root.icon; size: root.size * 0.58; colorize: root.foreground; }
     }
     touch := TouchArea {
         clicked => { root.clicked(); }

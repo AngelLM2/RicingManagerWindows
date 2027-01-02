@@ -3,13 +3,12 @@
 import { Api } from "api.slint";
 import { Theme, Metrics } from "theme.slint";
 import { Icon, Icons } from "icons.slint";
-import { Mascot, Mood } from "mascot.slint";
 import {
     Button, ComboBox, FocusRing, IconButton, LineEdit, Pressable, ScrollView, Segmented, Slider, Switch, Tip, TipLayer
 } from "controls.slint";
 
 export {
-    Button, ComboBox, FocusRing, Icon, IconButton, Icons, LineEdit, Mascot, Metrics, Mood, Pressable, ScrollView,
+    Button, ComboBox, FocusRing, Icon, IconButton, Icons, LineEdit, Metrics, Pressable, ScrollView,
     Segmented, Slider, Switch, Theme, Tip, TipLayer,
 }
 
@@ -519,6 +518,17 @@ export component ColorRow inherits SettingRow {
     }
 }
 
+// The name of the app as it is written: with a marker, leaning, one line under it. In the ink of the look.
+export component Wordmark inherits Image {
+    in property <brush> ink: Theme.ink;
+    height: self.width * 136 / 400;
+    source: @image-url("icons/wordmark.svg");
+    image-fit: contain;
+    colorize: root.ink;
+    accessible-role: AccessibleRole.image;
+    accessible-label: "Mira";
+}
+
 // A message under a control: a warning or an error (callers put it under an `if`: an invisible
 // element still takes its place in a layout).
 export component Problem inherits Rectangle {
@@ -536,10 +546,10 @@ export component Problem inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
-            Mascot {
-                width: 34px;
-                mood: root.error ? Mood.sad : Mood.idle;
-                playful: false;
+            Icon {
+                size: 20px;
+                source: Icons.info;
+                color: root.error ? Theme.alert : Theme.accent;
             }
         }
 
@@ -554,11 +564,10 @@ export component Problem inherits Rectangle {
     }
 }
 
-// Nothing here yet: the logo, a line, and what to do about it.
+// Nothing here yet: a line, and what to do about it.
 export component Empty inherits Rectangle {
     in property <string> title;
     in property <string> text;
-    in property <Mood> mood: Mood.idle;
     background: Theme.panel;
     border-radius: Metrics.panel-radius;
     vertical-stretch: 0;
@@ -569,9 +578,10 @@ export component Empty inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
-            Mascot {
-                width: 84px;
-                mood: root.mood;
+            Icon {
+                size: 46px;
+                source: Icons.mira;
+                color: Theme.ink.with-alpha(30%);
             }
         }
 

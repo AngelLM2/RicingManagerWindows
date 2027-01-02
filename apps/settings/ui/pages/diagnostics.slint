@@ -1,6 +1,6 @@
 import { Api } from "../api.slint";
 import {
-    Button, Card, Chip, Heading, Hint, IconButton, Icons, Mascot, Metrics, Mood, ScrollView, Section, SettingRow, Theme,
+    Button, Card, Chip, Heading, Hint, IconButton, Icons, Icon, Metrics, ScrollView, Section, SettingRow, Theme,
 } from "../common.slint";
 import { Words } from "../words.slint";
 
@@ -152,9 +152,10 @@ export component DiagnosticsPage inherits ScrollView {
                 spacing: 24px;
                 VerticalLayout {
                     alignment: center;
-                    Mascot {
-                        width: 84px;
-                        mood: Api.recent-problems.length == 0 ? Mood.happy : Mood.sad;
+                    Icon {
+                        size: 40px;
+                        source: Api.recent-problems.length == 0 ? Icons.check : Icons.info;
+                        color: Api.recent-problems.length == 0 ? Theme.accent : Theme.alert;
                     }
                 }
 

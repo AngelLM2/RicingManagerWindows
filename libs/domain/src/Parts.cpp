@@ -33,7 +33,6 @@ std::span<const LookPart> lookParts() noexcept
         {"widgets", ""},
         {"pet", ""},
         {"island", ""},
-        {"character", ""}, // the app's own face: on the Start button, in the island
         {"wallpaper", "wallpaper"},
         {"cursors", "cursors"},
         {"appearance", "appearance"},
@@ -56,7 +55,6 @@ bool hasPart(const Rice& rice, std::string_view part) noexcept
 {
     return (part == "bar" && !rice.bars.empty()) || (part == "widgets" && !rice.widgets.empty()) ||
            (part == "pet" && rice.pet) || (part == "island" && rice.island) ||
-           (part == "character" && (!rice.bars.empty() || rice.island)) ||
            (part == "wallpaper" && rice.wallpaper) || (part == "cursors" && rice.cursors) ||
            (part == "appearance" && rice.appearance) || (part == "windows" && rice.windows) ||
            (part == "icons" && rice.icons) || (part == "sounds" && rice.sounds) ||

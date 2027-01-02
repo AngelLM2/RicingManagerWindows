@@ -134,31 +134,6 @@ component RmwIslandBars inherits Rectangle {
     }
 }
 
-component RmwIslandEyes inherits Rectangle {
-    in property <length> look-x;
-    in property <length> look-y;
-    in property <bool> shut;
-    in property <color> star; // one of them, as in the app's mark
-    width: 40px;
-    height: 16px;
-    for side in [0, 1]: Rectangle {
-        x: side * 21px + 1.5px;
-        y: root.shut ? 7px : 0px;
-        width: 16px;
-        height: root.shut ? 2px : 16px;
-        border-radius: root.shut ? 1px : 8px;
-        background: side == 0 ? #ffffff : root.star;
-        if !root.shut: Rectangle {
-            x: 4.5px + root.look-x;
-            y: 4.5px + root.look-y;
-            width: 7px;
-            height: 7px;
-            border-radius: 3.5px;
-            background: #17141f;
-        }
-    }
-}
-
 // What is being sung, and under it what comes after: each line comes up from below.
 component RmwIslandLine inherits Rectangle {
     in property <string> line;
@@ -524,14 +499,10 @@ export component RmwIsland inherits Window {
     in property <color> glow: root.tint;
     in property <color> tone: root.accent; // of what plays: its cover's
     in property <color> tone-on: root.on;
-    in property <bool> face: true; // the app's own, with nothing else to show
     in property <float> open;      // 0 the pill .. 1 all of it
-    in property <string> rest;     // the pill: "" the eyes, "music", "timer", "drop"
+    in property <string> rest;     // the pill: "" nothing, "music", "timer", "drop"
     in property <string> rest-text;
     in property <[float]> levels;
-    in property <length> look-x;
-    in property <length> look-y;
-    in property <bool> shut;
     in property <[RmwIslandTab]> tabs;
     in-out property <string> tab: "music";
     in property <string> now;      // the time, "21:48"
@@ -567,9 +538,9 @@ export component RmwIsland inherits Window {
     out property <length> want-height: 276px;
     out property <length> page-height: root.sings ? 274px : root.tab == "volume" ? 78px + 34px * clamp(root.apps.length + 1, 1, 5) : 206px;
     // How wide the pill is with what it shows.
-    out property <length> rest-width: root.rest == "" ? (!root.face ? 128px : root.notch ? 96px : 68px) : root.rest == "timer" ? 118px : root.rest == "drop" ? 194px
+    out property <length> rest-width: root.rest == "" ? 128px : root.rest == "timer" ? 118px : root.rest == "drop" ? 194px
         : min(300px, 38px + 14px + 40px + title.preferred-width);
-    out property <length> rest-height: root.snug > 0px ? root.snug : root.rest != "" ? 34px : root.notch ? (root.face ? 30px : 24px) : 26px;
+    out property <length> rest-height: root.snug > 0px ? root.snug : root.rest != "" ? 34px : root.notch ? 24px : 26px;
 
     width: root.want-width;
     height: root.want-height;
@@ -591,7 +562,6 @@ export component RmwIsland inherits Window {
         width: root.rest-width;
         height: root.rest-height;
         opacity: clamp(1 - root.open * 3, 0, 1);
-        if root.rest == "" && root.face: RmwIslandEyes { look-x: root.look-x; look-y: root.look-y; shut: root.shut; star: root.accent; }
         if root.rest == "music": Rectangle {
             Rectangle {
                 x: root.notch ? 9px : 6px;

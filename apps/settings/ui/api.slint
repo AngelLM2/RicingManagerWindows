@@ -600,8 +600,6 @@ export global Api {
     pure callback fitted(image, int /* width */, int /* height */, int /* corner */) -> image;
     // The same, darker at its foot: a name is written there.
     pure callback named(image, int /* width */, int /* height */, int /* corner */) -> image;
-    // The app's own face, where it has a place (the person's choice).
-    in property <bool> character: true;
     // What the widgets and the bar of the look are made of: 0 glass, 1 crystal, 2 smoke, 3 metal, 4 pearl, 5 aero, 6 solid; -1:
     // not all of the same.
     in property <int> material: -1;

@@ -1,6 +1,6 @@
 import { AboutSlint } from "std-widgets.slint";
 import { Api } from "../api.slint";
-import { Hint, Mascot, Metrics, ScrollView, Theme } from "../common.slint";
+import { Hint, Metrics, ScrollView, Theme, Wordmark } from "../common.slint";
 
 export component AboutPage inherits ScrollView {
     VerticalLayout {
@@ -12,9 +12,8 @@ export component AboutPage inherits ScrollView {
             height: min(392px, self.width * 0.42);
             border-radius: 22px;
             background: Theme.panel;
-            // It looks at the pointer, and a click makes it react.
-            Mascot {
-                width: parent.height * 1.02;
+            Wordmark {
+                width: min(parent.width * 0.72, parent.height * 1.9);
             }
         }
 
@@ -24,15 +23,6 @@ export component AboutPage inherits ScrollView {
                 width: 290px;
                 alignment: start;
                 spacing: 8px;
-                Text {
-                    text: "Mira";
-                    color: Theme.ink;
-                    font-family: Theme.title-font;
-                    font-size: 34px;
-                    font-weight: 700;
-                    letter-spacing: -0.5px;
-                }
-
                 Text {
                     text: @tr("version {}", Api.version);
                     color: Theme.dim;

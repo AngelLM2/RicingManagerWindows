@@ -8,10 +8,6 @@
 //
 // writes <folder>\assets\... for one of the rices in recipes(). --quick: small pictures and no videos
 // (for a look while drawing).
-//
-//   rmw-rice-art --icon <folder>
-//
-// writes the app's icon (rmw.ico and icon.png), as apps\resources keeps it.
 
 #include "Pictures.hpp"
 #include "Scenes.hpp"
@@ -414,117 +410,6 @@ void saveLoop(Surface& surface, const fs::path& file, UINT fps, UINT seconds,
     std::wprintf(L"  %ls (%ux%u, %u s at %u fps)\n", file.filename().c_str(), width, height, seconds, fps);
 }
 
-void put16(std::vector<std::uint8_t>& out, std::uint32_t v)
-{
-    out.push_back(static_cast<std::uint8_t>(v & 0xFFU));
-    out.push_back(static_cast<std::uint8_t>((v >> 8U) & 0xFFU));
-}
-
-void put32(std::vector<std::uint8_t>& out, std::uint32_t v)
-{
-    put16(out, v & 0xFFFFU);
-    put16(out, v >> 16U);
-}
-
-void writeBytes(const fs::path& file, std::span<const std::uint8_t> bytes)
-{
-    std::ofstream out(file, std::ios::binary | std::ios::trunc);
-    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    if (!out)
-    {
-        THROW_HR(E_FAIL);
-    }
-}
-
-// ---- the app's icon ---------------------------------------------------------------------------------------
-
-// The app's face, with the air Windows' own icons have around them.
-void drawIcon(Surface& s)
-{
-    s.begin({0, 0, 0, 0}, true);
-    const float air = s.width() < 32 ? 0 : art::kHigh * 0.04F; // the small ones need every pixel
-    art::drawFace(s, {air, air}, art::kHigh - (2 * air));
-    s.end();
-}
-
-// A PNG with its alpha (straight), in memory.
-std::vector<std::uint8_t> pngWithAlpha(Surface& surface)
-{
-    auto pixels = surface.pixels();
-    for (std::size_t i = 0; i < pixels.size(); i += 4)
-    {
-        const std::uint8_t a = pixels[i + 3];
-        for (std::size_t c = 0; c < 3 && a != 0 && a != 255; ++c)
-        {
-            pixels[i + c] = static_cast<std::uint8_t>(std::min(255, (pixels[i + c] * 255 + (a / 2)) / a));
-        }
-    }
-    const auto width = static_cast<UINT>(surface.width());
-    const auto height = static_cast<UINT>(surface.height());
-    auto& wic = surface.gpu().wic;
-    com_ptr<IStream> stream;
-    THROW_IF_FAILED(CreateStreamOnHGlobal(nullptr, TRUE, stream.put()));
-    com_ptr<IWICBitmapEncoder> encoder;
-    THROW_IF_FAILED(wic->CreateEncoder(GUID_ContainerFormatPng, nullptr, encoder.put()));
-    THROW_IF_FAILED(encoder->Initialize(stream.get(), WICBitmapEncoderNoCache));
-    com_ptr<IWICBitmapFrameEncode> frame;
-    THROW_IF_FAILED(encoder->CreateNewFrame(frame.put(), nullptr));
-    THROW_IF_FAILED(frame->Initialize(nullptr));
-    THROW_IF_FAILED(frame->SetSize(width, height));
-    WICPixelFormatGUID format = GUID_WICPixelFormat32bppBGRA;
-    THROW_IF_FAILED(frame->SetPixelFormat(&format));
-    THROW_IF_FAILED(frame->WritePixels(height, width * 4, static_cast<UINT>(pixels.size()), pixels.data()));
-    THROW_IF_FAILED(frame->Commit());
-    THROW_IF_FAILED(encoder->Commit());
-    STATSTG stat{};
-    THROW_IF_FAILED(stream->Stat(&stat, STATFLAG_NONAME));
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(stat.cbSize.QuadPart));
-    const LARGE_INTEGER start{};
-    THROW_IF_FAILED(stream->Seek(start, STREAM_SEEK_SET, nullptr));
-    ULONG read = 0;
-    THROW_IF_FAILED(stream->Read(bytes.data(), static_cast<ULONG>(bytes.size()), &read));
-    return bytes;
-}
-
-// rmw.ico (PNG images, 16..256 px) and icon.png (256 px, for the window).
-void saveIcon(Gpu& gpu, const fs::path& folder)
-{
-    constexpr std::array<UINT, 10> kSizes = {16, 20, 24, 32, 40, 48, 64, 96, 128, 256};
-    std::vector<std::vector<std::uint8_t>> images;
-    for (const UINT size : kSizes)
-    {
-        Surface s(gpu, size, size);
-        drawIcon(s);
-        images.push_back(pngWithAlpha(s));
-    }
-    std::vector<std::uint8_t> ico;
-    put16(ico, 0);
-    put16(ico, 1); // icon
-    put16(ico, static_cast<std::uint32_t>(images.size()));
-    std::uint32_t offset = 6 + (16 * static_cast<std::uint32_t>(images.size()));
-    for (std::size_t i = 0; i < images.size(); ++i)
-    {
-        const UINT size = kSizes[i];
-        ico.push_back(static_cast<std::uint8_t>(size >= 256 ? 0 : size));
-        ico.push_back(static_cast<std::uint8_t>(size >= 256 ? 0 : size));
-        ico.push_back(0);
-        ico.push_back(0);
-        put16(ico, 1);  // planes
-        put16(ico, 32); // bits
-        put32(ico, static_cast<std::uint32_t>(images[i].size()));
-        put32(ico, offset);
-        offset += static_cast<std::uint32_t>(images[i].size());
-    }
-    for (const auto& image : images)
-    {
-        ico.insert(ico.end(), image.begin(), image.end());
-    }
-    fs::create_directories(folder);
-    writeBytes(folder / L"rmw.ico", ico);
-    writeBytes(folder / L"icon.png", images.back());
-    std::wprintf(L"  rmw.ico (%zu sizes), icon.png\n", images.size());
-}
-
 // ---- the rices --------------------------------------------------------------------------------------------
 
 struct Recipe
@@ -560,12 +445,6 @@ int run(int argc, wchar_t** argv)
         return 2;
     }
     const std::wstring id(argv[1]);
-    if (id == L"--icon")
-    {
-        Gpu gpu;
-        saveIcon(gpu, argv[2]);
-        return 0;
-    }
     const fs::path assets = fs::path(argv[2]) / L"assets";
     const bool quick = argc > 3 && std::wstring_view(argv[3]) == L"--quick";
     const auto painted = std::ranges::find_if(rmw::paint::scenes(), [&](const rmw::paint::Scene& scene) {

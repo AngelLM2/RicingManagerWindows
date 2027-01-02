@@ -995,10 +995,6 @@ void BarApp::barMenu(const Shown& shown)
          .label = pt ? "Widgets na \u00E1rea de trabalho" : "Widgets on the desktop",
          .icon = "sparkles"},
         {.id = "looks", .label = pt ? "Trocar o visual" : "Change the look", .icon = "palette"},
-        {.id = "character",
-         .label = pt ? "Mostrar o personagem" : "Show the character",
-         .icon = "eye",
-         .checked = characterShown()},
         {},
         {.id = "desktop",
          .label = pt ? "Mostrar a \u00E1rea de trabalho" : "Show the desktop",
@@ -1031,10 +1027,6 @@ void BarApp::barMenu(const Shown& shown)
             else if (id == "off")
             {
                 switchPart("bar", false);
-            }
-            else if (id == "character")
-            {
-                switchPart("character", !characterShown());
             }
             else if (id == "desktop")
             {
@@ -1189,7 +1181,6 @@ void BarApp::present(bar::Plan plan, bool everything)
     const bool iconsChanged = useAppIcons(plan.appIcons);
     setPortuguese(plan.start.language == "pt-BR");
     setOurPanels(plan.ourPanels);
-    setCharacter(!plan.isOff("character"));
     StudyLink::instance().tell(plan.study);
     Backdrop::instance().refresh(); // a look's wallpaper is on before its plan is written
 
@@ -1243,9 +1234,9 @@ void BarApp::present(bar::Plan plan, bool everything)
             {
                 const auto& at = monitors[i].facts;
                 wanted.push_back({&config, static_cast<std::size_t>(&config - plan.bars.data()), &monitors[i],
-                                  std::format("{}|{}|{},{},{},{}|{}|{}|{}", text, at.identityKey, at.left,
+                                  std::format("{}|{}|{},{},{},{}|{}|{}", text, at.identityKey, at.left,
                                               at.top, at.right, at.bottom, monitors[i].dpi,
-                                              plan.start.language, characterShown())});
+                                              plan.start.language)});
             }
         }
     }
@@ -2048,7 +2039,6 @@ void BarApp::showIsland()
                 },
             .remove = [this] { changeIsland(std::nullopt); },
             .customize = [this] { customize(Customizer::Tab::Friends); },
-            .character = [this](bool shown) { switchPart("character", shown); },
         });
     }
     m_island->show(*m_plan.island, *place);

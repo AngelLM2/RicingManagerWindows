@@ -36,7 +36,7 @@ constexpr DWORD kListenToDiscord = 60'000;
 constexpr auto kPipeTime = 4s;
 constexpr int kDiscordPipes = 10;
 // The application Discord knows Mira by: a public number, not a secret.
-constexpr std::string_view kDiscordApp;
+constexpr std::string_view kDiscordApp = "1588750500449493094";
 
 Seconds clockNow() noexcept
 {

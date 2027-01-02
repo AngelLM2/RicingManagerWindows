@@ -1,6 +1,6 @@
 import { Api, RiceRow } from "../api.slint";
 import {
-    Button, Empty, Grid, Hint, IconButton, Icons, Metrics, Mood, PageHeader, Picture, ScrollView, Theme,
+    Button, Empty, Grid, Hint, IconButton, Icons, Metrics, PageHeader, Picture, ScrollView, Theme,
 } from "../common.slint";
 
 // One rice: its picture, its name, and what to do with it.
@@ -222,7 +222,6 @@ export component RicesPage inherits ScrollView {
         }
 
         if Api.rices.length == 0: Empty {
-            mood: Mood.curious;
             title: @tr("No rices yet");
             text: @tr("Save your current look, import a .rice, or add a folder with a rice.toml.");
         }

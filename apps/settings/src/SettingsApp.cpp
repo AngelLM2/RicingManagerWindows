@@ -1324,8 +1324,6 @@ void SettingsApp::showParts()
             applied != m_riceEntries.end() && std::ranges::find(applied->parts, id) != applied->parts.end();
         rows.push_back(std::move(row));
     }
-    api.set_character(std::ranges::none_of(
-        rows, [](const PartRow& row) { return std::string_view(row.id) == "character" && !row.on; }));
     api.set_bar_part(std::ranges::none_of(
         rows, [](const PartRow& row) { return std::string_view(row.id) == "bar" && !row.on; }));
     // The same rows as before, changed in place: a new model would take the keyboard off the switch under it.

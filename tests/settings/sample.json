@@ -1619,11 +1619,6 @@
     "has": true
    },
    {
-    "id": "character",
-    "on": true,
-    "has": true
-   },
-   {
     "id": "wallpaper",
     "on": true,
     "has": true

@@ -80,7 +80,7 @@ def more(pic):
     plugin = "io.github.angellm2."
     return {
         "parts": [dict(id=i, on=i != "sounds", has=i != "lockscreen") for i in (
-            "bar", "widgets", "pet", "island", "character", "wallpaper", "cursors", "appearance", "windows", "icons", "sounds", "lockscreen")],
+            "bar", "widgets", "pet", "island", "wallpaper", "cursors", "appearance", "windows", "icons", "sounds", "lockscreen")],
         "material": 0, "material-samples": [pic("tokyo") or icon("photo")] * 7, "desk-count": 3,
         "desk-kinds": [dict(id=k, count=1 if k in ("clock", "weather", "music") else 0) for k in (
             "clock", "calendar", "music", "photos", "weather", "countdown", "habits", "tasks", "water", "moon", "system", "note", "eyes")],

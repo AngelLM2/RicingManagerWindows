@@ -1,7 +1,6 @@
 #include "Pictures.hpp"
 
 #include <initializer_list>
-#include <utility>
 
 namespace rmw::art
 {
@@ -347,27 +346,6 @@ void drawLilac(Canvas& canvas, float /*t*/)
     sheet(canvas, Ellipse{center, 104, 104}, {{center.x - 70, center.y - 100}, {center.x + 70, center.y + 100}, {{0, hex(0xFFF6E3)}, {1, hex(0xFFD98F)}}}, 22,
           hex(0x4A3A8C, 0.32F));
     eyes(canvas, center, 58, 17, 36, 1, {}, hex(0x3C3266));
-}
-
-void drawFace(Canvas& canvas, Point at, float size)
-{
-    const float unit = size / 96;
-    // A rim, so the tile shows on a black taskbar too.
-    const float rim = 1.8F * unit;
-    for (const auto& [off, color] : {std::pair{0.0F, hex(0x3C3C46)}, std::pair{rim, hex(0x07080D)}})
-    {
-        const float dome = (54 * unit) - (2 * off);
-        for (const float x : {0.0F, 42.0F})
-        {
-            canvas.fill(RoundRect{at.x + (x * unit) + off, at.y + (2 * unit) + off, dome, dome, dome / 2}, flat(color));
-        }
-        // Under the domes: straight sides, then round feet.
-        canvas.fill(RoundRect{at.x + off, at.y + (29 * unit), size - (2 * off), 42 * unit, 0}, flat(color));
-        canvas.fill(RoundRect{at.x + off, at.y + (48 * unit), size - (2 * off), (46 * unit) - off, (23 * unit) - off}, flat(color));
-    }
-    // (Each alone: one of them is the star Mira.)
-    eyes(canvas, {at.x + (27 * unit), at.y + (53 * unit)}, 0, 17 * unit, 41 * unit, 1, {}, kWhite);
-    eyes(canvas, {at.x + (69 * unit), at.y + (53 * unit)}, 0, 17 * unit, 41 * unit, 1, {}, hex(0xFF9450));
 }
 
 } // namespace rmw::art

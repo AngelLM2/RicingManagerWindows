@@ -281,9 +281,6 @@ msgstr "Pet"
 msgid "Island"
 msgstr "Ilha"
 
-msgid "Character"
-msgstr "Personagem"
-
 msgid "App windows"
 msgstr "Janelas"
 
@@ -2161,15 +2158,6 @@ msgstr "Recorte"
 
 msgid "Pill"
 msgstr "Pílula"
-
-msgid "Our character"
-msgstr "Nosso personagem"
-
-msgid "The two eyes on the Start button and at the top of the screen. Without them, a plain button and a clean cut-out."
-msgstr "Os dois olhinhos no botão Iniciar e no topo da tela. Sem eles, um botão simples e um recorte limpo."
-
-msgid "Show the character"
-msgstr "Mostrar o personagem"
 
 msgid "Graphics card"
 msgstr "Placa de vídeo"

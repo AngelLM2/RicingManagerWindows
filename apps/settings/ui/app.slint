@@ -4,7 +4,7 @@ import { ListView, Palette } from "std-widgets.slint";
 import { Api, Page, NoticeKind, Notice } from "api.slint";
 import { Dye, Look } from "theme.slint";
 import {
-    Button, Heading, Hint, Icon, IconButton, Icons, LineEdit, Mascot, Metrics, Mood, Pressable, ScrollView, Theme, Tip, TipLayer,
+    Button, Heading, Hint, Icon, IconButton, Icons, LineEdit, Metrics, Pressable, ScrollView, Theme, Tip, TipLayer, Wordmark,
 } from "common.slint";
 import { Words } from "words.slint";
 import { HomePage } from "pages/home.slint";
@@ -200,27 +200,12 @@ component InfoBar inherits Rectangle {
         padding-left: 16px;
         spacing: 14px;
 
-        if !Api.character: VerticalLayout {
+        VerticalLayout {
             alignment: center;
             Icon {
                 size: 22px;
                 source: root.bad ? Icons.info : root.waiting ? Icons.refresh : Icons.check;
                 color: root.bad ? Theme.alert : Theme.accent;
-            }
-        }
-
-        if Api.character: VerticalLayout {
-            alignment: center;
-            Mascot {
-                width: 40px;
-                playful: false;
-                mood: root.bad ? Mood.sad : root.waiting ? Mood.thinking
-                    : root.notice.kind == NoticeKind.undone || root.notice.kind == NoticeKind.restored
-                        || root.notice.kind == NoticeKind.restored-kept || root.notice.kind == NoticeKind.removed ? Mood.back
-                    : root.notice.kind == NoticeKind.created || root.notice.kind == NoticeKind.added
-                        || root.notice.kind == NoticeKind.installed ? Mood.star
-                    : root.notice.kind == NoticeKind.shared || root.notice.kind == NoticeKind.exported ? Mood.love
-                    : Mood.happy;
             }
         }
 
@@ -461,26 +446,11 @@ export component AppWindow inherits Window {
                 height: parent.height;
                 spacing: 11px;
 
-                if Api.character: VerticalLayout {
+                VerticalLayout {
                     alignment: center;
-                    Mascot {
-                        width: 38px;
-                        mood: Api.safe-mode ? Mood.sleepy
-                            : Api.trying && Api.trying-left == 0 ? Mood.back
-                            : Api.trying ? Mood.curious
-                            : Api.busy || Api.preparing-edit ? Mood.thinking
-                            : Api.notice.kind == NoticeKind.applied || Api.notice.kind == NoticeKind.saved ? Mood.happy
-                            : Mood.idle;
+                    Wordmark {
+                        width: 84px;
                     }
-                }
-
-                if !Api.narrow || !Api.character: Text {
-                    text: "Mira";
-                    color: Theme.ink;
-                    font-family: Theme.title-font;
-                    font-size: 17px;
-                    font-weight: 700;
-                    vertical-alignment: center;
                 }
             }
         }
@@ -980,15 +950,6 @@ export component AppWindow inherits Window {
         Dialog {
             HorizontalLayout {
                 spacing: 18px;
-                if Api.character: VerticalLayout {
-                    alignment: start;
-                    Mascot {
-                        width: 66px;
-                        mood: Api.confirm-what == "remove-plugin" || Api.confirm-what == "remove-bar" || Api.confirm-what == "remove-rice"
-                            ? Mood.surprised : Mood.back;
-                    }
-                }
-
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: 8px;

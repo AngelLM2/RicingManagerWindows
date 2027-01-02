@@ -1,6 +1,9 @@
-<p align="center"><img src="docs/images/mira.svg" width="150" alt="Mira"></p>
-
-<h1 align="center">Mira</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/mira-dark.svg">
+    <img src="docs/images/mira.svg" width="380" alt="Mira">
+  </picture>
+</h1>
 
 <p align="center">Ricing para Windows: barras, wallpapers, cores, widgets e bichinhos, com volta. · Ricing for Windows, and the way back.</p>
 
@@ -36,9 +39,9 @@
 
 ![Os amigos do mouse / The mouse's friends](docs/images/amigos.webp)
 
-**v4.0.0 — agora é Mira.** O Ricing Manager mudou de nome e de rosto. Mira é uma estrela dupla, uma branca e uma grande, laranja, que muda de brilho sozinha: por isso o M de dois olhos, um deles a estrela, que na sua barra pega a cor do seu visual. Quem já tinha o programa não perde nada, e a versão nova chega sozinha. E no Discord dá para escolher também o nome da atividade e há quanto tempo.
+**v4.0.0 — agora é Mira.** O Ricing Manager mudou de nome e de cara: Mira é uma estrela que muda de brilho sozinha, e agora ela é só o nome, escrito como quem passa um marcador no muro. O personagem de dois olhos se despediu, e o botão Iniciar tem o M na cor da sua barra. Quem já tinha o programa não perde nada, e a versão nova chega sozinha. E no Discord dá para escolher também o nome da atividade e há quanto tempo, sem configurar nada.
 
-**v4.0.0 — it is Mira now.** Ricing Manager has a new name and a new face. Mira is a double star, a white one and a large orange one whose light comes and goes by itself: hence the M with two eyes, one of them the star, which takes your look's color on your bar. Whoever had the app loses nothing, and the new version comes by itself. And in Discord the name of the activity, and since when, are yours to choose too.
+**v4.0.0 — it is Mira now.** Ricing Manager has a new name and a new look: Mira is a star whose light comes and goes by itself, and now it is just its name, written as with a marker on a wall. The character with two eyes said goodbye, and the Start button has the M, in the color of your bar. Whoever had the app loses nothing, and the new version comes by itself. And in Discord the name of the activity, and since when, are yours to choose too, with nothing to set up.
 
 **v3.4.0 — do seu tamanho.** Puxe qualquer widget pela borda e ele estica; tarefas, hábitos e recados rolam. Os bichinhos ficaram maiores, andam de verdade e pulam em cima do que você clica, há quatro criaturas novas (Brasa, Maré, Broto e Faísca), e dá para usar um modelo 3D seu. Um cronômetro de estudo com matérias, que conta no Toggl e mostra no Discord o que você escrever. Wallpapers de vídeo com som, a escolha da placa de vídeo, os plugins refeitos, e tudo cabe em qualquer tamanho de janela.
 

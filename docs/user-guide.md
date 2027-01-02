@@ -100,12 +100,10 @@ and island follow each change by themselves.
 - **The words of a song** come as it is sung, in the island and in the music widget. They are off until you ask for
   them (the **T** beside the music's buttons, or a right click on the widget), because they come from the internet:
   see *Privacy*.
-- **The character** (two eyes on the Start button and in the island) is optional: right click on the bar or on the
-  island → *Show the character*. Without it the Start button is four small tiles, and the island a clean cut-out.
 
 ## Only the parts you want
 
-**Home → What is on** has a switch for each part of a look: bar, widgets, pet, island, character, wallpaper, cursors, colors,
+**Home → What is on** has a switch for each part of a look: bar, widgets, pet, island, wallpaper, cursors, colors,
 the windows of other apps, icons, sounds and lock screen. Off, Windows has that part back as it was on the first day,
 and it stays off with the next looks too, until you turn it on. The bar also has it in its right-click menu (*Use
 Windows' taskbar*) and in the tray icon's menu. **Back to my Windows** turns every switch on again for the next look.
