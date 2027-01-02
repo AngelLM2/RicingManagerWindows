@@ -22,7 +22,8 @@ using rmw::platform::Win32Registry;
 using rmw::ports::RegistryValue;
 using rmw::ports::ThemeLook;
 
-// Every test gets its own key under the app's own HKCU area, deleted afterwards.
+// Every test gets a key of its own, deleted afterwards, and shares no parent with the others: they run at the same
+// time, and one that took an empty parent away failed the one that was writing under it (ERROR_KEY_DELETED).
 class Win32RegistryTest : public ::testing::Test
 {
 protected:
@@ -30,15 +31,12 @@ protected:
     {
         const auto suffix = rmw::platform::randomHex(8);
         ASSERT_TRUE(suffix.has_value());
-        m_registry.emplace(LR"(Software\RicingManagerWindows\Tests\)" +
+        m_registry.emplace(LR"(Software\RicingManagerWindows.Tests.)" +
                            std::wstring(suffix->begin(), suffix->end()));
     }
     void TearDown() override
     {
         EXPECT_TRUE(m_registry->deleteRoot().has_value());
-        // Parents too, but only while empty (RegDeleteKey refuses keys with subkeys).
-        RegDeleteKeyW(HKEY_CURRENT_USER, LR"(Software\RicingManagerWindows\Tests)");
-        RegDeleteKeyW(HKEY_CURRENT_USER, LR"(Software\RicingManagerWindows)");
     }
 
     std::optional<Win32Registry> m_registry;
@@ -63,7 +61,7 @@ TEST(Win32Registry, OtherTypesComeBackWithTheirType)
 {
     const auto suffix = rmw::platform::randomHex(8);
     ASSERT_TRUE(suffix.has_value());
-    const std::wstring root = LR"(Software\RicingManagerWindows\Tests\)" + std::wstring(suffix->begin(), suffix->end());
+    const std::wstring root = LR"(Software\RicingManagerWindows.Tests.)" + std::wstring(suffix->begin(), suffix->end());
     Win32Registry registry(root);
     const std::wstring key = root + L"\\Q";
     const std::uint64_t big = 0x0123'4567'89AB'CDEFULL;
@@ -82,8 +80,6 @@ TEST(Win32Registry, OtherTypesComeBackWithTheirType)
     EXPECT_EQ(copy, big);
 
     EXPECT_TRUE(registry.deleteRoot().has_value());
-    RegDeleteKeyW(HKEY_CURRENT_USER, LR"(Software\RicingManagerWindows\Tests)");
-    RegDeleteKeyW(HKEY_CURRENT_USER, LR"(Software\RicingManagerWindows)");
 }
 
 TEST_F(Win32RegistryTest, MissingKeysAndValuesReadAsNothing)
