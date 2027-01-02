@@ -95,6 +95,7 @@ rmw_add_pixels(rmw_settings
         "${PROJECT_SOURCE_DIR}/apps/bar/src/PetFriend.cpp"
         "${PROJECT_SOURCE_DIR}/apps/bar/src/Pictures.cpp"
     DEPS
+        rmw::bar
         rmw::base
         rmw::domain
         rmw::providers
