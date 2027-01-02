@@ -84,7 +84,7 @@ The component follows the same rules, and the same validator, as the widget. The
 | `Name` (struct) | `export struct Name { ... }` with the same fields | table `{ field = value }` |
 | `[T]` | `[T]` | list (up to 256 items) |
 
-The structs of the manifest (`[widget.structs.Name]`) and of the `.slint` must have the same fields and types. See `window-list` in the examples (`[Entry]` with an `image`).
+The structs of the manifest (`[widget.structs.Name]`) and of the `.slint` must have the same fields and types. See [`window-list`](../../tests/plugins/window-list) (`[Entry]` with an `image`).
 
 Callbacks carry up to 4 arguments of type `string`, `int`, `float` or `bool`, which reach Luau in the same order: `callback pick(int);` ↔ `pick = ["int"]` ↔ `w:on("pick", function(id) ... end)`.
 

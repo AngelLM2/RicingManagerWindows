@@ -82,7 +82,7 @@ O componente segue as mesmas regras e o mesmo validador do widget. A barra lhe d
 | `Nome` (struct) | `export struct Nome { ... }` com os mesmos campos | tabela `{ campo = valor }` |
 | `[T]` | `[T]` | lista (até 256 itens) |
 
-As structs do manifesto (`[widget.structs.Nome]`) e as do `.slint` precisam ter os mesmos campos e tipos. Veja `window-list` nos exemplos (`[Entry]` com `image`).
+As structs do manifesto (`[widget.structs.Nome]`) e as do `.slint` precisam ter os mesmos campos e tipos. Veja [`window-list`](../../../tests/plugins/window-list) (`[Entry]` com `image`).
 
 Callbacks levam até 4 argumentos `string`, `int`, `float` ou `bool`, que chegam ao Luau na mesma ordem: `callback pick(int);` ↔ `pick = ["int"]` ↔ `w:on("pick", function(id) ... end)`.
 

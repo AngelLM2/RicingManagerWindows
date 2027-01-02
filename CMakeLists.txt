@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.28)
 
 project(
     Mira
-    VERSION 4.0.0
+    VERSION 4.1.0
     DESCRIPTION "Open-source, lightweight and reversible Windows customizer"
     HOMEPAGE_URL "https://github.com/AngelLM2/Mira"
     LANGUAGES CXX

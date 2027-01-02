@@ -2,7 +2,7 @@
 
 > [English](../../plugins/README.md)
 
-A API de plugins está na versão **1.1**. Os widgets embutidos da barra e os plugins usam os mesmos dados e as mesmas ações — o relógio e a bateria de [`plugins/examples`](../../../plugins/examples) são widgets embutidos reescritos como plugins, para provar que a API basta. Os de lá vêm com o app e aparecem na página Plugins da janela.
+A API de plugins está na versão **1.2**. Os widgets embutidos da barra e os plugins usam os mesmos dados e as mesmas ações. Os de [`plugins/examples`](../../../plugins/examples) vêm com o app e aparecem na página Plugins da janela.
 
 ## O que um plugin pode ser
 

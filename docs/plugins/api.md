@@ -222,7 +222,7 @@ rmw.on("system.cpu", function(cpu: RmwCpu)
 end)
 ```
 
-More in [`plugins/examples`](../../plugins/examples): now playing, weather (network + storage), CPU graph, window list (structs, window icons, vertical bar), tray, focus mode (an action + a rice inside the plugin), copied texts and the volume of each app (panels), internet speed, clock, battery and the creatures.
+More in [`plugins/examples`](../../plugins/examples): weather (network, storage and a panel), quick notes (a field in a panel), the creature (pictures of the plugin and `study`), focus mode (a button, an action and a rice inside the plugin), copied texts and the volume of each app. Smaller ones, each for one thing, are in [`tests/plugins`](../../tests/plugins): a clock, the battery, a list of windows, the tray.
 
 ## Compatibility
 

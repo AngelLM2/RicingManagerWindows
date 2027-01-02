@@ -2,7 +2,7 @@
 
 > [Português](../pt-BR/plugins/README.md) · [Documentation index](../README.md)
 
-Plugins can provide bar widgets and skins, tweaks, actions, and rules. The bar's built-in widgets and plugins use the same data and actions; the clock and battery in [plugin examples](../../plugins/examples) are built-in widgets rewritten as plugins. The examples come with the app and show on the Plugins page of its window.
+Plugins can provide bar widgets and skins, tweaks, actions, and rules. The bar's built-in widgets and plugins use the same data and actions. The ones in [plugin examples](../../plugins/examples) come with the app and show on the Plugins page of its window.
 
 The plugin API is at version **1.2**.
 

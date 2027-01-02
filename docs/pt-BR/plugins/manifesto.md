@@ -50,7 +50,7 @@ show_artist = { type = "bool", default = true, label = "Mostrar o artista" }
 | `id` | sim | reverse-DNS (`io.github.voce.nome`): minúsculas, dígitos, `-` e `.`; o mesmo id de um widget numa `[[bar]]` |
 | `name` | sim | texto curto, não vazio |
 | `version` | sim | semver (`1.2.0`, `0.3.0-beta.1`) |
-| `api` | sim | requisito semver (`^1.0`, `>=1.0, <2.0`); se não aceitar a API deste Mira (**1.1**), o plugin não carrega e a mensagem diz as duas versões |
+| `api` | sim | requisito semver (`^1.0`, `>=1.0, <2.0`); se não aceitar a API deste Mira (**1.2**), o plugin não carrega e a mensagem diz as duas versões |
 | `kind` | sim | um texto ou uma lista; cada tipo exige sua tabela (abaixo) |
 | `authors`, `license`, `description` | não | textos; `description` aceita várias linhas |
 | `homepage` | não | `https://` |

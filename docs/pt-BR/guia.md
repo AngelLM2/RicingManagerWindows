@@ -26,6 +26,7 @@ O que você mudar nas Configurações do Windows com um look ligado fica como vo
 
 - **Botão direito → Personalizar:** arraste as peças, puxe a borda para engrossar, leve a barra para outro lado da tela.
 - Para **começar por uma barra pronta**, vá em **Na tela → Barra**.
+- **Botão Iniciar:** quadradinhos, o pretinho ou o M. Escolha em **Na tela → Barra**.
 - **Fixar um app:** botão direito num que está aberto. Arraste os ícones para mudar a ordem.
 - **Abrir como administrador:** botão direito no app, ou Ctrl+Shift e um clique.
 - **A rede, o volume, a bateria e o relógio** abrem painéis do Mira. Para voltar aos do Windows: **Configurações → Painéis do próprio Mira**.
@@ -36,7 +37,7 @@ Quando a barra esconde a do Windows, o botão dela e a tecla Win abrem o Iniciar
 ## Widgets, bichinhos e a ilha
 
 - **Widgets:** entram com um clique, são arrastados na área de trabalho e esticados pela borda. O botão direito muda o estilo. O que você escreve neles fica no seu PC e nunca vai junto com um look compartilhado.
-- **Bichinho da barra:** um clique faz carinho, arrastar carrega, o botão direito muda.
+- **Pet na barra:** um gato ou um dos bichinhos. Um clique faz carinho, arrastar carrega, e o botão direito tem **Modificar**.
 - **Amigo do mouse:** ele é o seu ponteiro e continua com qualquer look. Em jogos e filmes em tela cheia, a sua seta volta sozinha.
 - **Ilha:** música, volume de cada app, cronômetro, tarefas e uma prateleira de arquivos, no topo da tela.
 - **Letra da música:** desligada até você clicar no **T** ao lado dos botões da música.
@@ -88,6 +89,12 @@ Um cronômetro de foco e pausas, na ilha, como widget e em **Configurações →
 - **Discord:** escolha o nome, as duas linhas e há quantos dias o relógio começou. O Discord precisa estar aberto. Nada aparece até você ligar.
 
 ## Plugins
+
+- **Bichinho:** mora dentro da sua barra. Passe o mouse e clique no lápis para escolher qual, a pelagem e o espaço para andar.
+- **Notas rápidas:** clique, escreva, **Ctrl+Enter**. Elas ficam neste PC.
+- **Clima, textos copiados, volume de cada app** e **modo foco**, que acalma a tela num clique.
+
+Os bichinhos crescem com o seu tempo de foco no **Estudo**: filhote, jovem (5 horas), adulto (25) e lendário (100).
 
 **Usar** põe um na sua barra. Um `.rmwp` de outra pessoa entra por **Instalar de um arquivo…**: você vê o que ele pede antes de rodar, e ele roda isolado. Para criar um, veja [Plugins](plugins/README.md).
 

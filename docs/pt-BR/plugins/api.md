@@ -78,6 +78,7 @@ Cada nome precisa estar em `[permissions] providers`. O host só lê o que algum
 | `network.stats` | `RmwNetwork` | `{ down: number, up: number }` (bytes/s, todas as placas) | 1 s |
 | `battery` | `RmwBattery` | `{ present: boolean, percent: number, plugged_in: boolean, charging: boolean }` | 10 s |
 | `audio.volume` | `RmwVolume` | `{ device: string, level: number, muted: boolean }` (0–100) | quando muda |
+| `study` | `{ total: number, today: number, streak: number, phase: string, running: boolean }`: segundos de foco desde o primeiro dia e hoje, dias seguidos, e em que o cronômetro está. Nunca a matéria. Desde a 1.2 |
 | `audio.apps` ⚠ | `{ RmwAudioApp }` | os apps que tocam som: lista de `{ id: number, name, level: number, muted: boolean, playing: boolean }` (0–100; `name` vazio = sons do Windows). O Windows é perguntado várias vezes por segundo enquanto alguém ouve: ouça só com o painel aberto (veja `volume-mixer`) | quando muda |
 | `clipboard` ⚠ | `RmwClipboard` | `{ text, at }`: o texto que acabou de ser copiado (até 48 KB). [Regras próprias](#a-área-de-transferência) | quando se copia |
 | `monitors` | `{ RmwMonitor }` | lista de `{ name, x, y, width, height, dpi, primary }` | 5 s |
@@ -218,7 +219,7 @@ rmw.on("system.cpu", function(cpu: RmwCpu)
 end)
 ```
 
-Mais em [`plugins/examples`](../../../plugins/examples): tocando agora, clima (rede + storage), gráfico de CPU, lista de janelas (structs, ícones de janela, barra vertical), modo foco (ação + rice dentro do plugin), textos copiados e volume de cada app (painéis), velocidade da internet, relógio, bateria e os bichinhos.
+Mais em [`plugins/examples`](../../../plugins/examples): clima (rede, storage e painel), notas rápidas (um campo num painel), o bichinho (imagens do plugin e `study`), modo foco (um botão, uma ação e um rice dentro do plugin), textos copiados e volume de cada app. Outros menores, cada um para uma coisa, em [`tests/plugins`](../../../tests/plugins).
 
 ## Compatibilidade
 

@@ -26,6 +26,7 @@ What you change yourself in Windows' Settings while a look is on stays as you se
 
 - **Right click → Customize:** drag the pieces, pull the edge to make it thicker, carry it to another side of the screen.
 - To **start from a ready bar**, go to **On the screen → Bar**.
+- **Start button:** four tiles, the little one with two eyes, or the M. Choose it in **On the screen → Bar**.
 - **Pin an app:** right click an open one. Drag the icons to change their order.
 - **Open as administrator:** right click the app, or Ctrl+Shift and a click.
 - **The network, the volume, the battery and the clock** open Mira's own panels. To have Windows' back: **Settings → Mira's own panels**.
@@ -36,7 +37,7 @@ When the bar hides Windows' taskbar, its button and the Win key open Mira's Star
 ## Widgets, pets and the island
 
 - **Widgets:** add them with a click, drag them on the desktop, pull an edge to stretch. A right click changes the style. What you write in them stays on your PC and never goes with a look you share.
-- **Pet on the bar:** a click pets it, a drag carries it, a right click changes it.
+- **Pet on the bar:** a cat or one of the creatures. A click pets it, a drag carries it, and a right click has **Modify**.
 - **Friend of the mouse:** it is your pointer and stays with any look. In games and full-screen films your arrow comes back by itself.
 - **Island:** music, the volume of each app, a timer, tasks and a shelf for files, at the top of the screen.
 - **Words of the song:** off until you press the **T** beside the music's buttons.
@@ -88,6 +89,12 @@ A timer of focus and breaks, on the island, as a widget and in **Settings → St
 - **Discord:** choose the name, the two lines and how many days ago the clock began. Discord has to be open. Nothing is shown until you turn it on.
 
 ## Plugins
+
+- **Creature:** lives inside your bar. Point at it and press the pencil to choose which one, its coat and how far it walks.
+- **Quick notes:** click, write, **Ctrl+Enter**. They stay on this PC.
+- **Weather, copied texts, the volume of each app** and **focus mode**, which calms the desktop in one click.
+
+The creatures grow with the time you focus in **Study**: cub, young (5 hours), grown (25) and legend (100).
 
 **Use** puts one on your bar. **Install from a file…** takes a `.rmwp` from someone else: you see what it asks for before it runs, and it runs in a sandbox. To make one, see [Plugins](plugins/README.md).
 
