@@ -10,7 +10,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 REPO = HERE.parents[1]
 SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
-INK, PAPER, EDGE = (10, 11, 18), (255, 255, 255), (60, 60, 70)
+INK, PAPER = (10, 11, 18), (255, 255, 255)
+LARGE, SMALL = (4, 4, 60, 60), (4, 4, 60, 60) # where the letter is in the icon of the app, in 64ths
 
 # A marker with a flat tip, held at an angle: a stroke is what the tip covers from each point to the next. Each letter
 # leans to the right when it is done. In hundredths of a letter's height, down.
@@ -86,12 +87,28 @@ def blend(under, over, much):
     return tuple(u + (o - u) * much for u, o in zip(under, over))
 
 
-def tile(size, x, y):
-    """A dark tile, with a rim that shows on a taskbar as dark as it is. In 64ths."""
+def away(shapes, x, y):
+    """How far from the convex `shapes`, together; 0 inside."""
+    least = math.inf
+    for s in shapes:
+        inside, sign = True, 0
+        for (x0, y0), (x1, y1) in zip(s, s[1:] + s[:1]):
+            dx, dy = x1 - x0, y1 - y0
+            side = dx * (y - y0) - dy * (x - x0)
+            inside = inside and side * sign >= 0
+            sign = sign or side
+            at = min(1, max(0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)))
+            least = min(least, math.hypot(x - x0 - at * dx, y - y0 - at * dy))
+        if inside:
+            return 0.0
+    return least
+
+
+def rim(size, x, y):
+    """Nothing but a thin dark line around the letter: it is read on a light taskbar and on a dark one."""
     k = size / 64
-    air = 0 if size < 32 else 2
-    far = box(x, y, air, air, 64 - air, 64 - air, 15)
-    return blend(EDGE, INK, min(1, max(0, 0.5 - (far + 1.1) * k))), min(1, max(0, 0.5 - far * k))
+    shapes = placed(written(M), *(LARGE if size >= 32 else SMALL))
+    return INK, min(1.0, max(0.0, 0.5 + max(2.2 * k, 0.9) - away(shapes, x, y) * k))
 
 
 def folder(size, x, y):
@@ -130,7 +147,7 @@ def save(where, name, ground, room, small):
     (where / "icon.png").write_bytes(pictures[-1])
 
 
-save(HERE, "rmw.ico", tile, (9, 9, 55, 55), (5, 5, 59, 59))
+save(HERE, "rmw.ico", rim, LARGE, SMALL)
 save(REPO / "apps/files/resources", "files.ico", folder, (17, 26, 47, 52), (14, 24, 50, 54))
 for ui in ("apps/bar/ui/icons", "apps/settings/ui/icons"):
     (REPO / ui / "mira.svg").write_text(svg(written(M), 24, 24, "#fff", 1))
