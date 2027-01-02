@@ -119,6 +119,7 @@ private:
     std::size_t m_glass = 0;                                          // Backdrop's subscription
     std::string m_language;
     std::uint64_t m_settling = 0;
+    slint::Timer m_watch; // while the desktop is in front
     std::shared_ptr<int> m_alive = std::make_shared<int>(0); // what was put off asks for it
 };
 

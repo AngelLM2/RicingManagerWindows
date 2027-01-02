@@ -74,6 +74,7 @@ public static extern System.IntPtr WindowFromPoint(POINT at);
 public static extern bool GetCursorPos(out POINT at);
 [System.Runtime.InteropServices.DllImport("user32.dll")]
 public static extern System.IntPtr GetShellWindow();
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr w);
 [System.Runtime.InteropServices.DllImport("kernel32.dll")]
 public static extern System.IntPtr OpenThread(uint access, bool inherit, uint thread);
 [System.Runtime.InteropServices.DllImport("kernel32.dll")]
@@ -382,6 +383,14 @@ $ended = Show-Desktop $false
 $under = Wait-Until { (Class-At $centerX $centerY) -eq 'RmwTilerTestWindow' } 4
 Shot 'screen-2-win-d-again'
 Check 'screen:widgets-under-again' $under "the windows are back: $ended; at its middle: $(Class-At $centerX $centerY)"
+# With the desktop in front already, it comes over the windows and no window comes forward.
+[void][Rmw.Win]::SetForegroundWindow([Rmw.Win]::GetShellWindow())
+Start-Sleep -Milliseconds 3500
+$shown = Show-Desktop $true
+[void](Wait-Until { (Class-At $centerX $centerY) -eq 'RicingManagerWindows.Widget' } 3)
+$seen = Class-At $centerX $centerY
+Check 'screen:widgets-stay-with-the-desktop-in-front' ($shown -and $seen -eq 'RicingManagerWindows.Widget') "the desktop shows: $shown; at its middle: $seen"
+[void](Show-Desktop $false)
 Stop-Process -Id $test.Id -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 800
 $textBefore = Rice-Text

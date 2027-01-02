@@ -49,6 +49,7 @@ delete = "string"
 back   = "string"
 draft  = "string"
 fresh  = "int"
+ready  = "int"
 editing = "int"
 notes  = "[Note]"
 

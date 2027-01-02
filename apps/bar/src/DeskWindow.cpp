@@ -151,6 +151,12 @@ void DeskWindow::create()
     DwmSetWindowAttribute(static_cast<HWND>(m_window), DWMWA_EXCLUDED_FROM_PEEK, &stays, sizeof(stays));
 }
 
+bool DeskWindow::desktopInFront() noexcept
+{
+    const HWND front = GetForegroundWindow();
+    return front != nullptr && (front == GetShellWindow() || front == iconsWindow());
+}
+
 bool DeskWindow::settle()
 {
     const auto hwnd = static_cast<HWND>(m_window);

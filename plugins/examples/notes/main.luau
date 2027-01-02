@@ -11,6 +11,7 @@ local nextId = 1
 local editing = 0 -- the note that is open, 0: a new one
 local draft = "" -- what was being written when the panel closed
 local fresh = 0 -- one more each time the field takes `draft` again
+local ready = 0 -- one more each time the field takes the keyboard
 local gone: Note? = nil -- the last one deleted, for "undo"
 local widgets: { [string]: RmwWidget } = {}
 
@@ -87,6 +88,13 @@ rmw.widget(function(w)
         fresh += 1
         show()
         w.panel:open()
+        -- As it opens the panel takes the keyboard for itself, for Esc: the field has it right after.
+        for _, later in { 60, 200 } do
+            rmw.after(later, function()
+                ready += 1
+                w.panel:set({ ready = ready })
+            end)
+        end
     end)
     w.panel:on("typed", function(text: string)
         draft = text

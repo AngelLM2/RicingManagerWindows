@@ -396,14 +396,14 @@ Check 'settings:import-and-share' ((Find-Named $window 'Import a .rice…') -ne 
 Start-Sleep -Milliseconds 500
 Check 'settings:install-from-file' ((Find-Named $window 'Install from a file…') -ne $null) ''
 # The ones that come with the app: one click, and it is there with what its card said it uses.
-Check 'settings:samples-are-there' ((Find-Named $window 'Use: Clock with the date') -ne $null -and (Find-Named $window 'Use: Battery') -ne $null) ''
-$sample = Press $window 'Use: Clock with the date'
+Check 'settings:samples-are-there' ((Find-Named $window 'Use: Quick notes') -ne $null -and (Find-Named $window 'Use: Creature') -ne $null) ''
+$sample = Press $window 'Use: Quick notes'
 # On the bar; or, with a look that has none, the page says so and makes one.
-$there = Wait-Until { $null -ne (Find-Named $window 'Adjust: Clock with the date') -or $null -ne (Find-Named $window 'Make a bar with it') } 20
+$there = Wait-Until { $null -ne (Find-Named $window 'Adjust: Quick notes') -or $null -ne (Find-Named $window 'Make a bar with it') } 20
 Check 'settings:a-sample-is-one-click' ($sample -and $there) (Invoke-Rmw @('plugin', 'list')).output
-Check 'settings:an-installed-one-is-no-sample' ((Find-Named $window 'Use: Clock with the date') -eq $null) ''
+Check 'settings:an-installed-one-is-no-sample' ((Find-Named $window 'Use: Quick notes') -eq $null) ''
 Shot $app 'plugins-installed'
-Invoke-Rmw @('plugin', 'remove', 'io.github.test.clock') | Out-Null
+Invoke-Rmw @('plugin', 'remove', 'io.github.angellm2.notes') | Out-Null
 # The packs of sounds: each one is chosen and heard from its card.
 [void](Go $window 'Sounds')
 Start-Sleep -Milliseconds 700

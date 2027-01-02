@@ -68,6 +68,8 @@ public:
     void showUp(bool shown);
     // Right over the desktop's icons, wherever Windows has them now. Whether it was there already.
     bool settle();
+    // The desktop itself is the window in front: Windows may bring it over the others, or send it back, and tell nobody.
+    [[nodiscard]] static bool desktopInFront() noexcept;
     [[nodiscard]] const bar::Rect& rect() const noexcept { return m_rect; }
     // The person has it in the hand: nobody else moves it.
     [[nodiscard]] bool inHand() const noexcept { return m_pressed; }

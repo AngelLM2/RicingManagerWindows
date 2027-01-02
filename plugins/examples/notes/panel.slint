@@ -85,6 +85,7 @@ export component Pad inherits VerticalLayout {
     in property <string> back;  // "": nothing to bring back
     in property <string> draft;
     in property <int> fresh;    // one more: the field shows `draft` again
+    in property <int> ready;    // one more: the keyboard is the field's
     in property <int> editing;
     in property <[Note]> notes;
     callback keep(string);
@@ -97,6 +98,9 @@ export component Pad inherits VerticalLayout {
 
     changed fresh => {
         field.text = root.draft;
+        field.focus();
+    }
+    changed ready => {
         field.focus();
     }
     init => {

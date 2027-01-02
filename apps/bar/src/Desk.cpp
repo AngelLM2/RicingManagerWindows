@@ -114,6 +114,19 @@ void Desk::settle()
             }
         });
     }
+    // With the desktop in front already, Win+D changes what is over what and no window comes forward: nobody is told.
+    // While it is there they are looked at now and then (a few questions to Windows), and not a moment longer.
+    if (!m_cards.empty() && DeskWindow::desktopInFront() && !m_watch.running())
+    {
+        m_watch.start(slint::TimerMode::Repeated, 600ms, [this] {
+            if (m_cards.empty() || !DeskWindow::desktopInFront())
+            {
+                m_watch.stop();
+                return;
+            }
+            settleAll();
+        });
+    }
 }
 
 void Desk::clear()

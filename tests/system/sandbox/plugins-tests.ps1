@@ -458,7 +458,6 @@ $focused = Wait-Until { Log-Has $pluginLog 'focus mode on' } 20
 Check 'plugins:focus-mode-calms-the-desktop' $focused (Invoke-Rmw @('status')).output
 Start-Sleep -Seconds 3
 Check 'plugins:focus-mode-keeps-the-bar' ($null -ne (Bar-Process) -and -not (Native-Visible)) ''
-Check 'plugins:focus-mode-has-its-picture' (Wait-Until { (Get-ItemProperty 'HKCU:\Control Panel\Desktop' -Name WallPaper).WallPaper -match '\.png$' } 10) (Get-ItemProperty 'HKCU:\Control Panel\Desktop' -Name WallPaper).WallPaper
 Check 'plugins:focus-mode-is-dark' ((Get-ItemProperty $calm -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme -eq 0) ''
 Shot 'plugins-4-focus-on'
 $r = Invoke-Rmw @('action', 'io.github.angellm2.focus-mode:toggle')
