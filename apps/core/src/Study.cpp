@@ -195,6 +195,10 @@ void Study::start(bool portuguese)
     {
         follow(m_timer.restore(json::memberOr(*kept, "timer", Json()), json::intOr(*kept, "seen", 0), now));
     }
+    if (!m_journal.stretches().empty() || !m_journal.subjects().empty())
+    {
+        keepNow(); // how much there is so far, for the plugins that grow with it
+    }
     arm();
     send();
     tell();
