@@ -31,7 +31,7 @@ struct MenuPlace
     double opacity = 1.0;
 };
 
-// The window of what opens from the bar: Ricing Manager's Start menu (M11), the tray's panel, the menus of a
+// The window of what opens from the bar: Mira's Start menu (M11), the tray's panel, the menus of a
 // right click and the tips. Slint draws it at twice its size below 175% (its text and pictures come out
 // smooth, as the bar's), in one opaque pass; its round corners, its shadow and the way it fades in are ours
 // (Panel.hpp).

@@ -470,7 +470,7 @@ TEST_F(RiceEngineTest, RiceThatChangesNothingIsRejected)
     const auto report = m_engine->apply(m_rice, package());
     ASSERT_FALSE(report.has_value());
     EXPECT_EQ(report.error().code(), rmw::ErrorCode::InvalidArgument);
-    // A rice of Ricing Manager's bars only (Windows' taskbar kept): the core shows them; the engine
+    // A rice of Mira's bars only (Windows' taskbar kept): the core shows them; the engine
     // has nothing to do; the history has it, for an undo.
     const auto barsOnly = m_engine->apply(m_rice, package(), true);
     ASSERT_TRUE(barsOnly.has_value()) << barsOnly.error().toString();

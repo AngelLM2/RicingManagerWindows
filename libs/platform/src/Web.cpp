@@ -36,7 +36,7 @@ std::wstring vaultName(std::string_view name)
 WebAnswer askWeb(const WebCall& call, std::size_t maxBytes)
 {
     WebAnswer answer;
-    const Internet session(WinHttpOpen(L"RicingManager", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+    const Internet session(WinHttpOpen(L"Mira", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                        WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session)
     {
@@ -115,7 +115,7 @@ Result<void> keepSecret(std::string_view name, std::string_view secret)
         return fail(ErrorCode::InvalidArgument, "not something to keep");
     }
     std::wstring target = vaultName(name);
-    std::wstring user = L"Ricing Manager";
+    std::wstring user = L"Mira";
     std::string bytes(secret);
     CREDENTIALW credential{};
     credential.Type = CRED_TYPE_GENERIC;

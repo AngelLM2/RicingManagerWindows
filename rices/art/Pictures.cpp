@@ -1,6 +1,7 @@
 #include "Pictures.hpp"
 
 #include <initializer_list>
+#include <utility>
 
 namespace rmw::art
 {
@@ -353,9 +354,20 @@ void drawFace(Canvas& canvas, Point at, float size)
     const float unit = size / 96;
     // A rim, so the tile shows on a black taskbar too.
     const float rim = 1.8F * unit;
-    canvas.fill(RoundRect{at.x, at.y, size, size, 26 * unit}, flat(hex(0x3C3C46)));
-    canvas.fill(RoundRect{at.x + rim, at.y + rim, size - (2 * rim), size - (2 * rim), (26 * unit) - rim}, flat(hex(0x000000)));
-    eyes(canvas, {at.x + (48 * unit), at.y + (48 * unit)}, 35 * unit, 17 * unit, 36 * unit, 1, {}, kWhite);
+    for (const auto& [off, color] : {std::pair{0.0F, hex(0x3C3C46)}, std::pair{rim, hex(0x07080D)}})
+    {
+        const float dome = (54 * unit) - (2 * off);
+        for (const float x : {0.0F, 42.0F})
+        {
+            canvas.fill(RoundRect{at.x + (x * unit) + off, at.y + (2 * unit) + off, dome, dome, dome / 2}, flat(color));
+        }
+        // Under the domes: straight sides, then round feet.
+        canvas.fill(RoundRect{at.x + off, at.y + (29 * unit), size - (2 * off), 42 * unit, 0}, flat(color));
+        canvas.fill(RoundRect{at.x + off, at.y + (48 * unit), size - (2 * off), (46 * unit) - off, (23 * unit) - off}, flat(color));
+    }
+    // (Each alone: one of them is the star Mira.)
+    eyes(canvas, {at.x + (27 * unit), at.y + (53 * unit)}, 0, 17 * unit, 41 * unit, 1, {}, kWhite);
+    eyes(canvas, {at.x + (69 * unit), at.y + (53 * unit)}, 0, 17 * unit, 41 * unit, 1, {}, hex(0xFF9450));
 }
 
 } // namespace rmw::art

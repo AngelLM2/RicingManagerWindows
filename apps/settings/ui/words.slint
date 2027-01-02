@@ -8,7 +8,7 @@ export global Words {
             : name == "icons" ? @tr("Icons")
             : name == "lockscreen" ? @tr("Lock screen")
             : name == "taskbar" ? @tr("Windows' taskbar")
-            : name == "bar" ? @tr("Ricing Manager's bar")
+            : name == "bar" ? @tr("Mira's bar")
             : name == "tweaks" ? @tr("Tweaks from plugins")
             : name;
     }
@@ -409,7 +409,7 @@ export global Words {
             : key == "memory" ? @tr("It used more memory than it may.")
             : key == "drawing" ? @tr("Its drawing has a mistake, so the bar left it out.")
             : key == "files" ? @tr("Some of its files are missing or damaged.")
-            : key == "version" ? @tr("It was made for another version of Ricing Manager.")
+            : key == "version" ? @tr("It was made for another version of Mira.")
             : key == "permissions" ? @tr("What it asks for cannot be read, so it cannot be allowed.")
             : @tr("It failed several times.");
     }
@@ -544,7 +544,7 @@ export global Words {
     // What went wrong, by the kind of it (rmw::ErrorCode); the core's own words, in English, go after.
     public pure function failure(kind: string) -> string {
         return kind == "not-found" ? @tr("Something it needs is not there.")
-            : kind == "busy" ? @tr("Ricing Manager is still busy with the last change. Try again in a moment.")
+            : kind == "busy" ? @tr("Mira is still busy with the last change. Try again in a moment.")
             : kind == "timeout" ? @tr("Windows took too long to answer.")
             : kind == "denied" ? @tr("Windows did not allow it.")
             : kind == "io" ? @tr("A file could not be read or written.")

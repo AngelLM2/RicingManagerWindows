@@ -32,14 +32,14 @@ State waiting(const std::string& text)
 
 TEST(UpdateChecksums, TheOneSetupOfTheRelease)
 {
-    const auto alone = parseChecksums(kHash + "  RicingManager-3.2.0-setup.exe");
+    const auto alone = parseChecksums(kHash + "  Mira-3.2.0-setup.exe");
     ASSERT_TRUE(alone.has_value());
     EXPECT_EQ(alone->version.toString(), "3.2.0");
     EXPECT_EQ(alone->sha256, kHash);
 
     // Among the release's other files, with Windows' line ends, a binary mark and capital letters.
     const auto among = parseChecksums(std::string(64, 'b') + "  diva-stage.rice\r\n" + std::string(64, 'C') +
-                                      " *RicingManager-10.0.12-setup.exe\r\n" + std::string(64, 'd') +
+                                      " *Mira-10.0.12-setup.exe\r\n" + std::string(64, 'd') +
                                       "  sbom.spdx.json\r\n");
     ASSERT_TRUE(among.has_value());
     EXPECT_EQ(among->version.toString(), "10.0.12");
@@ -48,14 +48,14 @@ TEST(UpdateChecksums, TheOneSetupOfTheRelease)
 
 TEST(UpdateChecksums, WhatDoesNotReadIsRefused)
 {
-    const std::string setup = "  RicingManager-3.2.0-setup.exe\n";
+    const std::string setup = "  Mira-3.2.0-setup.exe\n";
     for (const std::string& text :
          {std::string(), std::string("<html>Not Found</html>"), std::string(63, 'a') + setup,
-          std::string(64, 'g') + setup, kHash + " RicingManager-3.2.0-setup.exe",
-          kHash + "  RicingManager--setup.exe", kHash + "  RicingManager-3.2-setup.exe",
-          kHash + "  RicingManager-3.2.0-beta-setup.exe", kHash + "  RicingManager-../../3.2.0-setup.exe",
-          kHash + "  RicingManager-03.2.0-setup.exe",
-          kHash + setup + kHash + "  RicingManager-3.3.0-setup.exe",
+          std::string(64, 'g') + setup, kHash + " Mira-3.2.0-setup.exe",
+          kHash + "  Mira--setup.exe", kHash + "  Mira-3.2-setup.exe",
+          kHash + "  Mira-3.2.0-beta-setup.exe", kHash + "  Mira-../../3.2.0-setup.exe",
+          kHash + "  Mira-03.2.0-setup.exe",
+          kHash + setup + kHash + "  Mira-3.3.0-setup.exe",
           std::string(70'000, '\n') + kHash + setup})
     {
         EXPECT_FALSE(parseChecksums(text).has_value()) << text.substr(0, 120);
@@ -67,13 +67,13 @@ TEST(UpdateSource, GitHubAndWhereItKeepsFiles)
     const Source source = Source::github();
     EXPECT_FALSE(source.isLocal());
     EXPECT_EQ(source.checksumsUrl(),
-              "https://github.com/AngelLM2/RicingManagerWindows/releases/latest/download/SHA256SUMS.txt");
+              "https://github.com/AngelLM2/Mira/releases/latest/download/SHA256SUMS.txt");
     EXPECT_EQ(source.installerUrl(version("3.2.0")),
-              "https://github.com/AngelLM2/RicingManagerWindows/releases/download/v3.2.0/"
-              "RicingManager-3.2.0-setup.exe");
+              "https://github.com/AngelLM2/Mira/releases/download/v3.2.0/"
+              "Mira-3.2.0-setup.exe");
     EXPECT_EQ(source.address(source.checksumsUrl()),
               (Address{true, "github.com", 443,
-                       "/AngelLM2/RicingManagerWindows/releases/latest/download/SHA256SUMS.txt"}));
+                       "/AngelLM2/Mira/releases/latest/download/SHA256SUMS.txt"}));
     EXPECT_EQ(source.address("https://release-assets.githubusercontent.com/a/b?sp=r&sig=x%2By#top"),
               (Address{true, "release-assets.githubusercontent.com", 443, "/a/b?sp=r&sig=x%2By"}));
     EXPECT_EQ(source.address("https://GitHub.com"), (Address{true, "github.com", 443, "/"}));
@@ -102,7 +102,7 @@ TEST(UpdateSource, TheTestsOwnServerIsThisComputerOnly)
     EXPECT_TRUE(local->isLocal());
     EXPECT_EQ(local->checksumsUrl(), "http://127.0.0.1:8123/SHA256SUMS.txt");
     EXPECT_EQ(local->address(local->installerUrl(version("3.2.0"))),
-              (Address{false, "127.0.0.1", 8123, "/RicingManager-3.2.0-setup.exe"}));
+              (Address{false, "127.0.0.1", 8123, "/Mira-3.2.0-setup.exe"}));
     EXPECT_FALSE(local->address("https://github.com/a").has_value());
     EXPECT_FALSE(local->address("http://127.0.0.1:81234/a").has_value());
     for (const char* url :

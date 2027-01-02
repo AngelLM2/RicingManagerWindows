@@ -22,7 +22,7 @@ struct Offer
     std::string sha256; // 64 lower-case hex digits
 };
 
-// "RicingManager-3.2.0-setup.exe"
+// "Mira-3.2.0-setup.exe"
 [[nodiscard]] std::string installerName(const domain::SemVer& version);
 // SHA256SUMS.txt ("<sha256>  <file>" per line): the one setup in it. Other files of the release are skipped;
 // two setups, or none, is a file we do not understand.

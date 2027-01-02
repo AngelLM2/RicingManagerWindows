@@ -188,7 +188,7 @@ Result<void> checkHello(const Json& hello)
     {
         return fail(ErrorCode::Unsupported,
                     std::format("protocol {} is not compatible with {} (another version of "
-                                "Ricing Manager is running)",
+                                "Mira is running)",
                                 *major, kProtocolMajor));
     }
     return {};

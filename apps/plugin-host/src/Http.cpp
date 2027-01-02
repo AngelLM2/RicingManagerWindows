@@ -105,7 +105,7 @@ scripting::HttpResponse fetch(const scripting::HttpRequest& request)
     // connection was the proxy's (a local proxy refused everything, a public one let a local
     // target through). A network that reaches the Internet only through a proxy leaves plugins
     // offline, and the error says so.
-    const std::wstring agent = utf8To16Lossy(std::format("RicingManager-PluginHost/{}", kVersion));
+    const std::wstring agent = utf8To16Lossy(std::format("Mira-PluginHost/{}", kVersion));
     const Internet session(WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_NO_PROXY, WINHTTP_NO_PROXY_NAME,
                                        WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session)

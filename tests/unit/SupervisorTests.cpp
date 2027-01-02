@@ -411,7 +411,7 @@ TEST(Heartbeat, WithoutTheFlagItDoesNothing)
 // The review of v1.7: --data-dir "C:\data\" reached the child as one argument with the rest in it.
 TEST(QuoteArgument, ArgumentsComeBackAsTheyWere)
 {
-    const std::array<std::wstring, 6> arguments{L"C:\\Ricing Manager\\data\\", L"plain", L"", L"say \"hi\"",
+    const std::array<std::wstring, 6> arguments{L"C:\\Mira\\data\\", L"plain", L"", L"say \"hi\"",
                                                 L"a\\\\\"b\\", L"\\\\server\\share\\"};
     std::wstring line = L"rmw-core.exe";
     for (const auto& argument : arguments)

@@ -604,7 +604,7 @@ if ($null -ne $settingsBefore) { [IO.File]::WriteAllText($panelSettings, $settin
 [void](Wait-Until { (Get-Content (Join-Path $data 'bar\bars.json') -Raw -ErrorAction SilentlyContinue) -match '"panels":\s*\{\s*"ours":\s*true' } 15)
 Start-Sleep -Seconds 3
 
-# ---- 4c. M11: Ricing Manager's Start ---------------------------------------------------------------
+# ---- 4c. M11: Mira's Start ---------------------------------------------------------------
 function Start-Visible { (Panel-Width) -gt 0 } # every panel is a window of that class: the one that shows
 function Press-Start {
     $b = Bar-Rect

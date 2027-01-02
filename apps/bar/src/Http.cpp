@@ -25,7 +25,7 @@ using Handle = wil::unique_any<HINTERNET, decltype(&WinHttpCloseHandle), WinHttp
 std::optional<std::string> httpsGet(const wchar_t* host, const std::wstring& path, std::string_view what,
                                     unsigned long* answered)
 {
-    const Handle session(WinHttpOpen(L"RicingManager/3", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    const Handle session(WinHttpOpen(L"Mira/4", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                                      WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session)
     {

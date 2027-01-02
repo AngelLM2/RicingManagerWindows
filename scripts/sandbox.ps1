@@ -84,7 +84,7 @@ function Escape-Xml([string] $text) { [System.Security.SecurityElement]::Escape(
 $packageDir = Join-Path $root 'build\package'
 $packageMapping = ''
 if ($Suite -eq 'installer') {
-    if (-not (Get-ChildItem $packageDir -Recurse -Filter 'RicingManager-*-setup.exe' -ErrorAction SilentlyContinue)) {
+    if (-not (Get-ChildItem $packageDir -Recurse -Filter 'Mira-*-setup.exe' -ErrorAction SilentlyContinue)) {
         throw 'No installer in build\package: run .\scripts\package.ps1 first.'
     }
     $packageMapping = @"

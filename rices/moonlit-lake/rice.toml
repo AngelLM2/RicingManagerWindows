@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.moonlit-lake"
 name        = "Moonlit Lake"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "A lake by moonlight, a lantern at the end of the pier and a cat watching the stars, with fireflies over the water."

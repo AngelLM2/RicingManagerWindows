@@ -38,7 +38,7 @@ export component Cpu inherits Rectangle {
 }
 ```
 
-- O componente de `component` precisa ser **exportado** e declarar, como `in property`, cada propriedade do manifesto, e cada callback. A barra confere ao carregar (e `rmw plugin validate` também).
+- O componente de `component` precisa ser **exportado** e declarar, como `in property`, cada propriedade do manifesto, e cada callback. A barra confere ao carregar (e `mira plugin validate` também).
 - `foreground` e `vertical` são opcionais: declare-os para recebê-los da barra.
 - Também da barra (v1.1): `in property <length> item-radius` (o raio dos destaques: segue os cantos da barra) e `in property <color> accent` (a cor de destaque do Windows, a que o rice aplica). Um destaque de passar o mouse que combina com a barra:
   `background: touch.has-hover ? root.foreground.transparentize(89%) : transparent; border-radius: root.item-radius; animate background { duration: 120ms; }`. Se o seu manifesto já tem uma propriedade `accent` (configurável pelo rice), a barra não a sobrescreve.
@@ -106,14 +106,14 @@ Os nomes de nível superior (`Chip`, `Entry`...) são renomeados internamente: d
 ## Desenvolvimento
 
 ```powershell
-rmw plugin dev C:\code\meu-widget
+mira plugin dev C:\code\meu-widget
 ```
 
-Salvar o `.slint`, o `.luau` ou o `plugin.toml` recarrega o widget em menos de 1 s, sem reiniciar a barra. O `rmw plugin dev` mostra o log do plugin e o da barra.
+Salvar o `.slint`, o `.luau` ou o `plugin.toml` recarrega o widget em menos de 1 s, sem reiniciar a barra. O `mira plugin dev` mostra o log do plugin e o da barra.
 
 Erros no `.slint` aparecem em duas etapas:
 
-1. **O validador** (também no `rmw plugin validate`): o que é proibido acima, e se o componente declara as propriedades e callbacks do manifesto — `widget.slint:12: 'Timer' is not allowed in a plugin widget`.
+1. **O validador** (também no `mira plugin validate`): o que é proibido acima, e se o componente declara as propriedades e callbacks do manifesto — `widget.slint:12: 'Timer' is not allowed in a plugin widget`.
 2. **O compilador do Slint**, dentro da barra (a CLI não tem o Slint): erros de sintaxe, nomes que não existem, tipos que não batem com o `plugin.toml`. A barra tenta cada widget sozinho, deixa de fora só o que falhou e registra a linha do **seu** arquivo:
    `bar: plugin widget io.github.voce.meu-widget: widget.slint:7:18: <a mensagem do Slint>`. Um tipo que não bate com o manifesto aparece como `does not fit plugin.toml: ...`.
 

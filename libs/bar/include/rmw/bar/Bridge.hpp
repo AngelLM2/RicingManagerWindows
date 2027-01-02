@@ -70,7 +70,7 @@ struct Panel
 
 // host -> bar: something only the bar can do (it got the click, so Windows lets it bring a window
 // forward): "window.activate", "window.focus", "window.minimize", "window.close" with
-// { id = <window> }; "settings" with { plugin = <id> }: its place in Ricing Manager's window.
+// { id = <window> }; "settings" with { plugin = <id> }: its place in Mira's window.
 struct Action
 {
     std::string name;

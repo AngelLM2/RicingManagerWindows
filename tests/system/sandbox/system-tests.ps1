@@ -330,7 +330,7 @@ $residue = @(Compare-Object ($registryBefore -split "`n") ($registryAfter -split
 Check 'restore:no-registry-residue' ($residue.Count -eq 0) (($residue | Select-Object -First 12) -join ' | ')
 $wallpaperRestored = (Invoke-Rmw @('inspect', 'wallpaper')).output
 Check 'restore:wallpaper-back' ($wallpaperRestored -eq $wallpaperBefore) "before=$wallpaperBefore after=$wallpaperRestored"
-# Against Windows as it was before Ricing Manager ever ran (two applies and two restores since).
+# Against Windows as it was before Mira ever ran (two applies and two restores since).
 $residue = Registry-Residue $pristine @(Registry-Snapshot)
 $residue | Out-File (Join-Path $Out 'pristine-residue.txt') -Encoding utf8
 Check 'restore:registry-as-pristine' ($residue.Count -eq 0) (($residue | Select-Object -First 40) -join ' | ')

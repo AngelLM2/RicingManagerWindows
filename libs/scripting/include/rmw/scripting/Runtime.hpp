@@ -89,7 +89,7 @@ public:
     virtual void openPanel(const std::string& instance, const domain::Value& properties) = 0;
     virtual void setPanel(const std::string& instance, const domain::Value& properties) = 0;
     virtual void closePanel(const std::string& instance) = 0;
-    // The plugin's place in Ricing Manager's window, in answer to a click.
+    // The plugin's place in Mira's window, in answer to a click.
     virtual void showSettings(const std::string& plugin) = 0;
     virtual void http(HttpRequest request) = 0;
     virtual void log(const std::string& plugin, LogLevel level, std::string_view text) = 0;
@@ -112,7 +112,7 @@ struct PluginSpec
     domain::Value config;              // resolved settings (a table)
     std::string source;                // the script's text
     domain::Value storage;             // what rmw.storage held last time (a table, or null)
-    std::string language = "en";       // of Ricing Manager: "en", "pt-BR"
+    std::string language = "en";       // of Mira: "en", "pt-BR"
 };
 
 struct InstanceSpec

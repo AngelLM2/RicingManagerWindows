@@ -1,9 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
-  "name": "ricing-manager-windows",
-  "version": "3.4.1",
+  "name": "mira",
+  "version": "4.0.0",
   "description": "Open-source, lightweight and reversible Windows customizer",
-  "homepage": "https://github.com/AngelLM2/RicingManagerWindows",
+  "homepage": "https://github.com/AngelLM2/Mira",
   "license": "GPL-3.0-or-later",
   "supports": "windows & x64",
   "dependencies": [

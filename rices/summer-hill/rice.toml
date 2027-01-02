@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.summer-hill"
 name        = "Summer Hill"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "A green hill over the sea on a day of great clouds: a tree with a swing, flowers, a sail far away and a cat with nothing to do."

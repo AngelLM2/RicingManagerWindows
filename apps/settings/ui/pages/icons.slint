@@ -237,7 +237,7 @@ export component IconsPage inherits ScrollView {
 
         if Api.editing: Section {
             title: @tr("Programs");
-            subtitle: @tr("The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Ricing Manager's bar and Start show it too.");
+            subtitle: @tr("The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Mira's bar and Start show it too.");
             if Api.icon-app-rows.length > 0: programs := Tiles {
                 count: Api.icon-app-rows.length;
                 for row[i] in Api.icon-app-rows: IconTile {

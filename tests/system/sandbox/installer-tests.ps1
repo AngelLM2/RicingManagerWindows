@@ -38,8 +38,8 @@ public static extern uint GetWindowThreadProcessId(System.IntPtr window, out uin
 '@
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
-$app = Join-Path $env:LOCALAPPDATA 'Programs\Ricing Manager'
-$data = Join-Path $env:LOCALAPPDATA 'RicingManagerWindows'
+$app = Join-Path $env:LOCALAPPDATA 'Programs\Mira'
+$data = Join-Path $env:LOCALAPPDATA 'Mira' # (RicingManagerWindows, for who comes from 3.4)
 $rmw = Join-Path $app 'rmw.exe'
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B1E3C2A-8F4D-4E7B-9A51-2D7C0F3E9B84}_is1'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
@@ -102,12 +102,12 @@ function Install-ByHand([string] $Log, [string] $From = $Setup) {
     while (-not $p.HasExited -and $clock.Elapsed.TotalSeconds -lt 120) {
         Start-Sleep -Milliseconds 900
         if ((Complaints $Log) -match 'Exception') { break }
-        foreach ($one in Get-Process 'RicingManager-*' -ErrorAction SilentlyContinue) { if ($one.MainWindowHandle -ne 0) { [void]$keys.AppActivate($one.Id) } }
+        foreach ($one in Get-Process 'Mira-*' -ErrorAction SilentlyContinue) { if ($one.MainWindowHandle -ne 0) { [void]$keys.AppActivate($one.Id) } }
         Start-Sleep -Milliseconds 200
         $keys.SendKeys('%a'); Start-Sleep -Milliseconds 120; $keys.SendKeys('{ENTER}')
     }
     $done = $p.HasExited
-    Get-Process 'RicingManager-*' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process 'Mira-*' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     return [pscustomobject]@{ done = $done; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1) }
 }
 # The uninstaller copies itself to %TEMP% and runs from there: wait for the programs to go.
@@ -130,7 +130,7 @@ function Ours-Detail {
 
 # Every program installed is this setup's version (v1.8.0 shipped the settings window and the bar of v1.7,
 # left in the build folder by an older build: every window closed itself at once).
-$version = if ((Split-Path $Setup -Leaf) -match 'RicingManager-(\d+\.\d+\.\d+)-setup') { $Matches[1] } else { '?' }
+$version = if ((Split-Path $Setup -Leaf) -match 'Mira-(\d+\.\d+\.\d+)-setup') { $Matches[1] } else { '?' }
 function Wrong-Versions {
     @('rmw-core.exe', 'rmw.exe', 'rmw-settings.exe', 'rmw-files.exe', 'rmw-bar.exe', 'rmw-plugin-host.exe', 'rmw-wallpaper.exe', 'rmw-tiler.exe', 'rmw-elevated.exe') |
         ForEach-Object { $stamped = (Get-Item (Join-Path $app $_) -ErrorAction SilentlyContinue).VersionInfo.ProductVersion; if ($stamped -ne $version) { "$_ $stamped" } }
@@ -195,7 +195,7 @@ Check 'installer:no-build-leftovers-in-rices' ((Leftovers).Count -eq 0) ((Leftov
 Check 'installer:uninstall-entry-in-hkcu' (Test-Path $uninstallKey) ''
 $hklm = Test-Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B1E3C2A-8F4D-4E7B-9A51-2D7C0F3E9B84}_is1'
 Check 'installer:nothing-machine-wide' (-not $hklm) ''
-Check 'installer:start-menu' (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Ricing Manager.lnk')) ''
+Check 'installer:start-menu' (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Mira.lnk')) ''
 Check 'installer:examples-and-docs' ((Test-Path (Join-Path $app 'plugins\examples\clock\plugin.toml')) -and (Test-Path (Join-Path $app 'docs\user-guide.md'))) ''
 $present = @($official | Where-Object { Test-Path (Join-Path $data "rices\$_\rice.toml") })
 Check 'installer:official-rices-in-library' ($present.Count -eq $official.Count) ($present -join ', ')

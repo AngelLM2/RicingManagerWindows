@@ -129,7 +129,7 @@ public:
         wil::com_ptr_nothrow<IAudioSessionControl> session;
         if (SUCCEEDED(m_client->GetService(IID_PPV_ARGS(session.put()))))
         {
-            session->SetDisplayName(L"Ricing Manager", nullptr); // in Windows' volume mixer
+            session->SetDisplayName(L"Mira", nullptr); // in Windows' volume mixer
         }
         return true;
     }

@@ -95,7 +95,7 @@ struct LoadedRice
 [[nodiscard]] Result<LoadedRice> loadRice(const std::filesystem::path& folder);
 // Writes rice.toml (atomically) with a first line saying who wrote it.
 [[nodiscard]] Result<void> saveRice(const std::filesystem::path& folder, const domain::Rice& rice);
-inline constexpr std::string_view kWrittenByLine = "# Written by Ricing Manager (comments are not kept).";
+inline constexpr std::string_view kWrittenByLine = "# Written by Mira (comments are not kept).";
 
 // What a picked file or folder is for, and so where it goes in the rice and what it may be.
 enum class AssetKind : std::uint8_t

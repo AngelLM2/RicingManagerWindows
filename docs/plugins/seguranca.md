@@ -16,13 +16,13 @@ Plugins vêm de qualquer pessoa. O modelo parte daí: **um plugin malicioso não
 
 ## Permissões e aprovação
 
-- Instalar (`rmw plugin install`) mostra **tudo** o que o plugin pede, com as sensíveis destacadas, e pergunta. Sem aprovação o plugin fica instalado, mas o script não roda (`rmw plugin approve <id>` depois).
+- Instalar (`mira plugin install`) mostra **tudo** o que o plugin pede, com as sensíveis destacadas, e pergunta. Sem aprovação o plugin fica instalado, mas o script não roda (`mira plugin approve <id>` depois).
 - Uma atualização que pede **mais** do que o aprovado fica parada até nova aprovação; uma que pede menos roda com menos.
 - O script recebe a **interseção** do que o manifesto pede com o que foi aprovado.
 - `clipboard` tem regras próprias: sem rede, sem armazenamento, e desligado até a pessoa ligar ([api.md](api.md#a-área-de-transferência)).
 - Sensíveis (destacadas): `clipboard`, `audio.apps`, `media`, `windows.list` e `tray` (privacidade: o que você ouve, os títulos das suas janelas, as dicas da bandeja — "3 mensagens novas"), `window.close` (efeito que você sente), qualquer domínio de `network`.
 - Os ícones de janelas (`"window:<id>"`) exigem `windows.list`, e os da bandeja (`"tray:<id>"`) exigem `tray`: o ícone também diz o que está aberto.
-- `rmw plugin dev` também pergunta antes de rodar uma pasta que pede permissões.
+- `mira plugin dev` também pergunta antes de rodar uma pasta que pede permissões.
 
 ## Rede
 
@@ -40,7 +40,7 @@ O script nunca abre conexões. O host faz a requisição por ele, e só se:
 | Memória da VM | 16 MB | erro no script ("not enough memory") |
 | Carregar o script | 200 ms de processador | tenta de novo 3 vezes; depois, para |
 | Cada callback | 50 ms de processador | o callback é interrompido (conta como falha) |
-| Falhas | 3 em 5 min | o plugin é **parado** até `rmw plugin enable` |
+| Falhas | 3 em 5 min | o plugin é **parado** até `mira plugin enable` |
 | Host inteiro | 256 MB, sem resposta por 8 s | o host é reiniciado; um plugin que estava rodando em duas quedas em 5 min é parado |
 | Timers / handlers | 64 / 64 | erro no script |
 | Atualizações de widget | 1 a cada 250 ms por lugar (cliques: na hora) | agrupadas |
@@ -65,12 +65,12 @@ Quando o host cai, o core sabe qual plugin estava rodando (um registro compartil
 
 ## Atualizações dos que vêm com o app
 
-Ao começar, o Ricing Manager troca um plugin instalado pela versão mais nova que veio com ele, **se** ela não pede nada além do que já foi aprovado **e** os arquivos instalados são os que o próprio app pôs (SHA-256 do que dizem). Senão, a janela oferece a troca.
+Ao começar, o Mira troca um plugin instalado pela versão mais nova que veio com ele, **se** ela não pede nada além do que já foi aprovado **e** os arquivos instalados são os que o próprio app pôs (SHA-256 do que dizem). Senão, a janela oferece a troca.
 
 ## Revisando um plugin
 
-1. `rmw plugin validate <pasta>` — o mesmo validador da instalação.
+1. `mira plugin validate <pasta>` — o mesmo validador da instalação.
 2. Leia `[permissions]`: cada item tem um motivo no plugin? Rede para quê, e para quais domínios?
 3. Leia o `.luau`: o que vai em `rmw.http`, o que vai para `rmw.storage`, quais ações chama e quando (num clique ou sozinho).
-4. Tweaks: cada `[[tweak]]` diz exatamente a chave e o valor; `rmw restore` desfaz.
+4. Tweaks: cada `[[tweak]]` diz exatamente a chave e o valor; `mira restore` desfaz.
 5. Imagens e licenças: créditos de tudo o que o plugin não criou.

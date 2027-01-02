@@ -35,7 +35,7 @@ using namespace std::chrono_literals;
 using domain::UpdateMode;
 using ipc::Json;
 
-// Where the setup says it put the programs (the AppId of installer\RicingManager.iss).
+// Where the setup says it put the programs (the AppId of installer\Mira.iss).
 constexpr const wchar_t* kUninstallKey =
     LR"(Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B1E3C2A-8F4D-4E7B-9A51-2D7C0F3E9B84}_is1)";
 // Silent, and it starts the core again however it ends (/RELAUNCH, our own).
@@ -493,7 +493,7 @@ void Updater::removeOldSetups() const
          entry.increment(ec))
     {
         const fs::path name = entry->path().filename();
-        if (name.native().starts_with(L"RicingManager-") && name != keep)
+        if ((name.native().starts_with(L"Mira-") || name.native().starts_with(L"RicingManager-")) && name != keep)
         {
             old.push_back(entry->path());
         }

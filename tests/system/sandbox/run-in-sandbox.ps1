@@ -163,7 +163,7 @@ try {
         }
         'installer' {
             # The setup from scripts\package.ps1 (mapped at C:\rmw\package): install, apply, update, uninstall.
-            $setups = @(Get-ChildItem 'C:\rmw\package' -Recurse -Filter 'RicingManager-*-setup.exe' |
+            $setups = @(Get-ChildItem 'C:\rmw\package' -Recurse -Filter 'Mira-*-setup.exe' |
                 Sort-Object LastWriteTime -Descending)
             $setup = $setups | Select-Object -First 1
             if (-not $setup) { throw 'No installer under C:\rmw\package (run scripts\package.ps1 first).' }

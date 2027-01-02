@@ -256,7 +256,7 @@ struct Settings
         true; // the tray icon stays (the user asked for it in the v1.0 test); off: "zero resident"
     std::string language; // [ui] language: kLanguageEnglish, kLanguagePortuguese or empty
     LookChange lookChange = LookChange::Grow;
-    // [start] win_key (M11): the Win key alone opens Ricing Manager's Start, when the rice uses it.
+    // [start] win_key (M11): the Win key alone opens Mira's Start, when the rice uses it.
     bool startWinKey = true;
     // [icons] machine (M14, advanced): a rice may change every folder's and drive's icon for every
     // user of the PC (the UAC asks each time).

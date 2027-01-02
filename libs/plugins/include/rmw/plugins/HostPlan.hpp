@@ -29,7 +29,7 @@ struct HostPlugin
     // A plugin being written (rmw plugin dev): reloaded whenever its files change.
     bool dev = false;
     std::string stamp;    // of its files (folderStamp): another one, and it is loaded again
-    std::string language; // Ricing Manager's: "en", "pt-BR"
+    std::string language; // Mira's: "en", "pt-BR"
 
     friend bool operator==(const HostPlugin&, const HostPlugin&) = default;
 };

@@ -17,7 +17,7 @@ void drawMatcha(Canvas& canvas, float t); // terraces of tea, and a cup of it
 void drawEmber(Canvas& canvas, float t);  // embers going up and down
 void drawLilac(Canvas& canvas, float t);  // a paper flower
 
-// The app's face: a black tile with two white eyes, `size` units wide, its corner at `at`.
+// The app's face: a black M with two eyes, one of them orange, `size` units wide, its corner at `at`.
 void drawFace(Canvas& canvas, Point at, float size);
 
 } // namespace rmw::art

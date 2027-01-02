@@ -4,7 +4,7 @@
 
 Scripts são [Luau](https://luau.org) (o Lua tipado do Roblox) rodando no `rmw-plugin-host`. Tudo o que o plugin faz passa pela tabela global `rmw`.
 
-**Tipos.** As definições estão em [`plugins/template/rmw.d.luau`](../../plugins/template/rmw.d.luau); `rmw plugin new` as copia para a pasta do plugin junto com `.luaurc` (modo estrito) e `.vscode/settings.json` para o [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp). Nomes de provedores e ações são conferidos (um erro de digitação vira erro no editor). Os valores dos provedores chegam como `any`: dê o tipo onde você os recebe — `function(cpu: RmwCpu)`, `local battery: RmwBattery? = rmw.provider("battery")`, `w: RmwWidget`. Os testes do projeto conferem todos os exemplos contra esse arquivo, em modo estrito.
+**Tipos.** As definições estão em [`plugins/template/rmw.d.luau`](../../plugins/template/rmw.d.luau); `mira plugin new` as copia para a pasta do plugin junto com `.luaurc` (modo estrito) e `.vscode/settings.json` para o [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp). Nomes de provedores e ações são conferidos (um erro de digitação vira erro no editor). Os valores dos provedores chegam como `any`: dê o tipo onde você os recebe — `function(cpu: RmwCpu)`, `local battery: RmwBattery? = rmw.provider("battery")`, `w: RmwWidget`. Os testes do projeto conferem todos os exemplos contra esse arquivo, em modo estrito.
 
 ## O ambiente
 
@@ -13,7 +13,7 @@ Scripts são [Luau](https://luau.org) (o Lua tipado do Roblox) rodando no `rmw-p
 - `print(...)` escreve no log do plugin, como `rmw.log`.
 - Cada plugin tem a sua VM: globais de um não são vistas por outro.
 - O script inteiro roda uma vez ao carregar (até 200 ms); depois, só os callbacks que ele registrou — cada um com **50 ms** no máximo. O que conta é o tempo que o *plugin* usou do processador: num PC ocupado, esperar a vez não é falha. Um callback que passa disso é interrompido (inclusive dentro de `string.find` com padrões patológicos) e conta como falha.
-- **Falhas:** um erro num callback é registrado no log com a linha; **3 falhas em 5 minutos** param o plugin (os outros seguem). `rmw plugin status` diz por quê; `rmw plugin enable <id>` ou "Tentar de novo", na janela, religa. Um plugin que não consegue **começar** é tentado de novo sozinho mais três vezes (2 s, 10 s e 40 s depois).
+- **Falhas:** um erro num callback é registrado no log com a linha; **3 falhas em 5 minutos** param o plugin (os outros seguem). `mira plugin status` diz por quê; `mira plugin enable <id>` ou "Tentar de novo", na janela, religa. Um plugin que não consegue **começar** é tentado de novo sozinho mais três vezes (2 s, 10 s e 40 s depois).
 - Memória: 16 MB por VM. Passar disso é um erro "not enough memory" no script.
 
 ## Valores que saem do plugin
@@ -34,16 +34,16 @@ Funções, threads, buffers e userdata não saem (é um erro).
 |---|---|
 | `rmw.id: string` | o id do plugin |
 | `rmw.version: string` | a versão da API (`"1.1"`) |
-| `rmw.language: string` | a língua do Ricing Manager: `"en"` ou `"pt-BR"`. Mudou a língua, o plugin recomeça |
+| `rmw.language: string` | a língua do Mira: `"en"` ou `"pt-BR"`. Mudou a língua, o plugin recomeça |
 | `rmw.allowed(nome): boolean` | se a pessoa deixa o plugin ler esse provedor ou chamar essa ação (pergunta; não é erro) |
-| `rmw.settings()` | abre a página deste plugin na janela do Ricing Manager. Só em resposta a um clique |
+| `rmw.settings()` | abre a página deste plugin na janela do Mira. Só em resposta a um clique |
 | `rmw.config: {[string]: any}` | as configurações resolvidas: padrão do manifesto ← tabela do plugin no rice (ver [manifesto.md](manifesto.md#de-onde-vêm-os-valores)). Widgets têm a sua em `w.config` |
 
 ### Log
 
 | | |
 |---|---|
-| `rmw.log(...)` | uma linha de informação no log do plugin (`logs\plugins.log`; `rmw plugin dev` mostra ao vivo) |
+| `rmw.log(...)` | uma linha de informação no log do plugin (`logs\plugins.log`; `mira plugin dev` mostra ao vivo) |
 | `rmw.warn(...)` | uma linha de aviso |
 
 Até 1 KB por linha e 50 linhas a cada 10 s por plugin (o excesso é descartado).
@@ -107,7 +107,7 @@ Cada nome precisa estar em `[permissions] actions`.
 | `rice.apply` | `{ rice = "<pasta>" }` | aplica um rice **que vem com o plugin** (uma pasta com `rice.toml` dentro da pasta do plugin) |
 | `rice.undo` | — ou `{ rice = "<pasta>" }` | desfaz a última troca; com `rice`, tira só o rice **do plugin**, e só se ele ainda é o que está na tela (o que a pessoa pôs depois fica) |
 | `wallpaper.next` | — | próxima imagem do slideshow |
-| `launch.app` | `{ app = "<id>" }` | abre um app instalado pelo id da lista "Todos os apps" do Iniciar (`rmw apps` lista os ids); nunca um caminho ou argumentos |
+| `launch.app` | `{ app = "<id>" }` | abre um app instalado pelo id da lista "Todos os apps" do Iniciar (`mira apps` lista os ids); nunca um caminho ou argumentos |
 | `bar.toggle`, `bar.on`, `bar.off` | — | mostra/esconde a barra |
 | `appearance.toggle`, `appearance.dark`, `appearance.light` | — | modo escuro/claro |
 
@@ -119,7 +119,7 @@ Ações de janela usam o `id` de `windows.list`, e `tray.click` o de `tray` (as 
 |---|---|
 | `rmw.onaction(name, fn(args))` | responde à ação `name`, declarada em `[[action]]`; `args` é a tabela de quem chamou (ou vazia) |
 
-Quem chama usa `<id>:<name>`: `rmw action io.github.voce.foco:toggle`, um `[[hotkey]]` ou uma regra.
+Quem chama usa `<id>:<name>`: `mira action io.github.voce.foco:toggle`, um `[[hotkey]]` ou uma regra.
 
 ### Widgets (`kind = "bar.widget"`)
 
@@ -154,7 +154,7 @@ Fechado, a barra esquece tudo o que ele mostrava.
 O que se copia pode ser qualquer coisa, então `clipboard` tem regras que nenhum outro provedor tem:
 
 - quem o pede **não pode** pedir `network` nem `storage`: o manifesto é recusado. O texto não tem como sair do PC nem ir para o disco;
-- **só funciona depois que a pessoa liga** o plugin, na janela ou com `rmw plugin enable`. Um look que o tenha na barra não o liga. Desligado, `rmw.allowed("clipboard")` é `false`;
+- **só funciona depois que a pessoa liga** o plugin, na janela ou com `mira plugin enable`. Um look que o tenha na barra não o liga. Desligado, `rmw.allowed("clipboard")` é `false`;
 - o que foi copiado **antes** não é contado, e o que um gerenciador de senhas marca (`ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` = 0, `Clipboard Viewer Ignore`) nunca é lido;
 - nada disso vai para o log. Não escreva o texto com `rmw.log`.
 
@@ -166,7 +166,7 @@ O que se copia pode ser qualquer coisa, então `clipboard` tem regras que nenhum
 | `rmw.storage.set(key, value)` | `nil` apaga |
 | `rmw.storage.remove(key)` | |
 
-Chaves de 1 a 128 bytes; até **1 MB** no total (o `set` que passaria disso é um erro). Gravado em disco pelo host a cada 5 s (se mudou) e ao sair, em `plugin-data\<id>.json`. Apagado junto com o plugin (`rmw plugin remove`).
+Chaves de 1 a 128 bytes; até **1 MB** no total (o `set` que passaria disso é um erro). Gravado em disco pelo host a cada 5 s (se mudou) e ao sair, em `plugin-data\<id>.json`. Apagado junto com o plugin (`mira plugin remove`).
 
 ### Rede (`network = [...]`)
 
@@ -220,5 +220,5 @@ Mais em [`plugins/examples`](../../plugins/examples): tocando agora, clima (rede
 
 ## Compatibilidade
 
-- `api = "^1.0"` aceita qualquer 1.x. Até o Ricing Manager 1.0 a API é *prévia*: mudanças incompatíveis sobem a versão e aparecem no `CHANGELOG`.
+- `api = "^1.0"` aceita qualquer 1.x. Até o Mira 1.0 a API é *prévia*: mudanças incompatíveis sobem a versão e aparecem no `CHANGELOG`.
 - Depois da 1.0, o host aceita a versão atual e a anterior por um ciclo, com avisos de depreciação no log.

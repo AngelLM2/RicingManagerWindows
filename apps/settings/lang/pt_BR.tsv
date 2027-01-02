@@ -9,12 +9,12 @@ Installed {}	Instalado: {}
 Approved {}	Aprovado: {}
 Removed {}	Removido: {}
 Support bundle ready in {}	Pacote de suporte pronto em {}
-Connecting to Ricing Manager…	Conectando ao Ricing Manager…
-Ricing Manager's core is not running: {}	O núcleo do Ricing Manager não está rodando: {}
+Connecting to Mira…	Conectando ao Mira…
+Mira's core is not running: {}	O núcleo do Mira não está rodando: {}
 That did not work: {}	Não deu certo: {}
 Undo	Desfazer
 Close the message	Fechar a mensagem
-Ricing Manager	Ricing Manager
+Mira	Mira
 Home	Início
 Rices	Looks
 Cursors	Cursores
@@ -40,7 +40,7 @@ Go back	Voltar
 Light/dark mode and accent	Modo claro/escuro e destaque
 Wallpaper	Wallpaper
 Windows' taskbar	Barra de tarefas do Windows
-Ricing Manager's bar	Barra do Ricing Manager
+Mira's bar	Barra do Mira
 Tweaks from plugins	Ajustes de plugins
 Bar	Barra
 Live wallpaper	Wallpaper vivo
@@ -209,7 +209,7 @@ New rice	Novo look
 Editing “{}”	Editando “{}”
 Apply	Aplicar
 This rice.toml was written by hand: saving from here keeps every setting but not its comments. Duplicate it in Rices to keep the original as it is.	Este rice.toml foi escrito à mão: salvar daqui mantém todas as configurações, mas não os comentários. Duplique-o em Looks para manter o original como está.
-Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works.	Modo seguro: o Ricing Manager parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando.
+Safe mode: Mira stopped unexpectedly when starting, so nothing runs by itself. Restoring still works.	Modo seguro: o Mira parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando.
 No rice applied	Nenhum look aplicado
 Nothing has been changed yet.	Nada foi mudado ainda.
 Running now	Rodando agora
@@ -232,7 +232,7 @@ Add a rice folder…	Adicionar uma pasta de look…
 Start with Windows	Iniciar com o Windows
 Needed for schedules, hotkeys, rules, the bar and video wallpapers after you sign in.	Necessário para horários, atalhos, regras, a barra e wallpapers em vídeo depois que você entra.
 Keep the icon in the tray	Manter o ícone na bandeja
-Ricing Manager stays running even when nothing needs it.	O Ricing Manager continua rodando mesmo quando nada precisa dele.
+Mira stays running even when nothing needs it.	O Mira continua rodando mesmo quando nada precisa dele.
 Language	Idioma
 For this window and the tray menu.	Para esta janela e o menu da bandeja.
 Windows' language	Idioma do Windows
@@ -309,7 +309,7 @@ Applied now	Aplicado agora
 Windows as it came	O Windows como veio
 Customize my Windows	Personalizar meu Windows
 Apply again	Reaplicar
-Drawn by Ricing Manager while the rice is on; Windows keeps the plain picture underneath.	Desenhados pelo Ricing Manager enquanto o look está aplicado; o Windows mantém a imagem simples por baixo.
+Drawn by Mira while the rice is on; Windows keeps the plain picture underneath.	Desenhados pelo Mira enquanto o look está aplicado; o Windows mantém a imagem simples por baixo.
 Reset effects	Zerar efeitos
 Reset the effects of this wallpaper	Zerar os efeitos deste wallpaper
 Brightness	Brilho
@@ -368,10 +368,10 @@ Dock	Dock
 Pinned apps stay in the dock; every app with a window open shows up after them.	Os apps fixados ficam no dock; todo app com uma janela aberta aparece depois deles.
 Unpin {}	Desafixar {}
 Pin an app…	Fixar um app…
-Ricing Manager's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors.	O Iniciar do Ricing Manager abre pelo botão Iniciar da barra deste look: todos os apps, uma busca, seus apps fixados, suas pastas e os botões de energia, nas cores do look.
+Mira's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors.	O Iniciar do Mira abre pelo botão Iniciar da barra deste look: todos os apps, uma busca, seus apps fixados, suas pastas e os botões de energia, nas cores do look.
 Start menu	Menu Iniciar
 Windows'	O do Windows
-Ricing Manager's	O do Ricing Manager
+Mira's	O do Mira
 Pin an app to Start…	Fixar um app no Iniciar…
 Windows' Start layout	Layout do Iniciar do Windows
 Default	Padrão
@@ -380,9 +380,9 @@ More recommendations	Mais recomendações
 Recent files and tips in Recommended	Arquivos recentes e dicas em Recomendados
 Show	Mostrar
 Hide	Esconder
-Ricing Manager's own panels	Painéis do próprio Ricing Manager
+Mira's own panels	Painéis do próprio Mira
 A click on the network, the volume, the battery or the clock of the bar. Turned off, Windows' own open.	Um clique na rede, no volume, na bateria ou no relógio da barra. Desligado, abrem os do Windows.
-The Win key opens Ricing Manager's Start	A tecla Win abre o Iniciar do Ricing Manager
+The Win key opens Mira's Start	A tecla Win abre o Iniciar do Mira
 When the applied rice uses it. Win with any other key stays Windows' (Win+E, Win+L...).	Quando o look aplicado usa ele. Win com qualquer outra tecla continua do Windows (Win+E, Win+L...).
 Tiling	Tiling
 Focus the window on the left	Foco na janela da esquerda
@@ -496,7 +496,7 @@ Folders	Pastas
 Programs	Programas
 Program	Programa
 Choose an icon for the program	Escolher um ícone para o programa
-The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Ricing Manager's bar and Start show it too.	Os atalhos do programa ganham o ícone: no seu menu Iniciar, na sua área de trabalho e fixados na barra de tarefas. A barra e o Iniciar do Ricing Manager também o mostram.
+The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Mira's bar and Start show it too.	Os atalhos do programa ganham o ícone: no seu menu Iniciar, na sua área de trabalho e fixados na barra de tarefas. A barra e o Iniciar do Mira também o mostram.
 Windows' own icons are not copied into the rice: a rice you share takes only your files.	Os ícones do próprio Windows não são copiados para o look: um look que você compartilha leva só os seus arquivos.
 Lock screen	Tela de bloqueio
 Picture	Imagem
@@ -505,7 +505,7 @@ Choose a lock screen picture	Escolher uma imagem para a tela de bloqueio
 Fun facts, tips and more on the lock screen	Curiosidades, dicas e mais na tela de bloqueio
 A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight.	Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows.
 Other apps' windows	Janelas dos outros apps
-Windows 11 draws these for every app; Ricing Manager sets them while it runs.	O Windows 11 desenha isso em todo app; o Ricing Manager ajusta enquanto está aberto.
+Windows 11 draws these for every app; Mira sets them while it runs.	O Windows 11 desenha isso em todo app; o Mira ajusta enquanto está aberto.
 Corners	Cantos
 Round	Bolinha
 Square	Retos
@@ -520,7 +520,7 @@ Title bar color	Cor da barra de título
 Title color	Cor do título
 Programs left as they are	Programas que ficam como estão
 Their file names, separated by commas.	Os nomes dos arquivos, separados por vírgulas.
-Colors as #RRGGBB or palette.<name>. When Ricing Manager closes or you restore, Windows' own come back. Apps running as administrator keep theirs.	Cores como #RRGGBB ou palette.<nome>. Quando o Ricing Manager fecha ou você restaura, voltam as do Windows. Apps rodando como administrador ficam com as suas.
+Colors as #RRGGBB or palette.<name>. When Mira closes or you restore, Windows' own come back. Apps running as administrator keep theirs.	Cores como #RRGGBB ou palette.<nome>. Quando o Mira fecha ou você restaura, voltam as do Windows. Apps rodando como administrador ficam com as suas.
 File types	Tipos de arquivo
 File type	Tipo de arquivo
 Choose an icon for the file type	Escolher um ícone para o tipo de arquivo
@@ -562,7 +562,7 @@ Trying {}	Testando {}
 Your original Windows is saved	Seu Windows original está salvo
 Your Windows is saved before the first change	Seu Windows é salvo antes da primeira mudança
 It goes back by itself in {} s. Keep it if you like it.	Volta sozinho em {} s. Mantenha se gostar.
-Waiting for Ricing Manager's core.	Esperando o núcleo do Ricing Manager.
+Waiting for Mira's core.	Esperando o núcleo do Mira.
 Keep it	Manter
 Go back now	Voltar agora
 Back to my Windows	Restaurar o meu Windows
@@ -677,7 +677,7 @@ Person	Pessoa
 Applied, but not all of it: {}	Aplicado, mas não tudo: {}
 On the screen	Na tela
 Screen	Tela
-What Ricing Manager puts on it.	O que o Ricing Manager põe nela.
+What Mira puts on it.	O que o Mira põe nela.
 Pet and island	Pet e ilha
 Delete this rice?	Apagar este look?
 Its folder goes to the Recycle Bin: {}	A pasta dele vai para a Lixeira: {}
@@ -792,7 +792,7 @@ Detailed cats	Gatos detalhados
 Simple cats	Gatos simples
 How the cats are drawn	Como os gatos são desenhados
 Something it needs is not there.	Falta alguma coisa de que ele precisa.
-Ricing Manager is still busy with the last change. Try again in a moment.	O Ricing Manager ainda está terminando a última mudança. Tente de novo daqui a pouco.
+Mira is still busy with the last change. Try again in a moment.	O Mira ainda está terminando a última mudança. Tente de novo daqui a pouco.
 Windows took too long to answer.	O Windows demorou demais para responder.
 Windows did not allow it.	O Windows não deixou.
 A file could not be read or written.	Não deu para ler ou gravar um arquivo.
@@ -860,12 +860,12 @@ Accordion	Sanfona
 My own	Do meu jeito
 The windows stay where you put them.	As janelas ficam onde você colocar.
 On the screen, pull the edge between two windows to change their sizes, or drop a window beside another. Both stay that way.	Na tela, puxe a borda entre duas janelas para mudar o tamanho delas, ou solte uma janela ao lado de outra. Fica do jeito que você deixar.
-New versions of Ricing Manager	Versões novas do Ricing Manager
+New versions of Mira	Versões novas do Mira
 You have the newest version.	Você está na versão mais nova.
 Looking…	Procurando…
 Downloading…	Baixando…
 Version {} is ready.	A versão {} está pronta.
-Updating. This window closes, and Ricing Manager comes back by itself.	Atualizando. Esta janela fecha, e o Ricing Manager volta sozinho.
+Updating. This window closes, and Mira comes back by itself.	Atualizando. Esta janela fecha, e o Mira volta sozinho.
 Could not look now. It tries again later.	Não deu para procurar agora. Ele tenta de novo mais tarde.
 This copy was not installed by the setup, so it does not update.	Esta cópia não veio do instalador, então ela não se atualiza.
 What is new	O que há de novo
@@ -1065,7 +1065,7 @@ It took too long to answer, several times.	Demorou demais para responder, vária
 It used more memory than it may.	Usou mais memória do que pode.
 Its drawing has a mistake, so the bar left it out.	O desenho dele tem um erro, e a barra o deixou de fora.
 Some of its files are missing or damaged.	Alguns arquivos dele sumiram ou estão com defeito.
-It was made for another version of Ricing Manager.	Foi feito para outra versão do Ricing Manager.
+It was made for another version of Mira.	Foi feito para outra versão do Mira.
 What it asks for cannot be read, so it cannot be allowed.	Não dá para ler o que ele pede, então não dá para permitir.
 It failed several times.	Falhou várias vezes.
 On no bar yet	Ainda em nenhuma barra
@@ -1125,7 +1125,7 @@ It may	Ele pode
 Allow and use	Permitir e usar
 Keep what I copy	Guardar o que eu copio
 Turned on	Ligado
-In memory only, until the PC or Ricing Manager is closed. Off, nothing is kept.	Só na memória, até o PC ou o Ricing Manager fechar. Desligado, nada é guardado.
+In memory only, until the PC or Mira is closed. Off, nothing is kept.	Só na memória, até o PC ou o Mira fechar. Desligado, nada é guardado.
 Choose its keys in Shortcuts.	Escolha as teclas dele em Atalhos.
 In the look “{}”, which is not the one on the screen.	No look “{}”, que não é o que está na tela.
 The bars are switched off, so it does not show.	As barras estão desligadas, por isso ele não aparece.

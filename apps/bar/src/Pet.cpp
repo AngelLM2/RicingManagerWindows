@@ -342,7 +342,7 @@ providers::IconPixels drawCat(const Coat& coat, const PetLook& look, int side)
 // ---- the eyes
 // ------------------------------------------------------------------------------------------------
 //
-// Two big eyes on a round little body, as in Ricing Manager's own mark: they follow the mouse.
+// Two big eyes on a round little body, as in Mira's own mark: they follow the mouse.
 
 constexpr double kEyesWidth = 46.0; // logical pixels
 constexpr double kEyesHeight = 34.0;

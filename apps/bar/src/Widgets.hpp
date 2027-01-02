@@ -37,7 +37,7 @@ public:
     Provider& operator=(Provider&&) = delete;
 };
 
-// What the Start button does first (M11): opens Ricing Manager's Start when the rice uses it (true),
+// What the Start button does first (M11): opens Mira's Start when the rice uses it (true),
 // else Windows' opens. Set by BarApp; empty: Windows'.
 void setStartOpener(std::function<bool()> opener);
 

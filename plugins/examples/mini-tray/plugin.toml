@@ -3,11 +3,11 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.mini-tray"
 name        = "Mini tray"
-version     = "1.1.0"
+version     = "1.1.1"
 api         = "^1.0"
-authors     = ["Ricing Manager"]
+authors     = ["Mira"]
 license     = "GPL-3.0-or-later"
-homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
+homepage    = "https://github.com/AngelLM2/Mira"
 description = "The system tray as a small pill: left click and right click go to the app, like the built-in tray."
 category    = "windows"
 kind        = ["bar.widget"]

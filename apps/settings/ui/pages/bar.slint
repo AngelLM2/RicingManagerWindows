@@ -928,12 +928,12 @@ export component BarPage inherits ScrollView {
             // Ours opens from the rice's bar: without one there is only Windows'.
             if Api.editing: Section {
                 title: @tr("Start");
-                subtitle: root.has-bar ? @tr("Ricing Manager's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors.") : "";
+                subtitle: root.has-bar ? @tr("Mira's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors.") : "";
 
                 if root.has-bar: SettingRow {
                     label: @tr("Start menu");
                     Choice {
-                        model: [@tr("Windows'"), @tr("Ricing Manager's")];
+                        model: [@tr("Windows'"), @tr("Mira's")];
                         shown: Api.start-ours ? 1 : 0;
                         label: @tr("Start menu");
                         selected(i) => {

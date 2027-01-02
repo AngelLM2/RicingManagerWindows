@@ -493,7 +493,7 @@ Result<LoadedRice> loadRice(const fs::path& folder)
     // Comments of the author's own, which saving would drop. Ours are not: the line that saving
     // writes, and the note `rmw export` opens a file with.
     std::size_t start = 0;
-    if (text.starts_with("# Exported by Ricing Manager"))
+    if (text.starts_with("# Exported by Mira"))
     {
         while (start < text.size() && text[start] == '#')
         {

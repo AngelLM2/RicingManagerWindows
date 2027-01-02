@@ -349,7 +349,7 @@ private:
         if (value->get() > kPluginSchemaVersion)
         {
             t.error("schema",
-                    std::format("this plugin uses format {}; update Ricing Manager to read it (this "
+                    std::format("this plugin uses format {}; update Mira to read it (this "
                                 "version reads format {})",
                                 value->get(), kPluginSchemaVersion));
         }
@@ -410,7 +410,7 @@ private:
             m.api = std::move(*api);
             if (!m.api.matches(m_options.apiVersion))
             {
-                t.error("api", std::format("written for plugin API {}; this Ricing Manager has API {}",
+                t.error("api", std::format("written for plugin API {}; this Mira has API {}",
                                            m.api.toString(), m_options.apiVersion.toString()));
             }
         }
@@ -459,7 +459,7 @@ private:
         m.minApp = t.parsed("min_app", SemVer::parse);
         if (m.minApp && *m.minApp > m_options.appVersion)
         {
-            t.error("min_app", std::format("this plugin needs Ricing Manager {} or newer (this is {})",
+            t.error("min_app", std::format("this plugin needs Mira {} or newer (this is {})",
                                            m.minApp->toString(), m_options.appVersion.toString()));
         }
         t.reportUnknownKeys();

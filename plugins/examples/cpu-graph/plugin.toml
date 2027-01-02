@@ -3,11 +3,11 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.cpu-graph"
 name        = "CPU graph"
-version     = "1.1.0"
+version     = "1.1.1"
 api         = "^1.0"
-authors     = ["Ricing Manager"]
+authors     = ["Mira"]
 license     = "GPL-3.0-or-later"
-homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
+homepage    = "https://github.com/AngelLM2/Mira"
 description = "The CPU use of the last seconds as a small bar graph."
 category    = "system"
 kind        = ["bar.widget"]

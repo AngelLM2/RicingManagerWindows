@@ -47,4 +47,4 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Attach logs from %LOCALAPPDATA%\RicingManagerWindows\logs (user paths are already redacted)
+      description: Attach logs from %LOCALAPPDATA%\Mira\logs (user paths are already redacted)

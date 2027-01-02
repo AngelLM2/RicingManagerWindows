@@ -277,7 +277,7 @@ struct BarApp::Access
     {
         if (message == WM_CLOSE)
         {
-            // The core asks us to leave (bar off, Ricing Manager exiting): the loop ends and ~BarApp gives
+            // The core asks us to leave (bar off, Mira exiting): the loop ends and ~BarApp gives
             // the strips, Windows' taskbar and the tray's icons back. (Not DefWindowProc: it would destroy
             // this window and nothing else.) The core asks again until we are gone: written down once.
             static bool asked = false;
@@ -1438,7 +1438,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     }
     m_native.hide(std::move(hideOn));
 
-    // Ricing Manager's Start (M11): made when the plan asks for it (again when it changes), in the
+    // Mira's Start (M11): made when the plan asks for it (again when it changes), in the
     // first bar's colors; the Win key opens it too when the user wants that.
     if (plan.start.ours && !m_bars.empty())
     {

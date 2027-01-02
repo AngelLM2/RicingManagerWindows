@@ -1,6 +1,6 @@
-# Ricing Manager for Windows — user guide
+# Mira — user guide
 
-Ricing Manager changes how Windows looks — wallpaper (pictures, slideshows, video), light/dark mode
+Mira changes how Windows looks — wallpaper (pictures, slideshows, video), light/dark mode
 and colors, cursors, Windows' taskbar or bars of your own — as a **rice**: one folder (or one
 `.rice` file) with the whole look, that you apply, undo and share. Everything it changes can be put
 back as it was.
@@ -10,36 +10,40 @@ back as it was.
 
 ## Install and uninstall
 
-- **Install:** run `RicingManager-<version>-setup.exe`. It needs no administrator rights: the
-  programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to
-  `%LOCALAPPDATA%\RicingManagerWindows`. The official rices are added to your library (you can
+Mira was called Ricing Manager up to version 3.4. If you had it, everything stays: your looks and settings are still in
+`%LOCALAPPDATA%\RicingManagerWindows` (read that wherever this guide says `%LOCALAPPDATA%\Mira`), and the `rmw` command
+still answers beside `mira`.
+
+- **Install:** run `Mira-<version>-setup.exe`. It needs no administrator rights: the
+  programs go to `%LOCALAPPDATA%\Programs\Mira`, your data to
+  `%LOCALAPPDATA%\Mira`. The official rices are added to your library (you can
   untick that).
-- **Update:** new versions arrive by themselves. Every few hours Ricing Manager looks at its page on
+- **Update:** new versions arrive by themselves. Every few hours Mira looks at its page on
   GitHub. When there is one, a card in the corner of the screen says so, with **Update now**, **Later** and what
   is new; you never have to go and look. Left alone, it is installed when nobody has used the PC for a while (or
   as you sign in), and the bar and the wallpaper come back as they were. **Settings → New versions**
   has the choice (*By itself*, *Tell me first*, *Never*) and a button to look now. Running a new setup
-  yourself works too: it stops Ricing Manager, replaces the programs and starts it again if it started
+  yourself works too: it stops Mira, replaces the programs and starts it again if it started
   with Windows. Your rices and settings stay. (Up to 3.1.0 there were no automatic updates: from there,
   run the new setup once.)
 - **Uninstall** (Settings → Apps, or the Start menu): it asks whether to **restore the Windows look
   you had before** (wallpaper, colors, cursors, taskbar) and whether to **keep your data**. Windows'
   own taskbar always comes back, as it was (not left auto-hidden). If you keep the rice on screen and
   remove your data, the files it shows (pictures, pointers, sounds) stay in
-  `%LOCALAPPDATA%\RicingManagerWindows\store`, because Windows uses them. A note of how your Windows looked
-  stays next to that folder (`RicingManagerWindows.original.json`), so installing Ricing Manager again
+  `%LOCALAPPDATA%\Mira\store`, because Windows uses them. A note of how your Windows looked
+  stays next to that folder (`Mira.original.json`), so installing Mira again
   and restoring the original Windows still brings back your own.
 
 ## First steps
 
-1. Open **Ricing Manager** from the Start menu.
+1. Open **Mira** from the Start menu.
 2. **Rices** lists your library. Pick one — *Tokyo Midnight*, *Blink*, *Sakura Dawn*,
    *Matcha Garden*… — and press **Apply**. It takes a second or two.
 3. Don't like it? **Home → Undo** goes back to exactly how things were before that change (pressing
    it again brings the change back). **Restore the original Windows** goes back to your own Windows.
 
-Before Ricing Manager changes something, it notes how you had it, so it can always go back. What you
-change yourself afterwards (in Windows' Settings, while a rice is on) is yours: Ricing Manager leaves
+Before Mira changes something, it notes how you had it, so it can always go back. What you
+change yourself afterwards (in Windows' Settings, while a rice is on) is yours: Mira leaves
 it as you set it, and a restore keeps it.
 
 ## The window
@@ -78,7 +82,7 @@ and island follow each change by themselves.
 - **Widgets:** drag one anywhere (they line up with each other); a right click changes its size, what it is made of
   (glass, crystal, smoke, metal, pearl, Aero, a plain color or nothing) and what it shows, or takes it off. Photos without a
   card are prints left on the desktop: a click brings another one. What you write in them is yours: it stays in
-  `%LOCALAPPDATA%\RicingManagerWindows\widgets.json` and never goes along with a rice you share.
+  `%LOCALAPPDATA%\Mira\widgets.json` and never goes along with a rice you share.
 - **The pet** walks along the bar's edge, sits, washes a paw and naps. It climbs on a menu that opens over it. A click
   pets it, a drag carries it around, a right click changes its coat, its size, or how it is drawn.
 - **The friend of the mouse** is yours, not a look's: it stays with any of them, and with none. It **is** the pointer:
@@ -120,7 +124,7 @@ Windows' taskbar*) and in the tray icon's menu. **Back to my Windows** turns eve
 - **Restore the original Windows** brings back what you had: the theme you had selected (Settings
   shows it selected again), your mouse pointers as you had them (your own pointer style and size
   included), your sounds, icons, lock screen and wallpaper. Your own files are put back where they
-  were; Ricing Manager keeps a copy only for when one of them was deleted. A rice never touches your
+  were; Mira keeps a copy only for when one of them was deleted. A rice never touches your
   recent colors or your pointer style behind your back. Windows' own defaults never take the place of
   anything of yours: a theme file of yours that is gone comes back as its colors and its name, and a
   picture that is gone with its copy leaves the one on screen. The message says what stayed, and what
@@ -143,13 +147,13 @@ every wallpaper on this PC, use **Wallpaper sound** in the menu of the tray icon
 `mute = false`, `volume = 60` and `quiet_for_others = true` in `[wallpaper.policy]`.
 
 **With two graphics cards**, **Settings → Graphics card** chooses the one that draws live wallpapers: automatic, the one that
-saves energy, the fastest, or one by its name (`[graphics]` in `settings.toml`). Nothing else of Ricing Manager needs one.
+saves energy, the fastest, or one by its name (`[graphics]` in `settings.toml`). Nothing else of Mira needs one.
 
 In **Visual → Wallpaper**, a picture, a video or a color can have **effects** (brightness, contrast,
 saturation, hue, blur, a parallax that follows the mouse, a slow zoom, a vignette; a video also has
 a speed) and **particles** over it: sparkles, stars, snow, rain, petals, fireflies, magic dust,
 music notes, hearts or bubbles, each with its own color, amount, size, speed and an optional glow.
-Ricing Manager draws them behind the desktop icons; Windows keeps the plain picture underneath. A
+Mira draws them behind the desktop icons; Windows keeps the plain picture underneath. A
 still picture costs nothing once drawn, and what moves pauses like a video.
 
 ## Wallpaper Engine
@@ -170,13 +174,13 @@ it cannot be shared or packed.
   At the top, six **packs** give every event a sound at once: Glass, Wood, Drops, Arcade, Gentle and Aero.
   ▶ on a card plays three of them; a click on it chooses it, and **Windows' sounds** goes back. A sound of
   your own, or *Silent*, still counts for its event. ▶ on a row plays what you would hear, Windows' own
-  sounds too; press it again to stop. The packs are made by Ricing Manager itself: a rice you share says only
+  sounds too; press it again to stop. The packs are made by Mira itself: a rice you share says only
   the pack's name (`[sounds] pack = "glass"`, or `wood`, `drops`, `arcade`, `soft`, `aero`).
 - **Icons:** in **Icons**, a rice can change the desktop's icons (This PC, the Recycle Bin empty and
   full, Network, your user folder, Control Panel), your folders' (Desktop, Documents, Downloads,
   Pictures, Music, Videos) and a program's: write its file name (`firefox.exe`) and choose an `.ico`.
   Your own shortcuts to it take the icon (in your Start menu, on your desktop and pinned to the
-  taskbar), and Ricing Manager's bar, dock and Start show it too. **File types** work the same way
+  taskbar), and Mira's bar, dock and Start show it too. **File types** work the same way
   (`txt`): their files show the icon. Only `.ico` files, checked first.
   At the top, six **packs** draw all of them at once, in the look's colors: Aero, Soft, Line, Paper, Neon and Pixel,
   for the desktop, your folders and the PC's disks, with nothing to download. An `.ico` of your own still counts for
@@ -184,10 +188,10 @@ it cannot be shared or packed.
 - **Every folder and drive (advanced):** a rice can also change the icon of every folder and every
   drive, for every user of the PC. Turn on **Folder and drive icons for the whole PC** in
   **Settings** first; Windows then asks for administrator each time a rice changes them or you
-  restore. Ricing Manager is not signed: the prompt says "unknown publisher".
+  restore. Mira is not signed: the prompt says "unknown publisher".
 - **Other apps' windows:** at the end of **Visual → Colors**, a rice can give every app's window
   (Windows 11) its corners, border color, title bar and title colors, a Mica or Acrylic title bar and
-  dark title bars, and leave some programs out. Ricing Manager sets them from the outside while it
+  dark title bars, and leave some programs out. Mira sets them from the outside while it
   runs; when it closes or you restore, Windows' own come back. Apps running as administrator keep
   theirs.
 - **Lock screen:** in **Visual → Lock screen**, a rice can give the lock screen its own picture
@@ -237,14 +241,14 @@ A click on one of them opens a panel of ours, in the bar's colors, where Windows
   keyboard's arrows go through the months, and a click ticks a task.
 
 Esc, a click anywhere else or a click on the same place closes them. Passwords go to Windows and nowhere else: they are
-never written down by Ricing Manager. On recent Windows 11, Windows only tells the networks around with **Location**
+never written down by Mira. On recent Windows 11, Windows only tells the networks around with **Location**
 on; the panel says so and takes you there. Notifications stay Windows', one click away in both panels. To have
-Windows' own flyouts back: **Settings → Ricing Manager's own panels**, or `[panels]` with `ours = false` in
+Windows' own flyouts back: **Settings → Mira's own panels**, or `[panels]` with `ours = false` in
 `settings.toml`.
 
 ## A Start of your own
 
-When your bar hides Windows' taskbar, its Start button and the Win key open **Ricing Manager's** Start: all your
+When your bar hides Windows' taskbar, its Start button and the Win key open **Mira's** Start: all your
 apps and a search (type, then Enter), your pinned apps (right click an app → **Pin**, or **Pin an app to
 Start…** in the window), your folders, Settings and the power buttons, in the rice's colors. Win with any other key (Win+E, Win+L, Win+arrows...) stays Windows', and if the
 bar stops the Win key is Windows' again by itself. Prefer Windows' own? **On the screen → Bar → Start** brings it back
@@ -360,8 +364,8 @@ to the clock; drag it from there. A look with more than one bar asks which. Othe
 
 ## Hotkeys and rules
 
-In the window (**Hotkeys and rules**) or in `%LOCALAPPDATA%\RicingManagerWindows\config\settings.toml`.
-Ricing Manager keeps its icon in the tray, next to the clock: a click opens the window, the right
+In the window (**Hotkeys and rules**) or in `%LOCALAPPDATA%\Mira\config\settings.toml`.
+Mira keeps its icon in the tray, next to the clock: a click opens the window, the right
 click has **Start with Windows** and **Restore the original Windows**. **Exit** closes Ricing
 Manager, its window included. To have nothing running when there are no hotkeys, rules or schedule,
 turn off **Keep the icon in the tray** in Settings.
@@ -377,30 +381,30 @@ asks first, as always. Ctrl+Shift and a click on the bar do the same.
   crashed starts in a row. Nothing is applied automatically, and *Restore the original Windows* is
   at hand.
 - **Diagnostics → Make a support bundle** gathers logs and settings (your user name removed) into a
-  zip you can attach to an issue. Nothing is ever sent by Ricing Manager.
-- Logs: `%LOCALAPPDATA%\RicingManagerWindows\logs`.
-- Everything from the command line: `rmw status`, `rmw restore --original`, `rmw action bar.on`.
+  zip you can attach to an issue. Nothing is ever sent by Mira.
+- Logs: `%LOCALAPPDATA%\Mira\logs`.
+- Everything from the command line: `mira status`, `mira restore --original`, `mira action bar.on`.
 
 ## Privacy
 
-Ricing Manager sends nothing about you anywhere. The only network requests are: the look for a new version, about
-every few hours (GitHub is asked for a file and is told only "RicingManager", with nothing about you or your PC; like any site, it sees your IP address;
+Mira sends nothing about you anywhere. The only network requests are: the look for a new version, about
+every few hours (GitHub is asked for a file and is told only "Mira", with nothing about you or your PC; like any site, it sees your IP address;
 **Settings → New versions → Never** ends it); the weather widget's, while one is on your
 desktop or in the lock screen picture (open-meteo.com gets the place you wrote, rounded to about a kilometer, and
 nothing else); the words of what
 plays, only after you turn them on (lrclib.net, an open site without accounts, gets the song's name and the artist's,
-and nothing else); and those of plugins you allowed to reach a site, made for them by Ricing Manager, within limits.
+and nothing else); and those of plugins you allowed to reach a site, made for them by Mira, within limits.
 
 ## Command line
 
 ```text
-rmw apply <folder>         apply a rice          rmw status             what is managed
-rmw restore --original     the original Windows  rmw history            what you can go back to
-rmw import <file.rice>     add a shared rice     rmw pack <folder>      make a .rice to share
-rmw plugin install <x>     a .rmwp or a folder   rmw apps               installed apps (for launch.app)
-rmw part                   what is on            rmw part bar off       a part out of every look
-rmw update                 look for a new one    rmw update install     install it now
-rmw study focus History    begin to study        rmw study toggle       pause, or go on
+mira apply <folder>         apply a rice          mira status             what is managed
+mira restore --original     the original Windows  mira history            what you can go back to
+mira import <file.rice>     add a shared rice     mira pack <folder>      make a .rice to share
+mira plugin install <x>     a .rmwp or a folder   mira apps               installed apps (for launch.app)
+mira part                   what is on            mira part bar off       a part out of every look
+mira update                 look for a new one    mira update install     install it now
+mira study focus History    begin to study        mira study toggle       pause, or go on
 ```
 
 `rmw --help` lists everything.

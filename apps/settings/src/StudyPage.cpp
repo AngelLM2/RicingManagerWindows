@@ -234,7 +234,7 @@ void SettingsApp::showStudy(Json study)
     api.set_discord_needs_app(json::boolOr(kept, "needsApp", false));
     api.set_discord_help(shared(pt ? "Escreva {mat\u00E9ria} no lugar do que voc\u00EA estuda e {hoje} no lugar de quanto j\u00E1 estudou hoje."
                                    : "Write {subject} for what you are studying and {today} for how much you did today."));
-    constexpr std::string_view kApp = "Ricing Manager";
+    constexpr std::string_view kApp = "Mira";
     constexpr std::array<std::string_view, 4> kSaysPt = {"Jogando", "Ouvindo", "Assistindo", "Competindo em"};
     constexpr std::array<std::string_view, 4> kSaysEn = {"Playing", "Listening to", "Watching", "Competing in"};
     discord::Moment moment;

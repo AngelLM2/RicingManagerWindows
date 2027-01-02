@@ -97,7 +97,7 @@ Result<std::unique_ptr<MessageWindow>> MessageWindow::create(Handler handler)
         self->m_icon = LoadIconW(nullptr, IDI_APPLICATION);
     }
     // WS_EX_TOOLWINDOW keeps it off Alt+Tab even if something shows it.
-    const auto window = CreateWindowExW(WS_EX_TOOLWINDOW, kClassName, L"Ricing Manager", WS_POPUP, 0, 0, 0, 0,
+    const auto window = CreateWindowExW(WS_EX_TOOLWINDOW, kClassName, L"Mira", WS_POPUP, 0, 0, 0, 0,
                                         nullptr, nullptr, instance, self.get());
     if (window == nullptr)
     {

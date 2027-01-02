@@ -1,6 +1,6 @@
-# What Ricing Manager is built with
+# What Mira is built with
 
-Ricing Manager for Windows is GPL-3.0-or-later (`LICENSE`, next to the program). It uses:
+Mira is GPL-3.0-or-later (`LICENSE`, next to the program). It uses:
 
 | What | License | Text |
 |---|---|---|

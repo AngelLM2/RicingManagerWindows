@@ -208,7 +208,7 @@ void prepare(const fs::path& to, bool portuguese, const std::vector<std::string>
                     {
                         choose += std::format("if (self.zz-page == {}) {{ root.go(Page.{}); }} ", i, pages[i]);
                     }
-                    replaceAll(text, "    title: @tr(\"Ricing Manager\");\n", "    title: \"\";\n" + choose + "}\n");
+                    replaceAll(text, "    title: @tr(\"Mira\");\n", "    title: \"\";\n" + choose + "}\n");
                 }
             }
             // What is folded away is looked at too.

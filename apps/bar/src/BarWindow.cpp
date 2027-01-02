@@ -171,7 +171,7 @@ BarWindow::BarWindow(domain::BarConfig config, void* monitor, std::unique_ptr<Ap
     // window button must activate that window, not the bar.
     const DWORD exStyle =
         WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | (m_layered ? WS_EX_LAYERED : 0UL);
-    CreateWindowExW(exStyle, kClassName, L"Ricing Manager bar", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+    CreateWindowExW(exStyle, kClassName, L"Mira bar", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                     GetModuleHandleW(nullptr), this);
     if (m_window == nullptr)
     {

@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.mocha-kawaii"
 name        = "Mocha Kawaii"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "Round pastel hills, one of them awake, a bar standing at the side, a cat's paw to point with and an orange cat, in the Catppuccin Mocha colors."

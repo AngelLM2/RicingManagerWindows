@@ -30,7 +30,7 @@ $build = Join-Path $root 'build\release'
 $bin = Join-Path $build 'bin'
 $rices = Join-Path $build 'rices'
 $out = Join-Path $root "build\package\$version"
-Write-Host "Ricing Manager $version"
+Write-Host "Mira $version"
 
 $programs = 'rmw-core.exe', 'rmw.exe', 'rmw-settings.exe', 'rmw-files.exe', 'rmw-bar.exe', 'rmw-plugin-host.exe', 'rmw-wallpaper.exe', 'rmw-tiler.exe', 'rmw-elevated.exe'
 if (-not $NoBuild) {
@@ -70,10 +70,13 @@ if ($Sign) {
 & (Join-Path $PSScriptRoot 'fetch-deps.ps1') -Name innosetup
 $iscc = Join-Path $root 'build\.deps\innosetup-6.7.3\ISCC.exe'
 & $iscc /Q "/DAppVersion=$version" "/DBinDir=$bin" "/DRicesDir=$rices" "/DSourceDir=$root" "/DOutDir=$out" `
-    (Join-Path $root 'installer\RicingManager.iss')
+    (Join-Path $root 'installer\Mira.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup could not build the installer.' }
-$setup = Join-Path $out "RicingManager-$version-setup.exe"
+$setup = Join-Path $out "Mira-$version-setup.exe"
 if ($Sign) { & (Join-Path $PSScriptRoot 'sign.ps1') -Files $setup }
+# The same setup under its name of before: a Ricing Manager (3.2 to 3.4) looks for this one to become Mira. It goes in
+# the release beside the other, and in its SHA256SUMS.txt, for as long as anyone may still have one.
+Copy-Item $setup (Join-Path $out "RicingManager-$version-setup.exe")
 
 # ---- rices and plugins to share -----------------------------------------------------------------------------
 Get-ChildItem $rices -Filter '*.rice' | Copy-Item -Destination $out
@@ -91,11 +94,11 @@ $sums = $files | ForEach-Object { '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 
 $packages = New-Object System.Collections.Generic.List[object]
 $relationships = New-Object System.Collections.Generic.List[object]
 $packages.Add([ordered]@{
-    name = 'ricing-manager-windows'; SPDXID = 'SPDXRef-ricing-manager'; versionInfo = $version
-    downloadLocation = 'https://github.com/AngelLM2/RicingManagerWindows'; licenseConcluded = 'GPL-3.0-or-later'
+    name = 'mira'; SPDXID = 'SPDXRef-mira'; versionInfo = $version
+    downloadLocation = 'https://github.com/AngelLM2/Mira'; licenseConcluded = 'GPL-3.0-or-later'
     licenseDeclared = 'GPL-3.0-or-later'; copyrightText = 'NOASSERTION'; filesAnalyzed = $false
 })
-$relationships.Add([ordered]@{ spdxElementId = 'SPDXRef-DOCUMENT'; relationshipType = 'DESCRIBES'; relatedSpdxElement = 'SPDXRef-ricing-manager' })
+$relationships.Add([ordered]@{ spdxElementId = 'SPDXRef-DOCUMENT'; relationshipType = 'DESCRIBES'; relatedSpdxElement = 'SPDXRef-mira' })
 $share = Join-Path $root 'build\vcpkg_installed\x64-windows-static-hardened\share'
 foreach ($port in Get-ChildItem $share -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'vcpkg.spdx.json') }) {
     if ($port.Name -eq 'gtest') { continue } # tests only
@@ -107,18 +110,18 @@ foreach ($port in Get-ChildItem $share -Directory | Where-Object { Test-Path (Jo
         licenseConcluded = $main.licenseConcluded; licenseDeclared = 'NOASSERTION'; copyrightText = 'NOASSERTION'
         filesAnalyzed = $false; homepage = $main.homepage
     })
-    $relationships.Add([ordered]@{ spdxElementId = 'SPDXRef-ricing-manager'; relationshipType = 'STATIC_LINK'; relatedSpdxElement = $id })
+    $relationships.Add([ordered]@{ spdxElementId = 'SPDXRef-mira'; relationshipType = 'STATIC_LINK'; relatedSpdxElement = $id })
 }
 $packages.Add([ordered]@{
     name = 'slint'; SPDXID = 'SPDXRef-slint'; versionInfo = '1.18.1'; downloadLocation = 'https://github.com/slint-ui/slint/releases/tag/v1.18.1'
     licenseConcluded = 'GPL-3.0-only'; licenseDeclared = 'GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-commercial'
     copyrightText = 'NOASSERTION'; filesAnalyzed = $false
 })
-$relationships.Add([ordered]@{ spdxElementId = 'SPDXRef-ricing-manager'; relationshipType = 'DYNAMIC_LINK'; relatedSpdxElement = 'SPDXRef-slint' })
+$relationships.Add([ordered]@{ spdxElementId = 'SPDXRef-mira'; relationshipType = 'DYNAMIC_LINK'; relatedSpdxElement = 'SPDXRef-slint' })
 $sbom = [ordered]@{
     spdxVersion = 'SPDX-2.3'; dataLicense = 'CC0-1.0'; SPDXID = 'SPDXRef-DOCUMENT'
-    name = "ricing-manager-windows-$version"
-    documentNamespace = "https://github.com/AngelLM2/RicingManagerWindows/sbom/$version-$([guid]::NewGuid())"
+    name = "mira-$version"
+    documentNamespace = "https://github.com/AngelLM2/Mira/sbom/$version-$([guid]::NewGuid())"
     creationInfo = [ordered]@{ created = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); creators = @('Tool: scripts/package.ps1') }
     packages = $packages; relationships = $relationships
 }

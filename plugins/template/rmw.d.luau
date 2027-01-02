@@ -1,4 +1,4 @@
--- Ricing Manager plugin API 1.1: type definitions for luau-lsp (docs/plugins/api.md).
+-- Mira plugin API 1.1: type definitions for luau-lsp (docs/plugins/api.md).
 -- VS Code, in .vscode/settings.json:
 --   "luau-lsp.platform.type": "standard",
 --   "luau-lsp.types.definitionFiles": ["rmw.d.luau"]
@@ -115,7 +115,7 @@ declare rmw: {
     id: string,
     version: string,
     config: RmwConfig,
-    -- Ricing Manager's: "en" or "pt-BR".
+    -- Mira's: "en" or "pt-BR".
     language: string,
 
     log: (...any) -> (),
@@ -134,12 +134,12 @@ declare rmw: {
     off: (name: RmwProviderName) -> (),
     -- Whether the person lets this plugin read that provider, or call that action.
     allowed: (name: RmwProviderName | RmwActionName) -> boolean,
-    -- This plugin's place in Ricing Manager's window; only in answer to a click.
+    -- This plugin's place in Mira's window; only in answer to a click.
     settings: () -> (),
 
     -- Needs the name in [permissions] actions. Fire and forget: the outcome goes to the log.
     action: (name: RmwActionName, args: RmwArgs?) -> (),
-    -- Answers "<plugin id>:<name>" (hotkeys, rules, rmw action); the name is in [[action]].
+    -- Answers "<plugin id>:<name>" (hotkeys, rules, mira action); the name is in [[action]].
     onaction: (name: string, fn: (args: RmwArgs) -> ()) -> (),
 
     widget: (fn: (w: RmwWidget) -> ()) -> (),

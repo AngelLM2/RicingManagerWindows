@@ -1,4 +1,4 @@
-// Ricing Manager's Start menu (M11): its search, its place, the Win key — without windows.
+// Mira's Start menu (M11): its search, its place, the Win key — without windows.
 
 #include "StartMenu.hpp"
 #include "WinKeyHook.hpp"

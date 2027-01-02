@@ -1,4 +1,4 @@
-// rmw-elevated.exe — Ricing Manager's administrator part (doc 10 §4.1, ADR-0021). The core starts it
+// rmw-elevated.exe — Mira's administrator part (doc 10 §4.1, ADR-0021). The core starts it
 // through the UAC for ONE operation, and it ends:
 //   rmw-elevated set-shell-icons [--folder <sha256> <file>] [--drive <sha256> <file>]
 //   rmw-elevated restore-machine-defaults

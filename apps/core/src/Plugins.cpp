@@ -870,12 +870,12 @@ plugins::HostPlan PluginManager::hostPlan(const std::optional<bar::Plan>& bars)
         }
         if (!entry.disabled.empty())
         {
-            log::info("plugins: {} stays off: {} (rmw plugin enable {})", entry.id, entry.disabled, entry.id);
+            log::info("plugins: {} stays off: {} (mira plugin enable {})", entry.id, entry.disabled, entry.id);
             continue;
         }
         if (entry.needsApproval())
         {
-            log::warn("plugins: {} waits for approval of its permissions (rmw plugin approve {})", entry.id,
+            log::warn("plugins: {} waits for approval of its permissions (mira plugin approve {})", entry.id,
                       entry.id);
             continue;
         }

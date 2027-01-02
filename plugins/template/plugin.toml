@@ -7,7 +7,7 @@ version     = "0.1.0"
 api         = "^1.0"
 authors     = ["you"]
 license     = "MIT"
-description = "A widget for the Ricing Manager bar."
+description = "A widget for the Mira bar."
 kind        = ["bar.widget"]
 
 [permissions]

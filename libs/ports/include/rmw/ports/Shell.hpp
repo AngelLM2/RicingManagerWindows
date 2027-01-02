@@ -62,7 +62,7 @@ public:
     // it: after the look it carries was set another way.
     [[nodiscard]] virtual Result<void> nameCurrentTheme(const std::string& file) = 0;
     // Removes our managed theme files when neither is the current theme (after a restore named the
-    // user's again): Settings no longer lists "Ricing Manager".
+    // user's again): Settings no longer lists "Mira".
     virtual void forgetManagedThemes() = 0;
     // Puts a theme file of the user's back as it was, from the copy a snapshot kept (Windows rewrites
     // Custom.theme whenever the look changes, and a theme file may have been deleted). True when the file

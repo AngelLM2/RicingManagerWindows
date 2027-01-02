@@ -1,11 +1,11 @@
 ---
 name: visual-novo
-description: Regras para mexer no visual e na lógica do Ricing Manager com qualidade de entrega, inclusive fora do Windows. Use em toda mudança de tela, tema, logo, barra, rice ou correção de bug deste repositório.
+description: Regras para mexer no visual e na lógica do Mira com qualidade de entrega, inclusive fora do Windows. Use em toda mudança de tela, tema, logo, barra, rice ou correção de bug deste repositório.
 ---
 
 # Visual novo: como trabalhar aqui
 
-O alvo é o canvas "Ricing Manager: proposta visual". O plano e o estado de cada item ficam em
+O alvo é o canvas "Mira: proposta visual". O plano e o estado de cada item ficam em
 `docs/18-plano-v2-visual.md`. As regras de código de `CONTRIBUTING.md` continuam valendo.
 
 ## Regras do visual

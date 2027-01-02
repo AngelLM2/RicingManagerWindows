@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.quiet-wood"
 name        = "Quiet Wood"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "A wood in the morning, with the sun coming down through the leaves, a brook, mushrooms that glow and a cat on a mossy stone."

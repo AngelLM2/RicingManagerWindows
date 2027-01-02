@@ -51,7 +51,7 @@ std::string_view pluginTrouble(std::string_view reason) noexcept
         {"ran longer", "slow"},
         {"hung", "slow"},
         {"plugin API", "version"},
-        {"needs Ricing Manager", "version"},
+        {"needs Mira", "version"},
         {"compile", "drawing"},
         {".slint", "drawing"},
         {"widget.", "drawing"},

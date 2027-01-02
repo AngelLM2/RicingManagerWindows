@@ -750,7 +750,7 @@ void SettingsApp::fitToMonitor()
 }
 void SettingsApp::hideForExit()
 {
-    log::info("settings: Ricing Manager is exiting; closing");
+    log::info("settings: Mira is exiting; closing");
     flushEdits();
     m_ui->hide();
 }
@@ -926,7 +926,7 @@ void SettingsApp::call(std::string method, Json params, Done done, bool operatio
                 {
                     if (m_closing)
                     {
-                        return fail(ErrorCode::NotFound, "Ricing Manager is exiting");
+                        return fail(ErrorCode::NotFound, "Mira is exiting");
                     }
                     if (auto connected = client.connect(); !connected)
                     {

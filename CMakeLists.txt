@@ -1,15 +1,15 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(
-    RicingManagerWindows
-    VERSION 3.4.1
+    Mira
+    VERSION 4.0.0
     DESCRIPTION "Open-source, lightweight and reversible Windows customizer"
-    HOMEPAGE_URL "https://github.com/AngelLM2/RicingManagerWindows"
+    HOMEPAGE_URL "https://github.com/AngelLM2/Mira"
     LANGUAGES CXX
 )
 
 if(NOT WIN32 OR NOT MSVC)
-    message(FATAL_ERROR "RicingManagerWindows builds only on Windows with MSVC (see docs/08).")
+    message(FATAL_ERROR "Mira builds only on Windows with MSVC (see docs/08).")
 endif()
 
 set(CMAKE_CXX_STANDARD 23)

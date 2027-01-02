@@ -46,12 +46,12 @@ using namespace rmw;
 using namespace std::chrono_literals;
 using ipc::Json;
 
-constexpr std::string_view kUsage = R"(Usage: rmw <command> [options]
+constexpr std::string_view kUsage = R"(Usage: mira <command> [options]
 
 Commands:
   apply <folder> [--only <part>] [--wait]
                                         Apply the rice in <folder> (reads <folder>\rice.toml), or
-                                        one part of it (rmw part lists them)
+                                        one part of it (mira part lists them)
   validate <folder>                     Check a rice without applying it
   status                                What is managed now, and the last operations
   history                               Operations you can go back to
@@ -86,7 +86,7 @@ Commands:
   study focus [subject]                 Begin to study (a subject, by its name: a new one is added)
   study toggle|skip|stop                Pause or go on, go to what comes next, or end
   update                                Look for a new version now, and bring it
-  update install                        Install the one that is ready: Ricing Manager closes and
+  update install                        Install the one that is ready: Mira closes and
                                         comes back by itself
   shutdown [--wait]                     Stop the background core (--wait: until it and its
                                         helpers have ended)
@@ -239,7 +239,7 @@ Result<Options> parseOptions(std::span<const std::string> args)
                 const auto [ptr, ec] = std::from_chars(text->data(), text->data() + text->size(), id);
                 if (ec != std::errc{} || ptr != text->data() + text->size() || id <= 0)
                 {
-                    return fail(ErrorCode::InvalidArgument, "--snapshot takes the id shown by 'rmw history'");
+                    return fail(ErrorCode::InvalidArgument, "--snapshot takes the id shown by 'mira history'");
                 }
                 options.snapshot = id;
             }
@@ -330,9 +330,9 @@ void printReport(const Json& report, std::string_view done)
     const bool look = json::boolOr(report, "windowLook", false);
     if (historyId == 0)
     {
-        // A rice of bars (or [windows]) only: Windows' own settings stay, Ricing Manager's come.
+        // A rice of bars (or [windows]) only: Windows' own settings stay, Mira's come.
         const auto bars = json::intOr(report, "bars", 0);
-        std::string ours = bars > 0 ? std::format("Ricing Manager's bar ({})", bars) : std::string();
+        std::string ours = bars > 0 ? std::format("Mira's bar ({})", bars) : std::string();
         if (look)
         {
             ours += (ours.empty() ? "" : ", ") + std::string("the look of other apps' windows");
@@ -370,10 +370,10 @@ int failure(const Error& error)
 {
     if (error.code() == ErrorCode::Busy)
     {
-        err("rmw: busy: " + error.message() + " (or pass --wait)");
+        err("mira: busy: " + error.message() + " (or pass --wait)");
         return Busy;
     }
-    err("rmw: " + error.message());
+    err("mira: " + error.message());
     return Failed;
 }
 
@@ -402,7 +402,7 @@ bool confirm(std::string_view question)
     DWORD mode = 0;
     if (input == nullptr || GetConsoleMode(input, &mode) == FALSE)
     {
-        err("rmw: not asking without a console; pass --yes to agree");
+        err("mira: not asking without a console; pass --yes to agree");
         return false;
     }
     out(std::format("{} [y/N]", question));
@@ -543,7 +543,7 @@ int installPackage(CoreClient& client, const std::string& file, const Options& o
     {
         if (!options.yes && !confirm("Allow it?"))
         {
-            out("Not approved: it is installed but its script will not run until `rmw plugin approve " + id +
+            out("Not approved: it is installed but its script will not run until `mira plugin approve " + id +
                 "`.");
             return Ok;
         }
@@ -564,7 +564,7 @@ int validateRice(const std::string& where)
     auto folder = absoluteFolder(where);
     if (!folder)
     {
-        err("rmw: " + folder.error().message());
+        err("mira: " + folder.error().message());
         return Usage;
     }
     const std::filesystem::path root(utf8To16Lossy(*folder));
@@ -595,7 +595,7 @@ int packRice(const std::string& where, const std::string& target)
     auto folder = absoluteFolder(where);
     if (!folder)
     {
-        err("rmw: " + folder.error().message());
+        err("mira: " + folder.error().message());
         return Usage;
     }
     const std::filesystem::path root(utf8To16Lossy(*folder));
@@ -609,7 +609,7 @@ int packRice(const std::string& where, const std::string& target)
             std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()), diagnostics);
         !rice)
     {
-        err("rmw: rice.toml: " + rice.error().message());
+        err("mira: rice.toml: " + rice.error().message());
         return InvalidRice;
     }
     const std::filesystem::path archive = target.empty()
@@ -647,7 +647,7 @@ int pluginCommand(const Options& options)
         auto folder = folderAt(1);
         if (!folder)
         {
-            err("rmw: " + folder.error().message());
+            err("mira: " + folder.error().message());
             return Usage;
         }
         const auto check = cli::checkPlugin(*folder);
@@ -684,20 +684,20 @@ int pluginCommand(const Options& options)
     {
         if (args.size() != 3)
         {
-            err("rmw: usage: rmw plugin new <widget|action|rule|tweak|skin> <folder> [--id <id>]");
+            err("mira: usage: mira plugin new <widget|action|rule|tweak|skin> <folder> [--id <id>]");
             return Usage;
         }
         auto folder = folderAt(2);
         if (!folder)
         {
-            err("rmw: " + folder.error().message());
+            err("mira: " + folder.error().message());
             return Usage;
         }
         if (auto created = cli::newPlugin(args[1], *folder, options.id); !created)
         {
             return failure(created.error());
         }
-        out(std::format("Created {}. Try it: rmw plugin dev \"{}\"", utf16To8Lossy(folder->native()),
+        out(std::format("Created {}. Try it: mira plugin dev \"{}\"", utf16To8Lossy(folder->native()),
                         utf16To8Lossy(folder->native())));
         return Ok;
     }
@@ -706,7 +706,7 @@ int pluginCommand(const Options& options)
         "list", "status", "approve", "enable", "disable", "remove", "install", "dev", "help"};
     if (std::ranges::find(kWithCore, sub) == kWithCore.end() || sub == "help")
     {
-        err(std::format("rmw: unknown plugin command '{}'\n\n{}", sub, kUsage));
+        err(std::format("mira: unknown plugin command '{}'\n\n{}", sub, kUsage));
         return Usage;
     }
     CoreClient client(options.dataDirectory);
@@ -723,7 +723,7 @@ int pluginCommand(const Options& options)
         }
         if (list->empty())
         {
-            out("No plugins. Install one with: rmw plugin install <folder>");
+            out("No plugins. Install one with: mira plugin install <folder>");
             return Ok;
         }
         for (const auto& plugin : *list)
@@ -782,7 +782,7 @@ int pluginCommand(const Options& options)
         {
             if (args.size() != 2)
             {
-                err("rmw: usage: rmw plugin dev <id> --stop");
+                err("mira: usage: mira plugin dev <id> --stop");
                 return Usage;
             }
             auto stopped = client.call("plugin.dev", Json{{"id", args[1]}, {"stop", true}}, 30s);
@@ -805,7 +805,7 @@ int pluginCommand(const Options& options)
         auto folder = folderAt(1);
         if (!folder)
         {
-            err("rmw: " + folder.error().message());
+            err("mira: " + folder.error().message());
             return Usage;
         }
         const auto check = cli::checkPlugin(*folder);
@@ -825,7 +825,7 @@ int pluginCommand(const Options& options)
             approve = confirm("Allow it?");
             if (!approve)
             {
-                out("Not approved: it is installed but its script will not run until `rmw plugin approve " +
+                out("Not approved: it is installed but its script will not run until `mira plugin approve " +
                     manifest.id + "`.");
             }
         }
@@ -847,7 +847,7 @@ int pluginCommand(const Options& options)
         {
             return Ok;
         }
-        out("Its log follows (Ctrl+C to stop showing it; `rmw plugin dev " + manifest.id +
+        out("Its log follows (Ctrl+C to stop showing it; `mira plugin dev " + manifest.id +
             " --stop` to stop it):");
         auto data = options.dataDirectory.empty() ? platform::defaultDataDirectory()
                                                   : Result<std::filesystem::path>(options.dataDirectory);
@@ -859,7 +859,7 @@ int pluginCommand(const Options& options)
     }
     if (args.size() != 2)
     {
-        err(std::format("rmw: usage: rmw plugin {} <id>", sub));
+        err(std::format("mira: usage: mira plugin {} <id>", sub));
         return Usage;
     }
     const std::string& id = args[1];
@@ -874,7 +874,7 @@ int pluginCommand(const Options& options)
             std::ranges::find_if(*list, [&](const Json& p) { return json::stringOr(p, "id", "") == id; });
         if (found == list->end())
         {
-            err(std::format("rmw: plugin '{}' is not installed", id));
+            err(std::format("mira: plugin '{}' is not installed", id));
             return Failed;
         }
         auto permissions =
@@ -906,13 +906,13 @@ int pluginCommand(const Options& options)
 }
 
 // `rmw autostart on|off|status`: the per-user Run entry alone. No core needed: the uninstaller runs
-// `autostart off` with Ricing Manager stopped, and it started a whole core (bar, tiler...) for it.
+// `autostart off` with Mira stopped, and it started a whole core (bar, tiler...) for it.
 int autostartCommand(const Options& options)
 {
     const std::string choice = options.positional.size() == 1 ? options.positional[0] : std::string();
     if (choice != "on" && choice != "off" && choice != "status")
     {
-        err("rmw: usage: rmw autostart on|off|status");
+        err("mira: usage: mira autostart on|off|status");
         return Usage;
     }
     auto self = platform::currentExecutable();
@@ -936,7 +936,7 @@ int autostartCommand(const Options& options)
     }
     if (state->registered && state->current)
     {
-        out("Ricing Manager starts with Windows.");
+        out("Mira starts with Windows.");
     }
     else if (state->registered)
     {
@@ -944,7 +944,7 @@ int autostartCommand(const Options& options)
     }
     else
     {
-        out("Ricing Manager does not start with Windows.");
+        out("Mira does not start with Windows.");
     }
     if (state->registered && state->disabledByUser)
     {
@@ -1014,10 +1014,10 @@ int waitUntilStopped(const Options& options)
             platform::showNativeTaskbars();
             if (!platform::processesFromFolder(self->parent_path(), kPrograms).empty())
             {
-                err("rmw: the core or one of its helpers is still running after 30 s");
+                err("mira: the core or one of its helpers is still running after 30 s");
                 return Failed;
             }
-            err("rmw: the core or one of its helpers did not stop in 30 s; it was ended");
+            err("mira: the core or one of its helpers did not stop in 30 s; it was ended");
             break;
         }
         std::this_thread::sleep_for(100ms);
@@ -1050,7 +1050,7 @@ int partCommand(CoreClient& client, const Options& options)
     if (words.size() != 2 || domain::findLookPart(words[0]) == nullptr ||
         (words[1] != "on" && words[1] != "off"))
     {
-        err("rmw: usage: rmw part <name> on|off (rmw part lists the names)");
+        err("mira: usage: mira part <name> on|off (mira part lists the names)");
         return Usage;
     }
     auto done =
@@ -1062,7 +1062,7 @@ int partCommand(CoreClient& client, const Options& options)
     const std::string said = std::format("{}: {}", words[0], words[1]);
     if (json::intOr(*done, "historyId", 0) == 0)
     {
-        out(said); // Ricing Manager's own: nothing of Windows to report
+        out(said); // Mira's own: nothing of Windows to report
     }
     else
     {
@@ -1079,7 +1079,7 @@ int studyCommand(CoreClient& client, const Options& options)
                                                        "stop",  "choose", "add", "minutes"};
     if (words.empty() || words.size() > 2 || std::ranges::find(kWhat, words[0]) == kWhat.end())
     {
-        err("rmw: usage: rmw study focus [subject] | toggle | skip | stop");
+        err("mira: usage: mira study focus [subject] | toggle | skip | stop");
         return Usage;
     }
     Json asked = {{"what", words[0]}};
@@ -1089,7 +1089,7 @@ int studyCommand(CoreClient& client, const Options& options)
         if (words.size() != 2 ||
             std::from_chars(words[1].data(), words[1].data() + words[1].size(), minutes).ec != std::errc{})
         {
-            err("rmw: usage: rmw study minutes <how many>");
+            err("mira: usage: mira study minutes <how many>");
             return Usage;
         }
         asked = {{"what", "lengths"}, {"focus", minutes}};
@@ -1113,7 +1113,7 @@ int updateCommand(CoreClient& client, const Options& options)
     const bool later = words.size() == 1 && words[0] == "later"; // the bar: what it said was seen
     if (!words.empty() && !install && !later)
     {
-        err("rmw: usage: rmw update [install]");
+        err("mira: usage: mira update [install]");
         return Usage;
     }
     if (later)
@@ -1128,7 +1128,7 @@ int updateCommand(CoreClient& client, const Options& options)
     }
     if (install)
     {
-        out(std::format("Installing version {}. Ricing Manager closes and comes back by itself.",
+        out(std::format("Installing version {}. Mira closes and comes back by itself.",
                         json::stringOr(*update, "version", "?")));
         return Ok;
     }
@@ -1147,7 +1147,7 @@ int updateCommand(CoreClient& client, const Options& options)
     }
     if (state == "ready" || state == "available")
     {
-        out(std::format("Version {} is ready: rmw update install", json::stringOr(*update, "version", "?")));
+        out(std::format("Version {} is ready: mira update install", json::stringOr(*update, "version", "?")));
         return Ok;
     }
     if (state == "newest")
@@ -1155,7 +1155,7 @@ int updateCommand(CoreClient& client, const Options& options)
         out(std::format("This is the newest version ({}).", kVersion));
         return Ok;
     }
-    err("rmw: could not look for a new version now (logs\\update-worker.log says why)");
+    err("mira: could not look for a new version now (logs\\update-worker.log says why)");
     return Failed;
 }
 
@@ -1174,7 +1174,7 @@ int run(std::span<const std::string> args)
     auto options = parseOptions(args.subspan(1));
     if (!options)
     {
-        err("rmw: " + options.error().message());
+        err("mira: " + options.error().message());
         return Usage;
     }
     const std::string& command = args[0];
@@ -1192,14 +1192,14 @@ int run(std::span<const std::string> args)
     if (std::ranges::find(kCommands, command) == kCommands.end())
     {
         // Before connecting: a typo must not start the core.
-        err(std::format("rmw: unknown command '{}'\n\n{}", command, kUsage));
+        err(std::format("mira: unknown command '{}'\n\n{}", command, kUsage));
         return Usage;
     }
     const auto needsFolder = command == "apply" || command == "validate" || command == "export" ||
                              command == "pack" || command == "import";
     if (needsFolder && options->positional.size() != 1)
     {
-        err(std::format("rmw: '{}' needs exactly one {}\n\n{}", command,
+        err(std::format("mira: '{}' needs exactly one {}\n\n{}", command,
                         command == "import" ? "file" : "folder", kUsage));
         return Usage;
     }
@@ -1223,7 +1223,7 @@ int run(std::span<const std::string> args)
         if (command == "shutdown" && (code == ErrorCode::NotFound || code == ErrorCode::Busy))
         {
             // None runs (or the one there is on its way out): nothing to start just to stop it.
-            out(code == ErrorCode::NotFound ? "Ricing Manager is not running." : "The core is stopping.");
+            out(code == ErrorCode::NotFound ? "Mira is not running." : "The core is stopping.");
             return options->wait ? waitUntilStopped(*options) : Ok;
         }
         return failure(connected.error());
@@ -1234,7 +1234,7 @@ int run(std::span<const std::string> args)
         auto folder = absoluteFolder(options->positional[0]);
         if (!folder)
         {
-            err("rmw: " + folder.error().message());
+            err("mira: " + folder.error().message());
             return Usage;
         }
         auto checked = client.call("rice.validate", Json{{"path", *folder}}, 30s);
@@ -1264,7 +1264,7 @@ int run(std::span<const std::string> args)
     {
         if (options->original == options->snapshot.has_value())
         {
-            err("rmw: restore needs exactly one of --original or --snapshot <id>");
+            err("mira: restore needs exactly one of --original or --snapshot <id>");
             return Usage;
         }
         // The original Windows comes back whole unless asked to keep the person's own changes.
@@ -1310,7 +1310,7 @@ int run(std::span<const std::string> args)
         }
         if (json::boolOr(*recovered, "needsRestore", false))
         {
-            out("Some of it could not be put back: rmw restore --original brings back the rest.");
+            out("Some of it could not be put back: mira restore --original brings back the rest.");
         }
         return Ok;
     }
@@ -1321,7 +1321,7 @@ int run(std::span<const std::string> args)
         {
             return failure(status.error());
         }
-        out(std::format("Ricing Manager {} - data in {}", json::stringOr(*status, "version", "?"),
+        out(std::format("Mira {} - data in {}", json::stringOr(*status, "version", "?"),
                         json::stringOr(*status, "dataDirectory", "?")));
         const auto captured = json::intOr(*status, "originalCapturedAt", 0);
         out(captured > 0 ? std::format("Original Windows captured on {}", timeText(captured))
@@ -1334,13 +1334,13 @@ int run(std::span<const std::string> args)
         out("Managed now: " + (managed.empty() ? std::string("nothing") : managed));
         if (json::boolOr(*status, "needsRestore", false))
         {
-            out("WARNING: an interrupted operation could not be fully undone; rmw restore --original puts "
+            out("WARNING: an interrupted operation could not be fully undone; mira restore --original puts "
                 "back "
                 "the rest.");
         }
         if (const Json interrupted = json::memberOr(*status, "interrupted", Json()); interrupted.is_object())
         {
-            out(std::format("An interrupted operation ({}, {}) waits: rmw recover undoes it, rmw recover "
+            out(std::format("An interrupted operation ({}, {}) waits: mira recover undoes it, mira recover "
                             "--discard forgets it.",
                             json::stringOr(interrupted, "operation", "?"),
                             timeText(json::intOr(interrupted, "startedAt", 0))));
@@ -1373,7 +1373,7 @@ int run(std::span<const std::string> args)
         const Json barStatus = json::memberOr(*status, "bar", Json::object());
         if (json::boolOr(barStatus, "configured", false))
         {
-            std::string state = json::boolOr(barStatus, "off", false) ? "off (rmw action bar.on)"
+            std::string state = json::boolOr(barStatus, "off", false) ? "off (mira action bar.on)"
                                 : json::boolOr(barStatus, "disabled", false)
                                     ? "stopped after failing too often"
                                 : json::boolOr(barStatus, "running", false)
@@ -1451,7 +1451,7 @@ int run(std::span<const std::string> args)
         }
         if (const auto slideshows = json::intOr(*status, "slideshows", 0); slideshows > 0)
         {
-            out(std::format("Slideshow turned by Ricing Manager on {} monitor(s)", slideshows));
+            out(std::format("Slideshow turned by Mira on {} monitor(s)", slideshows));
         }
         const Json resident = json::memberOr(*status, "resident", Json());
         if (resident.is_object())
@@ -1541,7 +1541,7 @@ int run(std::span<const std::string> args)
         auto folder = absoluteFolder(options->positional[0]);
         if (!folder)
         {
-            err("rmw: " + folder.error().message());
+            err("mira: " + folder.error().message());
             return Usage;
         }
         Json params{{"path", *folder}};
@@ -1568,7 +1568,7 @@ int run(std::span<const std::string> args)
         auto file = absoluteFolder(options->positional[0]);
         if (!file)
         {
-            err("rmw: " + file.error().message());
+            err("mira: " + file.error().message());
             return Usage;
         }
         auto imported = client.call("rice.import", Json{{"path", *file}}, kImportTimeout);
@@ -1579,14 +1579,14 @@ int run(std::span<const std::string> args)
         const std::string folder = json::stringOr(*imported, "path", "");
         out(std::format("Imported \"{}\" into {} ({} files).", json::stringOr(*imported, "name", ""), folder,
                         json::intOr(*imported, "files", 0)));
-        out(std::format("Apply it with: rmw apply \"{}\"", folder));
+        out(std::format("Apply it with: mira apply \"{}\"", folder));
         return Ok;
     }
     if (command == "inspect")
     {
         if (options->positional.size() != 1)
         {
-            err("rmw: inspect needs a module name (rmw inspect wallpaper)");
+            err("mira: inspect needs a module name (mira inspect wallpaper)");
             return Usage;
         }
         auto state = client.call("module.inspect", Json{{"module", options->positional[0]}}, 60s);
@@ -1601,7 +1601,7 @@ int run(std::span<const std::string> args)
     {
         if (options->positional.size() != 1)
         {
-            err("rmw: action needs a name (rmw action appearance.toggle)");
+            err("mira: action needs a name (mira action appearance.toggle)");
             return Usage;
         }
         Json params{{"name", options->positional[0]}, {"params", Json::object()}};
@@ -1610,7 +1610,7 @@ int run(std::span<const std::string> args)
             auto folder = absoluteFolder(options->path);
             if (!folder)
             {
-                err("rmw: " + folder.error().message());
+                err("mira: " + folder.error().message());
                 return Usage;
             }
             params["params"]["path"] = *folder;
@@ -1645,7 +1645,7 @@ int run(std::span<const std::string> args)
     {
         if (options->positional.size() != 1 || options->positional[0] != "reload")
         {
-            err("rmw: usage: rmw settings reload");
+            err("mira: usage: mira settings reload");
             return Usage;
         }
         auto reloaded = client.call("settings.reload", Json::object(), 30s);
@@ -1656,7 +1656,7 @@ int run(std::span<const std::string> args)
         printDiagnostics(json::memberOr(*reloaded, "diagnostics", Json::array()));
         if (!json::boolOr(*reloaded, "valid", false))
         {
-            err("rmw: settings.toml was not used (the previous settings stay): " +
+            err("mira: settings.toml was not used (the previous settings stay): " +
                 json::stringOr(*reloaded, "error", "?"));
             return Failed;
         }
@@ -1683,7 +1683,7 @@ int run(std::span<const std::string> args)
         return options->wait ? waitUntilStopped(*options) : Ok;
     }
 
-    err(std::format("rmw: unknown command '{}'\n\n{}", command, kUsage));
+    err(std::format("mira: unknown command '{}'\n\n{}", command, kUsage));
     return Usage;
 }
 
@@ -1697,7 +1697,7 @@ int wmain(int argc, wchar_t** argv) // NOLINT(misc-use-internal-linkage): proces
         if (auto hardened = rmw::platform::hardenProcess(); !hardened)
         {
             rmw::platform::writeLine(rmw::platform::Stream::Err,
-                                     "rmw: warning: " + hardened.error().toString());
+                                     "mira: warning: " + hardened.error().toString());
         }
 
         rmw::log::instance().addSink(rmw::platform::makeConsoleSink());
@@ -1719,11 +1719,11 @@ int wmain(int argc, wchar_t** argv) // NOLINT(misc-use-internal-linkage): proces
     }
     catch (const std::exception& e)
     {
-        rmw::platform::writeLine(rmw::platform::Stream::Err, std::string("rmw: fatal: ") + e.what());
+        rmw::platform::writeLine(rmw::platform::Stream::Err, std::string("mira: fatal: ") + e.what());
     }
     catch (...)
     {
-        rmw::platform::writeLine(rmw::platform::Stream::Err, "rmw: fatal: unknown exception");
+        rmw::platform::writeLine(rmw::platform::Stream::Err, "mira: fatal: unknown exception");
     }
     return Failed;
 }

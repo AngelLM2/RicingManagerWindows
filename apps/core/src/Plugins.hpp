@@ -75,7 +75,7 @@ public:
     // The plugins that come with the app (a folder of them), when it starts: a newer one takes the place of the
     // installed copy, unless it asks for something new or the person changed theirs (then the window offers it).
     void updateBundled(const std::filesystem::path& bundled);
-    // Ricing Manager's language, for what the plugins write: "en", "pt-BR".
+    // Mira's language, for what the plugins write: "en", "pt-BR".
     void setLanguage(std::string language);
     // A folder being written: it runs from there and reloads when saved.
     [[nodiscard]] Result<PluginEntry> addDev(const std::filesystem::path& folder);

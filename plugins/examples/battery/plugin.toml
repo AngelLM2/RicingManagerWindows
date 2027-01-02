@@ -3,11 +3,11 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.battery"
 name        = "Battery"
-version     = "1.1.0"
+version     = "1.1.1"
 api         = "^1.0"
-authors     = ["Ricing Manager"]
+authors     = ["Mira"]
 license     = "GPL-3.0-or-later"
-homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
+homepage    = "https://github.com/AngelLM2/Mira"
 description = "How full the battery is, in a color that warns when it is low. A desktop PC shows nothing."
 category    = "system"
 kind        = ["bar.widget"]

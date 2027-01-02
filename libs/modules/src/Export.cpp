@@ -451,7 +451,7 @@ Result<ExportResult> exportRice(std::string_view name, const CapturedLook& look,
         return fail(ErrorCode::InvalidArgument, "the exported rice needs a name (1..128 bytes)");
     }
     ExportResult result;
-    result.toml = std::format("# Exported by Ricing Manager {} from this computer.\n"
+    result.toml = std::format("# Exported by Mira {} from this computer.\n"
                               "# Monitors are matched by their identity (edid:...): edit the rules\n"
                               "# (primary, left, all...) before sharing it.\n"
                               "schema = 1\n\n[meta]\nname = {}\nversion = \"1.0.0\"\n",

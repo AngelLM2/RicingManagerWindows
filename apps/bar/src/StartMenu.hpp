@@ -45,7 +45,7 @@ struct StartAnchor
 [[nodiscard]] std::vector<std::size_t> searchNames(std::span<const std::wstring> folded,
                                                    std::string_view query, std::size_t limit);
 
-// Ricing Manager's Start menu (M11): all apps and a search, the rice's pinned apps, the user's
+// Mira's Start menu (M11): all apps and a search, the rice's pinned apps, the user's
 // folders, Settings and the power buttons, in the rice's colors. Lives in rmw-bar, opened by its
 // Start button and, when the user wants, by the Win key.
 class StartMenu

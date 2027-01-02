@@ -59,7 +59,7 @@ public:
     void bringToFront();
     // A page by its name on the command line (--page): "home", "rices", "bar", "widgets", "pet", "settings".
     void openPage(std::string_view name);
-    // Ricing Manager exits (the tray's Exit, `rmw shutdown`): from any thread, nothing starts the core
+    // Mira exits (the tray's Exit, `rmw shutdown`): from any thread, nothing starts the core
     // again; then, on the UI thread, the window closes.
     void closeForExit() noexcept { m_closing = true; }
     void hideForExit();
@@ -357,7 +357,7 @@ private:
     bool m_tryBusy = false;       // it is being applied, or going back
     bool m_closeAfterTry = false; // the window was closed meanwhile
 
-    std::atomic<bool> m_closing{false}; // Ricing Manager exits: the core is not started again
+    std::atomic<bool> m_closing{false}; // Mira exits: the core is not started again
     std::atomic<bool> m_replacingCore{false};
 
     // The worker thread and what it is asked.

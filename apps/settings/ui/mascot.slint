@@ -1,4 +1,5 @@
-// The logo: a black tile with two white eyes looking straight at you, and what they do. The app's
+// The logo: a black head that is an M, with two eyes looking straight at you, and what they do. One of them is the
+// star the app is called after: Mira, an orange one beside a white one, whose light comes and goes. The app's
 // state picks a mood; at rest it blinks, and now and then looks around, winks or yawns. Only
 // rectangles and small pictures move, a few pixels at a time: it costs the software renderer nothing.
 import { Theme } from "theme.slint";
@@ -46,6 +47,7 @@ component Eye inherits Rectangle {
     in property <float> size: 1;
     in property <EyeShape> shape;
     in property <bool> mirrored;
+    in property <color> light: white;
     property <bool> picture: root.shape != EyeShape.round;
     property <length> full: 36 * root.unit * root.size;
     width: (17 + 6 * root.smile) * root.unit * root.size;
@@ -57,7 +59,7 @@ component Eye inherits Rectangle {
         height: max(3.6 * root.unit, root.full * root.open);
         y: (root.full - self.height) / 2;
         border-radius: min(self.width, self.height) / 2;
-        background: white;
+        background: root.light;
     }
 
     // The cheek: a black round inside the eye leaves an arc, the smile.
@@ -115,7 +117,7 @@ export component Mascot inherits Rectangle {
     width: 96px;
     height: self.width * 66 / 96;
     accessible-role: AccessibleRole.image;
-    accessible-label: "Ricing Manager";
+    accessible-label: "Mira";
 
     pure function reaction(n: int) -> Mood {
         return n == 0 ? Mood.happy : n == 1 ? Mood.love : n == 2 ? Mood.surprised : n == 3 ? Mood.star : Mood.dizzy;
@@ -196,8 +198,6 @@ export component Mascot inherits Rectangle {
         width: parent.width;
         height: parent.height;
         y: -root.pose.hop * root.unit;
-        border-radius: 19 * root.unit;
-        background: black;
         clip: true;
         animate y { duration: Theme.quick; easing: ease-out; }
 
@@ -211,14 +211,32 @@ export component Mascot inherits Rectangle {
         animate left-now, right-now { duration: Theme.motion ? 70ms : 0ms; }
         animate smile-now, size-now { duration: Theme.quick; easing: ease-out; }
 
+        // The M: two domes on what is under them.
+        for i in 2: Rectangle {
+            x: i * 42 * root.unit;
+            y: 0px;
+            width: 54 * root.unit;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: black;
+        }
+
+        Rectangle {
+            y: 27 * root.unit;
+            height: parent.height - self.y;
+            border-bottom-left-radius: 14 * root.unit;
+            border-bottom-right-radius: 14 * root.unit;
+            background: black;
+        }
+
         Eye {
             unit: root.unit;
             open: tile.left-now;
             smile: tile.smile-now;
             size: tile.size-now;
             shape: root.pose.shape;
-            x: (32 + tile.x-now) * root.unit - self.width / 2;
-            y: (32 + tile.y-now) * root.unit - self.height / 2;
+            x: (27 + tile.x-now) * root.unit - self.width / 2;
+            y: (36 + tile.y-now) * root.unit - self.height / 2;
         }
 
         Eye {
@@ -228,8 +246,9 @@ export component Mascot inherits Rectangle {
             size: tile.size-now;
             shape: root.pose.shape;
             mirrored: true;
-            x: (64 + tile.x-now) * root.unit - self.width / 2;
-            y: (32 + tile.y-now) * root.unit - self.height / 2;
+            light: #ff9450;
+            x: (69 + tile.x-now) * root.unit - self.width / 2;
+            y: (36 + tile.y-now) * root.unit - self.height / 2;
         }
     }
 }

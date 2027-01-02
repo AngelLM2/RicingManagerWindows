@@ -1,12 +1,16 @@
-# Ricing Manager for Windows
+<p align="center"><img src="docs/images/mira.svg" width="150" alt="Mira"></p>
+
+<h1 align="center">Mira</h1>
+
+<p align="center">Ricing para Windows: barras, wallpapers, cores, widgets e bichinhos, com volta. · Ricing for Windows, and the way back.</p>
 
 > 🇧🇷 [Português](#português) · 🇺🇸 [English](#english)
 
-[![Release](https://img.shields.io/github/v/release/AngelLM2/RicingManagerWindows?label=vers%C3%A3o&color=2ea44f)](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)
-[![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2ea44f)](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)
+[![Release](https://img.shields.io/github/v/release/AngelLM2/Mira?label=vers%C3%A3o&color=2ea44f)](https://github.com/AngelLM2/Mira/releases/latest)
+[![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2ea44f)](https://github.com/AngelLM2/Mira/releases/latest)
 [![GPLv3](https://img.shields.io/badge/licen%C3%A7a-GPLv3-2ea44f)](LICENSE)
 
-**[⬇ Baixar / Download](https://github.com/AngelLM2/RicingManagerWindows/releases/latest)** · `RicingManager-<versão>-setup.exe`
+**[⬇ Baixar / Download](https://github.com/AngelLM2/Mira/releases/latest)** · `Mira-<versão>-setup.exe`
 
 ![A tela inteira / The whole screen](docs/images/tela-inteira.jpg)
 
@@ -31,6 +35,10 @@
 ![Os gatos / The cats](docs/images/gatos.webp)
 
 ![Os amigos do mouse / The mouse's friends](docs/images/amigos.webp)
+
+**v4.0.0 — agora é Mira.** O Ricing Manager mudou de nome e de rosto. Mira é uma estrela dupla, uma branca e uma grande, laranja, que muda de brilho sozinha: por isso o M de dois olhos, um deles a estrela, que na sua barra pega a cor do seu visual. Quem já tinha o programa não perde nada, e a versão nova chega sozinha. E no Discord dá para escolher também o nome da atividade e há quanto tempo.
+
+**v4.0.0 — it is Mira now.** Ricing Manager has a new name and a new face. Mira is a double star, a white one and a large orange one whose light comes and goes by itself: hence the M with two eyes, one of them the star, which takes your look's color on your bar. Whoever had the app loses nothing, and the new version comes by itself. And in Discord the name of the activity, and since when, are yours to choose too.
 
 **v3.4.0 — do seu tamanho.** Puxe qualquer widget pela borda e ele estica; tarefas, hábitos e recados rolam. Os bichinhos ficaram maiores, andam de verdade e pulam em cima do que você clica, há quatro criaturas novas (Brasa, Maré, Broto e Faísca), e dá para usar um modelo 3D seu. Um cronômetro de estudo com matérias, que conta no Toggl e mostra no Discord o que você escrever. Wallpapers de vídeo com som, a escolha da placa de vídeo, os plugins refeitos, e tudo cabe em qualquer tamanho de janela.
 
@@ -78,7 +86,7 @@ Planejamento completo: [docs/README.md](docs/README.md).
 
 ### Instalar
 
-Baixe o `RicingManager-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Ricing Manager` e os seus dados para `%LOCALAPPDATA%\RicingManagerWindows`. Funciona no Windows 11 e no Windows 10 (versão 2004 ou mais nova, 64 bits); no 10, os cantos, as bordas e o Mica das janelas dos outros apps ficam de fora, porque só o 11 os desenha. Ele já traz dezesseis **looks oficiais** (o formato se chama `rice`), com arte original feita por código (nada baixado):
+Baixe o `Mira-<versão>-setup.exe` no [último release](https://github.com/AngelLM2/Mira/releases/latest) e rode: sem admin, os programas vão para `%LOCALAPPDATA%\Programs\Mira` e os seus dados para `%LOCALAPPDATA%\Mira`. Funciona no Windows 11 e no Windows 10 (versão 2004 ou mais nova, 64 bits); no 10, os cantos, as bordas e o Mica das janelas dos outros apps ficam de fora, porque só o 11 os desenha. Ele já traz dezesseis **looks oficiais** (o formato se chama `rice`), com arte original feita por código (nada baixado):
 
 - **Aero Morning:** Frutiger Aero: vidro com brilho, um lago limpo com torres de vidro ao fundo, orvalho na grama e bolhas subindo, com ícones e sons no mesmo clima.
 - **Moonlit Lake:** um lago ao luar, um lampião na ponta do píer e vaga-lumes; vidro, corações de cursor e uma gata siamesa.
@@ -102,7 +110,7 @@ Para desinstalar (Configurações → Apps): ele pergunta se você quer o visual
 
 ### A janela de configurações (v1.0)
 
-`rmw-settings.exe` abre a janela do Ricing Manager, em pt-BR ou inglês. Ela veste o rice: as cores são as dele, claras ou escuras.
+`rmw-settings.exe` abre a janela do Mira, em pt-BR ou inglês. Ela veste o rice: as cores são as dele, claras ou escuras.
 
 - **Início:** o rice numa prévia da área de trabalho, um interruptor para cada parte dele (barra, widgets, pet, ilha, wallpaper, cursores, cores, janelas dos apps, ícones, sons, tela de bloqueio), os outros a um clique (nada muda até aplicar), "Testar", "Desfazer", "Voltar ao meu Windows" e o histórico.
 - **Rices:** aplicar, editar, duplicar, compartilhar (um arquivo `.rice`), importar um `.rice`, salvar o visual atual como um rice, adicionar uma pasta.
@@ -165,22 +173,22 @@ backdrop = "mica"
 ```
 
 ```powershell
-rmw validate .\tokyo-night     # confere o rice (erros com linha e coluna)
-rmw apply .\tokyo-night        # aplica; tudo o que muda fica guardado
-rmw history                    # o que foi feito
-rmw restore --snapshot 3       # volta a antes da operação 3
-rmw restore --original         # volta ao Windows de antes do primeiro apply
-rmw export .\meu-visual        # salva o visual atual como um rice
-rmw pack .\tokyo-night        # faz o tokyo-night.rice para compartilhar
-rmw import .\amigo.rice        # adiciona um rice compartilhado à biblioteca (conferido num processo à parte)
-rmw monitors                   # monitores e suas chaves (para match = "edid:...")
-rmw apps                       # apps instalados e seus ids (para launch.app)
-rmw status                     # o que está gerenciado, agendamento, atalhos, modo seguro
+mira validate .\tokyo-night     # confere o rice (erros com linha e coluna)
+mira apply .\tokyo-night        # aplica; tudo o que muda fica guardado
+mira history                    # o que foi feito
+mira restore --snapshot 3       # volta a antes da operação 3
+mira restore --original         # volta ao Windows de antes do primeiro apply
+mira export .\meu-visual        # salva o visual atual como um rice
+mira pack .\tokyo-night        # faz o tokyo-night.rice para compartilhar
+mira import .\amigo.rice        # adiciona um rice compartilhado à biblioteca (conferido num processo à parte)
+mira monitors                   # monitores e suas chaves (para match = "edid:...")
+mira apps                       # apps instalados e seus ids (para launch.app)
+mira status                     # o que está gerenciado, agendamento, atalhos, modo seguro
 ```
 
 Ajustes que você mudar por conta própria depois de aplicar deixam de seguir o rice (o seu ajuste fica) e não são desfeitos por engano (use `--force` para restaurar mesmo assim). O formato completo está no [doc 03 §6](docs/03-arquitetura.md).
 
-**Atalhos e regras** ficam em `%LOCALAPPDATA%\RicingManagerWindows\config\settings.toml` (lido de novo assim que você salva):
+**Atalhos e regras** ficam em `%LOCALAPPDATA%\Mira\config\settings.toml` (lido de novo assim que você salva):
 
 ```toml
 [core]
@@ -218,11 +226,11 @@ app = "Calculator.exe"       # também class = "..." e title = "..."
 do = "float"                 # float | ignore | workspace (com workspace = N)
 ```
 
-Ações: `rice.apply`, `rice.undo`, `restore.original`, `appearance.toggle`, `appearance.dark`, `appearance.light`, `bar.toggle`, `bar.on`, `bar.off`, `wallpaper.next`, `launch.app` (com `app = "<id>"`, de `rmw apps`) — e as dos plugins, como `<id do plugin>:<ação>`. O ícone fica na bandeja, perto do relógio: um clique abre a janela; o botão direito tem "Iniciar com o Windows". Quem quiser que nada fique rodando sem atalhos, regras ou agendamento usa `keep_in_tray = false` (Configurações).
+Ações: `rice.apply`, `rice.undo`, `restore.original`, `appearance.toggle`, `appearance.dark`, `appearance.light`, `bar.toggle`, `bar.on`, `bar.off`, `wallpaper.next`, `launch.app` (com `app = "<id>"`, de `mira apps`) — e as dos plugins, como `<id do plugin>:<ação>`. O ícone fica na bandeja, perto do relógio: um clique abre a janela; o botão direito tem "Iniciar com o Windows". Quem quiser que nada fique rodando sem atalhos, regras ou agendamento usa `keep_in_tray = false` (Configurações).
 
 ```powershell
-rmw autostart on               # iniciar com o Windows (desligado até você pedir)
-rmw settings reload            # relê o settings.toml
+mira autostart on               # iniciar com o Windows (desligado até você pedir)
+mira settings reload            # relê o settings.toml
 ```
 
 Se o app parar inesperadamente 3 vezes seguidas ao iniciar (ou com `Shift` pressionado no logon), ele abre no **modo seguro**: nada é aplicado automaticamente e "Restaurar Windows original" fica à mão.
@@ -247,9 +255,9 @@ right = ["tray", "media", "cpu", "memory", "network", "volume", "battery", "noti
          { id = "clock", format = "%d/%m/%Y" }]
 ```
 
-O `tray` é a bandeja do sistema: os ícones dos apps (Discord, Steam, OneDrive…), com clique, menu e dica, num painel que uma seta abre por cima da barra (`show = "promoted"` deixa na barra os que o Windows mostra na dele; `show = "all"`, todos). Cada janela aparece com o ícone do app, colorido, e um destaque desliza até a da frente; o título da janela fica na dica do mouse. `{ id = "dock", icons = "line" }` troca por ícones de linha na cor da barra, e `labels = true` mostra o nome do app da frente (vale também para o `windows`). O `network` é só o ícone, Wi-Fi ou cabo; `label = true` mostra a velocidade. O volume e a bateria também são só o desenho: o número aparece ao passar o mouse (`label = true` deixa sempre). O relógio põe a data ao lado da hora (`date = ""` tira). Salvar o `rice.toml` atualiza a barra na hora. **Usar a barra do Windows**, no menu do botão direito, tira a barra de vez (volta no interruptor do Início). Se algo der errado, **Ctrl+Alt+Win+T** desliga a barra e traz a do Windows de volta (`rmw action bar.on` religa). Se a barra travar ou cair, a do Windows volta em menos de um segundo.
+O `tray` é a bandeja do sistema: os ícones dos apps (Discord, Steam, OneDrive…), com clique, menu e dica, num painel que uma seta abre por cima da barra (`show = "promoted"` deixa na barra os que o Windows mostra na dele; `show = "all"`, todos). Cada janela aparece com o ícone do app, colorido, e um destaque desliza até a da frente; o título da janela fica na dica do mouse. `{ id = "dock", icons = "line" }` troca por ícones de linha na cor da barra, e `labels = true` mostra o nome do app da frente (vale também para o `windows`). O `network` é só o ícone, Wi-Fi ou cabo; `label = true` mostra a velocidade. O volume e a bateria também são só o desenho: o número aparece ao passar o mouse (`label = true` deixa sempre). O relógio põe a data ao lado da hora (`date = ""` tira). Salvar o `rice.toml` atualiza a barra na hora. **Usar a barra do Windows**, no menu do botão direito, tira a barra de vez (volta no interruptor do Início). Se algo der errado, **Ctrl+Alt+Win+T** desliga a barra e traz a do Windows de volta (`mira action bar.on` religa). Se a barra travar ou cair, a do Windows volta em menos de um segundo.
 
-O botão direito na barra tem **Personalizar**: arraste as peças, puxe a borda para engrossar, leve a barra para outro lado. O que você muda na tela vai para o `rice.toml` do visual aplicado, só as chaves mudadas. Se a barra esconde a do Windows, o botão e a tecla do Windows abrem o Iniciar do Ricing Manager. Para fixar um app nele, clique no app com o botão direito.
+O botão direito na barra tem **Personalizar**: arraste as peças, puxe a borda para engrossar, leve a barra para outro lado. O que você muda na tela vai para o `rice.toml` do visual aplicado, só as chaves mudadas. Se a barra esconde a do Windows, o botão e a tecla do Windows abrem o Iniciar do Mira. Para fixar um app nele, clique no app com o botão direito.
 
 **Widgets, pet, ilha e cursores** — tudo no mesmo arquivo, nas cores da paleta:
 
@@ -296,15 +304,15 @@ fallback_image = "assets/loop.jpg"   # o wallpaper do Windows por baixo do víde
 fit = "fill"
 ```
 
-Pausado, o vídeo não gasta CPU; depois de 2 minutos pausado, a memória dele é liberada e a imagem de reserva aparece. Se o processo do vídeo cair ou travar, ele volta sozinho em segundos — e a imagem de reserva está sempre por baixo. `rmw status` mostra o que toca em cada monitor e, se algo não toca, por quê.
+Pausado, o vídeo não gasta CPU; depois de 2 minutos pausado, a memória dele é liberada e a imagem de reserva aparece. Se o processo do vídeo cair ou travar, ele volta sozinho em segundos — e a imagem de reserva está sempre por baixo. `mira status` mostra o que toca em cada monitor e, se algo não toca, por quê.
 
 **Plugins** — widgets da barra, skins, tweaks, ações e regras feitos pela comunidade. Scripts em Luau rodam isolados num processo próprio, só com as permissões que você aprovou; a barra e o core nunca executam código de plugin.
 
 ```powershell
-rmw plugin install .\now-playing     # mostra o que o plugin pede e pergunta (pasta ou .rmwp)
-rmw plugin list                      # instalados, aprovados, ligados, parados
-rmw plugin new widget .\meu-widget   # um plugin novo, com os tipos para o editor
-rmw plugin dev .\meu-widget          # roda da pasta, recarrega ao salvar, mostra o log
+mira plugin install .\now-playing     # mostra o que o plugin pede e pergunta (pasta ou .rmwp)
+mira plugin list                      # instalados, aprovados, ligados, parados
+mira plugin new widget .\meu-widget   # um plugin novo, com os tipos para o editor
+mira plugin dev .\meu-widget          # roda da pasta, recarrega ao salvar, mostra o log
 ```
 
 ```toml
@@ -347,7 +355,7 @@ Browse the [English documentation](docs/en/README.md); the original planning his
 
 ### Install
 
-Get `RicingManager-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/RicingManagerWindows/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Ricing Manager`, your data to `%LOCALAPPDATA%\RicingManagerWindows`. It runs on Windows 11 and on Windows 10 (version 2004 or newer, 64-bit); on 10, the corners, borders and Mica of other apps' windows stay out, because only 11 draws them. It brings sixteen **official looks** (the format is called `rice`), with original art made by code (nothing downloaded):
+Get `Mira-<version>-setup.exe` from the [latest release](https://github.com/AngelLM2/Mira/releases/latest) and run it: no admin rights; the programs go to `%LOCALAPPDATA%\Programs\Mira`, your data to `%LOCALAPPDATA%\Mira`. It runs on Windows 11 and on Windows 10 (version 2004 or newer, 64-bit); on 10, the corners, borders and Mica of other apps' windows stay out, because only 11 draws them. It brings sixteen **official looks** (the format is called `rice`), with original art made by code (nothing downloaded):
 
 - **Aero Morning:** Frutiger Aero: glossy glass, a clean lake with glass towers across it, dew on the grass and bubbles rising, with icons and sounds to match.
 - **Moonlit Lake:** a lake by moonlight, a lantern at the end of the pier and fireflies; glass, hearts for pointers and a siamese cat.
@@ -371,7 +379,7 @@ Uninstalling (Settings → Apps) asks whether to bring back the Windows look you
 
 ### The settings window (v1.0)
 
-`rmw-settings.exe` opens Ricing Manager's window, in the applied rice's colors, in English or Portuguese. Home shows the applied rice, what is managed, Undo, Restore the original Windows and the history; Rices applies, edits, duplicates, shares (a `.rice` file), imports a `.rice` and saves your current look as a rice. Colors (with the look of other apps' windows), Wallpaper, Cursors, Sounds, Icons, Lock screen and Plugins change the chosen rice; the files you pick are copied into it, so it stays whole and shareable. On the screen has the bar, the widgets, the pet and the island, and the friend of the mouse, which is yours and stays with any look: "Edit on the screen" opens the panel over the bar itself, and the numbers are under More options. Hotkeys and rules include `Open an app` (`launch.app`, picked from the installed apps); Diagnostics shows processes, memory, recent problems and makes a support bundle. Closing the window ends the process.
+`rmw-settings.exe` opens Mira's window, in the applied rice's colors, in English or Portuguese. Home shows the applied rice, what is managed, Undo, Restore the original Windows and the history; Rices applies, edits, duplicates, shares (a `.rice` file), imports a `.rice` and saves your current look as a rice. Colors (with the look of other apps' windows), Wallpaper, Cursors, Sounds, Icons, Lock screen and Plugins change the chosen rice; the files you pick are copied into it, so it stays whole and shareable. On the screen has the bar, the widgets, the pet and the island, and the friend of the mouse, which is yours and stays with any look: "Edit on the screen" opens the panel over the bar itself, and the numbers are under More options. Hotkeys and rules include `Open an app` (`launch.app`, picked from the installed apps); Diagnostics shows processes, memory, recent problems and makes a support bundle. Closing the window ends the process.
 
 `rmw-files.exe` (**Files**, in the Start menu) is our own window for files, dressed in the applied look: large icons or a list, search, drag and drop, the Recycle Bin with undo. Our bar, our Start and Win+E open folders in it; in Settings, "Open folders in our own window" goes back to Windows' own, which is not changed.
 
@@ -380,31 +388,31 @@ Uninstalling (Settings → Apps) asks whether to bring back the Windows look you
 A rice is a folder with a `rice.toml` (example above) and its files.
 
 ```powershell
-rmw validate .\tokyo-night     # check a rice (errors with line and column)
-rmw apply .\tokyo-night        # apply it; everything it changes is recorded
-rmw history                    # what was done
-rmw restore --snapshot 3       # back to before operation 3
-rmw restore --original         # back to the Windows you had before the first apply
-rmw export .\my-look           # save the current look as a rice
-rmw pack .\tokyo-night        # make tokyo-night.rice to share
-rmw import .\friend.rice       # add a shared rice to your library (checked in a process of its own)
-rmw monitors                   # monitors and their keys (for match = "edid:...")
-rmw apps                       # installed apps and their ids (for launch.app)
-rmw status                     # what is managed, schedule, hotkeys, safe mode
+mira validate .\tokyo-night     # check a rice (errors with line and column)
+mira apply .\tokyo-night        # apply it; everything it changes is recorded
+mira history                    # what was done
+mira restore --snapshot 3       # back to before operation 3
+mira restore --original         # back to the Windows you had before the first apply
+mira export .\my-look           # save the current look as a rice
+mira pack .\tokyo-night        # make tokyo-night.rice to share
+mira import .\friend.rice       # add a shared rice to your library (checked in a process of its own)
+mira monitors                   # monitors and their keys (for match = "edid:...")
+mira apps                       # installed apps and their ids (for launch.app)
+mira status                     # what is managed, schedule, hotkeys, safe mode
 ```
 
 Settings you change yourself after applying stop following the rice (your change stays) and are not undone by mistake (`--force` restores them anyway).
 
-**Hotkeys and rules** live in `%LOCALAPPDATA%\RicingManagerWindows\config\settings.toml` (example above; re-read as soon as you save it). Actions: `rice.apply`, `rice.undo`, `restore.original`, `appearance.toggle`, `appearance.dark`, `appearance.light`, `bar.toggle`, `bar.on`, `bar.off`, `wallpaper.next`, `launch.app` (with `app = "<id>"`, from `rmw apps`) — and plugins' own, as `<plugin id>:<action>`. Its icon stays in the tray, next to the clock: a click opens the window; the right click has "Start with Windows". For nothing to keep running without hotkeys, rules or a schedule, use `keep_in_tray = false` (Settings).
+**Hotkeys and rules** live in `%LOCALAPPDATA%\Mira\config\settings.toml` (example above; re-read as soon as you save it). Actions: `rice.apply`, `rice.undo`, `restore.original`, `appearance.toggle`, `appearance.dark`, `appearance.light`, `bar.toggle`, `bar.on`, `bar.off`, `wallpaper.next`, `launch.app` (with `app = "<id>"`, from `mira apps`) — and plugins' own, as `<plugin id>:<action>`. Its icon stays in the tray, next to the clock: a click opens the window; the right click has "Start with Windows". For nothing to keep running without hotkeys, rules or a schedule, use `keep_in_tray = false` (Settings).
 
 ```powershell
-rmw autostart on               # start with Windows (off until you ask)
-rmw settings reload            # re-read settings.toml
+mira autostart on               # start with Windows (off until you ask)
+mira settings reload            # re-read settings.toml
 ```
 
 If the app stops unexpectedly 3 starts in a row (or `Shift` is held at sign-in), it opens in **safe mode**: nothing is applied automatically and "Restore original Windows" is at hand.
 
-**A taskbar of your own** — as many as you like, on any edge and monitor, any size: see the `[[bar]]` example above (widgets: `start`, `windows`, `desktops`, `workspaces` — the tiling's, below —, `tray` — the system tray, with the apps' icons, clicks, menus and tips, in a panel a chevron opens over the bar (`show = "promoted"` or `"all"` keep icons in the bar) —, `clock`, `media`, `cpu`, `memory`, `network`, `volume`, `battery`, `notifications`, `dock` — pinned and open apps, icons that grow under the mouse —, `spacer`, `separator` and `text` — your own text or Fluent icon, which can open an app). A window shows its app's icon in its own colors, and a highlight slides to the one in front; the window's title is the tip. `icons = "line"` draws them all in the bar's color, and `labels = true` adds the name of the app in front (`dock` takes them too). `network` is an icon, Wi-Fi or cable (`label = true` adds the speed), and the clock has the date beside it (`date = ""` for none). Ready-made styles: `style = "windows" | "dock" | "island" | "status" | "side"` (what the bar writes itself wins), and `length = "auto"` for a bar as long as what it shows. Bars slide in, and auto-hidden bars slide away (unless Windows' animation effects are off). **A Start menu of your own**: when a bar hides Windows' taskbar, its Start button and the Win key open Ricing Manager's Start (all apps and an instant search, your pinned apps — right click an app to pin it —, your folders, Settings and the power buttons, in the rice's colors); every Win+key shortcut stays Windows', and `[start] menu = "windows"` or the switch in Settings brings Windows' back. For Windows' own Start, a rice can choose its layout and hide the recent files and tips. Saving `rice.toml` updates it live. If anything goes wrong, **Ctrl+Alt+Win+T** turns the bar off and brings Windows' taskbar back (`rmw action bar.on` turns it on again); if the bar hangs or crashes, Windows' taskbar is back in under a second.
+**A taskbar of your own** — as many as you like, on any edge and monitor, any size: see the `[[bar]]` example above (widgets: `start`, `windows`, `desktops`, `workspaces` — the tiling's, below —, `tray` — the system tray, with the apps' icons, clicks, menus and tips, in a panel a chevron opens over the bar (`show = "promoted"` or `"all"` keep icons in the bar) —, `clock`, `media`, `cpu`, `memory`, `network`, `volume`, `battery`, `notifications`, `dock` — pinned and open apps, icons that grow under the mouse —, `spacer`, `separator` and `text` — your own text or Fluent icon, which can open an app). A window shows its app's icon in its own colors, and a highlight slides to the one in front; the window's title is the tip. `icons = "line"` draws them all in the bar's color, and `labels = true` adds the name of the app in front (`dock` takes them too). `network` is an icon, Wi-Fi or cable (`label = true` adds the speed), and the clock has the date beside it (`date = ""` for none). Ready-made styles: `style = "windows" | "dock" | "island" | "status" | "side"` (what the bar writes itself wins), and `length = "auto"` for a bar as long as what it shows. Bars slide in, and auto-hidden bars slide away (unless Windows' animation effects are off). **A Start menu of your own**: when a bar hides Windows' taskbar, its Start button and the Win key open Mira's Start (all apps and an instant search, your pinned apps — right click an app to pin it —, your folders, Settings and the power buttons, in the rice's colors); every Win+key shortcut stays Windows', and `[start] menu = "windows"` or the switch in Settings brings Windows' back. For Windows' own Start, a rice can choose its layout and hide the recent files and tips. Saving `rice.toml` updates it live. If anything goes wrong, **Ctrl+Alt+Win+T** turns the bar off and brings Windows' taskbar back (`mira action bar.on` turns it on again); if the bar hangs or crashes, Windows' taskbar is back in under a second.
 
 **Changing it on the screen** — a right click on the bar has **Customize**: drag its pieces, pull its edge to make it thicker, carry it to another side. What changes goes into the applied rice's `rice.toml`, only the keys that changed.
 
@@ -415,9 +423,9 @@ the windows of apps running as administrator too (Windows asks for your permissi
 
 **Live wallpapers** — a picture, a video or a color with effects (brightness, contrast, saturation, hue, blur, parallax that follows the mouse, a slow zoom, a vignette, a video's speed) and particle layers (sparkles, stars, snow, rain, petals, fireflies, magic dust, music notes, hearts, bubbles), drawn behind the desktop icons: `effects = { ... }` and `particles = [ ... ]` in a `[[wallpaper.monitor]]`. A still picture costs nothing once drawn. **Wallpaper Engine**: the settings list the wallpapers Wallpaper Engine has on this computer (videos play as they are; scenes use their picture); a rice that uses one is for this computer only (`shareable = false`) and is never packed.
 
-**Video wallpapers** — MP4 or WebM (H.264; HEVC/AV1 with the Microsoft Store extension installed) behind the desktop icons, per monitor, decoded by the GPU: `kind = "video"` with a `fallback_image` in a `[[wallpaper.monitor]]` (example above), and a `[wallpaper.policy]` to pause on fullscreen apps, on battery or when the desktop is covered, with an FPS limit. Paused, it costs no CPU; paused for 2 minutes, its memory is freed and the fallback image shows. If the video process crashes or hangs it comes back by itself in seconds, and the fallback image is always underneath. `rmw status` shows what plays on each monitor and, when something does not, why.
+**Video wallpapers** — MP4 or WebM (H.264; HEVC/AV1 with the Microsoft Store extension installed) behind the desktop icons, per monitor, decoded by the GPU: `kind = "video"` with a `fallback_image` in a `[[wallpaper.monitor]]` (example above), and a `[wallpaper.policy]` to pause on fullscreen apps, on battery or when the desktop is covered, with an FPS limit. Paused, it costs no CPU; paused for 2 minutes, its memory is freed and the fallback image shows. If the video process crashes or hangs it comes back by itself in seconds, and the fallback image is always underneath. `mira status` shows what plays on each monitor and, when something does not, why.
 
-**Plugins** — bar widgets, skins, tweaks, actions and rules made by the community. Luau scripts run isolated in a process of their own, with only the permissions you approved; the bar and the core never run plugin code. `rmw plugin install <folder or .rmwp>` shows what a plugin asks for and asks you; `rmw plugin new widget <folder>` starts one (with the API's types for your editor) and `rmw plugin dev <folder>` runs it from the folder, reloading on save. A rice asks for plugins in `[plugins] requires` and puts widgets in a `[[bar]]` by their id. Fifteen come with the app, in [`plugins/examples`](plugins/examples); the plugin author's guide (in Portuguese) is in [docs/plugins](docs/plugins/README.md).
+**Plugins** — bar widgets, skins, tweaks, actions and rules made by the community. Luau scripts run isolated in a process of their own, with only the permissions you approved; the bar and the core never run plugin code. `mira plugin install <folder or .rmwp>` shows what a plugin asks for and asks you; `mira plugin new widget <folder>` starts one (with the API's types for your editor) and `mira plugin dev <folder>` runs it from the folder, reloading on save. A rice asks for plugins in `[plugins] requires` and puts widgets in a `[[bar]]` by their id. Fifteen come with the app, in [`plugins/examples`](plugins/examples); the plugin author's guide (in Portuguese) is in [docs/plugins](docs/plugins/README.md).
 
 ### Build
 

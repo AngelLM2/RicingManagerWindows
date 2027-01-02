@@ -1,4 +1,4 @@
-// rmw-settings.exe — the settings and gallery of Ricing Manager (docs/04 M7):
+// rmw-settings.exe — the settings and gallery of Mira (docs/04 M7):
 //   rmw-settings [--data-dir <folder>]
 // One window, one instance: starting it again brings the window to the front. A client of
 // rmw-core (started when needed); closing the window ends the process and frees all it held.

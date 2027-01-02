@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.ember-pulse"
 name        = "Ember Pulse"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "Embers going up and down like a slow song, red to gold, in the Gruvbox colors, with a sword to point with and an orange cat."

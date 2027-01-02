@@ -47,7 +47,7 @@ version     = "0.1.0"
 api         = "^1.0"
 authors     = ["you"]
 license     = "MIT"
-description = "An action for hotkeys, rules and the CLI: rmw action {id}:toggle"
+description = "An action for hotkeys, rules and the CLI: mira action {id}:toggle"
 kind        = ["action"]
 
 [permissions]

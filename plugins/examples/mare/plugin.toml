@@ -3,11 +3,11 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.mare"
 name        = "Maré"
-version     = "1.0.0"
+version     = "1.0.1"
 api         = "^1.0"
 authors     = ["AngelLM2"]
 license     = "GPL-3.0-or-later"
-homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
+homepage    = "https://github.com/AngelLM2/Mira"
 description = "Maré, the capybara of water, lives on your bar: it walks, sits, and jumps when you click it."
 category    = "creatures"
 kind        = ["bar.widget"]

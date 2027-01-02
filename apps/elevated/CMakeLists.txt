@@ -1,4 +1,4 @@
-# rmw-elevated.exe — Ricing Manager's administrator part (doc 10 §4.1, ADR-0021): started through the
+# rmw-elevated.exe — Mira's administrator part (doc 10 §4.1, ADR-0021): started through the
 # UAC for one operation, a closed list of commands, nothing from the caller ever a registry key or a
 # destination path. Today: the folder and drive icons of the whole PC (HKLM Shell Icons).
 

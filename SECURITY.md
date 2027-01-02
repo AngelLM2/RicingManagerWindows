@@ -1,6 +1,6 @@
 # Security policy
 
-Ricing Manager for Windows changes system settings and loads content made by other people (rices and plugins), so security reports are taken seriously.
+Mira changes system settings and loads content made by other people (rices and plugins), so security reports are taken seriously.
 
 ## Supported versions
 

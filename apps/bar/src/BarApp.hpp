@@ -175,7 +175,7 @@ private:
     void trayAction(const bar::bridge::Action& action);
     void watchTray(bool wanted);
     void provideTray();
-    // Ricing Manager's Start (M11): next to the bar the click came from, or the main one (Win key).
+    // Mira's Start (M11): next to the bar the click came from, or the main one (Win key).
     void openStart(bool fromKey);
 
     Win32Platform* m_loop;

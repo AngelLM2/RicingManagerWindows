@@ -211,3 +211,37 @@ export component RmwScroll inherits Rectangle {
 export component ListView inherits RmwScroll {
     @children
 }
+
+// The head of the app's mark: an M with room for two eyes, 96 by 66 `unit`s. Nothing of it lies over itself: its edge
+// may be see-through.
+component RmwHead inherits Rectangle {
+    in property <length> unit;
+    in property <color> ink: #050507;
+    in property <color> edge: transparent;
+    property <length> line: 1px;
+    width: 96 * root.unit;
+    height: 66 * root.unit;
+    for layer in 2: Rectangle {
+        property <length> off: layer * root.line;
+        property <color> paint: layer == 0 ? root.edge : root.ink;
+        for side in 2: Rectangle {
+            x: (side == 0 ? 0 : 42) * root.unit + parent.off;
+            y: parent.off;
+            width: 54 * root.unit - 2 * parent.off;
+            height: 27 * root.unit - parent.off;
+            border-top-left-radius: self.height;
+            border-top-right-radius: self.height;
+            background: parent.paint;
+        }
+        Rectangle {
+            x: parent.off;
+            y: 27 * root.unit;
+            width: parent.width - 2 * parent.off;
+            height: parent.height - self.y - parent.off;
+            border-bottom-left-radius: 14 * root.unit - parent.off;
+            border-bottom-right-radius: 14 * root.unit - parent.off;
+            background: parent.paint;
+        }
+    }
+    @children
+}

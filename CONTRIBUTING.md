@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping! Ricing Manager for Windows is GPL-3.0-or-later. By contributing you agree that your contribution is licensed under the same terms.
+Thanks for helping! Mira is GPL-3.0-or-later. By contributing you agree that your contribution is licensed under the same terms.
 
 ## Ways to contribute
 

@@ -39,7 +39,7 @@ Result<void> askOnce(const HttpTarget& target, std::uint64_t maxBytes, const Tak
 {
     // Only the app's name: nothing about the person or the PC. The tests' server is this PC: no proxy.
     const Internet session(WinHttpOpen(
-        L"RicingManager", target.secure ? WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY : WINHTTP_ACCESS_TYPE_NO_PROXY,
+        L"Mira", target.secure ? WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY : WINHTTP_ACCESS_TYPE_NO_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session)
     {

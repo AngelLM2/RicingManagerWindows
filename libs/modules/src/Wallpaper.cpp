@@ -34,7 +34,7 @@ constexpr std::string_view kDesktopKey = R"(Control Panel\Desktop)";
 constexpr std::string_view kWallPaperField = "wallPaperValue";
 constexpr std::string_view kWhateverWindowsWrites = "windows";
 // Settings' recent pictures (Explorer\Wallpapers\BackgroundHistoryPath0..4): Windows adds every picture set,
-// ours too, and they would point at nothing once Ricing Manager's data is gone. A restore puts the list back.
+// ours too, and they would point at nothing once Mira's data is gone. A restore puts the list back.
 constexpr std::string_view kWallpapersKey = R"(Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers)";
 constexpr std::string_view kHistoryField = "history";
 constexpr int kHistoryLength = 5;
@@ -500,7 +500,7 @@ Result<void> WallpaperLogic::internalize(Json& state, engine::IAssetSink& assets
             continue;
         }
         // The user's path stays (a restore names their file again, never our store, which goes when
-        // Ricing Manager is uninstalled), with the copy beside it for when the file is gone. Windows'
+        // Mira is uninstalled), with the copy beside it for when the file is gone. Windows'
         // own copy (`ext`: the original was gone already) changes with every wallpaper: only ours lasts.
         value["copy"] = utf8Path(*stored);
         if (!extension.empty())

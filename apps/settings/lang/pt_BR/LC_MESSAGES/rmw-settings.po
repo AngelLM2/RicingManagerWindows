@@ -53,11 +53,11 @@ msgstr "Removido: {}"
 msgid "Support bundle ready in {}"
 msgstr "Pacote de suporte pronto em {}"
 
-msgid "Connecting to Ricing Manager…"
-msgstr "Conectando ao Ricing Manager…"
+msgid "Connecting to Mira…"
+msgstr "Conectando ao Mira…"
 
-msgid "Ricing Manager's core is not running: {}"
-msgstr "O núcleo do Ricing Manager não está rodando: {}"
+msgid "Mira's core is not running: {}"
+msgstr "O núcleo do Mira não está rodando: {}"
 
 msgid "Copying into the rice: {}…"
 msgstr "Copiando para o look: {}…"
@@ -74,14 +74,14 @@ msgstr "Desfazer"
 msgid "Close the message"
 msgstr "Fechar a mensagem"
 
-msgid "Ricing Manager"
-msgstr "Ricing Manager"
+msgid "Mira"
+msgstr "Mira"
 
 msgid "Screen"
 msgstr "Tela"
 
-msgid "What Ricing Manager puts on it."
-msgstr "O que o Ricing Manager põe nela."
+msgid "What Mira puts on it."
+msgstr "O que o Mira põe nela."
 
 msgid "Bar"
 msgstr "Barra"
@@ -143,8 +143,8 @@ msgstr "Seu Windows original está salvo"
 msgid "Your Windows is saved before the first change"
 msgstr "Seu Windows é salvo antes da primeira mudança"
 
-msgid "Waiting for Ricing Manager's core."
-msgstr "Esperando o núcleo do Ricing Manager."
+msgid "Waiting for Mira's core."
+msgstr "Esperando o núcleo do Mira."
 
 msgid "Your original Windows is saved, taken {}."
 msgstr "Seu Windows original está salvo, de {}."
@@ -269,8 +269,8 @@ msgstr "Modo claro/escuro e destaque"
 msgid "Windows' taskbar"
 msgstr "Barra de tarefas do Windows"
 
-msgid "Ricing Manager's bar"
-msgstr "Barra do Ricing Manager"
+msgid "Mira's bar"
+msgstr "Barra do Mira"
 
 msgid "Tweaks from plugins"
 msgstr "Ajustes de plugins"
@@ -1049,8 +1049,8 @@ msgstr "O desenho dele tem um erro, e a barra o deixou de fora."
 msgid "Some of its files are missing or damaged."
 msgstr "Alguns arquivos dele sumiram ou estão com defeito."
 
-msgid "It was made for another version of Ricing Manager."
-msgstr "Foi feito para outra versão do Ricing Manager."
+msgid "It was made for another version of Mira."
+msgstr "Foi feito para outra versão do Mira."
 
 msgid "What it asks for cannot be read, so it cannot be allowed."
 msgstr "Não dá para ler o que ele pede, então não dá para permitir."
@@ -1319,8 +1319,8 @@ msgstr "{} (cópia)"
 msgid "Something it needs is not there."
 msgstr "Falta alguma coisa de que ele precisa."
 
-msgid "Ricing Manager is still busy with the last change. Try again in a moment."
-msgstr "O Ricing Manager ainda está terminando a última mudança. Tente de novo daqui a pouco."
+msgid "Mira is still busy with the last change. Try again in a moment."
+msgstr "O Mira ainda está terminando a última mudança. Tente de novo daqui a pouco."
 
 msgid "Windows took too long to answer."
 msgstr "O Windows demorou demais para responder."
@@ -1466,8 +1466,8 @@ msgstr "Janelas dos outros apps"
 msgid "Only Windows 11 draws these. The rice keeps them for computers that have it."
 msgstr "Só o Windows 11 desenha isto. O look guarda para os computadores que têm."
 
-msgid "Windows 11 draws these for every app; Ricing Manager sets them while it runs."
-msgstr "O Windows 11 desenha isso em todo app; o Ricing Manager ajusta enquanto está aberto."
+msgid "Windows 11 draws these for every app; Mira sets them while it runs."
+msgstr "O Windows 11 desenha isso em todo app; o Mira ajusta enquanto está aberto."
 
 msgid "Corners"
 msgstr "Cantos"
@@ -1550,8 +1550,8 @@ msgstr "Programas que ficam como estão"
 msgid "Their file names, separated by commas."
 msgstr "Os nomes dos arquivos, separados por vírgulas."
 
-msgid "Colors as #RRGGBB or palette.<name>. When Ricing Manager closes or you restore, Windows' own come back. Apps running as administrator keep theirs."
-msgstr "Cores como #RRGGBB ou palette.<nome>. Quando o Ricing Manager fecha ou você restaura, voltam as do Windows. Apps rodando como administrador ficam com as suas."
+msgid "Colors as #RRGGBB or palette.<name>. When Mira closes or you restore, Windows' own come back. Apps running as administrator keep theirs."
+msgstr "Cores como #RRGGBB ou palette.<nome>. Quando o Mira fecha ou você restaura, voltam as do Windows. Apps rodando como administrador ficam com as suas."
 
 msgid "Pick your bar"
 msgstr "Escolha a sua barra"
@@ -1796,8 +1796,8 @@ msgstr "Os apps fixados ficam no dock; todo app com uma janela aberta aparece de
 msgid "Pin an app…"
 msgstr "Fixar um app…"
 
-msgid "Ricing Manager's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors."
-msgstr "O Iniciar do Ricing Manager abre pelo botão Iniciar da barra deste look: todos os apps, uma busca, seus apps fixados, suas pastas e os botões de energia, nas cores do look."
+msgid "Mira's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors."
+msgstr "O Iniciar do Mira abre pelo botão Iniciar da barra deste look: todos os apps, uma busca, seus apps fixados, suas pastas e os botões de energia, nas cores do look."
 
 msgid "Start menu"
 msgstr "Menu Iniciar"
@@ -1805,8 +1805,8 @@ msgstr "Menu Iniciar"
 msgid "Windows'"
 msgstr "O do Windows"
 
-msgid "Ricing Manager's"
-msgstr "O do Ricing Manager"
+msgid "Mira's"
+msgstr "O do Mira"
 
 msgid "Pin an app to Start…"
 msgstr "Fixar um app no Iniciar…"
@@ -2279,8 +2279,8 @@ msgstr "aplicado"
 msgid "Import a .rice…"
 msgstr "Importar um .rice…"
 
-msgid "Safe mode: Ricing Manager stopped unexpectedly when starting, so nothing runs by itself. Restoring still works."
-msgstr "Modo seguro: o Ricing Manager parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando."
+msgid "Safe mode: Mira stopped unexpectedly when starting, so nothing runs by itself. Restoring still works."
+msgstr "Modo seguro: o Mira parou inesperadamente ao iniciar, então nada roda sozinho. Restaurar continua funcionando."
 
 msgid "Your rices"
 msgstr "Seus looks"
@@ -2351,8 +2351,8 @@ msgstr "Pastas"
 msgid "Programs"
 msgstr "Programas"
 
-msgid "The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Ricing Manager's bar and Start show it too."
-msgstr "Os atalhos do programa ganham o ícone: no seu menu Iniciar, na sua área de trabalho e fixados na barra de tarefas. A barra e o Iniciar do Ricing Manager também o mostram."
+msgid "The program's shortcuts take the icon: in your Start menu, on your desktop and pinned to the taskbar. Mira's bar and Start show it too."
+msgstr "Os atalhos do programa ganham o ícone: no seu menu Iniciar, na sua área de trabalho e fixados na barra de tarefas. A barra e o Iniciar do Mira também o mostram."
 
 msgid "Program"
 msgstr "Programa"
@@ -2504,8 +2504,8 @@ msgstr "Guardar o que eu copio"
 msgid "Turned on"
 msgstr "Ligado"
 
-msgid "In memory only, until the PC or Ricing Manager is closed. Off, nothing is kept."
-msgstr "Só na memória, até o PC ou o Ricing Manager fechar. Desligado, nada é guardado."
+msgid "In memory only, until the PC or Mira is closed. Off, nothing is kept."
+msgstr "Só na memória, até o PC ou o Mira fechar. Desligado, nada é guardado."
 
 msgid "Choose its keys in Shortcuts."
 msgstr "Escolha as teclas dele em Atalhos."
@@ -2588,14 +2588,14 @@ msgstr "Iniciar com o Windows"
 msgid "Needed for schedules, hotkeys, rules, the bar and video wallpapers after you sign in."
 msgstr "Necessário para horários, atalhos, regras, a barra e wallpapers em vídeo depois que você entra."
 
-msgid "The Win key opens Ricing Manager's Start"
-msgstr "A tecla Win abre o Iniciar do Ricing Manager"
+msgid "The Win key opens Mira's Start"
+msgstr "A tecla Win abre o Iniciar do Mira"
 
 msgid "When the applied rice uses it. Win with any other key stays Windows' (Win+E, Win+L...)."
 msgstr "Quando o look aplicado usa ele. Win com qualquer outra tecla continua do Windows (Win+E, Win+L...)."
 
-msgid "Ricing Manager's own panels"
-msgstr "Painéis do próprio Ricing Manager"
+msgid "Mira's own panels"
+msgstr "Painéis do próprio Mira"
 
 msgid "A click on the network, the volume, the battery or the clock of the bar. Turned off, Windows' own open."
 msgstr "Um clique na rede, no volume, na bateria ou no relógio da barra. Desligado, abrem os do Windows."
@@ -2609,8 +2609,8 @@ msgstr "Pela nossa barra e pelo nosso Iniciar, e com Win+E enquanto a tecla Win 
 msgid "Keep the icon in the tray"
 msgstr "Manter o ícone na bandeja"
 
-msgid "Ricing Manager stays running even when nothing needs it."
-msgstr "O Ricing Manager continua rodando mesmo quando nada precisa dele."
+msgid "Mira stays running even when nothing needs it."
+msgstr "O Mira continua rodando mesmo quando nada precisa dele."
 
 msgid "Folder and drive icons for the whole PC"
 msgstr "Ícones de pastas e unidades para o PC inteiro"
@@ -2627,8 +2627,8 @@ msgstr "Para esta janela e o menu da bandeja."
 msgid "Windows' language"
 msgstr "Idioma do Windows"
 
-msgid "New versions of Ricing Manager"
-msgstr "Versões novas do Ricing Manager"
+msgid "New versions of Mira"
+msgstr "Versões novas do Mira"
 
 msgid "You have the newest version."
 msgstr "Você está na versão mais nova."
@@ -2639,8 +2639,8 @@ msgstr "Baixando…"
 msgid "Version {} is ready."
 msgstr "A versão {} está pronta."
 
-msgid "Updating. This window closes, and Ricing Manager comes back by itself."
-msgstr "Atualizando. Esta janela fecha, e o Ricing Manager volta sozinho."
+msgid "Updating. This window closes, and Mira comes back by itself."
+msgstr "Atualizando. Esta janela fecha, e o Mira volta sozinho."
 
 msgid "Could not look now. It tries again later."
 msgstr "Não deu para procurar agora. Ele tenta de novo mais tarde."
@@ -3215,8 +3215,8 @@ msgstr "Remover esta regra de wallpaper"
 msgid "Effects"
 msgstr "Efeitos"
 
-msgid "Drawn by Ricing Manager while the rice is on; Windows keeps the plain picture underneath."
-msgstr "Desenhados pelo Ricing Manager enquanto o look está aplicado; o Windows mantém a imagem simples por baixo."
+msgid "Drawn by Mira while the rice is on; Windows keeps the plain picture underneath."
+msgstr "Desenhados pelo Mira enquanto o look está aplicado; o Windows mantém a imagem simples por baixo."
 
 msgid "Reset effects"
 msgstr "Zerar efeitos"

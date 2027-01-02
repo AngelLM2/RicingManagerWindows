@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.fjord-frost"
 name        = "Fjord Frost"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "Folded mountains under a pale sun, with the weather and the month on them, pointers like ice and a gray cat, in the Nord colors."

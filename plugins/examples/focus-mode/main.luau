@@ -1,5 +1,5 @@
 --!strict
--- Focus mode: an action (hotkeys, rules and `rmw action` call it). On: the bar goes away and the
+-- Focus mode: an action (hotkeys, rules and `mira action` call it). On: the bar goes away and the
 -- rice in the "focus" folder of this plugin applies. Off: that rice is taken back (if another one was
 -- put on meanwhile, it stays), with the bar. The state is kept, so a restart of the host does not lose track.
 

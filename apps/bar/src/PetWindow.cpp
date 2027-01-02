@@ -67,7 +67,7 @@ PetWindow::PetWindow(domain::PetConfig pet, Host host)
     windowClass.lpszClassName = kClassName;
     RegisterClassExW(&windowClass); // fails harmlessly when it already exists
     HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_NOACTIVATE,
-                                kClassName, L"Ricing Manager pet", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                                kClassName, L"Mira pet", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                 GetModuleHandleW(nullptr), nullptr);
     if (hwnd == nullptr)
     {

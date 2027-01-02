@@ -45,7 +45,7 @@ public:
 
 struct RotatingFileOptions
 {
-    std::filesystem::path path; // e.g. %LOCALAPPDATA%\RicingManagerWindows\logs\core.log
+    std::filesystem::path path; // e.g. %LOCALAPPDATA%\Mira\logs\core.log
     std::uint64_t maxBytes = limits::kLogFileMaxBytes;
     std::uint32_t maxFiles = limits::kLogMaxFiles; // including the active file
 };

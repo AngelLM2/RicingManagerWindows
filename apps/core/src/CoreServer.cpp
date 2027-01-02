@@ -109,7 +109,7 @@ constexpr std::string_view kVideoWorker = "wallpaper";
 constexpr std::uint64_t kVideoMemoryLimit = std::uint64_t{768} << 20;
 constexpr std::uint64_t kVideoMaxBytes = std::uint64_t{4} << 30;        // what one video may weigh
 constexpr std::uint64_t kVideoStatusMaxBytes = std::uint64_t{64} << 10; // rmw-wallpaper's status.json
-// A bar alone takes ~20 MB; with Ricing Manager's Start (its Slint compiled) ~55 MB, measured in the Sandbox.
+// A bar alone takes ~20 MB; with Mira's Start (its Slint compiled) ~55 MB, measured in the Sandbox.
 constexpr std::uint64_t kBarMemoryLimit = std::uint64_t{320}
                                           << 20; // a net for leaks, not the budget: glass and photos
 // rmw-bar's hidden window (apps/bar BarApp.cpp): asked to close, the bar leaves and gives back what it holds.
@@ -2514,7 +2514,7 @@ Result<Json> CoreServer::onWindow(const std::function<Json()>& task)
 {
     if (m_stop)
     {
-        return fail(ErrorCode::Busy, "Ricing Manager is stopping");
+        return fail(ErrorCode::Busy, "Mira is stopping");
     }
     auto promise = std::make_shared<std::promise<Json>>();
     auto answer = promise->get_future();
@@ -2539,7 +2539,7 @@ Result<Json> CoreServer::onWindow(const std::function<Json()>& task)
     catch (const std::future_error&)
     {
         // Dropped unrun: the core began stopping meanwhile.
-        return fail(ErrorCode::Busy, "Ricing Manager is stopping");
+        return fail(ErrorCode::Busy, "Mira is stopping");
     }
 }
 
@@ -3104,7 +3104,7 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
         Resident* resident = m_resident.load();
         if (resident == nullptr)
         {
-            return fail(ErrorCode::Busy, "Ricing Manager is stopping");
+            return fail(ErrorCode::Busy, "Mira is stopping");
         }
         return onWindow([resident] { return resident->reloadSettings(); });
     }
@@ -3113,7 +3113,7 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
         Resident* resident = m_resident.load();
         if (resident == nullptr)
         {
-            return fail(ErrorCode::Busy, "Ricing Manager is stopping");
+            return fail(ErrorCode::Busy, "Mira is stopping");
         }
         const bool get = method == "study.get";
         auto answer = onWindow([resident, get, &request] { return resident->study(get ? Json() : request.params); });
@@ -3128,7 +3128,7 @@ Result<Json> CoreServer::dispatch(const ipc::Request& request)
         Resident* resident = m_resident.load();
         if (resident == nullptr)
         {
-            return fail(ErrorCode::Busy, "Ricing Manager is stopping");
+            return fail(ErrorCode::Busy, "Mira is stopping");
         }
         if (method == "update.later")
         {
@@ -3305,7 +3305,7 @@ Result<Json> CoreServer::runAction(std::string_view name, const Json& params, Or
         const std::string app = json::stringOr(params, "app", "");
         if (app.empty())
         {
-            return fail(ErrorCode::InvalidArgument, "launch.app needs 'app' (rmw apps lists them)");
+            return fail(ErrorCode::InvalidArgument, "launch.app needs 'app' (mira apps lists them)");
         }
         if (auto launched = platform::launchApp(app); !launched)
         {
@@ -3449,7 +3449,7 @@ Result<Json> CoreServer::applyRice(const Json& params, Origin origin)
     const bool pictures = rice.wallpaper && (rice.wallpaper->layout == domain::WallpaperLayout::Span ||
                                              !rice.wallpaper->monitors.empty());
 
-    // Ricing Manager's bars and the window look are the core's, not a module's: a rice of bars (or
+    // Mira's bars and the window look are the core's, not a module's: a rice of bars (or
     // [windows]) only still does something.
     const bool onScreen =
         only.empty() && (!whole.bars.empty() || !whole.widgets.empty() || whole.pet || whole.island);

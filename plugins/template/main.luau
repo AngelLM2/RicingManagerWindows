@@ -1,6 +1,6 @@
 --!strict
 -- Runs in rmw-plugin-host, sandboxed: see docs/plugins and rmw.d.luau. Save the file and the
--- widget reloads (rmw plugin dev .).
+-- widget reloads (mira plugin dev .).
 
 local widgets: { [string]: RmwWidget } = {}
 

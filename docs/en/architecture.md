@@ -2,7 +2,7 @@
 
 > [Português](../arquitetura-atual.md) · [Documentation index](README.md)
 
-Ricing Manager applies a set of preferences and assets called a *rice* to Windows. The settings interface and CLI send operations to the core; modules translate rice fields into system changes. The bar, video, tiling, and plugins have separate processes. The original contracts and decisions are in [Architecture](../03-arquitetura.md) (Portuguese); this page maps the implementation.
+Mira applies a set of preferences and assets called a *rice* to Windows. The settings interface and CLI send operations to the core; modules translate rice fields into system changes. The bar, video, tiling, and plugins have separate processes. The original contracts and decisions are in [Architecture](../03-arquitetura.md) (Portuguese); this page maps the implementation.
 
 ## Repository structure
 
@@ -31,11 +31,11 @@ The diagram summarizes responsibilities rather than every connection. See the or
 
 ## Application and restoration
 
-A rice contains `rice.toml` and its assets. `rmw validate <folder>` checks it; `rmw apply <folder>` applies it. The engine captures the previous state, plans and applies changes by module, and keeps history for undo. `rmw history` lists operations; `rmw restore --snapshot <id>` returns to the state before the selected operation, while `rmw restore --original` requests the original state. Changes made outside the application can stop being managed; `--force` forces restoration. Read the [user guide](../user-guide.md) before operating.
+A rice contains `rice.toml` and its assets. `mira validate <folder>` checks it; `mira apply <folder>` applies it. The engine captures the previous state, plans and applies changes by module, and keeps history for undo. `mira history` lists operations; `mira restore --snapshot <id>` returns to the state before the selected operation, while `mira restore --original` requests the original state. Changes made outside the application can stop being managed; `--force` forces restoration. Read the [user guide](../user-guide.md) before operating.
 
 Two parts of a rice can come without files: pointers (`[cursors] style`) and sounds (`[sounds] pack`, one of `glass`, `wood`, `drops`, `arcade`, `soft`, `aero`) are made by code in `libs/domain` (`CursorArt`, `SoundArt`), and their modules put the generated files in the content store. For each event, its own `.wav` comes before the pack, and the pack before `scheme`.
 
-The original follows the person's values when the application takes control of a field again. A copy is stored next to the data directory as `RicingManagerWindows.original.json`; retaining it matters when data is removed while a rice is applied. Missing original files can limit restoration. See [ADR-0026](../adr/0026-o-windows-da-pessoa.md) and the [v1.9 plan](../17-plano-v1.9.md) (Portuguese) for behavior and limits.
+The original follows the person's values when the application takes control of a field again. A copy is stored next to the data directory as `Mira.original.json`; retaining it matters when data is removed while a rice is applied. Missing original files can limit restoration. See [ADR-0026](../adr/0026-o-windows-da-pessoa.md) and the [v1.9 plan](../17-plano-v1.9.md) (Portuguese) for behavior and limits.
 
 For the lock screen, the image stored for Picture is restored before Spotlight is turned back on, because setting an image disables Spotlight. The regression is covered by [LockScreenTests.cpp](../../tests/unit/LockScreenTests.cpp); actual Windows changes also require the system suite.
 
@@ -56,4 +56,4 @@ Unit tests use interfaces and substitutes to exercise logic; they do not prove t
 
 ## Data and diagnostics
 
-By default, user data lives in `%LOCALAPPDATA%\RicingManagerWindows`; the per-user installation is in `%LOCALAPPDATA%\Programs\Ricing Manager`. The Diagnostics page shows processes and recent problems and can create a support bundle. `rmw status` shows managed state; the guide also explains safe mode, bar recovery, and uninstalling. Review logs and support bundles before sharing them to avoid exposing paths or personal information.
+By default, user data lives in `%LOCALAPPDATA%\Mira`; the per-user installation is in `%LOCALAPPDATA%\Programs\Mira`. The Diagnostics page shows processes and recent problems and can create a support bundle. `mira status` shows managed state; the guide also explains safe mode, bar recovery, and uninstalling. Review logs and support bundles before sharing them to avoid exposing paths or personal information.

@@ -454,7 +454,7 @@ Result<void> AppearanceSystem::apply(const Json& desired)
 
     // The user's theme is the current one (and never one of ours the one to come back to after high
     // contrast), whichever way its look came back: Windows writes these in its own time, or not at all
-    // after our fallback. Ours is no longer needed then: Settings stops listing "Ricing Manager".
+    // after our fallback. Ours is no longer needed then: Settings stops listing "Mira".
     if (!themeFile.empty())
     {
         if (auto named = m_theme.nameCurrentTheme(themeFile); !named)

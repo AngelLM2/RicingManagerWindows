@@ -221,7 +221,7 @@ void* TilerApp::makeControlWindow()
     RegisterClassExW(&windowClass);
     // Top-level (not message-only): it hears the session end and the monitors change.
     return CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, tiling::kControlClass,
-                           L"Ricing Manager tiler", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                           L"Mira tiler", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                            GetModuleHandleW(nullptr), nullptr);
 }
 

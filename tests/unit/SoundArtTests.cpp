@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-// The sounds Ricing Manager makes ([sounds] pack): files Windows plays, one for every event.
+// The sounds Mira makes ([sounds] pack): files Windows plays, one for every event.
 namespace
 {
 

@@ -234,7 +234,7 @@ PluginRow SettingsApp::rowOf(const Json& entry)
                                                               : "on";
         if (row.installed && !row.dev)
         {
-            // (One that could update itself already did, when Ricing Manager started.)
+            // (One that could update itself already did, when Mira started.)
             const auto fresh = std::ranges::find_if(
                 m_samples, [&](const Sample& one) { return one.manifest.id == id; });
             row.update = fresh != m_samples.end() && manifest.version < fresh->manifest.version;

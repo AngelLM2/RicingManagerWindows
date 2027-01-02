@@ -48,12 +48,12 @@ TEST_F(Win32RegistryTest, RoundTripsEveryValueType)
     ASSERT_TRUE(m_registry->write(key, "Size", RegistryValue::fromDword(48)));
     ASSERT_TRUE(
         m_registry->write(key, "Arrow", RegistryValue::fromExpandString(R"(%LOCALAPPDATA%\夜景\a.cur)")));
-    ASSERT_TRUE(m_registry->write(key, "", RegistryValue::fromString("Ricing Manager")));
+    ASSERT_TRUE(m_registry->write(key, "", RegistryValue::fromString("Mira")));
 
     EXPECT_EQ(m_registry->read(key, "Size").value(), RegistryValue::fromDword(48));
     EXPECT_EQ(m_registry->read(key, "Arrow").value(),
               RegistryValue::fromExpandString(R"(%LOCALAPPDATA%\夜景\a.cur)"));
-    EXPECT_EQ(m_registry->read(key, "").value(), RegistryValue::fromString("Ricing Manager"));
+    EXPECT_EQ(m_registry->read(key, "").value(), RegistryValue::fromString("Mira"));
 }
 
 // The review of v1.7: a REG_QWORD (or REG_MULTI_SZ) was read as bytes and written back as REG_BINARY.
@@ -204,7 +204,7 @@ TEST(ManagedTheme, ReplacesOnlyTheManagedKeys)
         L"[VisualStyles]\r\nPath=%SystemRoot%\\aero.msstyles\r\nsystemmode=Light\r\n"
         L"AppMode=Light\r\nColorizationColor=0XC40078D7\r\n";
     const std::wstring theme = buildManagedTheme(base, ThemeLook{false, true, 0xC47AA2F7});
-    EXPECT_NE(theme.find(L"DisplayName=Ricing Manager\r\n"), std::wstring::npos);
+    EXPECT_NE(theme.find(L"DisplayName=Mira\r\n"), std::wstring::npos);
     EXPECT_NE(theme.find(L"SystemMode=Light\r\n"), std::wstring::npos);
     EXPECT_NE(theme.find(L"AppMode=Dark\r\n"), std::wstring::npos);
     EXPECT_NE(theme.find(L"ColorizationColor=0XC47AA2F7\r\n"), std::wstring::npos);
@@ -225,19 +225,19 @@ TEST(ManagedTheme, AddsMissingKeysAndSections)
     ASSERT_NE(mode, std::wstring::npos);
     EXPECT_GT(mode, visual);
     EXPECT_LT(mode, sounds); // inside its own section
-    EXPECT_LT(theme.find(L"DisplayName=Ricing Manager"), visual);
+    EXPECT_LT(theme.find(L"DisplayName=Mira"), visual);
 
     const std::wstring bare = buildManagedTheme(L"[Sounds]\nSchemeName=a", ThemeLook{});
-    EXPECT_NE(bare.find(L"[Theme]\r\nDisplayName=Ricing Manager"), std::wstring::npos);
+    EXPECT_NE(bare.find(L"[Theme]\r\nDisplayName=Mira"), std::wstring::npos);
     EXPECT_NE(
         bare.find(L"[VisualStyles]\r\nSystemMode=Light\r\nAppMode=Light\r\nColorizationColor=0XC40078D4"),
         std::wstring::npos);
 
     // The other turn's file has its own name (the two must never be the same theme to Windows).
-    const std::wstring second = buildManagedTheme(L"[Theme]\nDisplayName=Ricing Manager\n", ThemeLook{},
+    const std::wstring second = buildManagedTheme(L"[Theme]\nDisplayName=Mira\n", ThemeLook{},
                                                   rmw::platform::kManagedThemeNameB);
-    EXPECT_NE(second.find(L"DisplayName=Ricing Manager (2)"), std::wstring::npos);
-    EXPECT_EQ(second.find(L"DisplayName=Ricing Manager\r\n"), std::wstring::npos);
+    EXPECT_NE(second.find(L"DisplayName=Mira (2)"), std::wstring::npos);
+    EXPECT_EQ(second.find(L"DisplayName=Mira\r\n"), std::wstring::npos);
 }
 
 } // namespace

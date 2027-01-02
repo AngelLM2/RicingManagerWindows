@@ -119,7 +119,7 @@ BuddyWindow::BuddyWindow(domain::BuddySettings settings, domain::Color scarf, bo
     RegisterClassExW(&windowClass); // fails harmlessly when it already exists
     HWND hwnd = CreateWindowExW(
         WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT, kClassName,
-        L"Ricing Manager buddy", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+        L"Mira buddy", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (hwnd == nullptr)
     {
         log::error("buddy: CreateWindowEx failed ({})", GetLastError());

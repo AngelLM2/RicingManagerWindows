@@ -104,7 +104,7 @@ public:
     // lost it; nullopt when there is none (nothing was ever applied).
     [[nodiscard]] Result<std::optional<SnapshotRecord>> originalSnapshot();
 
-    // `changesElsewhere`: the rice also changes what no module holds (Ricing Manager's bars, which the
+    // `changesElsewhere`: the rice also changes what no module holds (Mira's bars, which the
     // core runs): a rice that changes nothing of the modules is then no mistake but an empty report
     // (historyId 0). Without it, such a rice fails: it would do nothing at all.
     // `shown`: called once every module is on, before Windows is waited for (it finishes some of it late):

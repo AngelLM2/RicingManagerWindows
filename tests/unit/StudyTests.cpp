@@ -170,7 +170,7 @@ TEST(StudyToggl, AsksForTwoThingsAStretch)
     const auto body = json::Json::parse(start.body);
     EXPECT_EQ(body["duration"], -1);
     EXPECT_EQ(body["project_id"], 5);
-    EXPECT_EQ(body["created_with"], "Ricing Manager");
+    EXPECT_EQ(body["created_with"], "Mira");
     EXPECT_FALSE(json::Json::parse(toggl::start(kAccount, stretch, 6).body).contains("project_id"))
         << "a project of another workspace would have it refused";
     auto next = toggl::after(stretch, toggl::Step::Start, toggl::Answer::Good, 1'234, true);
@@ -268,7 +268,7 @@ TEST(StudyDiscord, ShowsTheWordsThePersonChose)
     EXPECT_EQ(dc::settingsFrom(json::Json("?"), dc::defaults(false)), dc::defaults(false));
 }
 
-// The owner: "or everyone has Ricing Manager as their activity, and not, say, Roblox for 999 days".
+// The owner: "or everyone has Mira as their activity, and not, say, Roblox for 999 days".
 TEST(StudyDiscord, TheNameAndTheTimeAreThePersonsToo)
 {
     namespace dc = discord;

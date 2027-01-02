@@ -121,7 +121,7 @@ void closeSettingsWindow() noexcept;
 [[nodiscard]] std::vector<std::uint32_t> processesFromFolder(const std::filesystem::path& folder,
                                                              std::span<const std::wstring_view> names);
 
-// %LOCALAPPDATA%\RicingManagerWindows
+// %LOCALAPPDATA%\Mira, or %LOCALAPPDATA%\RicingManagerWindows for who had it under that name (up to 3.4).
 [[nodiscard]] Result<std::filesystem::path> defaultDataDirectory();
 
 } // namespace rmw::platform

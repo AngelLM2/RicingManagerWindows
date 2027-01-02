@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <array>
 #include <format>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -483,7 +484,17 @@ Result<std::filesystem::path> defaultDataDirectory()
     {
         return fail(ErrorCode::System, "cannot find %LOCALAPPDATA%");
     }
-    return std::filesystem::path(localAppData.get()) / L"RicingManagerWindows";
+    // Mira was Ricing Manager up to 3.4: who has its folder, or the copy of their own Windows it left beside it
+    // (without which there is no going back), stays in it.
+    const std::filesystem::path base(localAppData.get());
+    const std::filesystem::path before = base / L"RicingManagerWindows";
+    std::error_code ec;
+    if (std::filesystem::is_directory(before, ec) ||
+        std::filesystem::exists(std::filesystem::path(before) += L".original.json", ec))
+    {
+        return before;
+    }
+    return base / L"Mira";
 }
 
 } // namespace rmw::platform

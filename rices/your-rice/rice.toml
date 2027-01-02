@@ -7,7 +7,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.your-rice"
 name        = "Your Rice"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "2.0.0"
 license     = "GPL-3.0-or-later"
 description = "A starting point: teal and pink, drawn pointers, a bar, and room for your own picture, widgets and pet. Duplicate it and make it yours."

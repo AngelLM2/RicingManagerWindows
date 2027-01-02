@@ -1063,7 +1063,7 @@ Result<void> Win32ThemeApi::applyLook(const ports::ThemeLook& look)
             {
                 log::info("theme: shown on try {}", turn);
             }
-            // The other turn's file goes: Settings lists one "Ricing Manager" theme, the current one.
+            // The other turn's file goes: Settings lists one "Mira" theme, the current one.
             std::error_code ec;
             std::filesystem::remove(managed->other, ec);
             return {};

@@ -44,7 +44,7 @@ using Window = void*; // HWND
 // This process runs at high integrity (as administrator): what Windows looks at to let a process move
 // another's windows and hear the keys typed into them.
 [[nodiscard]] bool runsAsAdmin() noexcept;
-// One of Ricing Manager's own (the bars, the menu, the wallpaper); the settings window is an app.
+// One of Mira's own (the bars, the menu, the wallpaper); the settings window is an app.
 [[nodiscard]] bool isOurs(Window window) noexcept;
 
 // The frame a person sees (DWM's extended frame bounds, without the invisible resize borders).

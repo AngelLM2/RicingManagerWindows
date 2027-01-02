@@ -1,5 +1,5 @@
 <#
-    What Ricing Manager puts on the screen besides the bar: the widgets of the desktop, the pet, the island, and
+    What Mira puts on the screen besides the bar: the widgets of the desktop, the pet, the island, and
     "Personalizar" (changing the bar on the bar). Run ONLY inside Windows Sandbox (run-in-sandbox.ps1 -Suite screen).
 
     A mouse does here what a person would: a widget is dragged, the pet is lifted, the bar's edge is pulled, a piece

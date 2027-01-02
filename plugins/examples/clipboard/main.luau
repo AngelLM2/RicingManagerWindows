@@ -1,9 +1,9 @@
 --!strict
--- The last texts that were copied. They live in this script's memory: closing Ricing Manager, or turning
+-- The last texts that were copied. They live in this script's memory: closing Mira, or turning
 -- this off, forgets them. What a password manager marks as secret never gets here (the host leaves it out).
 
 local pt = rmw.language == "pt-BR"
-local on = rmw.allowed("clipboard") -- the person turned it on, in Ricing Manager's window
+local on = rmw.allowed("clipboard") -- the person turned it on, in Mira's window
 
 type Copied = { id: number, text: string }
 local list: { Copied } = {} -- the newest first

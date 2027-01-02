@@ -162,7 +162,7 @@ export struct WallRule {
     zoom: float,       // 0..1
     vignette: float,   // 0..1
     particles: [ParticleRow],
-    live: bool,        // drawn by Ricing Manager: effects or particles
+    live: bool,        // drawn by Mira: effects or particles
 }
 
 // A Wallpaper Engine wallpaper found on this computer (M12).
@@ -219,7 +219,7 @@ export struct BuddyChoice {
     family: int,    // 0 the friends, 1 the ones of the elements
 }
 
-// Pointers Ricing Manager draws, in the edited rice's colors: a few of them, to choose from.
+// Pointers Mira draws, in the edited rice's colors: a few of them, to choose from.
 export struct CursorLook {
     kind: int,          // as in Api.cursor-style
     normal: image,

@@ -15,8 +15,8 @@ namespace
 
 using namespace std::chrono_literals;
 
-constexpr std::string_view kProject = "https://github.com/AngelLM2/RicingManagerWindows/releases";
-constexpr std::string_view kNameStart = "RicingManager-";
+constexpr std::string_view kProject = "https://github.com/AngelLM2/Mira/releases";
+constexpr std::string_view kNameStart = "Mira-";
 constexpr std::string_view kNameEnd = "-setup.exe";
 constexpr std::string_view kSecure = "https://";
 constexpr std::string_view kLocal = "http://127.0.0.1:";

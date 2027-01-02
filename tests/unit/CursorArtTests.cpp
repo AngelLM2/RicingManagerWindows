@@ -8,7 +8,7 @@
 #include <array>
 #include <string>
 
-// The pointers Ricing Manager draws ([cursors] style): files Windows reads, in the rice's colors.
+// The pointers Mira draws ([cursors] style): files Windows reads, in the rice's colors.
 namespace
 {
 

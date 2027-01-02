@@ -1388,12 +1388,10 @@ component RmwDeskEyesFace inherits Rectangle {
     in property <float> look-y;
     in property <bool> blink;
     in property <color> ink;
+    in property <color> accent;
     property <length> unit: min(root.width / 96, root.height / 66);
-    Rectangle {
-        width: 96 * root.unit;
-        height: 66 * root.unit;
-        border-radius: 20 * root.unit;
-        background: #050507;
+    RmwHead {
+        unit: root.unit;
         for i in 2: Rectangle {
             property <float> tall: root.blink ? 3 : touch.pressed ? 6 : 36;
             animate tall { duration: 90ms; easing: ease-out; }
@@ -1402,10 +1400,10 @@ component RmwDeskEyesFace inherits Rectangle {
             animate dx, dy { duration: 130ms; easing: ease-out; }
             width: 17 * root.unit;
             height: self.tall * root.unit;
-            x: ((i == 0 ? 23 : 56) + self.dx) * root.unit;
-            y: (parent.height - self.height) / 2 + self.dy * root.unit;
+            x: ((i == 0 ? 27 : 69) + self.dx) * root.unit - self.width / 2;
+            y: (36 + self.dy) * root.unit - self.height / 2;
             border-radius: min(self.width, self.height) / 2;
-            background: white;
+            background: i == 0 ? white : root.accent;
         }
         touch := TouchArea { }
     }
@@ -1563,7 +1561,7 @@ export component RmwDesk inherits Window {
         if root.kind == "moon": RmwDeskMoonFace { moon: root.moon; name: root.heading; lit: root.words; ink: root.ink; size: root.size; }
         if root.kind == "system": RmwDeskSystemFace { meters: root.meters; ink: root.ink; accent: root.accent; size: root.size; }
         if root.kind == "note": RmwDeskNoteFace { text: root.text; start: root.start; ink: root.ink; accent: root.accent; held <=> root.keeps; act(what) => { root.act(what); } }
-        if root.kind == "eyes": RmwDeskEyesFace { look-x: root.look-x; look-y: root.look-y; blink: root.blink; ink: root.ink; }
+        if root.kind == "eyes": RmwDeskEyesFace { look-x: root.look-x; look-y: root.look-y; blink: root.blink; ink: root.ink; accent: root.accent; }
     }
     if !root.clear: Rectangle {
         border-radius: root.radius;

@@ -186,7 +186,7 @@ private:
         if (value->get() > kRiceSchemaVersion)
         {
             t.error("schema",
-                    std::format("this rice uses format {}; update Ricing Manager to read it (this version "
+                    std::format("this rice uses format {}; update Mira to read it (this version "
                                 "reads format {})",
                                 value->get(), kRiceSchemaVersion));
         }
@@ -234,7 +234,7 @@ private:
         meta.shareable = t.boolean("shareable");
         if (meta.minApp && *meta.minApp > m_options.appVersion)
         {
-            t.error("min_app", std::format("this rice needs Ricing Manager {} or newer (this is {})",
+            t.error("min_app", std::format("this rice needs Mira {} or newer (this is {})",
                                            meta.minApp->toString(), m_options.appVersion.toString()));
         }
         t.reportUnknownKeys();
@@ -949,7 +949,7 @@ private:
                 const auto* id = node.as_string();
                 if (id == nullptr || id->get().empty() || id->get().size() > 256)
                 {
-                    errorAt(m_diagnostics, node, path, "expected an app id, as `rmw apps` lists them");
+                    errorAt(m_diagnostics, node, path, "expected an app id, as `mira apps` lists them");
                     continue;
                 }
                 if (std::ranges::find(config.pinned, id->get()) == config.pinned.end())

@@ -1,4 +1,4 @@
-# Documentação — Ricing Manager for Windows
+# Documentação — Mira
 
 > Português · [English](en/README.md)
 

@@ -35,7 +35,7 @@ struct PlanPlugin
     friend bool operator==(const PlanPlugin&, const PlanPlugin&) = default;
 };
 
-// Ricing Manager's Start menu (M11), shown by rmw-bar.
+// Mira's Start menu (M11), shown by rmw-bar.
 struct StartPlan
 {
     bool ours = false;   // the bar's Start button opens ours (else Windows')

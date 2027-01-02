@@ -11,7 +11,7 @@
 #include <vector>
 
 // What rmw-settings asks of Windows besides the core: pickers, Explorer, its own window's frame,
-// the processes of Ricing Manager, the logs.
+// the processes of Mira, the logs.
 namespace rmw::settingsapp
 {
 
@@ -51,7 +51,7 @@ struct ProcessSample
     double cpuPercent = 0.0; // of the whole machine, since the previous sample
 };
 
-// The processes of Ricing Manager (rmw*.exe). CPU is measured against the previous call.
+// The processes of Mira (rmw*.exe). CPU is measured against the previous call.
 class ProcessWatch
 {
 public:

@@ -21,5 +21,5 @@ when it closes. They never touch the developer's own settings (docs/08 §4).
 Windows that can be thrown away. It plays GitHub with a small web server on 127.0.0.1 (no network needed):
 
 ```powershell
-.\tests\system\sandbox\update-tests.ps1 -Setup <...>\RicingManager-3.1.0-setup.exe -Newer <...>\RicingManager-3.1.1-setup.exe -Out <folder>
+.\tests\system\sandbox\update-tests.ps1 -Setup <...>\Mira-3.1.0-setup.exe -Newer <...>\Mira-3.1.1-setup.exe -Out <folder>
 ```

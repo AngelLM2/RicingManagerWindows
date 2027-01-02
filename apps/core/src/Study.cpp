@@ -35,7 +35,7 @@ constexpr DWORD kLookForDiscord = 30'000;     // while there is something to sho
 constexpr DWORD kListenToDiscord = 60'000;
 constexpr auto kPipeTime = 4s;
 constexpr int kDiscordPipes = 10;
-// The application Discord knows Ricing Manager by: a public number, not a secret.
+// The application Discord knows Mira by: a public number, not a secret.
 constexpr std::string_view kDiscordApp;
 
 Seconds clockNow() noexcept

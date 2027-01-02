@@ -12,7 +12,7 @@ namespace rmw::study::toggl
 namespace
 {
 
-constexpr std::string_view kMadeBy = "Ricing Manager";
+constexpr std::string_view kMadeBy = "Mira";
 constexpr std::size_t kMostProjects = 200;
 
 std::string base64(std::string_view bytes)

@@ -1,7 +1,7 @@
 <#
     v1.8 break-it suite (docs/16, "a campanha de quebra"): what an impatient or unlucky person does, and what
     a hostile file or a damaged disk does. Run ONLY inside Windows Sandbox (scripts\sandbox.ps1 -Suite break):
-    it applies rices, damages Ricing Manager's own files, kills its processes and changes the time zone.
+    it applies rices, damages Mira's own files, kills its processes and changes the time zone.
 
     Nothing here may crash a process of ours (an exit code above 4, or a core that has to be started again
     because it died), leave Windows half-changed, or leave the person without a taskbar.

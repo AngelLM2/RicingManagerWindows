@@ -11,8 +11,8 @@
 
 // ---- Start ---------------------------------------------------------------------------------------
 
-// The app's face, whose eyes open wide under the pointer and shut when pressed (ADR-0027); lengths in 1/96 of the
-// tile, as the logo's. Or, for who would rather not have it there, four tiles that spread a little; or a line icon.
+// The app's face, whose eyes open wide under the pointer and shut when pressed (ADR-0027); lengths in 1/96 of its
+// width, as the logo's. One eye is the star Mira: in the look's color here. Or, for who would rather not have it there, four tiles that spread a little; or a line icon.
 export component RmwStart inherits Rectangle {
     in property <string> icon;     // "": the face, "tiles", or an icon's name
     in property <color> foreground;
@@ -28,21 +28,16 @@ export component RmwStart inherits Rectangle {
     min-width: root.vertical ? 0px : root.size;
     min-height: root.vertical ? root.size : 0px;
 
-    if root.icon == "": Rectangle {
-        width: 96 * root.unit;
-        height: 66 * root.unit;
-        border-radius: 18 * root.unit;
-        background: black;
-        // Apart from a bar as black as it is.
-        border-width: 1px;
-        border-color: root.foreground.with-alpha(14%);
+    if root.icon == "": RmwHead {
+        unit: root.unit;
+        edge: root.foreground.with-alpha(14%); // apart from a bar as black as it is
         for i in 2: Rectangle {
             width: 16.5 * root.unit;
-            height: (touch.pressed ? 4 : touch.has-hover ? 42 : 34) * root.unit;
-            x: (i == 0 ? 23 : 56.5) * root.unit;
-            y: (parent.height - self.height) / 2;
+            height: (touch.pressed ? 4 : touch.has-hover ? 40 : 33) * root.unit;
+            x: (i == 0 ? 27 : 69) * root.unit - self.width / 2;
+            y: 36 * root.unit - self.height / 2;
             border-radius: min(self.width, self.height) / 2;
-            background: white;
+            background: i == 0 ? white : root.accent;
             animate height { duration: 90ms; easing: ease-out; }
         }
     }

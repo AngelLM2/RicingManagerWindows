@@ -28,14 +28,14 @@ trap {
     continue
 }
 
-$app = Join-Path $env:LOCALAPPDATA 'Programs\Ricing Manager'
-$data = Join-Path $env:LOCALAPPDATA 'RicingManagerWindows'
+$app = Join-Path $env:LOCALAPPDATA 'Programs\Mira'
+$data = Join-Path $env:LOCALAPPDATA 'Mira' # (RicingManagerWindows, for who comes from 3.4)
 $updates = Join-Path $data 'updates'
 $rmw = Join-Path $app 'rmw.exe'
 $web = Join-Path $env:TEMP 'rmw-update-web'
 $asked = Join-Path $env:TEMP 'rmw-update-asked.log'
-$version = if ((Split-Path $Setup -Leaf) -match 'RicingManager-(\d+\.\d+\.\d+)-setup') { $Matches[1] } else { '?' }
-$next = if ((Split-Path $Newer -Leaf) -match 'RicingManager-(\d+\.\d+\.\d+)-setup') { $Matches[1] } else { '?' }
+$version = if ((Split-Path $Setup -Leaf) -match 'Mira-(\d+\.\d+\.\d+)-setup') { $Matches[1] } else { '?' }
+$next = if ((Split-Path $Newer -Leaf) -match 'Mira-(\d+\.\d+\.\d+)-setup') { $Matches[1] } else { '?' }
 Check 'update:two-versions' (($version -ne '?') -and ($next -ne '?') -and ([version]$next -gt [version]$version)) "$version, then $next"
 
 function Invoke-Rmw([string[]] $Arguments) {
@@ -58,7 +58,7 @@ function Core-Ids {
 }
 function Installed-Version { (Get-Item (Join-Path $app 'rmw-core.exe') -ErrorAction SilentlyContinue).VersionInfo.ProductVersion }
 function State { Get-Content (Join-Path $updates 'state.json') -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json }
-function Setups { @(Get-ChildItem $updates -Filter 'RicingManager-*' -ErrorAction SilentlyContinue) }
+function Setups { @(Get-ChildItem $updates -Filter 'Mira-*' -ErrorAction SilentlyContinue) }
 function Asked { @(Get-Content $asked -ErrorAction SilentlyContinue) }
 function Core-Log([int] $Skip = 0) { @(Get-Content (Join-Path $data 'logs\core.log') -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -Skip $Skip) }
 function Install([string] $From, [string] $Log) {
@@ -125,7 +125,7 @@ if (Test-Path $asked) { Remove-Item $asked -Force } # the look above
 $env:RMW_UPDATE_SOURCE = "http://127.0.0.1:$Port/"
 
 # ---- off asks nothing -------------------------------------------------------------------------------------------
-$name = "RicingManager-$next-setup.exe"
+$name = "Mira-$next-setup.exe"
 [void](Release $Newer $name ('0' * 64))
 Set-Mode 'off'
 $code = Install $Setup 'update-setup-1.log'
@@ -194,7 +194,7 @@ Check 'update:bar-comes-back' (Wait-Until { Get-Process rmw-bar -ErrorAction Sil
 Check 'update:no-settings-window' (-not (Get-Process rmw-settings -ErrorAction SilentlyContinue)) ''
 Check 'update:settled' (Wait-Until { $s = State; $s -and -not $s.installing -and -not $s.version -and $s.failures -eq 0 } 20) (State | ConvertTo-Json -Compress)
 Check 'update:says-so-once' (@(Core-Log | Where-Object { $_ -match "this is version $([regex]::Escape($next)), which came by itself" }).Count -eq 1) ''
-[void](Wait-Until { -not (Get-Process 'RicingManager-*' -ErrorAction SilentlyContinue) } 30)
+[void](Wait-Until { -not (Get-Process 'Mira-*' -ErrorAction SilentlyContinue) } 30)
 $r = Invoke-Rmw @('update')
 Check 'update:newest-now' ($r.code -eq 0 -and $r.output -match 'newest' -and (Setups).Count -eq 0) "$($r.output); left: $((Setups | ForEach-Object Name) -join ', ')"
 
@@ -220,8 +220,8 @@ Check 'update:installs-at-sign-in' (Wait-Until { (Installed-Version) -eq $next }
 Check 'update:back-after-sign-in' (Wait-Until { (Core-Ids).Count -gt 0 -and (Get-Process rmw-bar -ErrorAction SilentlyContinue) -and -not (State).installing } 60) ((Ours | ForEach-Object Name) -join ', ')
 
 # ---- a setup that fails: the app stays, and it is not tried for ever -----------------------------------------------------------
-[void](Wait-Until { -not (Get-Process 'RicingManager-*' -ErrorAction SilentlyContinue) } 30)
-[void](Release (Join-Path $env:WINDIR 'System32\whoami.exe') 'RicingManager-99.0.0-setup.exe') # ends with 1: it knows no /VERYSILENT
+[void](Wait-Until { -not (Get-Process 'Mira-*' -ErrorAction SilentlyContinue) } 30)
+[void](Release (Join-Path $env:WINDIR 'System32\whoami.exe') 'Mira-99.0.0-setup.exe') # ends with 1: it knows no /VERYSILENT
 $r = Invoke-Rmw @('update')
 $before = Core-Ids
 [void](Invoke-Rmw @('update', 'install'))

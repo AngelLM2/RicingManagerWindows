@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.aero-morning"
 name        = "Aero Morning"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.2.0"
 license     = "GPL-3.0-or-later"
 description = "Frutiger Aero: glossy glass, a clean lake with glass towers across it, dew on the grass and bubbles rising, with sounds and icons to match."

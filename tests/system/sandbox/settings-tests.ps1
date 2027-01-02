@@ -411,7 +411,7 @@ Check 'settings:sound-packs' ((Find-Named $window 'Hear Glass') -ne $null -and (
 # M11: Start in the editor's Taskbar page (with a rice to edit), the Win key in Settings.
 [void](Go $window 'General')
 Start-Sleep -Milliseconds 500
-Check 'settings:win-key-switch' ((Find-Named $window "The Win key opens Ricing Manager's Start") -ne $null) ''
+Check 'settings:win-key-switch' ((Find-Named $window "The Win key opens Mira's Start") -ne $null) ''
 # M13: tiling on from its page (rmw-tiler starts; this window gets tiled too), then off (it leaves and
 # every window, this one included, goes back).
 [void](Go $window 'Windows')
@@ -605,7 +605,7 @@ Start-Sleep -Milliseconds 1200
 # A bar that takes the place of Windows' has our Start by itself: only the other one is written.
 $theirs = Choose $window "Windows'"
 Check 'settings:start-windows-saved' ($theirs -and (Wait-Until { (Night-Text) -match '\[start\]\s+menu = "windows"' } 6)) ((Night-Text) -replace "`r?`n", ' | ')
-$startPicked = Choose $window "Ricing Manager's"
+$startPicked = Choose $window "Mira's"
 Check 'settings:start-ours-saved' ($startPicked -and (Wait-Until { (Night-Text) -notmatch 'menu = "windows"' } 6)) ((Night-Text) -replace "`r?`n", ' | ')
 Check 'settings:start-pin-button' ($null -ne (Find-Named $window 'Pin an app to Start…')) ''
 Shot $app 'taskbar-start'
@@ -714,7 +714,7 @@ if ($switched -ge 6) {
 }
 Check 'settings:whole-after-desktop-switch' ($switched -lt 6) ('{0:N1} average difference' -f $switched)
 
-# Ricing Manager exits (the tray's Exit, `rmw shutdown`): the window closes with it, and nothing starts
+# Mira exits (the tray's Exit, `rmw shutdown`): the window closes with it, and nothing starts
 # the core again (v1.6: the open window did, 3 s later, and an uninstall could not delete its data).
 $r = Invoke-Rmw @('shutdown')
 Check 'settings:exit-closes-the-window' (Wait-Until { $app2.HasExited } 10) $r.output

@@ -1,4 +1,4 @@
-// rmw-settings (docs/04 M7, docs/07, docs/18): the settings and gallery of Ricing Manager. The window
+// rmw-settings (docs/04 M7, docs/07, docs/18): the settings and gallery of Mira. The window
 // wears the rice: its colors come from Theme, which this file keeps on the right rice.
 import { ListView, Palette } from "std-widgets.slint";
 import { Api, Page, NoticeKind, Notice } from "api.slint";
@@ -246,8 +246,8 @@ component InfoBar inherits Rectangle {
                 : root.notice.kind == NoticeKind.approved ? @tr("Approved {}", root.notice.detail)
                 : root.notice.kind == NoticeKind.removed ? @tr("Removed {}", root.notice.detail)
                 : root.notice.kind == NoticeKind.bundle ? @tr("Support bundle ready in {}", root.notice.detail)
-                : root.notice.kind == NoticeKind.connecting ? @tr("Connecting to Ricing Manager…")
-                : root.notice.kind == NoticeKind.not-connected ? @tr("Ricing Manager's core is not running: {}", root.notice.detail)
+                : root.notice.kind == NoticeKind.connecting ? @tr("Connecting to Mira…")
+                : root.notice.kind == NoticeKind.not-connected ? @tr("Mira's core is not running: {}", root.notice.detail)
                 : root.notice.kind == NoticeKind.copying ? @tr("Copying into the rice: {}…", root.notice.detail)
                 : root.notice.kind == NoticeKind.not-saved ? @tr("Not saved, so the rice stays readable: {}", root.notice.detail)
                 : @tr("That did not work: {}", root.notice.detail);
@@ -302,7 +302,7 @@ component Dialog inherits Rectangle {
 }
 
 export component AppWindow inherits Window {
-    title: @tr("Ricing Manager");
+    title: @tr("Mira");
     icon: @image-url("../../resources/icon.png");
     preferred-width: 1280px;
     preferred-height: 812px;
@@ -475,7 +475,7 @@ export component AppWindow inherits Window {
                 }
 
                 if !Api.narrow || !Api.character: Text {
-                    text: "Ricing Manager";
+                    text: "Mira";
                     color: Theme.ink;
                     font-family: Theme.title-font;
                     font-size: 17px;
@@ -501,7 +501,7 @@ export component AppWindow inherits Window {
 
             if root.in-screen: SideBar {
                 title: @tr("Screen");
-                note: @tr("What Ricing Manager puts on it.");
+                note: @tr("What Mira puts on it.");
 
                 SideTab {
                     text: @tr("Bar");
@@ -702,7 +702,7 @@ export component AppWindow inherits Window {
                 visible: kept.fits;
                 text: Api.original-captured ? @tr("Your original Windows is saved")
                     : Api.connected ? @tr("Your Windows is saved before the first change")
-                    : @tr("Waiting for Ricing Manager's core.");
+                    : @tr("Waiting for Mira's core.");
                 color: Theme.dim;
                 font-size: 13.5px;
                 vertical-alignment: center;

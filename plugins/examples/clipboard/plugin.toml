@@ -3,11 +3,11 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.clipboard"
 name        = "Copied texts"
-version     = "1.0.0"
+version     = "1.0.1"
 api         = "^1.1"
-authors     = ["Ricing Manager"]
+authors     = ["Mira"]
 license     = "GPL-3.0-or-later"
-homepage    = "https://github.com/AngelLM2/RicingManagerWindows"
+homepage    = "https://github.com/AngelLM2/Mira"
 description = "The last texts you copied, one click from being copied again. Kept in memory only, and only after you turn it on."
 category    = "tools"
 kind        = ["bar.widget"]

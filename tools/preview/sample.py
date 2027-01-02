@@ -100,7 +100,7 @@ def more(pic):
         "study-choices": ["No subject", "Mathematics", "The history of Brazil, from 1889 to 1930"], "study-chosen": 2, "study-goal": 120,
         "toggl-state": "on", "toggl-name": "someone@example.com", "toggl-projects": ["No project", "University, second year", "English"],
         "discord-on": True, "discord-showing": True, "discord-needs-app": True,
-        "discord-cards": [dict(shown=True, first="Studying {subject}", second="{today} today", clock=True, says="Playing Ricing Manager",
+        "discord-cards": [dict(shown=True, first="Studying {subject}", second="{today} today", clock=True, says="Playing Mira",
                                **{"seen-first": "Studying The history of Brazil, from 1889 to 1930", "seen-second": "1 h 20 min today"})] * 3,
         "bar-state": "running", "update-state": "newest", "update-version": "3.4.0", "machine-icons": True,
     }
@@ -116,7 +116,7 @@ def plugins(empty):
         with open(os.path.join(folder, name, "plugin.toml"), encoding="utf-8") as f:
             said = dict(re.findall(r'^(id|name|version|description|category)\s*=\s*"([^"]*)"', f.read().split("[permissions]")[0], re.M))
         state = states.get(name, "new")
-        rows.append(said | {"author": "Ricing Manager", "state": state, "installed": state != "new", "widget": name != "focus-mode",
+        rows.append(said | {"author": "Mira", "state": state, "installed": state != "new", "widget": name != "focus-mode",
                             "trouble": "stopped after failing too often" if state == "stopped" else "", "place": "Bottom bar" if state == "placed" else "",
                             "can-enable": state in ("on", "off"), "on": state == "on", "has-config": True, "update": name == "battery", "sensitive": name == "weather",
                             "permissions": [dict(name="net", description="Reach api.open-meteo.com", sensitive=True), dict(name="bar", description="Show a widget on the bar", sensitive=False)]})
@@ -153,7 +153,7 @@ def main():
     rices = []
     for n in LOOKS:
         rices.append(with_pic(dict(
-            name=NAMES[n], folder="C:\\Rices\\" + n, author="Ricing Manager", problem="", active=n == "tokyo", shareable=True, remembered=False,
+            name=NAMES[n], folder="C:\\Rices\\" + n, author="Mira", problem="", active=n == "tokyo", shareable=True, remembered=False,
             description={"tokyo": "A quiet night city: deep blue, one bright moon.", "diva": "A stage of teal and pink, with a dock that grows under the pointer.",
                          "sakura": "Paper, petals and a small island at the top.", "mocha": "Warm dark chocolate with a bar standing at the side."}[n],
             look=look(n), bar=bar(n), colors=["$#" + LOOKS[n][k] for k in ("accent", "accent2", "accent3", "ink", "panel")]), "preview", "has-preview", n))
@@ -199,7 +199,7 @@ def main():
             "tiling-keys": [dict(command=c, keys=k, problem="") for c, k in (("focus-left", "Ctrl+Alt+Left"), ("focus-right", "Ctrl+Alt+Right"), ("workspace", "Ctrl+Win+#"), ("close", ""))],
             "tiling-rules": [dict(app="Calculator.exe", action=0, workspace=1), dict(app="Spotify.exe", action=2, workspace=4)],
             "processes": [dict(name=n, pid=1, memory=f"{m:.1f} MB", cpu=c, role=r, part=m / 38.0) for n, m, c, r in (("rmw-settings", 16.2, "0.4%", "This window"), ("rmw-bar", 11.4, "0.1%", "The bar"), ("rmw-core", 5.1, "0.0%", "The core"), ("rmw-tiler", 3.3, "0.0%", "Organizes the windows"), ("rmw-pluginhost", 2.0, "0.0%", "Weather"))],
-            "memory-total": 38, "recent-problems": [], "data-folder": "C:\\Users\\me\\AppData\\Local\\RicingManager",
+            "memory-total": 38, "recent-problems": [], "data-folder": "C:\\Users\\me\\AppData\\Local\\Mira",
             "autostart": True, "keep-in-tray": True, "start-win-key": True,
             "start-ours": True, "start-pinned": [dict(id="1", name="Firefox"), dict(id="2", name="Terminal")], "dock-pinned": [dict(id="1", name="Firefox")], "bar-has-dock": "dock" in b["center"],
             "notice": {"kind": a.notice, "detail": "Tokyo Midnight" if a.notice not in ("failed", "not-saved") else "the file is in use", "can-undo": a.notice == "applied"},

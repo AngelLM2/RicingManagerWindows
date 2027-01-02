@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.diva-stage"
 name        = "Diva Stage"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "Curtains of light, teal to pink, a dock that grows under the pointer, an island, a magic wand and a little creature to keep you company."

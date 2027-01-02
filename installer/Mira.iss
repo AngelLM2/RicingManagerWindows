@@ -1,4 +1,4 @@
-; Ricing Manager for Windows — the per-user installer (Inno Setup 6; docs/04 M8, ADR-0015).
+; Mira — the per-user installer (Inno Setup 6; docs/04 M8, ADR-0015).
 ; Built by scripts\package.ps1, which passes the version and the folders:
 ;   ISCC /DAppVersion=1.0.0 /DBinDir=<build>\bin /DRicesDir=<build>\rices /DSourceDir=<repo> /DOutDir=<out>
 ;
@@ -14,10 +14,11 @@
   #error AppVersion is passed by scripts\package.ps1
 #endif
 
-#define AppName "Ricing Manager"
-#define AppPublisher "Ricing Manager for Windows contributors"
-#define AppUrl "https://github.com/AngelLM2/RicingManagerWindows"
-#define DataFolder "{localappdata}\RicingManagerWindows"
+#define AppName "Mira"
+#define AppPublisher "Mira contributors"
+#define AppUrl "https://github.com/AngelLM2/Mira"
+; Where the person's looks are (DataFolderOf, below): {localappdata}\Mira, or the folder of when it was Ricing Manager.
+#define DataFolder "{code:DataFolderOf}"
 
 [Setup]
 AppId={{6B1E3C2A-8F4D-4E7B-9A51-2D7C0F3E9B84}
@@ -39,7 +40,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
 LicenseFile={#SourceDir}\LICENSE
 OutputDir={#OutDir}
-OutputBaseFilename=RicingManager-{#AppVersion}-setup
+OutputBaseFilename=Mira-{#AppVersion}-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -54,16 +55,16 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [CustomMessages]
-en.RestoreQuestion=Restore the Windows look you had before Ricing Manager (wallpaper, colors, cursors, taskbar)?%n%nWindows' own taskbar comes back either way.
-ptbr.RestoreQuestion=Restaurar o visual do Windows de antes do Ricing Manager (papel de parede, cores, cursores, barra de tarefas)?%n%nA barra de tarefas do Windows volta de qualquer jeito.
+en.RestoreQuestion=Restore the Windows look you had before Mira (wallpaper, colors, cursors, taskbar)?%n%nWindows' own taskbar comes back either way.
+ptbr.RestoreQuestion=Restaurar o visual do Windows de antes do Mira (papel de parede, cores, cursores, barra de tarefas)?%n%nA barra de tarefas do Windows volta de qualquer jeito.
 en.KeepDataQuestion=Keep your rices, settings and history (%1)?%n%nChoose No to remove them too.
 ptbr.KeepDataQuestion=Manter seus rices, configurações e histórico (%1)?%n%nEscolha Não para removê-los também.
 en.DataLeft=Some files in %1 were in use and stayed. Delete that folder after restarting Windows.
 ptbr.DataLeft=Alguns arquivos em %1 estavam em uso e ficaram. Apague essa pasta depois de reiniciar o Windows.
-en.StoreKept=Your rice is still on: its pictures, pointers and sounds stay in %1 (Windows uses them), with what Ricing Manager needs to bring your own Windows back. Everything else was removed. To remove that folder too, install Ricing Manager again and restore the original Windows first.
-ptbr.StoreKept=O seu rice continua aplicado: as imagens, ponteiros e sons dele ficam em %1 (o Windows usa esses arquivos), com o que o Ricing Manager precisa para trazer o seu Windows de volta. O resto foi removido. Para remover essa pasta também, instale o Ricing Manager de novo e restaure o Windows original antes.
-en.OpenSettings=Open Ricing Manager
-ptbr.OpenSettings=Abrir o Ricing Manager
+en.StoreKept=Your rice is still on: its pictures, pointers and sounds stay in %1 (Windows uses them), with what Mira needs to bring your own Windows back. Everything else was removed. To remove that folder too, install Mira again and restore the original Windows first.
+ptbr.StoreKept=O seu rice continua aplicado: as imagens, ponteiros e sons dele ficam em %1 (o Windows usa esses arquivos), com o que o Mira precisa para trazer o seu Windows de volta. O resto foi removido. Para remover essa pasta também, instale o Mira de novo e restaure o Windows original antes.
+en.OpenSettings=Open Mira
+ptbr.OpenSettings=Abrir o Mira
 en.FilesName=Files
 ptbr.FilesName=Arquivos
 en.FilesNote=Your files, in the look you applied
@@ -78,6 +79,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#BinDir}\rmw-core.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\rmw.exe"; DestDir: "{app}"; Flags: ignoreversion
+; The same, by its name of now: `mira apply "Aero Morning"`.
+Source: "{#BinDir}\rmw.exe"; DestDir: "{app}"; DestName: "mira.exe"; Flags: ignoreversion
 Source: "{#BinDir}\rmw-settings.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\rmw-files.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinDir}\rmw-bar.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -107,6 +110,9 @@ Source: "{#SourceDir}\docs\plugins\*"; DestDir: "{app}\docs\plugins"; Flags: ign
 Source: "{#RicesDir}\*"; DestDir: "{#DataFolder}\rices"; Tasks: rices; Check: RiceMayChange; Flags: ignoreversion uninsneveruninstall recursesubdirs; Excludes: "*.rice,\CMakeFiles,\cmake_install.cmake,*.pdb,*.obj,*.ilk"
 
 [InstallDelete]
+; Its shortcuts of when it was Ricing Manager (up to v3.4); the new ones are under [Icons].
+Type: files; Name: "{autoprograms}\Ricing Manager.lnk"
+Type: files; Name: "{autodesktop}\Ricing Manager.lnk"
 ; Up to v1.8.0 those build leftovers went into the rices folder too.
 Type: filesandordirs; Name: "{#DataFolder}\rices\CMakeFiles"
 Type: files; Name: "{#DataFolder}\rices\cmake_install.cmake"
@@ -134,6 +140,15 @@ var
   CoreToStart: String;
   LookedAtRices: Boolean;
   EditedRices: TStringList;
+
+// As defaultDataDirectory() (libs\platform): who had Ricing Manager keeps its folder, and who has only the copy of
+// their own Windows it left beside it finds it.
+function DataFolderOf(Param: String): String;
+begin
+  Result := ExpandConstant('{localappdata}\RicingManagerWindows');
+  if not DirExists(Result) and not FileExists(Result + '.original.json') then
+    Result := ExpandConstant('{localappdata}\Mira');
+end;
 
 // The rice.toml of each official rice as it was shipped before Setup kept a record of them (up to v2.0.0).
 function ShippedBefore(const Hash: String): Boolean;
@@ -264,15 +279,23 @@ external 'FindWindowW@user32.dll stdcall';
 
 // Its settings window, as by its X, before the `rmw shutdown` of the version there is asked: until 3.2 that one took
 // half a minute with this window open.
+// (Up to 3.4 it was called Ricing Manager.)
+function ItsWindow: HWND;
+begin
+  Result := WindowOf('Window Class', 'Mira');
+  if Result = 0 then
+    Result := WindowOf('Window Class', 'Ricing Manager');
+end;
+
 procedure CloseItsWindow;
 var
   Tries: Integer;
 begin
   Tries := 0;
-  while (Tries < 30) and (WindowOf('Window Class', 'Ricing Manager') <> 0) do
+  while (Tries < 30) and (ItsWindow <> 0) do
   begin
     if Tries = 0 then
-      PostMessage(WindowOf('Window Class', 'Ricing Manager'), 16 { WM_CLOSE }, 0, 0);
+      PostMessage(ItsWindow, 16 { WM_CLOSE }, 0, 0);
     Tries := Tries + 1;
     Sleep(100);
   end;

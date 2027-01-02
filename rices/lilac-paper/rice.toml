@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.lilac-paper"
 name        = "Lilac Paper"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "One big paper flower, lilac and peach on white, a dock under it, an island over it, hearts for pointers and a siamese cat."

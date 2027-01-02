@@ -241,7 +241,7 @@ struct CursorAssignment
     std::string file; // relative to CursorConfig::source
 };
 
-// Pointers Ricing Manager draws itself (CursorArt.hpp), in the rice's colors: no files.
+// Pointers Mira draws itself (CursorArt.hpp), in the rice's colors: no files.
 enum class CursorStyle
 {
     Classic,
@@ -309,7 +309,7 @@ enum class SoundScheme : std::uint8_t
     None, // silence (Windows' "No Sounds")
 };
 
-// Sounds Ricing Manager makes itself (SoundArt.hpp), one for every event: no files.
+// Sounds Mira makes itself (SoundArt.hpp), one for every event: no files.
 enum class SoundPack : std::uint8_t
 {
     Glass,  // struck glass and small bells
@@ -397,7 +397,7 @@ std::optional<UserFolder> userFolderFromRiceName(std::string_view name) noexcept
 std::string_view riceName(MachineIcon icon) noexcept;
 std::optional<MachineIcon> machineIconFromRiceName(std::string_view name) noexcept;
 
-// Icons Ricing Manager draws itself (IconArt.hpp), in the look's colors: no files.
+// Icons Mira draws itself (IconArt.hpp), in the look's colors: no files.
 enum class IconPack : std::uint8_t
 {
     Aero,  // glass with a window's light on it
@@ -418,7 +418,7 @@ struct IconsConfig
     std::vector<std::pair<DesktopIcon, std::string>> desktop; // .ico files of the package
     std::vector<std::pair<UserFolder, std::string>> folders;
     // By program ("firefox.exe", lower case): its shortcuts (Start, desktop, taskbar) and its icon in
-    // Ricing Manager's bar and Start.
+    // Mira's bar and Start.
     std::vector<std::pair<std::string, std::string>> apps;
     // By file type ("txt", lower case, no dot): the icon of its files (HKCU\Software\Classes).
     std::vector<std::pair<std::string, std::string>> types;
@@ -537,7 +537,7 @@ struct TaskbarConfig
 enum class StartMenuKind
 {
     Windows, // Windows' own Start (what the rice says below about it still applies)
-    Ours,    // Ricing Manager's: opened by our bar's Start button (and the Win key, unless the user says not)
+    Ours,    // Mira's: opened by our bar's Start button (and the Win key, unless the user says not)
 };
 
 // Windows' own Start: what its settings allow (Settings > Personalization > Start).
@@ -580,7 +580,7 @@ struct BarLength
     bool fit = false;     // "auto": as long as what the bar shows, centered (M10)
 };
 
-// A ready-made look for a bar (M10): like a skin that comes with Ricing Manager. The bar's own keys
+// A ready-made look for a bar (M10): like a skin that comes with Mira. The bar's own keys
 // win, then its skin's, then the style's.
 enum class BarStyle
 {
@@ -815,7 +815,7 @@ struct Rice
     const PaletteEntry* findPalette(std::string_view name) const noexcept;
 };
 
-// Whether the bars of the rice open Ricing Manager's Start: what [start] menu says, else ours as soon as one
+// Whether the bars of the rice open Mira's Start: what [start] menu says, else ours as soon as one
 // of them hides Windows' taskbar, Start button and all.
 [[nodiscard]] bool opensOurStart(const Rice& rice);
 

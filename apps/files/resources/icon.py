@@ -1,34 +1,38 @@
+#!/usr/bin/env python3
 # Draws files.ico and icon.png: a folder with the eyes of the app's mark (the same drawing as ui/mark.svg).
-#   python3 icon.py        (needs Pillow)
+#   python3 apps/files/resources/icon.py        (nothing to install)
+import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 HERE = Path(__file__).parent
-SIDE = 1024
-K = SIDE / 64
+sys.path.insert(0, str(HERE.parents[1] / "resources"))
+import icon as mark  # noqa: E402  (apps/resources/icon.py)
+
+BACK, FRONT = (109, 91, 214), ((172, 160, 255), (136, 120, 246))
+EYES = ((25, (255, 255, 255)), (39, (255, 178, 92)))  # of 64; the second is the star
 
 
-def box(*values):
-    return [v * K for v in values]
+def draw(size):
+    scale = size / 64
+    rows = []
+    for py in range(size):
+        row = bytearray([0])
+        for px in range(size):
+            x, y = (px + 0.5) / scale, (py + 0.5) / scale
+            cover = lambda far: min(1.0, max(0.0, 0.5 - far * scale))
+            behind = cover(min(mark.box(x, y, 7, 10, 31, 40, 7), mark.box(x, y, 7, 16, 57, 40, 7)))
+            before = cover(mark.box(x, y, 5, 22, 59, 56, 9))
+            part = max(0.0, min(1.0, (y - 22) / 34))
+            front = tuple(a + (b - a) * part for a, b in zip(*FRONT))
+            alpha = before + behind * (1 - before)
+            color = tuple((f * before + b * behind * (1 - before)) / alpha if alpha else 0 for f, b in zip(front, BACK))
+            for middle, paint in EYES:
+                much = cover(mark.box(x, y, middle - 4, 32, middle + 4, 45, 4))
+                color = tuple(c + (p - c) * much for c, p in zip(color, paint))
+            row += bytes([*(round(c) for c in color), round(alpha * 255)] if alpha > 0 else [0, 0, 0, 0])
+        rows.append(bytes(row))
+    return mark.png(size, rows)
 
 
-image = Image.new("RGBA", (SIDE, SIDE))
-draw = ImageDraw.Draw(image)
-draw.rounded_rectangle(box(7, 10, 31, 40), 7 * K, fill="#6d5bd6")
-draw.rounded_rectangle(box(7, 16, 57, 40), 7 * K, fill="#6d5bd6")
-front = Image.new("RGBA", (SIDE, SIDE))
-for y in range(SIDE):
-    part = max(0.0, min(1.0, (y / K - 22) / 34))
-    line = tuple(round(a * (1 - part) + b * part) for a, b in zip((172, 160, 255), (136, 120, 246)))
-    ImageDraw.Draw(front).line((0, y, SIDE, y), fill=line + (255,))
-mask = Image.new("L", (SIDE, SIDE))
-ImageDraw.Draw(mask).rounded_rectangle(box(5, 22, 59, 56), 9 * K, fill=255)
-image.paste(front, (0, 0), mask)
-for x in (25, 39):
-    draw.ellipse(box(x - 4, 32, x + 4, 45), fill="white")
-
-image.resize((256, 256), Image.LANCZOS).save(HERE / "icon.png", optimize=True)
-sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-pictures = [image.resize((s, s), Image.LANCZOS) for s in sizes]
-pictures[-1].save(HERE / "files.ico", sizes=[(s, s) for s in sizes], append_images=pictures[:-1])
+if __name__ == "__main__":
+    mark.save(draw, HERE, "files.ico")

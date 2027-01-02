@@ -569,7 +569,7 @@ private:
         }
         if (call.name == "launch.app" && call.app.empty())
         {
-            t.error("action", "launch.app needs app = \"<id of the app>\" (rmw apps lists them)");
+            t.error("action", "launch.app needs app = \"<id of the app>\" (mira apps lists them)");
             return std::nullopt;
         }
         return call;

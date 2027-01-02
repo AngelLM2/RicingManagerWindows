@@ -14,7 +14,7 @@ namespace rmw::domain
 struct LookPart
 {
     std::string_view id;
-    std::string_view module; // the engine's module that changes it in Windows; "": Ricing Manager shows it
+    std::string_view module; // the engine's module that changes it in Windows; "": Mira shows it
 };
 
 [[nodiscard]] std::span<const LookPart> lookParts() noexcept;

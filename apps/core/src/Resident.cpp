@@ -255,7 +255,7 @@ void Resident::start()
     std::filesystem::create_directories(file.parent_path(), ec);
     if (auto watched = m_window->watchFolder(kConfigWatch, file.parent_path()); !watched)
     {
-        log::warn("settings.toml changes will need `rmw settings reload`: {}", watched.error().toString());
+        log::warn("settings.toml changes will need `mira settings reload`: {}", watched.error().toString());
     }
     if (const Json first = reloadSettings(); !json::boolOr(first, "valid", true))
     {

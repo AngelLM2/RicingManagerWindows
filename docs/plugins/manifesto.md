@@ -1,6 +1,6 @@
 # `plugin.toml` — referência
 
-Todo plugin é uma pasta com um `plugin.toml` na raiz. O validador é o mesmo na instalação, no `rmw plugin validate` e no `rmw plugin dev`: chaves desconhecidas são erro (um erro de digitação não passa calado), e cada mensagem diz o caminho (`widget.properties.title`) e o que era esperado.
+Todo plugin é uma pasta com um `plugin.toml` na raiz. O validador é o mesmo na instalação, no `mira plugin validate` e no `mira plugin dev`: chaves desconhecidas são erro (um erro de digitação não passa calado), e cada mensagem diz o caminho (`widget.properties.title`) e o que era esperado.
 
 ```toml
 schema = 1                                   # obrigatório, sempre 1 nesta versão
@@ -15,7 +15,7 @@ license     = "MIT"                          # SPDX
 homepage    = "https://github.com/voce/now-playing"   # só https
 description = "O que está tocando, com botões."
 kind        = ["bar.widget"]                 # 1 a 5 de: bar.widget, bar.skin, tweak, action, rule
-min_app     = "0.4.0"                        # opcional: versão mínima do Ricing Manager
+min_app     = "0.4.0"                        # opcional: versão mínima do Mira
 
 [permissions]          # só para scripts; tudo é mostrado na instalação
 providers = ["media"]
@@ -48,13 +48,13 @@ show_artist = { type = "bool", default = true, label = "Mostrar o artista" }
 | `id` | sim | reverse-DNS (`io.github.voce.nome`): minúsculas, dígitos, `-` e `.`; o mesmo id de um widget numa `[[bar]]` |
 | `name` | sim | texto curto, não vazio |
 | `version` | sim | semver (`1.2.0`, `0.3.0-beta.1`) |
-| `api` | sim | requisito semver (`^1.0`, `>=1.0, <2.0`); se não aceitar a API deste Ricing Manager (**1.0**), o plugin não carrega e a mensagem diz as duas versões |
+| `api` | sim | requisito semver (`^1.0`, `>=1.0, <2.0`); se não aceitar a API deste Mira (**1.0**), o plugin não carrega e a mensagem diz as duas versões |
 | `kind` | sim | um texto ou uma lista; cada tipo exige sua tabela (abaixo) |
 | `authors`, `license`, `description` | não | textos; `description` aceita várias linhas |
 | `homepage` | não | `https://` |
 | `category` | não | onde a janela o mostra: `time`, `system`, `media`, `windows`, `tools` ou `creatures` |
 | `preview` | não | uma imagem dele na barra (`.png`/`.jpg` da pasta), para o cartão na janela |
-| `min_app` | não | versão mínima do Ricing Manager |
+| `min_app` | não | versão mínima do Mira |
 
 Cada `kind` pede a sua parte — e uma parte sem o `kind` correspondente também é erro:
 
@@ -204,7 +204,7 @@ keys   = "Ctrl+Alt+F"
 action = "io.github.angellm2.focus-mode:toggle"
 ```
 
-Uma ação de plugin pode ser chamada por atalhos, regras e `rmw action <id>:<ação>` — e só roda se o plugin estiver ligado (num rice aplicado ou com `rmw plugin enable`).
+Uma ação de plugin pode ser chamada por atalhos, regras e `mira action <id>:<ação>` — e só roda se o plugin estiver ligado (num rice aplicado ou com `mira plugin enable`).
 
 ## Arquivos
 

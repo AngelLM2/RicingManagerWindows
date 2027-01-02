@@ -195,8 +195,8 @@ void Notice::show()
                      ? (pt ? "Ela entra sozinha quando voc\u00EA ficar um pouco longe do PC, ou agora: leva "
                              "um instante."
                            : "It goes in by itself when you are away for a while, or now: it takes a moment.")
-                     : (pt ? "Leva um instante: o Ricing Manager fecha e volta sozinho, como estava."
-                           : "It takes a moment: Ricing Manager closes and comes back by itself, as it "
+                     : (pt ? "Leva um instante: o Mira fecha e volta sozinho, como estava."
+                           : "It takes a moment: Mira closes and comes back by itself, as it "
                              "was.")));
         m_instance->set_property("does", text(pt ? "Atualizar agora" : "Update now"));
         m_instance->set_property("later", text(pt ? "Depois" : "Later"));

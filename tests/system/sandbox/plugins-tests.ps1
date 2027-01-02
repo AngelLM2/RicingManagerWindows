@@ -471,7 +471,7 @@ Check 'plugins:restore-bar-gone' (Wait-Until { $null -eq (Bar-Process) -and (Nat
 Shot 'plugins-6-restored'
 
 # ---- 8. the ones that come with the app update themselves, unless the person changed them --------------
-# A newer one beside the programs: taken when Ricing Manager starts.
+# A newer one beside the programs: taken when Mira starts.
 $bundled = Join-Path $Bin 'plugins\examples\clock'
 New-Item -ItemType Directory -Force (Split-Path $bundled) | Out-Null
 if (Test-Path $bundled) { Remove-Item $bundled -Recurse -Force }

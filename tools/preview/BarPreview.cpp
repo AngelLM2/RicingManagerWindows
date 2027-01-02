@@ -1907,7 +1907,7 @@ int main(int argc, char** argv)
                    {"", "", ""},
                    {"desktop", "Mostrar a área de trabalho", "desktop"},
                    {"tasks", "Gerenciador de Tarefas", "pulse"},
-                   {"settings", "Configurações do Ricing Manager", "sliders"}},
+                   {"settings", "Configurações do Mira", "sliders"}},
                   0);
         drawTip(canvas, kDiva, 830, at.y - 10, "Chuva em Shibuya - YouTube\nMais uma janela");
         canvas.save(file);

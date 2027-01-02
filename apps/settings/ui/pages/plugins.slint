@@ -527,7 +527,7 @@ component Details inherits Rectangle {
 
             if root.plugin.installed && root.plugin.can-enable: SettingRow {
                 label: root.plugin.widget ? @tr("Keep what I copy") : @tr("Turned on");
-                description: root.plugin.widget ? @tr("In memory only, until the PC or Ricing Manager is closed. Off, nothing is kept.") : @tr("Choose its keys in Shortcuts.");
+                description: root.plugin.widget ? @tr("In memory only, until the PC or Mira is closed. Off, nothing is kept.") : @tr("Choose its keys in Shortcuts.");
                 VerticalLayout {
                     alignment: center;
                     ValueSwitch {

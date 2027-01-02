@@ -32,7 +32,7 @@ private:
     bool m_combined = false;  // another key while Win was down: a Windows shortcut (Win+E, Win+L...)
 };
 
-// The Win key alone opens Ricing Manager's Start (M11, opt-in): a low-level keyboard hook on a
+// The Win key alone opens Mira's Start (M11, opt-in): a low-level keyboard hook on a
 // thread of its own (like PowerToys), so a busy bar never slows typing nor gets the hook dropped.
 // Nothing is blocked but the release of a lone Win: the hook sends an unassigned key first (what
 // AutoHotkey calls the menu mask key) and then that release, so Windows sees a Win "shortcut" and

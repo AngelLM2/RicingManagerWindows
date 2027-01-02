@@ -3,7 +3,7 @@ schema = 1
 [meta]
 id          = "io.github.angellm2.rices.first-snow"
 name        = "First Snow"
-author      = "Ricing Manager"
+author      = "Mira"
 version     = "3.1.0"
 license     = "GPL-3.0-or-later"
 description = "A cabin under the northern lights on the night of the first snow, with a light on and somebody at the window."

@@ -37,7 +37,7 @@ $signtool = if ($signtool -is [System.Management.Automation.CommandInfo]) { $sig
 
 foreach ($file in $Files) {
     if (-not (Test-Path $file)) { throw "Not found: $file" }
-    & $signtool sign /sha1 $Thumbprint /fd sha256 /tr $Timestamp /td sha256 /d 'Ricing Manager' $file
+    & $signtool sign /sha1 $Thumbprint /fd sha256 /tr $Timestamp /td sha256 /d 'Mira' $file
     if ($LASTEXITCODE -ne 0) { throw "Signing failed: $file" }
     & $signtool verify /pa /q $file
     if ($LASTEXITCODE -ne 0) { throw "The signature does not verify: $file" }
