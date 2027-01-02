@@ -31,12 +31,16 @@ struct Card
 {
     bool shown = true;
     Kind kind = Kind::Playing;
+    std::string name;   // of what is played, heard or seen; empty: the application's own
     std::string first;  // two lines, with {subject}, {today} and {round} in them
     std::string second;
     bool clock = true; // the time that is left, or that went by
+    int days = 0;      // ... counted from so many days ago; 0: as it is
 
     friend bool operator==(const Card&, const Card&) = default;
 };
+
+inline constexpr int kMostDays = 9'999;
 
 struct Settings
 {
@@ -68,6 +72,7 @@ struct Moment
 struct Activity
 {
     Kind kind = Kind::Playing;
+    std::string name; // empty: the application's
     std::string first;
     std::string second;
     Seconds began = 0; // 0: no clock

@@ -41,9 +41,11 @@ json::Json toJson(const Card& card)
 {
     return {{"shown", card.shown},
             {"kind", toString(card.kind)},
+            {"name", card.name},
             {"first", card.first},
             {"second", card.second},
-            {"clock", card.clock}};
+            {"clock", card.clock},
+            {"days", card.days}};
 }
 
 Card cardFrom(const json::Json& kept, const Card& otherwise)
@@ -55,9 +57,11 @@ Card cardFrom(const json::Json& kept, const Card& otherwise)
     Card card;
     card.shown = json::boolOr(kept, "shown", otherwise.shown);
     card.kind = kindFrom(json::stringOr(kept, "kind", "")).value_or(otherwise.kind);
+    card.name = cut(json::stringOr(kept, "name", otherwise.name), kLongestLine);
     card.first = cut(json::stringOr(kept, "first", otherwise.first), kLongestLine);
     card.second = cut(json::stringOr(kept, "second", otherwise.second), kLongestLine);
     card.clock = json::boolOr(kept, "clock", otherwise.clock);
+    card.days = static_cast<int>(std::clamp<std::int64_t>(json::intOr(kept, "days", otherwise.days), 0, kMostDays));
     return card;
 }
 
@@ -192,20 +196,22 @@ std::optional<Activity> activityFor(const Settings& settings, const Moment& mome
     }
     Activity activity;
     activity.kind = card.kind;
+    activity.name = filled(card.name, moment);
     activity.first = filled(card.first, moment);
     activity.second = filled(card.second, moment);
     if (activity.first.empty())
     {
         std::swap(activity.first, activity.second);
     }
-    if (activity.first.empty())
+    if (activity.first.empty() && activity.name.empty())
     {
         return std::nullopt;
     }
     if (card.clock)
     {
-        activity.began = moment.began;
-        activity.ends = focus || rest ? moment.ends : 0;
+        constexpr Seconds kDay = 24LL * 60 * 60;
+        activity.began = std::max<Seconds>(1, moment.began - (card.days * kDay));
+        activity.ends = (focus || rest) && card.days == 0 ? moment.ends : 0; // (from long ago it only goes up)
     }
     return activity;
 }
@@ -272,7 +278,15 @@ std::string show(const std::optional<Activity>& activity, std::uint32_t process,
     {
         // (A line of one letter is refused.)
         const auto line = [](const std::string& text) { return text.size() < 2 ? text + " " : text; };
-        shown = {{"type", static_cast<int>(activity->kind)}, {"details", line(activity->first)}, {"instance", false}};
+        shown = {{"type", static_cast<int>(activity->kind)}, {"instance", false}};
+        if (!activity->name.empty())
+        {
+            shown["name"] = line(activity->name);
+        }
+        if (!activity->first.empty())
+        {
+            shown["details"] = line(activity->first);
+        }
         if (!activity->second.empty())
         {
             shown["state"] = line(activity->second);

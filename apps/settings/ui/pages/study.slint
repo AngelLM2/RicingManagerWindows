@@ -95,7 +95,7 @@ component Preview inherits Rectangle {
                 overflow: elide;
             }
 
-            if root.shown: Text {
+            if root.shown && root.first != "": Text {
                 text: root.first;
                 color: Theme.ink;
                 font-size: 15px;
@@ -548,6 +548,15 @@ export component StudyPage inherits ScrollView {
                     VerticalLayout {
                         spacing: 8px;
                         ValueLineEdit {
+                            shown: Api.discord-cards[root.moment].name;
+                            placeholder-text: @tr("The name: a game, a series, anything");
+                            accessible-label: @tr("The name: a game, a series, anything");
+                            accepted(words) => {
+                                Api.discord-card-words(root.moment, "name", words);
+                            }
+                        }
+
+                        ValueLineEdit {
                             shown: Api.discord-cards[root.moment].first;
                             placeholder-text: @tr("The first line");
                             accessible-label: @tr("The first line");
@@ -580,13 +589,26 @@ export component StudyPage inherits ScrollView {
                             }
                         }
                     }
+
+                    if Api.discord-cards[root.moment].clock: SettingRow {
+                        label: @tr("Since how many days ago");
+                        description: @tr("0: from now. Discord decides how it writes a long time; to be sure, write it in a line too.");
+                        NumberBox {
+                            maximum: 9999;
+                            value: Api.discord-cards[root.moment].days;
+                            label: @tr("Since how many days ago");
+                            edited(days) => {
+                                Api.discord-card-days(root.moment, days);
+                            }
+                        }
+                    }
                 }
 
                 if Api.discord-needs-app: VerticalLayout {
                     spacing: 8px;
                     SettingRow {
                         label: @tr("Your application's number");
-                        description: @tr("Discord shows activities in the name of an application. Make a free one with the name you want to be seen, and paste its Application ID.");
+                        description: @tr("Discord only takes activities from an application that is registered there. Make a free one, with any name, and paste its Application ID.");
                         Button {
                             text: @tr("Open Discord's page");
                             clicked => {

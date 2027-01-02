@@ -2153,7 +2153,9 @@
     "says": "Playing Ricing Manager",
     "seen-first": "Studying The history of Brazil, from 1889 to 1930",
     "seen-second": "1 h 20 min today",
-    "kind": 0
+    "kind": 0,
+    "name": "",
+    "days": 0
    },
    {
     "shown": true,
@@ -2163,7 +2165,9 @@
     "says": "Playing Ricing Manager",
     "seen-first": "Studying The history of Brazil, from 1889 to 1930",
     "seen-second": "1 h 20 min today",
-    "kind": 0
+    "kind": 0,
+    "name": "",
+    "days": 0
    },
    {
     "shown": true,
@@ -2173,7 +2177,9 @@
     "says": "Playing Ricing Manager",
     "seen-first": "Studying The history of Brazil, from 1889 to 1930",
     "seen-second": "1 h 20 min today",
-    "kind": 0
+    "kind": 0,
+    "name": "",
+    "days": 0
    }
   ],
   "bar-state": "running",

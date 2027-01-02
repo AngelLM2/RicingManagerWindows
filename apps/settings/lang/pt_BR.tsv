@@ -979,7 +979,10 @@ The first line	A primeira linha
 The second line, if you want one	A segunda linha, se quiser
 Show the time	Mostrar o tempo
 Your application's number	O número do seu aplicativo
-Discord shows activities in the name of an application. Make a free one with the name you want to be seen, and paste its Application ID.	O Discord mostra a atividade em nome de um aplicativo. Crie um grátis com o nome que quer ver lá e cole o Application ID.
+Discord only takes activities from an application that is registered there. Make a free one, with any name, and paste its Application ID.	O Discord só aceita atividade de um aplicativo cadastrado lá. Crie um grátis, com qualquer nome, e cole o Application ID.
+The name: a game, a series, anything	O nome: um jogo, uma série, qualquer coisa
+Since how many days ago	Há quantos dias
+0: from now. Discord decides how it writes a long time; to be sure, write it in a line too.	0: a partir de agora. Quem decide como escrever um tempo longo é o Discord; para garantir, escreva também numa das linhas.
 Open Discord's page	Abrir a página do Discord
 Study	Estudo
 Change the color of {}	Mudar a cor de {}

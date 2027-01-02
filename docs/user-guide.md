@@ -335,7 +335,8 @@ studied each day and of what. Only focus counts: a pause does not, and neither d
   each subject goes there with its name (and its project, if you pick one). Without the internet it is sent later. The
   token stays in Windows' vault on this PC.
 - **Discord** shows what you write, in your words: two lines for when you study, for the breaks and, if you want, for
-  the rest of the day; `{subject}` and `{today}` are filled in. Discord has to be open on this PC. Nothing is shown
+  the rest of the day; `{subject}` and `{today}` are filled in. The name is yours too ("Playing" anything you like), and
+  the clock may have begun as many days ago as you want. Discord has to be open on this PC. Nothing is shown
   until you turn it on.
 
 ## Plugins

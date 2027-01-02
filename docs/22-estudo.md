@@ -42,6 +42,9 @@ O Discord aberto no PC é avisado por um canal local dele. Nada de senha, conta 
 escreve as duas linhas para três momentos (estudando, na pausa, no resto do dia), escolhe como começa (Jogando,
 Ouvindo, Assistindo, Competindo em) e se o tempo aparece. `{matéria}`, `{hoje}` e `{rodada}` viram o que são.
 
+O nome também é da pessoa ("Jogando Roblox"): vai no campo `name` da atividade, que o Discord põe no lugar do nome do
+aplicativo. E o tempo pode contar a partir de tantos dias atrás; como um tempo longo é escrito, quem decide é o Discord.
+
 O Discord mostra a atividade em nome de um aplicativo registrado no site dele. O número desse aplicativo é público e
 fica em `kDiscordApp` (`Study.cpp`); enquanto estiver vazio, a página pede o da própria pessoa.
 

@@ -268,6 +268,44 @@ TEST(StudyDiscord, ShowsTheWordsThePersonChose)
     EXPECT_EQ(dc::settingsFrom(json::Json("?"), dc::defaults(false)), dc::defaults(false));
 }
 
+// The owner: "or everyone has Ricing Manager as their activity, and not, say, Roblox for 999 days".
+TEST(StudyDiscord, TheNameAndTheTimeAreThePersonsToo)
+{
+    namespace dc = discord;
+    constexpr Seconds kDay = 86'400;
+    dc::Settings settings = dc::defaults(true);
+    settings.on = true;
+    settings.other = {.shown = true, .name = "Roblox", .first = "h\xC3\xA1 999 dias", .days = 999};
+    dc::Moment moment{.began = kStart};
+    auto activity = dc::activityFor(settings, moment);
+    ASSERT_TRUE(activity.has_value());
+    EXPECT_EQ(activity->name, "Roblox");
+    EXPECT_EQ(activity->began, kStart - (999 * kDay));
+    EXPECT_EQ(activity->ends, 0);
+    auto body = json::Json::parse(dc::show(activity, 42, 1).substr(8))["args"]["activity"];
+    EXPECT_EQ(body["name"], "Roblox");
+    EXPECT_EQ(body["timestamps"]["start"], (kStart - (999 * kDay)) * 1'000);
+    // The name alone is enough, and without one it is the application's.
+    settings.other.first.clear();
+    activity = dc::activityFor(settings, moment);
+    ASSERT_TRUE(activity.has_value());
+    body = json::Json::parse(dc::show(activity, 42, 2).substr(8))["args"]["activity"];
+    EXPECT_FALSE(body.contains("details"));
+    settings.other.name.clear();
+    EXPECT_FALSE(dc::activityFor(settings, moment).has_value()) << "nothing to say";
+    EXPECT_FALSE(json::Json::parse(dc::show(dc::Activity{.first = "xy"}, 42, 3).substr(8))["args"]["activity"].contains("name"));
+    // A focus from long ago counts up, and not down to its end.
+    settings.focus.days = 3;
+    moment = {.phase = Phase::Focus, .runs = true, .subject = "Arte", .began = kStart, .ends = kStart + 1'500};
+    activity = dc::activityFor(settings, moment);
+    EXPECT_EQ(activity->ends, 0);
+    EXPECT_EQ(activity->began, kStart - (3 * kDay));
+    // What was kept by 3.4.0 has neither; what is out of bounds is brought back.
+    EXPECT_EQ(dc::settingsFrom(json::Json::parse(R"({"on":true,"other":{"shown":true,"first":"a"}})"), dc::defaults(true)).other.days, 0);
+    EXPECT_EQ(dc::settingsFrom(json::Json::parse(R"({"other":{"days":123456789}})"), dc::defaults(true)).other.days, dc::kMostDays);
+    EXPECT_EQ(dc::settingsFrom(dc::toJson(settings), dc::defaults(false)), settings);
+}
+
 TEST(StudyDiscord, SpeaksItsPipe)
 {
     namespace dc = discord;

@@ -234,7 +234,7 @@ void SettingsApp::showStudy(Json study)
     api.set_discord_needs_app(json::boolOr(kept, "needsApp", false));
     api.set_discord_help(shared(pt ? "Escreva {mat\u00E9ria} no lugar do que voc\u00EA estuda e {hoje} no lugar de quanto j\u00E1 estudou hoje."
                                    : "Write {subject} for what you are studying and {today} for how much you did today."));
-    const std::string app = pt ? "Ricing Manager" : "Ricing Manager";
+    constexpr std::string_view kApp = "Ricing Manager";
     constexpr std::array<std::string_view, 4> kSaysPt = {"Jogando", "Ouvindo", "Assistindo", "Competindo em"};
     constexpr std::array<std::string_view, 4> kSaysEn = {"Playing", "Listening to", "Watching", "Competing in"};
     discord::Moment moment;
@@ -250,12 +250,22 @@ void SettingsApp::showStudy(Json study)
         DiscordCard shown;
         shown.shown = card.shown;
         shown.kind = static_cast<int>(kind);
+        const std::string name = discord::filled(card.name, moment);
+        shown.name = shared(card.name);
+        shown.days = card.days;
         shown.first = shared(card.first);
         shown.second = shared(card.second);
         shown.clock = card.clock;
-        shown.says = shared(std::format("{} {}", (pt ? kSaysPt : kSaysEn)[static_cast<std::size_t>(kind)], app));
-        shown.seen_first = shared(discord::filled(card.first, moment));
-        shown.seen_second = shared(discord::filled(card.second, moment));
+        shown.says = shared(std::format("{} {}", (pt ? kSaysPt : kSaysEn)[static_cast<std::size_t>(kind)],
+                                         name.empty() ? kApp : std::string_view(name)));
+        std::string first = discord::filled(card.first, moment);
+        std::string second = discord::filled(card.second, moment);
+        if (first.empty())
+        {
+            std::swap(first, second); // as it is sent
+        }
+        shown.seen_first = shared(first);
+        shown.seen_second = shared(second);
         cards.push_back(std::move(shown));
     }
     api.set_discord_cards(std::make_shared<slint::VectorModel<DiscordCard>>(std::move(cards)));
@@ -340,9 +350,14 @@ void SettingsApp::bindStudy()
     api.on_discord_card_words(
         [change, cardOf](int moment, const slint::SharedString& which, const slint::SharedString& words) {
             change([&](discord::Settings& settings) {
-                (plain(which) == "first" ? cardOf(settings, moment).first : cardOf(settings, moment).second) = plain(words);
+                discord::Card& card = cardOf(settings, moment);
+                const std::string what = plain(which);
+                (what == "name" ? card.name : what == "first" ? card.first : card.second) = plain(words);
             });
         });
+    api.on_discord_card_days([change, cardOf](int moment, int days) {
+        change([&](discord::Settings& settings) { cardOf(settings, moment).days = std::clamp(days, 0, discord::kMostDays); });
+    });
     api.on_discord_app_edited([this](const slint::SharedString& app) { doStudy({{"what", "app"}, {"app", plain(app)}}); });
     api.on_discord_portal([] { openSite(L"https://discord.com/developers/applications"); });
 }

@@ -2960,6 +2960,9 @@ msgstr "Assistindo"
 msgid "Competing in"
 msgstr "Competindo em"
 
+msgid "The name: a game, a series, anything"
+msgstr "O nome: um jogo, uma série, qualquer coisa"
+
 msgid "The first line"
 msgstr "A primeira linha"
 
@@ -2969,11 +2972,17 @@ msgstr "A segunda linha, se quiser"
 msgid "Show the time"
 msgstr "Mostrar o tempo"
 
+msgid "Since how many days ago"
+msgstr "Há quantos dias"
+
+msgid "0: from now. Discord decides how it writes a long time; to be sure, write it in a line too."
+msgstr "0: a partir de agora. Quem decide como escrever um tempo longo é o Discord; para garantir, escreva também numa das linhas."
+
 msgid "Your application's number"
 msgstr "O número do seu aplicativo"
 
-msgid "Discord shows activities in the name of an application. Make a free one with the name you want to be seen, and paste its Application ID."
-msgstr "O Discord mostra a atividade em nome de um aplicativo. Crie um grátis com o nome que quer ver lá e cole o Application ID."
+msgid "Discord only takes activities from an application that is registered there. Make a free one, with any name, and paste its Application ID."
+msgstr "O Discord só aceita atividade de um aplicativo cadastrado lá. Crie um grátis, com qualquer nome, e cole o Application ID."
 
 msgid "Open Discord's page"
 msgstr "Abrir a página do Discord"

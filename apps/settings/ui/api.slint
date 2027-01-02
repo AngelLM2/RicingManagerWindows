@@ -430,6 +430,8 @@ export struct StudyDay {
 export struct DiscordCard {
     shown: bool,
     kind: int,      // 0 playing, 1 listening, 2 watching, 3 competing
+    name: string,   // empty: the application's
+    days: int,      // the clock began so many days ago
     first: string,
     second: string,
     clock: bool,
@@ -940,6 +942,7 @@ export global Api {
     callback discord-card-flag(int, string, bool);
     callback discord-card-kind(int, int);
     callback discord-card-words(int, string, string);
+    callback discord-card-days(int /* moment */, int);
     callback discord-app-edited(string);
     callback discord-portal();
 
