@@ -4,6 +4,7 @@
 #include "WidgetKinds.hpp"
 
 #include "rmw/bar/Source.hpp"
+#include "rmw/domain/Settings.hpp"
 #include "rmw/providers/Windows.hpp"
 
 #include <slint-interpreter.h>

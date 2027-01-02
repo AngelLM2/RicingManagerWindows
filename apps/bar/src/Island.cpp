@@ -11,6 +11,7 @@
 #include "Prompt.hpp"
 #include "ScreenWatch.hpp"
 #include "SlintPlatform.hpp"
+#include "Widgets.hpp"
 #include "WindowList.hpp"
 
 #include "rmw/base/Log.hpp"
