@@ -14,7 +14,7 @@
   <a href="README.md">English</a>
 </p>
 
-![O Mira na área de trabalho do Windows](docs/images/tela-inteira.jpg)
+![O Mira na área de trabalho do Windows](docs/images/desktop.jpg)
 
 ## O que ele faz
 

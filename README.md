@@ -14,7 +14,7 @@
   <a href="README.pt-BR.md">Português</a>
 </p>
 
-![Mira on a Windows desktop](docs/images/tela-inteira.jpg)
+![Mira on a Windows desktop](docs/images/desktop.jpg)
 
 ## What it does
 
