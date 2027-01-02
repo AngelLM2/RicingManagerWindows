@@ -455,7 +455,7 @@ Check 'tray:plugin-clicks-the-tray' (Wait-Until { (Count-Of $b.log 'event rbutto
 Write-Rice $rice '"io.github.test.mini-tray"' '[plugins]
 requires = ["io.github.test.mini-tray"]'
 $r = Invoke-Rmw @('apply', $rice, '--wait')
-Check 'tray:mini-tray-gets-values' (Wait-Until { (Log-Text $barLog) -match 'first values for \S+ \(io\.github\.angellm2\.mini-tray\)' } 20) ''
+Check 'tray:mini-tray-gets-values' (Wait-Until { (Log-Text $barLog) -match 'first values for \S+ \(io\.github\.test\.mini-tray\)' } 20) ''
 Start-Sleep -Seconds 2
 Shot 'tray-5-mini-tray'
 

@@ -25,8 +25,8 @@ local LEAST, MOST = 46, 400 -- its room, in pixels
 -- How far along it is, by all the time the person has focused, in hours (as the pet of the bar: rmw/bar/Buddy.hpp).
 type Stage = { hours: number, size: number, en: string, pt: string }
 local STAGES: { Stage } = {
-    { hours = 0, size = 0.76, en = "Cub", pt = "Filhote" },
-    { hours = 5, size = 0.88, en = "Young", pt = "Jovem" },
+    { hours = 0, size = 0.84, en = "Cub", pt = "Filhote" },
+    { hours = 5, size = 0.93, en = "Young", pt = "Jovem" },
     { hours = 25, size = 1, en = "Grown", pt = "Adulto" },
     { hours = 100, size = 1.1, en = "Legend", pt = "Lendário" },
 }

@@ -203,7 +203,7 @@ Check 'packages:pack-plugin' ($r.code -eq 0 -and (Test-Path $rmwp)) $r.output
 $r = Invoke-Rmw @('plugin', 'install', $rmwp, '--yes')
 Check 'packages:install-rmwp' ($r.code -eq 0) $r.output
 $r = Invoke-Rmw @('plugin', 'list')
-Check 'packages:rmwp-installed' ($r.output -match 'io\.github\.angellm2\.clock') $r.output
+Check 'packages:rmwp-installed' ($r.output -match 'io\.github\.test\.clock') $r.output
 Check 'packages:rmwp-files' (Test-Path (Join-Path $data 'plugins\io.github.test.clock\widget.slint')) ''
 
 $evilPlugin = Join-Path $files 'evil.rmwp'

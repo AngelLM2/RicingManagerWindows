@@ -13,6 +13,7 @@ mode       = "per-monitor"
 background = "#101014"
 
 [[wallpaper.monitor]]
-match = "all"
-kind  = "color"
-color = "#101014"
+match  = "all"
+kind   = "image"
+source = "dark.png"
+fit    = "fill"

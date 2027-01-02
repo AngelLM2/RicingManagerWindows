@@ -16,7 +16,8 @@ export component Creature inherits Rectangle {
     in property <string> change;    // the button's words
     callback modify();
 
-    property <length> side: min(root.height, root.vertical ? root.width : 52px) * min(1, root.grown / 1.1);
+    // (The picture has room above for the jump: that may go over the edge of the bar, the creature itself does not.)
+    property <length> side: min(root.height, root.vertical ? root.width : 56px) * 1.24 * min(1, root.grown / 1.1);
     property <float> at: root.goal;
     animate at { duration: 3s; easing: linear; }
     property <float> frame: root.steps;
@@ -39,7 +40,7 @@ export component Creature inherits Rectangle {
 
     Image {
         x: (root.width - root.side) * root.at;
-        y: root.height - root.side;
+        y: root.height - root.side - 2px;
         width: root.side;
         height: root.side;
         source: root.sheet;
