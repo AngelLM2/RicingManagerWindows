@@ -956,8 +956,8 @@ msgstr "Bichinho"
 msgid "Quick notes"
 msgstr "Notas rápidas"
 
-msgid "One shortcut hides the bar and calms the desktop; again, and all is back. Choose its keys in Shortcuts."
-msgstr "Um atalho esconde a barra e acalma a área de trabalho; de novo, e tudo volta. Escolha as teclas em Atalhos."
+msgid "One click calms the desktop: dark, plain, nothing to look at. Another, and your look is back."
+msgstr "Um clique acalma a área de trabalho: escura, lisa, sem nada para olhar. Outro, e o seu look volta."
 
 msgid "The temperature and the sky of your city."
 msgstr "A temperatura e o céu da sua cidade."

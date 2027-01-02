@@ -3,7 +3,7 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.volume-mixer"
 name        = "Volume of each app"
-version     = "1.0.1"
+version     = "1.1.0"
 api         = "^1.1"
 authors     = ["Mira"]
 license     = "GPL-3.0-or-later"

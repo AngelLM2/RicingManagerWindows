@@ -3,18 +3,14 @@ schema = 1
 [plugin]
 id          = "io.github.angellm2.focus-mode"
 name        = "Focus mode"
-version     = "1.1.1"
+version     = "1.2.0"
 api         = "^1.0"
 authors     = ["Mira"]
 license     = "GPL-3.0-or-later"
 homepage    = "https://github.com/AngelLM2/Mira"
-description = """Hides the bar and calms the desktop down (a plain dark wallpaper, dark mode);
-the same action again brings your rice back. Bind it to a hotkey in settings.toml:
-  [[hotkey]]
-  keys   = "Ctrl+Alt+F"
-  action = "io.github.angellm2.focus-mode:toggle\""""
+description = "One click calms the desktop: a plain dark wallpaper, dark mode and nothing to look at. Another click, and your look is back. A hotkey works too."
 category    = "tools"
-kind        = ["action"]
+kind        = ["bar.widget", "action"]
 
 [permissions]
 actions = ["bar.on", "bar.off", "rice.apply", "rice.undo"]
@@ -22,6 +18,21 @@ storage = true
 
 [entry]
 script = "main.luau"
+
+[widget]
+ui        = "widget.slint"
+component = "Focus"
+vertical_component = "FocusColumn"
+
+[widget.properties]
+lit   = "bool"
+label = "string"
+
+[widget.callbacks]
+clicked = []
+
+[config]
+hide = { type = "bool", default = false, label = "Hide the bar too (a hotkey brings it back)" }
 
 [[action]]
 name        = "toggle"

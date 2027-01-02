@@ -452,12 +452,16 @@ $r = Invoke-Rmw @('plugin', 'enable', 'io.github.angellm2.focus-mode')
 [void](Wait-Until { Log-Has $pluginLog 'io.github.angellm2.focus-mode running' } 15)
 $r = Invoke-Rmw @('action', 'io.github.angellm2.focus-mode:toggle')
 Check 'plugins:focus-mode-action' ($r.code -eq 0) $r.output
-$focused = Wait-Until { $null -eq (Bar-Process) -and (Native-Visible) } 20
-Check 'plugins:focus-mode-hides-the-bar' $focused ''
+# (Its look has no bar: the one there was stays, with the button that brings all back.)
+$calm = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+$focused = Wait-Until { (Invoke-Rmw @('status')).output -match 'Focus' } 20
+Check 'plugins:focus-mode-calms-the-desktop' $focused (Invoke-Rmw @('status')).output
 Start-Sleep -Seconds 3
+Check 'plugins:focus-mode-keeps-the-bar' ($null -ne (Bar-Process) -and -not (Native-Visible)) ''
+Check 'plugins:focus-mode-is-dark' ((Get-ItemProperty $calm -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme -eq 0) ''
 Shot 'plugins-4-focus-on'
 $r = Invoke-Rmw @('action', 'io.github.angellm2.focus-mode:toggle')
-$unfocused = Wait-Until { $null -ne (Bar-Process) -and -not (Native-Visible) } 30
+$unfocused = Wait-Until { (Invoke-Rmw @('status')).output -notmatch 'Focus' -and $null -ne (Bar-Process) } 30
 Check 'plugins:focus-mode-brings-the-rice-back' $unfocused (Invoke-Rmw @('status')).output
 Start-Sleep -Seconds 3
 Shot 'plugins-5-focus-off'

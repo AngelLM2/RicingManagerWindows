@@ -45,11 +45,11 @@ local function tell(w: RmwWidget)
         title = if pt then "Textos copiados" else "Copied texts",
         words = if not on
             then (if pt
-                then "Desligado: nada do que você copia é guardado. Ligado, os últimos textos ficam aqui, só na memória. Senhas marcadas como secretas nunca entram."
-                else "Off: nothing you copy is kept. Turned on, the last texts stay here, in memory only. Passwords marked as secret never get in.")
+                then "Os últimos textos que você copiar ficam aqui, só na memória. Senhas marcadas como secretas nunca entram. Para começar, ligue na janela do Mira: o botão leva até lá."
+                else "The last texts you copy stay here, in memory only. Passwords marked as secret never get in. To begin, turn it on in Mira's window: the button takes you there.")
             elseif #list == 0 then (if pt then "Copie um texto e ele aparece aqui." else "Copy a text and it shows up here.")
             else "",
-        ["turn-on"] = if pt then "Ligar" else "Turn on",
+        ["turn-on"] = if pt then "Abrir e ligar" else "Open and turn on",
         clear = if pt then "Limpar" else "Clear",
         remove = if pt then "Tirar da lista" else "Remove from the list",
         entries = entries(),

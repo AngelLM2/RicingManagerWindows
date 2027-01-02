@@ -817,7 +817,7 @@
    {
     "id": "io.github.angellm2.clipboard",
     "name": "Copied texts",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "description": "The last texts you copied, one click from being copied again. Kept in memory only, and only after you turn it on.",
     "category": "tools",
     "author": "Mira",
@@ -883,13 +883,13 @@
    {
     "id": "io.github.angellm2.focus-mode",
     "name": "Focus mode",
-    "version": "1.1.1",
-    "description": "",
+    "version": "1.2.0",
+    "description": "One click calms the desktop: a plain dark wallpaper, dark mode and nothing to look at. Another click, and your look is back. A hotkey works too.",
     "category": "tools",
     "author": "Mira",
     "state": "on",
     "installed": true,
-    "widget": false,
+    "widget": true,
     "trouble": "",
     "place": "",
     "can-enable": true,
@@ -949,7 +949,7 @@
    {
     "id": "io.github.angellm2.volume-mixer",
     "name": "Volume of each app",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "description": "A louder game, a quieter call: the volume of every app that plays, in a small panel.",
     "category": "media",
     "author": "Mira",
@@ -982,7 +982,7 @@
    {
     "id": "io.github.angellm2.weather",
     "name": "Weather",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "description": "The temperature and the sky of your city, from Open-Meteo (no account needed). A click shows the next hours.",
     "category": "time",
     "author": "Mira",
@@ -1030,7 +1030,7 @@
   "plugin": {
    "id": "io.github.angellm2.weather",
    "name": "Weather",
-   "version": "1.1.1",
+   "version": "1.2.0",
    "description": "The temperature and the sky of your city, from Open-Meteo (no account needed). A click shows the next hours.",
    "category": "time",
    "author": "Mira",

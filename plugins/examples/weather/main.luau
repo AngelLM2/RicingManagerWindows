@@ -254,7 +254,8 @@ rmw.widget(function(w)
     w:on("clicked", function()
         if feed then
             w.panel:open()
-            if feed.failed > 0 then
+            -- Looked at now: what is more than ten minutes old is asked for again.
+            if feed.failed > 0 or not feed.reading or os.time() - feed.reading.at > 10 * 60 then
                 ask(feed)
             end
         else

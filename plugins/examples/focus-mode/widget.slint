@@ -1,0 +1,70 @@
+// A moon: lit while the desktop is calm.
+component Moon inherits Rectangle {
+    in property <color> foreground;
+    in property <color> accent;
+    in property <color> on;
+    in property <length> item-radius;
+    in property <bool> lit;
+    in property <string> label;
+    callback clicked();
+    border-radius: min(root.item-radius, 9px);
+    background: root.lit ? (touch.has-hover ? root.accent.brighter(12%) : root.accent) : root.foreground.with-alpha(touch.pressed ? 18% : touch.has-hover ? 10% : 0%);
+    animate background { duration: 120ms; }
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checked: root.lit;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: 18px;
+        height: 18px;
+        source: @image-url("icons/moon.svg");
+        colorize: root.lit ? root.on : root.foreground;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Focus inherits Rectangle {
+    in property <color> foreground;
+    in property <color> accent: #60cdff;
+    in property <color> on: #101014;
+    in property <length> item-radius: 9px;
+    in property <bool> lit;
+    in property <string> label;
+    callback clicked();
+    min-width: 30px;
+    preferred-width: 30px;
+    Moon {
+        width: 30px;
+        height: min(parent.height, 30px);
+        foreground: root.foreground;
+        accent: root.accent;
+        on: root.on;
+        item-radius: root.item-radius;
+        lit: root.lit;
+        label: root.label;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component FocusColumn inherits Rectangle {
+    in property <color> foreground;
+    in property <color> accent: #60cdff;
+    in property <color> on: #101014;
+    in property <length> item-radius: 9px;
+    in property <bool> lit;
+    in property <string> label;
+    callback clicked();
+    min-height: 30px;
+    preferred-height: 30px;
+    Moon {
+        width: 30px;
+        height: 30px;
+        foreground: root.foreground;
+        accent: root.accent;
+        on: root.on;
+        item-radius: root.item-radius;
+        lit: root.lit;
+        label: root.label;
+        clicked => { root.clicked(); }
+    }
+}

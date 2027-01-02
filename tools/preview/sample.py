@@ -115,7 +115,7 @@ def plugins(empty):
         with open(os.path.join(folder, name, "plugin.toml"), encoding="utf-8") as f:
             said = dict(re.findall(r'^(id|name|version|description|category)\s*=\s*"([^"]*)"', f.read().split("[permissions]")[0], re.M))
         state = states.get(name, "new")
-        rows.append(said | {"author": "Mira", "state": state, "installed": state != "new", "widget": name != "focus-mode",
+        rows.append(said | {"author": "Mira", "state": state, "installed": state != "new", "widget": True,
                             "trouble": "stopped after failing too often" if state == "stopped" else "", "place": "Bottom bar" if state == "placed" else "",
                             "can-enable": state in ("on", "off"), "on": state == "on", "has-config": True, "update": name == "clipboard", "sensitive": name == "weather",
                             "permissions": [dict(name="net", description="Reach api.open-meteo.com", sensitive=True), dict(name="bar", description="Show a widget on the bar", sensitive=False)]})
