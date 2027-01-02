@@ -537,7 +537,7 @@ TEST(NumberBox, KeepsWhatIsTypedWhileAnEarlierAnswerComes)
         settle();
     };
     window->window().dispatch_window_active_changed_event(true);
-    EXPECT_TRUE(instance->invoke("begin").has_value());
+    ASSERT_TRUE(instance->invoke("begin", {}).has_value());
     settle();
     press(slint::platform::key_codes::End);
     press(slint::platform::key_codes::Backspace);
