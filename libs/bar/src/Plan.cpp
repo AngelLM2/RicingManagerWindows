@@ -723,6 +723,7 @@ StudyNow studyFrom(const Json& read)
     study.rounds = static_cast<int>(std::clamp<std::int64_t>(json::intOr(read, "rounds", 4), 1, 12));
     study.subject = json::stringOr(read, "subject", "");
     study.today = json::intOr(read, "today", 0);
+    study.all = std::max<std::int64_t>(0, json::intOr(read, "all", 0));
     study.since = json::intOr(read, "since", 0);
     study.goal = json::intOr(read, "goal", 0);
     study.streak = static_cast<int>(std::clamp<std::int64_t>(json::intOr(read, "streak", 0), 0, 100'000));
@@ -970,7 +971,7 @@ Json studyToJson(const StudyNow& study)
     return {{"phase", study.phase},   {"held", study.held},       {"waits", study.waits},
             {"ends", study.ends},     {"left", study.left},       {"whole", study.whole},
             {"round", study.round},   {"rounds", study.rounds},   {"subject", study.subject},
-            {"today", study.today},   {"since", study.since},     {"goal", study.goal},
+            {"today", study.today},   {"all", study.all},         {"since", study.since},     {"goal", study.goal},
             {"streak", study.streak}, {"week", study.week},       {"subjects", std::move(subjects)}};
 }
 

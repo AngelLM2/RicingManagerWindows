@@ -31,6 +31,7 @@ struct PetLook
     bool left = false;  // which way it faces
     double lookX = 0.0; // where its eyes are turned (the "eyes" creature's), -1..1
     double lookY = 0.0;
+    int stage = 2; // of an animal of the mouse: how far along it is (bar::buddy::stageOf)
 };
 
 // A picture of it. It stands on the lower edge, in the middle; above it there is room for what it dreams of.

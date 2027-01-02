@@ -1,8 +1,10 @@
-# The `rmw` API (Luau), version 1.1
+# The `rmw` API (Luau), version 1.2
 
 > [Português](../pt-BR/plugins/api.md)
 
 Scripts are [Luau](https://luau.org) (Roblox's typed Lua) running in `rmw-plugin-host`. Everything a plugin does goes through the global table `rmw`.
+
+**New in 1.2:** the provider `study`.
 
 **New in 1.1:** panels (`w.panel`), `rmw.off`, `rmw.allowed`, `rmw.settings`, `rmw.language`, the providers `audio.apps` and `clipboard`, the actions `audio.app` and `clipboard.set`. Ask for `api = "^1.1"` to use them; `^1.0` plugins keep working.
 
@@ -35,7 +37,7 @@ Functions, threads, buffers and userdata cannot leave (it is an error).
 | | |
 |---|---|
 | `rmw.id: string` | the plugin's id |
-| `rmw.version: string` | the version of the API (`"1.1"`) |
+| `rmw.version: string` | the version of the API (`"1.2"`) |
 | `rmw.language: string` | Mira's language: `"en"` or `"pt-BR"`. When it changes, the plugin starts again |
 | `rmw.allowed(name): boolean` | whether the person lets the plugin read that provider or call that action (a question, never an error) |
 | `rmw.settings()` | opens this plugin's page in Mira's window. Only in answer to a click |
@@ -78,6 +80,7 @@ Each name must be in `[permissions] providers`. The host reads only what some pl
 | `network.stats` | `RmwNetwork` | `{ down: number, up: number }` (bytes/s, all adapters) | 1 s |
 | `battery` | `RmwBattery` | `{ present: boolean, percent: number, plugged_in: boolean, charging: boolean }` | 10 s |
 | `audio.volume` | `RmwVolume` | `{ device: string, level: number, muted: boolean }` (0–100) | when it changes |
+| `study` | `{ total: number, today: number, streak: number, phase: string, running: boolean }`: seconds of focus since the first day and today, days in a row, and what the timer is at (`"idle"`, `"focus"`, `"rest"`, `"long-rest"`). Never the subject. Since 1.2 |
 | `audio.apps` ⚠ | `{ RmwAudioApp }` | the apps that play sound: a list of `{ id: number, name, level: number, muted: boolean, playing: boolean }` (0–100; empty `name` = Windows' own sounds). Windows is asked several times a second while somebody listens: listen only while the panel is open (see `volume-mixer`) | when it changes |
 | `clipboard` ⚠ | `RmwClipboard` | `{ text, at }`: the text just copied (up to 48 KB; a longer one is not reported) and when. [It has its own rules](#the-clipboard) | when something is copied |
 | `monitors` | `{ RmwMonitor }` | a list of `{ name, x, y, width, height, dpi, primary }` | 5 s |

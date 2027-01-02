@@ -1,0 +1,176 @@
+// A field that is ready to be written in, and the notes under it. A click on one opens it in the field.
+export struct Note {
+    id: int,
+    text: string,
+    when: string,
+}
+
+component Row inherits Rectangle {
+    in property <Note> note;
+    in property <bool> open;
+    in property <color> foreground;
+    in property <color> accent;
+    in property <string> delete;
+    callback edit();
+    callback remove();
+    height: 46px;
+    border-radius: 11px;
+    background: root.foreground.with-alpha(body.pressed ? 16% : body.has-hover || bin.has-hover ? 11% : 6%);
+    animate background { duration: 110ms; }
+    border-width: root.open ? 2px : 0px;
+    border-color: root.accent;
+    accessible-role: button;
+    accessible-label: root.note.text;
+    accessible-action-default => { root.edit(); }
+    body := TouchArea { clicked => { root.edit(); } }
+    Text {
+        x: 12px;
+        width: parent.width - 96px;
+        height: parent.height;
+        text: root.note.text;
+        color: root.foreground;
+        font-size: 13px;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    Text {
+        x: parent.width - 82px;
+        width: 42px;
+        height: parent.height;
+        text: root.note.when;
+        color: root.foreground.with-alpha(52%);
+        font-size: 11.5px;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        x: parent.width - 36px;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: bin.has-hover ? #ff6b6b.with-alpha(24%) : transparent;
+        accessible-role: button;
+        accessible-label: root.delete;
+        accessible-action-default => { root.remove(); }
+        Image { width: 15px; height: 15px; source: @image-url("icons/trash.svg"); colorize: bin.has-hover ? #ff8585 : root.foreground.with-alpha(50%); }
+        bin := TouchArea { clicked => { root.remove(); } }
+    }
+}
+
+component Push inherits Rectangle {
+    in property <string> text;
+    in property <color> ink;
+    in property <color> ground;
+    callback clicked();
+    width: said.preferred-width + 28px;
+    height: 32px;
+    border-radius: 10px;
+    background: touch.pressed ? root.ground.darker(15%) : touch.has-hover ? root.ground.brighter(12%) : root.ground;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    said := Text { text: root.text; color: root.ink; font-size: 13px; font-weight: 600; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Pad inherits VerticalLayout {
+    in property <color> foreground;
+    in property <color> accent: #60cdff;
+    in property <color> on: #101014;
+    in property <string> title;
+    in property <string> hint;
+    in property <string> save;
+    in property <string> empty;
+    in property <string> delete;
+    in property <string> back;  // "": nothing to bring back
+    in property <string> draft;
+    in property <int> fresh;    // one more: the field shows `draft` again
+    in property <int> editing;
+    in property <[Note]> notes;
+    callback keep(string);
+    callback edit(int);
+    callback remove(int);
+    callback undo();
+    callback typed(string);
+    spacing: 10px;
+    forward-focus: field;
+
+    changed fresh => {
+        field.text = root.draft;
+        field.focus();
+    }
+    init => {
+        field.text = root.draft;
+        field.focus();
+    }
+
+    Text { text: root.title; color: root.foreground; font-size: 15px; font-weight: 700; }
+
+    Rectangle {
+        height: 104px;
+        border-radius: 12px;
+        background: root.foreground.with-alpha(7%);
+        border-width: field.has-focus ? 2px : 1px;
+        border-color: field.has-focus ? root.accent : root.foreground.with-alpha(16%);
+        clip: true;
+        sheet := Flickable {
+            x: 11px;
+            y: 9px;
+            width: parent.width - 22px;
+            height: parent.height - 18px;
+            viewport-height: max(self.height, field.preferred-height);
+            field := TextInput {
+                width: sheet.width;
+                height: max(sheet.height, self.preferred-height);
+                single-line: false;
+                wrap: word-wrap;
+                color: root.foreground;
+                font-size: 13.5px;
+                selection-background-color: root.accent;
+                selection-foreground-color: root.on;
+                accessible-label: root.title;
+                edited => { root.typed(self.text); }
+                key-pressed(event) => {
+                    if (event.modifiers.control && (event.text == Key.Return || event.text == "\n")) {
+                        root.keep(self.text);
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+        }
+        if field.text == "": Text {
+            x: 11px;
+            y: 9px;
+            text: root.hint;
+            color: root.foreground.with-alpha(42%);
+            font-size: 13.5px;
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: space-between;
+        HorizontalLayout {
+            alignment: start;
+            if root.back != "": Push { text: root.back; ink: root.foreground; ground: root.foreground.with-alpha(13%); clicked => { root.undo(); } }
+        }
+        Push { text: root.save; ink: root.on; ground: root.accent; clicked => { root.keep(field.text); } }
+    }
+
+    if root.notes.length == 0: Text {
+        text: root.empty;
+        color: root.foreground.with-alpha(55%);
+        font-size: 13px;
+        horizontal-alignment: center;
+    }
+    for note in root.notes: Row {
+        note: note;
+        open: note.id == root.editing;
+        foreground: root.foreground;
+        accent: root.accent;
+        delete: root.delete;
+        edit => { root.edit(note.id); }
+        remove => { root.remove(note.id); }
+    }
+}

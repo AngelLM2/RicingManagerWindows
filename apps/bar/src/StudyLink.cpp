@@ -81,6 +81,11 @@ std::int64_t StudyLink::left() const noexcept
                   : m_now.left;
 }
 
+std::int64_t StudyLink::all() const noexcept
+{
+    return m_now.all + (today() - m_now.today);
+}
+
 std::int64_t StudyLink::today() const noexcept
 {
     const std::int64_t more =

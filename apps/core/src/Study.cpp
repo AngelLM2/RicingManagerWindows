@@ -386,7 +386,19 @@ void Study::keep()
 
 void Study::keepNow()
 {
-    write(m_nowFile, {{"timer", m_timer.toJson()}, {"seen", clockNow()}}, platform::Durability::Cached);
+    const Seconds clock = clockNow();
+    const study::Summary summary = m_journal.summary(clock, localOffset());
+    // (How much and not of what: it is what the plugins that ask for "study" read.)
+    write(m_nowFile,
+          {{"timer", m_timer.toJson()},
+           {"seen", clock},
+           {"totals",
+            {{"all", summary.all},
+             {"today", summary.today},
+             {"streak", summary.streak},
+             {"phase", study::toString(m_timer.phase())},
+             {"runs", m_timer.due().has_value()}}}},
+          platform::Durability::Cached);
 }
 
 // ---- for the others
@@ -472,6 +484,7 @@ std::optional<bar::StudyNow> Study::now() const
     now.subject = id;
     // (While a focus runs, what it adds is counted by who shows it.)
     now.today = summary.today - (m_timer.since() ? std::max<Seconds>(0, clock - *m_timer.since()) : 0);
+    now.all = summary.all - (m_timer.since() ? std::max<Seconds>(0, clock - *m_timer.since()) : 0);
     now.since = m_timer.since().value_or(0);
     now.goal = m_goal * 60;
     now.streak = summary.streak;

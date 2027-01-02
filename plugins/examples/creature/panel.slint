@@ -77,11 +77,31 @@ export component Modify inherits VerticalLayout {
     in property <[Pick]> animals;
     in property <[Pick]> coats;
     in property <float> room;
+    in property <string> stage; // "": it does not grow
+    in property <string> next;
+    in property <float> part;
+    in property <string> grows;
+    in property <bool> growing;
     callback animal(string);
     callback coat(string);
     callback moved(float);
+    callback grow(bool);
     spacing: 10px;
     Text { text: root.title; color: root.foreground; font-size: 15px; font-weight: 700; }
+    if root.stage != "": VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: root.stage; color: root.accent; font-size: 13px; font-weight: 700; horizontal-stretch: 0; }
+            Text { text: root.next; color: root.foreground.with-alpha(70%); font-size: 12.5px; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+        }
+        Rectangle {
+            height: 8px;
+            border-radius: 4px;
+            background: root.foreground.with-alpha(13%);
+            Rectangle { x: 0px; width: max(8px, parent.width * clamp(root.part, 0, 1)); border-radius: 4px; background: root.accent; }
+        }
+    }
     Cards { picks: root.animals; foreground: root.foreground; accent: root.accent; chosen(id) => { root.animal(id); } }
     Head { text: root.furs; color: root.foreground.with-alpha(70%); }
     Cards { picks: root.coats; foreground: root.foreground; accent: root.accent; chosen(id) => { root.coat(id); } }
@@ -119,6 +139,30 @@ export component Modify inherits VerticalLayout {
                 }
             }
             moved => { parent.follow(self.mouse-x); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        Text { text: root.grows; color: root.foreground; font-size: 13px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+        Rectangle {
+            width: 42px;
+            height: 24px;
+            border-radius: 12px;
+            background: root.growing ? root.accent : root.foreground.with-alpha(22%);
+            animate background { duration: 120ms; }
+            accessible-role: switch;
+            accessible-label: root.grows;
+            accessible-checked: root.growing;
+            accessible-action-default => { root.grow(!root.growing); }
+            Rectangle {
+                x: root.growing ? 21px : 3px;
+                animate x { duration: 140ms; easing: ease-out; }
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                background: white;
+            }
+            TouchArea { clicked => { root.grow(!root.growing); } }
         }
     }
 }

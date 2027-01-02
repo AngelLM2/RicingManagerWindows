@@ -1,0 +1,60 @@
+schema = 1
+
+[plugin]
+id          = "io.github.angellm2.notes"
+name        = "Quick notes"
+version     = "1.0.0"
+api         = "^1.1"
+authors     = ["Mira"]
+license     = "GPL-3.0-or-later"
+homepage    = "https://github.com/AngelLM2/Mira"
+description = "One click, write, done. Your notes stay on this PC, one click away."
+category    = "tools"
+kind        = ["bar.widget"]
+
+[permissions]
+storage = true
+
+[entry]
+script = "main.luau"
+
+[widget]
+ui        = "widget.slint"
+component = "Notes"
+vertical_component = "NotesColumn"
+
+[widget.properties]
+count = "int"
+label = "string"
+
+[widget.callbacks]
+clicked = []
+
+[panel]
+ui        = "panel.slint"
+component = "Pad"
+width     = 340
+
+[panel.structs.Note]
+id   = "int"
+text = "string"
+when = "string"
+
+[panel.properties]
+title  = "string"
+hint   = "string"
+save   = "string"
+empty  = "string"
+delete = "string"
+back   = "string"
+draft  = "string"
+fresh  = "int"
+editing = "int"
+notes  = "[Note]"
+
+[panel.callbacks]
+keep   = ["string"]
+edit   = ["int"]
+remove = ["int"]
+undo   = []
+typed  = ["string"]

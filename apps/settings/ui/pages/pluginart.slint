@@ -114,6 +114,8 @@ export component PluginArt inherits Rectangle {
                     Rectangle { width: long * 1px; height: 5px; border-radius: 2.5px; background: Theme.ink.with-alpha(long == 92 ? 70% : 26%); }
                 }
             }
+            if root.id == "io.github.angellm2.notes": Sign { sign: Icons.note; size: 22px; }
+            if root.id == "io.github.angellm2.notes": Words2 { text: @tr("Buy coffee"); font-size: 14px; }
             if root.id == "io.github.angellm2.focus-mode": Sign { sign: Icons.moon; size: 23px; tone: Theme.accent; }
             if root.id == "io.github.angellm2.focus-mode": Rectangle { width: 96px; VerticalLayout { alignment: center; Rectangle { height: 2px; background: Theme.ink.with-alpha(22%); } } }
             if !root.ours: Sign { sign: Icons.plug; tone: Theme.accent; }
@@ -123,5 +125,5 @@ export component PluginArt inherits Rectangle {
 
     // The ones drawn above.
     property <bool> ours: root.id == "io.github.angellm2.weather" || root.id == "io.github.angellm2.volume-mixer"
-        || root.id == "io.github.angellm2.clipboard" || root.id == "io.github.angellm2.focus-mode";
+        || root.id == "io.github.angellm2.clipboard" || root.id == "io.github.angellm2.notes" || root.id == "io.github.angellm2.focus-mode";
 }

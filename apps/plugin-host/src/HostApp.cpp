@@ -92,7 +92,8 @@ HostApp::HostApp(HostOptions options, platform::Heartbeat& heartbeat)
     , m_providers([inbox = m_inbox](std::function<void()> task) { inbox->post(std::move(task)); },
                   [this](std::string_view name, const domain::Value& value) {
                       m_runtime.providerChanged(name, value, Clock::now());
-                  })
+                  },
+                  m_options.dataDirectory)
 {
     if (m_options.blame != nullptr)
     {

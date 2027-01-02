@@ -232,6 +232,7 @@ void Journal::forgetToggl()
 Summary Journal::summary(Seconds now, Seconds offset) const
 {
     Summary summary;
+    summary.all = m_before;
     const std::int64_t today = dayOf(now, offset);
     std::set<std::int64_t> days;
     std::map<std::string, Share> shares;
@@ -245,6 +246,7 @@ Summary Journal::summary(Seconds now, Seconds offset) const
         {
             continue;
         }
+        summary.all += length;
         days.insert(day);
         if (today - day >= 7)
         {
@@ -274,6 +276,10 @@ void Journal::trim()
 {
     if (m_stretches.size() > kMostStretches)
     {
+        for (std::size_t i = 0; i < m_stretches.size() - kMostStretches; ++i)
+        {
+            m_before += std::max<Seconds>(0, m_stretches[i].end - m_stretches[i].start);
+        }
         m_stretches.erase(m_stretches.begin(),
                           m_stretches.begin() + static_cast<std::ptrdiff_t>(m_stretches.size() - kMostStretches));
     }
@@ -298,7 +304,7 @@ json::Json Journal::toJson() const
         }
         stretches.push_back(std::move(written));
     }
-    return {{"subjects", std::move(subjects)}, {"stretches", std::move(stretches)}, {"next", m_next}};
+    return {{"subjects", std::move(subjects)}, {"stretches", std::move(stretches)}, {"next", m_next}, {"before", m_before}};
 }
 
 Journal Journal::fromJson(const json::Json& kept)
@@ -308,6 +314,7 @@ Journal Journal::fromJson(const json::Json& kept)
     {
         return journal;
     }
+    journal.m_before = std::clamp<Seconds>(json::intOr(kept, "before", 0), 0, 1'000'000'000);
     journal.m_next = std::clamp<std::int64_t>(json::intOr(kept, "next", 1), 1, 1'000'000);
     const json::Json subjects = json::memberOr(kept, "subjects", json::Json::array());
     for (const json::Json& one : subjects.is_array() ? subjects : json::Json::array())

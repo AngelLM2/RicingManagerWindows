@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
@@ -33,7 +34,8 @@ public:
     using Post = std::function<void(std::function<void()>)>;
     using Changed = std::function<void(std::string_view name, const domain::Value& value)>;
 
-    ProviderHub(Post post, Changed changed);
+    // `dataDirectory`: where the core says how much was studied ("study").
+    ProviderHub(Post post, Changed changed, std::filesystem::path dataDirectory);
     ~ProviderHub();
     ProviderHub(const ProviderHub&) = delete;
     ProviderHub& operator=(const ProviderHub&) = delete;
@@ -63,6 +65,7 @@ public:
     class WindowThread;
 
 private:
+    std::filesystem::path m_dataDirectory;
     struct Polled
     {
         std::chrono::milliseconds every{0};

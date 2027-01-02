@@ -15,6 +15,8 @@ export type RmwCpu = { usage: number }
 export type RmwMemory = { usage: number, total: number, available: number }
 export type RmwNetwork = { down: number, up: number }
 export type RmwBattery = { present: boolean, percent: number, plugged_in: boolean, charging: boolean }
+-- "study" (1.2): seconds of focus since the first day and today, days in a row, and "idle", "focus", "rest" or "long-rest".
+export type RmwStudy = { total: number, today: number, streak: number, phase: string, running: boolean }
 export type RmwVolume = { device: string, level: number, muted: boolean }
 -- "audio.apps": a list of these, asked of Windows only while somebody listens (rmw.on, rmw.off); name "" is
 -- Windows' own sounds. level 0 to 100.
@@ -50,7 +52,7 @@ export type RmwProviderName =
     | "system.cpu"
     | "system.memory"
     | "network.stats"
-    | "battery"
+    | "battery" | "study"
     | "audio.volume"
     | "audio.apps"
     | "clipboard"

@@ -3,7 +3,9 @@
 #include "MenuWindow.hpp"
 #include "ScreenWatch.hpp"
 #include "SlintPlatform.hpp"
+#include "StudyLink.hpp"
 
+#include "rmw/bar/Buddy.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/platform/Veil.hpp"
 
@@ -225,6 +227,7 @@ void PetWindow::tick()
 void PetWindow::draw()
 {
     PetLook look = m_mind.look();
+    look.stage = bar::buddy::stageOf(StudyLink::instance().all());
     if (m_pet.kind == "eyes" || (m_pet.kind != "mini" && look.doing == PetDoing::Sit))
     {
         POINT mouse{};

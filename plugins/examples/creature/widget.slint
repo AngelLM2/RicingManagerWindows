@@ -11,10 +11,12 @@ export component Creature inherits Rectangle {
     in property <float> goal: 0.5;  // where it goes, 0 to 1 of its room
     in property <float> steps;      // how many pictures it has gone through
     in property <image> sheet;
+    in property <float> grown: 1;   // how large it is, as it grows
+    in property <bool> legend;      // stars around it
     in property <string> change;    // the button's words
     callback modify();
 
-    property <length> side: min(root.height, root.vertical ? root.width : 52px);
+    property <length> side: min(root.height, root.vertical ? root.width : 52px) * min(1, root.grown / 1.1);
     property <float> at: root.goal;
     animate at { duration: 3s; easing: linear; }
     property <float> frame: root.steps;
@@ -46,6 +48,16 @@ export component Creature inherits Rectangle {
         source-clip-y: root.strip * 84;
         source-clip-width: 84;
         source-clip-height: 84;
+    }
+
+    for star[i] in root.legend ? [0.0, 0.45, 0.8] : []: Image {
+        x: (root.width - root.side) * root.at + root.side * (i == 0 ? 0.02 : i == 1 ? 0.84 : 0.66);
+        y: root.height - root.side * (i == 0 ? 0.62 : i == 1 ? 0.5 : 0.96);
+        width: 9px;
+        height: 9px;
+        source: @image-url("icons/star.svg");
+        colorize: #ffd66b;
+        opacity: 0.35 + 0.65 * abs(mod(root.frame / 8 + star, 1) - 0.5) * 2;
     }
 
     body := TouchArea {

@@ -160,6 +160,26 @@ TEST(Study, CountsTheDaysInARow)
 
 const toggl::Account kAccount{.name = "Ana", .workspace = 77, .projects = {{5, 77, "School"}, {6, 99, "Work"}}};
 
+// What the creatures grow with: all of it, also of the stretches that are no longer kept one by one.
+TEST(Study, AllThatWasStudiedIsNeverForgotten)
+{
+    Journal journal;
+    const std::string id = journal.add("Math");
+    constexpr Seconds kFirst = 1'700'000'000;
+    constexpr int kTimes = 30'000;
+    constexpr Seconds kLong = 600;
+    for (int i = 0; i < kTimes; ++i)
+    {
+        const Seconds at = kFirst + (static_cast<Seconds>(i) * 1'000);
+        journal.began({Event::Kind::FocusBegan, at, 0, id}, false);
+        journal.ended({Event::Kind::FocusEnded, at, at + kLong, id});
+    }
+    const Seconds now = kFirst + (static_cast<Seconds>(kTimes) * 1'000);
+    EXPECT_LT(journal.stretches().size(), static_cast<std::size_t>(kTimes));
+    EXPECT_EQ(journal.summary(now, 0).all, kLong * kTimes);
+    EXPECT_EQ(Journal::fromJson(journal.toJson()).summary(now, 0).all, kLong * kTimes) << "after a restart too";
+}
+
 TEST(StudyToggl, AsksForTwoThingsAStretch)
 {
     Stretch stretch{.start = kStart, .subject = "s1", .name = "History", .sent = Sent::Waits};

@@ -1,0 +1,78 @@
+// A sheet, and how many notes there are.
+component Sign inherits Rectangle {
+    in property <color> foreground;
+    in property <color> accent;
+    in property <color> on;
+    in property <length> item-radius;
+    in property <int> count;
+    in property <string> label;
+    callback clicked();
+    border-radius: min(root.item-radius, 9px);
+    background: root.foreground.with-alpha(touch.pressed ? 18% : touch.has-hover ? 10% : 0%);
+    animate background { duration: 110ms; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: 18px;
+        height: 18px;
+        source: @image-url("icons/note.svg");
+        colorize: root.foreground;
+    }
+    if root.count > 0: Rectangle {
+        x: parent.width - self.width;
+        y: 0px;
+        width: max(13px, many.preferred-width + 6px);
+        height: 13px;
+        border-radius: 6.5px;
+        background: root.accent;
+        many := Text { text: root.count; color: root.on; font-size: 9px; font-weight: 700; }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Notes inherits Rectangle {
+    in property <color> foreground;
+    in property <color> accent: #60cdff;
+    in property <color> on: #101014;
+    in property <length> item-radius: 9px;
+    in property <int> count;
+    in property <string> label;
+    callback clicked();
+    min-width: 30px;
+    preferred-width: 30px;
+    Sign {
+        width: 30px;
+        height: min(parent.height, 30px);
+        foreground: root.foreground;
+        accent: root.accent;
+        on: root.on;
+        item-radius: root.item-radius;
+        count: root.count;
+        label: root.label;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component NotesColumn inherits Rectangle {
+    in property <color> foreground;
+    in property <color> accent: #60cdff;
+    in property <color> on: #101014;
+    in property <length> item-radius: 9px;
+    in property <int> count;
+    in property <string> label;
+    callback clicked();
+    min-height: 30px;
+    preferred-height: 30px;
+    Sign {
+        width: 30px;
+        height: 30px;
+        foreground: root.foreground;
+        accent: root.accent;
+        on: root.on;
+        item-radius: root.item-radius;
+        count: root.count;
+        label: root.label;
+        clicked => { root.clicked(); }
+    }
+}

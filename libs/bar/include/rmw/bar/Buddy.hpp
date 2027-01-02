@@ -43,6 +43,19 @@ enum class Family : std::uint8_t
 [[nodiscard]] std::string_view idOf(Kind kind) noexcept; // "cat"...
 [[nodiscard]] std::optional<Kind> kindOf(std::string_view id) noexcept;
 
+// How far along one is, by all the time the person has focused: a cub, a young one (with a collar), a grown one, and
+// one of legend, with sparks around it.
+inline constexpr std::array<std::int64_t, 4> kStages = {0, 5 * 3'600, 25 * 3'600, 100 * 3'600}; // seconds
+[[nodiscard]] constexpr int stageOf(std::int64_t focused) noexcept
+{
+    int stage = 0;
+    for (int i = 1; i < static_cast<int>(kStages.size()); ++i)
+    {
+        stage = focused >= kStages[static_cast<std::size_t>(i)] ? i : stage;
+    }
+    return stage;
+}
+
 // A coat of one of them.
 struct Coat
 {

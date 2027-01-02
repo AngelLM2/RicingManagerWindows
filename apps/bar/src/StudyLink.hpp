@@ -38,6 +38,7 @@ public:
     [[nodiscard]] bool runs() const noexcept { return m_now.ends > 0; }
     [[nodiscard]] bool rests() const noexcept { return m_now.phase == "rest" || m_now.phase == "long-rest"; }
     [[nodiscard]] std::int64_t left() const noexcept;  // seconds
+    [[nodiscard]] std::int64_t all() const noexcept; // since the first day
     [[nodiscard]] std::int64_t today() const noexcept; // studied, with the focus that runs
     [[nodiscard]] double part() const noexcept;        // of the phase that is left, 0..1
     [[nodiscard]] const bar::StudySubject* subject() const noexcept;

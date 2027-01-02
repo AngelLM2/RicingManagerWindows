@@ -116,6 +116,7 @@ struct StudyNow
     int rounds = 4;
     std::string subject;    // the one that runs, or the last one chosen
     std::int64_t today = 0; // studied, without the focus that runs
+    std::int64_t all = 0;   // since the first day, the same way: what the creatures grow with
     std::int64_t since = 0; // when that one began; 0: none
     std::int64_t goal = 0;  // a day; 0: none
     int streak = 0;

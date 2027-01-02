@@ -22,6 +22,15 @@ local ANIMALS: { Animal } = {
 }
 local LEAST, MOST = 46, 400 -- its room, in pixels
 
+-- How far along it is, by all the time the person has focused, in hours (as the pet of the bar: rmw/bar/Buddy.hpp).
+type Stage = { hours: number, size: number, en: string, pt: string }
+local STAGES: { Stage } = {
+    { hours = 0, size = 0.76, en = "Cub", pt = "Filhote" },
+    { hours = 5, size = 0.88, en = "Young", pt = "Jovem" },
+    { hours = 25, size = 1, en = "Grown", pt = "Adulto" },
+    { hours = 100, size = 1.1, en = "Legend", pt = "Lendário" },
+}
+
 local widgets: { [string]: RmwWidget } = {}
 
 local function named(id: any): Animal
@@ -44,8 +53,44 @@ local function wears(animal: Animal): Coat
     return animal.coats[1]
 end
 
-local function art(animal: Animal, one: Coat): string
-    return "art/" .. animal.id .. "-" .. one.id .. ".png"
+local function art(animal: Animal, one: Coat, collar: boolean): string
+    return "art/" .. animal.id .. "-" .. one.id .. (if collar then "-collar" else "") .. ".png"
+end
+
+local function hours(): number
+    local study: RmwStudy? = rmw.provider("study")
+    return if study then study.total / 3600 else 0
+end
+
+local function grows(): boolean
+    return rmw.storage.get("grows") ~= false
+end
+
+-- Its place in STAGES. Who would rather it did not grow has a grown one.
+local function stageOf(): number
+    if not grows() then
+        return 3
+    end
+    local at = 1
+    for i, stage in STAGES do
+        if hours() >= stage.hours then
+            at = i
+        end
+    end
+    return at
+end
+
+-- "3 h 20 min of focus to Grown"
+local function toNext(at: number): string
+    local after = STAGES[at + 1]
+    if not grows() then
+        return ""
+    elseif not after then
+        return if pt then string.format("%d h de foco", math.floor(hours())) else string.format("%d h of focus", math.floor(hours()))
+    end
+    local minutes = math.ceil((after.hours - hours()) * 60)
+    local long = if minutes >= 60 then string.format("%d h %02d min", minutes // 60, minutes % 60) else string.format("%d min", minutes)
+    return if pt then string.format("Faltam %s de foco para %s", long, after.pt) else string.format("%s of focus to %s", long, after.en)
 end
 
 local function roomOf(): number
@@ -56,21 +101,31 @@ end
 local function dress()
     local now = named(rmw.storage.get("animal"))
     local worn = wears(now)
+    local at = stageOf()
+    local stage, after = STAGES[at], STAGES[at + 1]
     local animals, coats = {}, {}
     for _, animal in ANIMALS do
         table.insert(animals, {
             id = animal.id,
             name = if pt then animal.pt else animal.en,
-            sheet = art(animal, wears(animal)),
+            sheet = art(animal, wears(animal), at > 1),
             there = animal == now,
         })
     end
     for _, one in now.coats do
-        table.insert(coats, { id = one.id, name = if pt then one.pt else one.en, sheet = art(now, one), there = one == worn })
+        table.insert(coats, { id = one.id, name = if pt then one.pt else one.en, sheet = art(now, one, at > 1), there = one == worn })
     end
     for _, w in widgets do
-        w:set({ sheet = art(now, worn), room = roomOf() })
-        w.panel:set({ animals = animals, coats = coats, room = (roomOf() - LEAST) / (MOST - LEAST) })
+        w:set({ sheet = art(now, worn, at > 1), room = roomOf(), grown = stage.size, legend = at == 4 })
+        w.panel:set({
+            animals = animals,
+            coats = coats,
+            room = (roomOf() - LEAST) / (MOST - LEAST),
+            stage = if grows() then (if pt then stage.pt else stage.en) else "",
+            next = toNext(at),
+            part = if after then math.clamp((hours() - stage.hours) / (after.hours - stage.hours), 0, 1) else 1,
+            growing = grows(),
+        })
     end
 end
 
@@ -99,6 +154,7 @@ rmw.widget(function(w)
         title = if pt then "Modificar o bichinho" else "Modify the creature",
         furs = if pt then "Pelagem" else "Coat",
         space = if pt then "Espaço para andar" else "Room to walk",
+        grows = if pt then "Cresce com o meu estudo" else "It grows with my study",
     })
     w:on("modify", function()
         w.panel:open()
@@ -115,9 +171,23 @@ rmw.widget(function(w)
         rmw.storage.set("room", math.floor(LEAST + math.clamp(part, 0, 1) * (MOST - LEAST) + 0.5))
         dress()
     end)
+    w.panel:on("grow", function(on: boolean)
+        rmw.storage.set("grows", on)
+        dress()
+    end)
     w:onclose(function()
         widgets[w.id] = nil
     end)
     dress()
     w:every(3200, act)
+end)
+
+-- It is looked at again when it may have grown, and as the panel says how much is missing.
+local told = -1
+rmw.on("study", function(study: RmwStudy)
+    local minutes = study.total // 60
+    if minutes ~= told then
+        told = minutes
+        dress()
+    end
 end)

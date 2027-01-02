@@ -362,6 +362,7 @@ export global Words {
             : id == "io.github.angellm2.weather" ? @tr("Weather on the bar")
             : id == "io.github.angellm2.clipboard" ? @tr("Copied texts")
             : id == "io.github.angellm2.creature" ? @tr("Creature")
+            : id == "io.github.angellm2.notes" ? @tr("Quick notes")
             : id == "io.github.angellm2.volume-mixer" ? @tr("Volume of each app")
             : own;
     }
@@ -371,7 +372,8 @@ export global Words {
             : id == "io.github.angellm2.weather" ? @tr("The temperature and the sky of your city.")
             : id == "io.github.angellm2.clipboard" ? @tr("The last texts you copied, one click from being copied again. Kept in memory only.")
             : id == "io.github.angellm2.volume-mixer" ? @tr("A louder game, a quieter call: each app with its own volume.")
-            : id == "io.github.angellm2.creature" ? @tr("It lives on your bar: it walks, sits, and jumps when you click it. Choose which one and its coat right there.")
+            : id == "io.github.angellm2.creature" ? @tr("It lives on your bar and grows with the time you focus. Choose which one and its coat right there.")
+            : id == "io.github.angellm2.notes" ? @tr("One click, write, done. Your notes stay on this PC.")
             : own;
     }
 
@@ -456,6 +458,7 @@ export global Words {
             : name == "system.memory" ? @tr("read the memory usage")
             : name == "network.stats" ? @tr("read how much the network sends and receives")
             : name == "battery" ? @tr("read the battery level and whether the PC is plugged in")
+            : name == "study" ? @tr("read how long you have studied, never what")
             : name == "audio.volume" ? @tr("read the speaker volume")
             : name == "audio.apps" ? @tr("see which apps play sound, and how loud")
             : name == "audio.app" ? @tr("change the volume of an app")

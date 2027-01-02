@@ -851,7 +851,7 @@
     "id": "io.github.angellm2.creature",
     "name": "Creature",
     "version": "1.0.0",
-    "description": "A little one that lives on your bar: it walks, sits, and jumps when you click it. Choose which one and its coat right there.",
+    "description": "A little one that lives on your bar: it walks, sits, jumps when you click it, and grows with the time you focus. Choose which one and its coat right there.",
     "category": "creatures",
     "author": "Mira",
     "state": "ready",
@@ -894,6 +894,39 @@
     "place": "",
     "can-enable": true,
     "on": true,
+    "has-config": true,
+    "update": false,
+    "sensitive": false,
+    "permissions": [
+     {
+      "name": "net",
+      "description": "Reach api.open-meteo.com",
+      "sensitive": true
+     },
+     {
+      "name": "bar",
+      "description": "Show a widget on the bar",
+      "sensitive": false
+     }
+    ],
+    "dev": false,
+    "picture": "img:",
+    "pictured": false
+   },
+   {
+    "id": "io.github.angellm2.notes",
+    "name": "Quick notes",
+    "version": "1.0.0",
+    "description": "One click, write, done. Your notes stay on this PC, one click away.",
+    "category": "tools",
+    "author": "Mira",
+    "state": "new",
+    "installed": false,
+    "widget": true,
+    "trouble": "",
+    "place": "",
+    "can-enable": false,
+    "on": false,
     "has-config": true,
     "update": false,
     "sensitive": false,
@@ -980,7 +1013,7 @@
     "pictured": false
    }
   ],
-  "plugin-count": 5,
+  "plugin-count": 6,
   "plugin-categories": [
    "creatures",
    "media",

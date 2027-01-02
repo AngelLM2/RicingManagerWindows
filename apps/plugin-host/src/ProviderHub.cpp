@@ -1,5 +1,8 @@
 #include "ProviderHub.hpp"
 
+#include "rmw/json/Json.hpp"
+#include "rmw/platform/FileSystem.hpp"
+
 #include <windows.h>
 
 #include <algorithm>
@@ -35,6 +38,7 @@ constexpr auto kPolled = std::to_array<Poll>({
     {"system.memory", 2000ms},
     {"network.stats", 1000ms},
     {"battery", 10'000ms},
+    {"study", 5000ms},
     {"monitors", 5000ms},
     {"virtual-desktops", 1000ms},
     // Also event-driven; polled too because window events were seen to arrive seconds late.
@@ -115,8 +119,9 @@ private:
     std::jthread m_thread; // joined after WM_QUIT
 };
 
-ProviderHub::ProviderHub(Post post, Changed changed)
-    : m_post(std::move(post))
+ProviderHub::ProviderHub(Post post, Changed changed, std::filesystem::path dataDirectory)
+    : m_dataDirectory(std::move(dataDirectory))
+    , m_post(std::move(post))
     , m_changed(std::move(changed))
 {
     g_hub = this;
@@ -338,6 +343,20 @@ std::optional<Value> ProviderHub::sample(std::string_view name)
                 {{"down", number(rates->downBytesPerSecond)}, {"up", number(rates->upBytesPerSecond)}});
         }
         return std::nullopt;
+    }
+    if (name == "study")
+    {
+        constexpr std::uint64_t kMost = 64U * 1024U;
+        const auto bytes = platform::readFileLimited(m_dataDirectory / L"study-now.json", kMost);
+        const auto read = bytes ? json::parse(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()), {.maxBytes = kMost})
+                                : Result<json::Json>(json::Json::object());
+        const json::Json totals =
+            read && read->is_object() ? json::memberOr(*read, "totals", json::Json::object()) : json::Json::object();
+        return table({{"total", integer(std::max<std::int64_t>(0, json::intOr(totals, "all", 0)))},
+                      {"today", integer(std::max<std::int64_t>(0, json::intOr(totals, "today", 0)))},
+                      {"streak", integer(std::max<std::int64_t>(0, json::intOr(totals, "streak", 0)))},
+                      {"phase", Value{json::stringOr(totals, "phase", "idle")}},
+                      {"running", Value{json::boolOr(totals, "runs", false)}}});
     }
     if (name == "battery")
     {

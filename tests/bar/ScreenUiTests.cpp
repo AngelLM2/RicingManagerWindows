@@ -258,6 +258,28 @@ TEST(Pets, TheAnimalsOfTheMouseWalkOnTheBarToo)
     EXPECT_EQ(animals, 7);
 }
 
+// It grows with what was focused: each stage is larger than the one before it.
+TEST(Pets, AnAnimalGrowsWithTheFocus)
+{
+    namespace buddy = rmw::bar::buddy;
+    EXPECT_EQ(buddy::stageOf(0), 0);
+    EXPECT_EQ(buddy::stageOf((5 * 3'600) - 1), 0);
+    EXPECT_EQ(buddy::stageOf(5 * 3'600), 1);
+    EXPECT_EQ(buddy::stageOf(25 * 3'600), 2);
+    EXPECT_EQ(buddy::stageOf(4'000 * 3'600), 3);
+    rmw::domain::PetConfig pet;
+    pet.kind = "brasa";
+    int before = 0;
+    for (int stage = 0; stage < 4; ++stage)
+    {
+        rmw::barapp::PetLook look;
+        look.stage = stage;
+        const auto picture = rmw::barapp::drawPet(pet, look, 2.0);
+        EXPECT_GT(picture.height, before) << stage;
+        before = picture.height;
+    }
+}
+
 TEST(ScreenUi, TheIslandAndThePanelAreWhole)
 {
     compiles("island", {"tint",        "foreground",  "accent",     "on",         "open",        "rest",

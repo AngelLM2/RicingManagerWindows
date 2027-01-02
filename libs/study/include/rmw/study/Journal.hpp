@@ -58,6 +58,7 @@ struct Share
 struct Summary
 {
     Seconds today = 0;
+    Seconds all = 0;               // since the first one, those that are no longer kept one by one too
     std::array<Seconds, 7> week{}; // the last seven days, today the last one
     int streak = 0;                // days in a row up to today (or to yesterday, while today has none)
     std::vector<Share> shares;     // of those seven days, the most first
@@ -96,6 +97,7 @@ private:
     std::vector<Subject> m_subjects;
     std::vector<Stretch> m_stretches; // by when they began
     std::int64_t m_next = 1;
+    Seconds m_before = 0; // of the stretches that made room for others
 };
 
 // The colors a subject may be given by itself, one after the other.

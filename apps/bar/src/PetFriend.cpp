@@ -19,6 +19,12 @@ namespace buddy = bar::buddy;
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr float kUnits = 0.58F; // of a logical pixel, for the smallest: as tall as the cats
 constexpr float kJumps = 0.62F; // seconds
+constexpr std::array<float, 4> kGrown = {0.76F, 0.88F, 1.0F, 1.1F}; // a cub, a young one, a grown one, one of legend
+
+std::size_t stageOf(const PetLook& look)
+{
+    return static_cast<std::size_t>(std::clamp(look.stage, 0, static_cast<int>(kGrown.size()) - 1));
+}
 
 // A leg at `at` of its stride (0..1): most of it on the ground, going back; then up and forward again.
 buddy::Leg legAt(float at)
@@ -188,12 +194,12 @@ providers::IconPixels cutOut(const buddy::Picture& drawn, int left, int top, int
     return out;
 }
 
-buddy::Look lookOf(buddy::Kind kind, std::string_view coat)
+buddy::Look lookOf(buddy::Kind kind, std::string_view coat, bool collar = false)
 {
     buddy::Look look;
     look.kind = kind;
     look.coat = coat;
-    look.wearsScarf = false;
+    look.wearsScarf = collar;
     return look;
 }
 
@@ -251,11 +257,23 @@ float underFeet(buddy::Kind kind, PetDoing doing)
 
 providers::IconPixels drawFriend(buddy::Kind kind, std::string_view coat, const PetLook& look, double scale)
 {
-    const float units = kUnits * static_cast<float>(scale);
+    const std::size_t stage = stageOf(look);
+    const float units = kUnits * static_cast<float>(scale) * kGrown[stage];
     std::vector<buddy::Mark> marks;
     const buddy::Pose pose = poseOf(kind, look, marks);
+    if (stage == 3 && look.doing != PetDoing::Loved)
+    {
+        // What it is made of goes slowly around it.
+        for (int i = 0; i < 3; ++i)
+        {
+            const float at = (static_cast<float>(look.since) * 0.7F) + (static_cast<float>(i) * 2.0F * kPi / 3.0F);
+            const bool spark = i == 0 || sparkOf(kind) == buddy::Mark::Shape::Heart;
+            marks.push_back({spark ? buddy::Mark::Shape::Star : sparkOf(kind), std::cos(at) * 38.0F,
+                             36.0F + (std::sin(at * 1.3F) * 20.0F), 4.6F, at, 0.45F + (0.45F * std::sin(at * 2.0F))});
+        }
+    }
     buddy::Picture drawn;
-    buddy::draw(lookOf(kind, coat), pose, marks, units, drawn);
+    buddy::draw(lookOf(kind, coat, stage > 0), pose, marks, units, drawn);
     return cutOut(drawn, 0, 0, drawn.width,
                   static_cast<int>(std::lround((buddy::kFeetY + underFeet(kind, look.doing)) * units)));
 }

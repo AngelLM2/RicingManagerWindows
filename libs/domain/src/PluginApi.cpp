@@ -16,6 +16,7 @@ constexpr auto kProviders = std::to_array<PluginCapability>({
     {"system.memory", false, "read the memory usage"},
     {"network.stats", false, "read how much the network sends and receives"},
     {"battery", false, "read the battery level and whether the PC is plugged in"},
+    {"study", false, "read how long you have studied, never what"},
     {"audio.volume", false, "read the speaker volume"},
     {"audio.apps", true, "see which apps play sound, and how loud"},
     {"clipboard", true, "see the text you copy (never what a password manager marks as secret)"},
@@ -86,7 +87,7 @@ bool equalsIgnoringCase(std::string_view a, std::string_view b) noexcept
 
 SemVer pluginApiVersion() noexcept
 {
-    return SemVer{1, 1, 0, {}};
+    return SemVer{1, 2, 0, {}};
 }
 
 std::span<const PluginCapability> pluginProviders() noexcept

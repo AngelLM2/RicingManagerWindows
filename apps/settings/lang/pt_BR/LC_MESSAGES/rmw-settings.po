@@ -953,6 +953,9 @@ msgstr "Textos copiados"
 msgid "Creature"
 msgstr "Bichinho"
 
+msgid "Quick notes"
+msgstr "Notas rápidas"
+
 msgid "One shortcut hides the bar and calms the desktop; again, and all is back. Choose its keys in Shortcuts."
 msgstr "Um atalho esconde a barra e acalma a área de trabalho; de novo, e tudo volta. Escolha as teclas em Atalhos."
 
@@ -965,8 +968,11 @@ msgstr "Os últimos textos que você copiou, a um clique de copiar de novo. Fica
 msgid "A louder game, a quieter call: each app with its own volume."
 msgstr "O jogo mais alto, a chamada mais baixa: cada app com o seu volume."
 
-msgid "It lives on your bar: it walks, sits, and jumps when you click it. Choose which one and its coat right there."
-msgstr "Mora na sua barra: anda, senta e pula quando você clica. Escolha qual e a pelagem ali mesmo."
+msgid "It lives on your bar and grows with the time you focus. Choose which one and its coat right there."
+msgstr "Mora na sua barra e cresce com o seu tempo de foco. Escolha qual e a pelagem ali mesmo."
+
+msgid "One click, write, done. Your notes stay on this PC."
+msgstr "Um clique, escreva, pronto. As suas notas ficam neste PC."
 
 msgid "All"
 msgstr "Todos"
@@ -1135,6 +1141,9 @@ msgstr "ler quanto a rede envia e recebe"
 
 msgid "read the battery level and whether the PC is plugged in"
 msgstr "ler o nível da bateria e se o PC está na tomada"
+
+msgid "read how long you have studied, never what"
+msgstr "ler quanto você já estudou, nunca o quê"
 
 msgid "read the speaker volume"
 msgstr "ler o volume do som"
@@ -2392,6 +2401,9 @@ msgstr "{} na tela de bloqueio"
 
 msgid "A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight."
 msgstr "Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows."
+
+msgid "Buy coffee"
+msgstr "Comprar café"
 
 msgid "Use"
 msgstr "Usar"
