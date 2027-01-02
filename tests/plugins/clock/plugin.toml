@@ -1,0 +1,34 @@
+schema = 1
+
+[plugin]
+id          = "io.github.test.clock"
+name        = "Clock"
+version     = "1.1.1"
+api         = "^1.0"
+authors     = ["Mira"]
+license     = "GPL-3.0-or-later"
+homepage    = "https://github.com/AngelLM2/Mira"
+description = "The time and the date, written the way you choose."
+category    = "time"
+kind        = ["bar.widget"]
+
+[entry]
+script = "main.luau"
+
+[widget]
+ui        = "widget.slint"
+component = "Clock"
+vertical_component = "ClockColumn"
+
+[widget.properties]
+time = "string"
+date = "string"
+day  = "string"
+
+[config]
+hours   = { type = "choice", choices = ["24", "12"], default = "24", label = "Hours" }
+seconds = { type = "bool", default = false, label = "Show the seconds" }
+date    = { type = "choice", choices = ["numbers", "words", "none"], default = "numbers", label = "Date" }
+# os.date formats, as it was asked up to 1.0: looks that have them still work.
+format      = { type = "string", default = "", max_length = 32, label = "Time (os.date format)", hidden = true }
+date_format = { type = "string", default = "-", max_length = 32, label = "Date (empty: no date)", hidden = true }

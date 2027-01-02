@@ -11,9 +11,10 @@
 
 // ---- Start ---------------------------------------------------------------------------------------
 
-// The app's letter, in the bar's color, or the line icon the look asks for.
+// Four tiles that spread under the mouse, the little one whose eyes open wide, or the M, as the person likes; or the
+// line icon the look asks for. Each answers at once: it grows a little under the mouse and sinks when it is pressed.
 export component RmwStart inherits Rectangle {
-    in property <string> icon: "mira";
+    in property <string> icon: "face"; // "tiles", "face", "mira", or an icon's name
     in property <color> foreground;
     in property <color> on;
     in property <bool> vertical;
@@ -21,6 +22,9 @@ export component RmwStart inherits Rectangle {
     in property <length> size: 28px;
     in property <color> accent: #60cdff;
     callback clicked();
+    property <length> unit: root.size / 96; // as the little one was drawn
+    property <float> lift: touch.pressed ? 0.88 : touch.has-hover ? 1.08 : 1;
+    animate lift { duration: touch.pressed ? 60ms : 190ms; easing: cubic-bezier(0.34, 1.5, 0.64, 1); }
     preferred-width: root.size;
     preferred-height: root.size;
     min-width: root.vertical ? 0px : root.size;
@@ -30,15 +34,52 @@ export component RmwStart inherits Rectangle {
         width: root.size;
         height: root.size;
         border-radius: root.item-radius;
-        background: touch.has-hover ? root.foreground.with-alpha(touch.pressed ? 16% : 10%) : transparent;
-        animate background { duration: 140ms; easing: ease-out; }
-        RmwIcon {
+        background: root.icon == "face" ? transparent : root.foreground.with-alpha(touch.pressed ? 18% : touch.has-hover ? 11% : 0%);
+        animate background { duration: 90ms; easing: ease-out; }
+
+        if root.icon == "tiles": Rectangle {
+            property <length> apart: (touch.pressed ? 3 : touch.has-hover ? 8 : 5) * root.unit;
+            animate apart { duration: 170ms; easing: cubic-bezier(0.34, 1.4, 0.64, 1); }
+            width: 54 * root.unit * root.lift;
+            height: self.width;
+            for i in 4: Rectangle {
+                width: (parent.width - parent.apart) / 2;
+                height: self.width;
+                x: mod(i, 2) == 0 ? 0px : parent.width - self.width;
+                y: i < 2 ? 0px : parent.height - self.height;
+                border-radius: 6 * root.unit;
+                background: touch.has-hover ? root.accent : root.foreground;
+                animate background { duration: 120ms + i * 35ms; easing: ease-out; }
+            }
+        }
+
+        if root.icon == "face": Rectangle {
+            width: 96 * root.unit;
+            height: 66 * root.unit;
+            border-radius: 18 * root.unit;
+            background: black;
+            // Apart from a bar as black as it is.
+            border-width: 1px;
+            border-color: root.foreground.with-alpha(14%);
+            for i in 2: Rectangle {
+                width: 16.5 * root.unit;
+                height: (touch.pressed ? 4 : touch.has-hover ? 42 : 34) * root.unit;
+                x: (i == 0 ? 23 : 56.5) * root.unit;
+                y: (parent.height - self.height) / 2;
+                border-radius: min(self.width, self.height) / 2;
+                background: white;
+                animate height { duration: 90ms; easing: ease-out; }
+            }
+        }
+
+        if root.icon != "tiles" && root.icon != "face": RmwIcon {
             name: root.icon;
-            size: root.size * (root.icon == "mira" ? 0.8 : 0.58);
-            colorize: root.icon == "mira" && touch.has-hover ? root.accent : root.foreground;
-            animate colorize { duration: 140ms; easing: ease-out; }
+            size: root.size * (root.icon == "mira" ? 0.8 : 0.58) * root.lift;
+            colorize: touch.has-hover ? root.accent : root.foreground;
+            animate colorize { duration: 90ms; easing: ease-out; }
         }
     }
+    // All the height of the bar answers, not the drawing alone.
     touch := TouchArea {
         clicked => { root.clicked(); }
     }

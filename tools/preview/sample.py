@@ -109,8 +109,7 @@ def more(pic):
 # The gallery, with the names and the words of the plugins that come along; one of each state.
 def plugins(empty):
     folder = os.path.join(HERE, "../../plugins/examples")
-    states = dict(weather="placed", clock="placed", battery="placed", clipboard="off", brasa="ready")
-    states |= {"mini-tray": "stopped", "focus-mode": "on", "window-list": "approve"}
+    states = {"weather": "placed", "creature": "ready", "clipboard": "off", "focus-mode": "on", "volume-mixer": "stopped"}
     rows = []
     for name in sorted(os.listdir(folder)):
         with open(os.path.join(folder, name, "plugin.toml"), encoding="utf-8") as f:
@@ -118,7 +117,7 @@ def plugins(empty):
         state = states.get(name, "new")
         rows.append(said | {"author": "Mira", "state": state, "installed": state != "new", "widget": name != "focus-mode",
                             "trouble": "stopped after failing too often" if state == "stopped" else "", "place": "Bottom bar" if state == "placed" else "",
-                            "can-enable": state in ("on", "off"), "on": state == "on", "has-config": True, "update": name == "battery", "sensitive": name == "weather",
+                            "can-enable": state in ("on", "off"), "on": state == "on", "has-config": True, "update": name == "clipboard", "sensitive": name == "weather",
                             "permissions": [dict(name="net", description="Reach api.open-meteo.com", sensitive=True), dict(name="bar", description="Show a widget on the bar", sensitive=False)]})
     kinds = sorted({row["category"] for row in rows})
     return {"plugins": [] if empty else rows, "plugin-count": 0 if empty else len(rows), "plugin-categories": kinds,

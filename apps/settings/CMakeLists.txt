@@ -92,6 +92,7 @@ rmw_add_pixels(rmw_settings
         "${PROJECT_SOURCE_DIR}/apps/bar/src/Panel.cpp"
         "${PROJECT_SOURCE_DIR}/apps/bar/src/Pet.cpp"
         "${PROJECT_SOURCE_DIR}/apps/bar/src/PetCat.cpp"
+        "${PROJECT_SOURCE_DIR}/apps/bar/src/PetFriend.cpp"
         "${PROJECT_SOURCE_DIR}/apps/bar/src/Pictures.cpp"
     DEPS
         rmw::base

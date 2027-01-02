@@ -204,7 +204,7 @@ $r = Invoke-Rmw @('plugin', 'install', $rmwp, '--yes')
 Check 'packages:install-rmwp' ($r.code -eq 0) $r.output
 $r = Invoke-Rmw @('plugin', 'list')
 Check 'packages:rmwp-installed' ($r.output -match 'io\.github\.angellm2\.clock') $r.output
-Check 'packages:rmwp-files' (Test-Path (Join-Path $data 'plugins\io.github.angellm2.clock\widget.slint')) ''
+Check 'packages:rmwp-files' (Test-Path (Join-Path $data 'plugins\io.github.test.clock\widget.slint')) ''
 
 $evilPlugin = Join-Path $files 'evil.rmwp'
 New-Zip $evilPlugin @(@{ name = 'plugin.toml'; bytes = [IO.File]::ReadAllBytes((Join-Path $plugin 'plugin.toml')) },

@@ -218,6 +218,17 @@ enum class LookChange : std::uint8_t
 [[nodiscard]] std::string_view toString(LookChange change) noexcept;
 [[nodiscard]] std::optional<LookChange> lookChangeFromName(std::string_view name) noexcept;
 
+// What the bar's Start button shows, whatever the look: [start] button.
+enum class StartButton : std::uint8_t
+{
+    Tiles,  // four tiles
+    Face,   // the little one with two eyes
+    Letter, // the M
+};
+
+[[nodiscard]] std::string_view toString(StartButton button) noexcept;
+[[nodiscard]] std::optional<StartButton> startButtonFromName(std::string_view name) noexcept;
+
 // How a new version of the app arrives ([updates] mode).
 enum class UpdateMode : std::uint8_t
 {
@@ -258,6 +269,7 @@ struct Settings
     LookChange lookChange = LookChange::Grow;
     // [start] win_key (M11): the Win key alone opens Mira's Start, when the rice uses it.
     bool startWinKey = true;
+    StartButton startButton = StartButton::Face;
     // [icons] machine (M14, advanced): a rice may change every folder's and drive's icon for every
     // user of the PC (the UAC asks each time).
     bool machineIcons = false;

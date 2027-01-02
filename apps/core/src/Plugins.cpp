@@ -3,6 +3,7 @@
 #include "rmw/base/Limits.hpp"
 #include "rmw/base/Log.hpp"
 #include "rmw/base/Utf.hpp"
+#include "rmw/domain/Rice.hpp"
 #include "rmw/domain/Identifiers.hpp"
 #include "rmw/domain/PathRules.hpp"
 #include "rmw/json/Value.hpp"
@@ -464,10 +465,53 @@ void PluginManager::setLanguage(std::string language)
     m_language = std::move(language);
 }
 
+// The plugins that are no longer with the app (domain::insteadOfPlugin): the looks go on without them, and what we had
+// installed ourselves goes away. One the person changed is theirs, and stays.
+void PluginManager::retireOld(const std::filesystem::path& bundled)
+{
+    bool creature = false;
+    for (const PluginEntry& entry : listLocked())
+    {
+        const std::string_view instead = domain::insteadOfPlugin(entry.id);
+        if (instead.empty() || entry.dev)
+        {
+            continue;
+        }
+        creature = creature || instead == domain::kCreaturePlugin;
+        const auto hash = plugins::folderHash(entry.folder);
+        if (!hash || (json::stringOr(metaJson(kOursMeta, Json::object()), entry.id, "") != *hash &&
+                      std::ranges::none_of(kShipped, [&](const Shipped& one) { return one.id == entry.id && one.hash == *hash; })))
+        {
+            log::info("plugins: {} was changed by hand: it stays", entry.id);
+            continue;
+        }
+        if (auto gone = remove(entry.id); !gone)
+        {
+            log::warn("plugins: {}", gone.error().toString());
+        }
+    }
+    // Who had one of the four creatures has the one they are now. (It asks for nothing but to remember which.)
+    if (creature && !find(domain::kCreaturePlugin))
+    {
+        if (auto one = install(bundled / L"creature"); !one)
+        {
+            log::warn("plugins: the creature: {}", one.error().toString());
+        }
+        else if (auto allowed = approve(domain::kCreaturePlugin, std::nullopt); !allowed)
+        {
+            log::warn("plugins: the creature: {}", allowed.error().toString());
+        }
+    }
+}
+
 void PluginManager::updateBundled(const std::filesystem::path& bundled)
 {
     const std::scoped_lock lock(m_mutex);
     std::error_code ec;
+    if (std::filesystem::is_directory(bundled / L"creature", ec))
+    {
+        retireOld(bundled);
+    }
     for (const auto& item : std::filesystem::directory_iterator(bundled, ec))
     {
         const PluginEntry fresh = read(item.path(), false);

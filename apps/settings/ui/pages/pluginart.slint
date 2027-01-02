@@ -23,48 +23,6 @@ component Sign inherits VerticalLayout {
     }
 }
 
-component Dot inherits VerticalLayout {
-    in property <color> tone;
-    in property <image> sign;
-    alignment: center;
-    Rectangle {
-        width: 24px;
-        height: 24px;
-        border-radius: 7px;
-        background: root.tone;
-        Icon {
-            size: 14px;
-            source: root.sign;
-            color: white;
-        }
-    }
-}
-
-component Columns inherits VerticalLayout {
-    alignment: center;
-    HorizontalLayout {
-        height: 30px;
-        spacing: 2px;
-        for tall in [6, 9, 7, 14, 20, 12, 8, 17, 26, 19, 11, 15, 23, 13]: Rectangle {
-            width: 4px;
-            Rectangle {
-                y: parent.height - self.height;
-                height: tall * 1px;
-                border-radius: 1.5px;
-                background: Theme.accent;
-            }
-        }
-    }
-}
-
-component Line inherits HorizontalLayout {
-    in property <image> sign;
-    in property <string> text;
-    spacing: 4px;
-    Sign { sign: root.sign; size: 14px; tone: Theme.dim; }
-    Words2 { text: root.text; font-size: 13px; }
-}
-
 component Slide inherits HorizontalLayout {
     in property <image> sign;
     in property <float> level;
@@ -139,40 +97,14 @@ export component PluginArt inherits Rectangle {
             height: 100%;
             spacing: 9px;
 
-            if root.id == "io.github.angellm2.clock": VerticalLayout {
-                alignment: center;
-                Words2 { text: "23:47"; font-size: 17px; font-weight: 700; }
-                Words2 { text: @tr("Thu, Dec 31"); font-size: 11.5px; color: Theme.dim; }
-            }
             if root.id == "io.github.angellm2.weather": Sign { sign: Icons.sun; size: 24px; }
             if root.id == "io.github.angellm2.weather": Words2 { text: "24°"; font-size: 18px; font-weight: 700; }
-            if root.id == "io.github.angellm2.battery": Sign { sign: Icons.battery; size: 27px; }
-            if root.id == "io.github.angellm2.battery": Words2 { text: "82%"; font-size: 15px; }
-            if root.id == "io.github.angellm2.cpu-graph": Columns { }
-            if root.id == "io.github.angellm2.cpu-graph": Words2 { text: "37%"; font-size: 14px; }
-            if root.id == "io.github.angellm2.net-speed": VerticalLayout {
-                alignment: center;
-                Line { sign: Icons.down; text: "4 MB/s"; }
-                Line { sign: Icons.up; text: "220 KB/s"; }
-            }
-            if root.id == "io.github.angellm2.now-playing": Words2 { text: "Aurora"; font-size: 14px; }
-            if root.id == "io.github.angellm2.now-playing": Sign { sign: Icons.left; size: 18px; }
-            if root.id == "io.github.angellm2.now-playing": Sign { sign: Icons.pause; size: 20px; tone: Theme.accent; }
-            if root.id == "io.github.angellm2.now-playing": Sign { sign: Icons.right; size: 18px; }
             if root.id == "io.github.angellm2.volume-mixer": VerticalLayout {
                 alignment: center;
                 spacing: 4px;
                 Slide { sign: Icons.music; level: 0.72; }
                 Slide { sign: Icons.chat; level: 0.38; }
             }
-            if root.id == "io.github.angellm2.window-list": Dot { tone: #2f7ff0; sign: Icons.web; }
-            if root.id == "io.github.angellm2.window-list": Words2 { text: "Web"; font-size: 13px; }
-            if root.id == "io.github.angellm2.window-list": Dot { tone: #c98a1c; sign: Icons.files; }
-            if root.id == "io.github.angellm2.window-list": Dot { tone: #2a2e38; sign: Icons.term; }
-            if root.id == "io.github.angellm2.mini-tray": Sign { sign: Icons.chat; }
-            if root.id == "io.github.angellm2.mini-tray": Sign { sign: Icons.download; }
-            if root.id == "io.github.angellm2.mini-tray": Sign { sign: Icons.shield; }
-            if root.id == "io.github.angellm2.mini-tray": Sign { sign: Icons.volume; }
             if root.id == "io.github.angellm2.clipboard": Sign { sign: Icons.copy; size: 22px; }
             if root.id == "io.github.angellm2.clipboard": VerticalLayout {
                 alignment: center;
@@ -190,8 +122,6 @@ export component PluginArt inherits Rectangle {
     }
 
     // The ones drawn above.
-    property <bool> ours: root.id == "io.github.angellm2.clock" || root.id == "io.github.angellm2.weather" || root.id == "io.github.angellm2.battery"
-        || root.id == "io.github.angellm2.cpu-graph" || root.id == "io.github.angellm2.net-speed" || root.id == "io.github.angellm2.now-playing"
-        || root.id == "io.github.angellm2.volume-mixer" || root.id == "io.github.angellm2.window-list" || root.id == "io.github.angellm2.mini-tray"
+    property <bool> ours: root.id == "io.github.angellm2.weather" || root.id == "io.github.angellm2.volume-mixer"
         || root.id == "io.github.angellm2.clipboard" || root.id == "io.github.angellm2.focus-mode";
 }

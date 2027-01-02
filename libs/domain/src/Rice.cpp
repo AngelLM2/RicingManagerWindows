@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <format>
+#include <utility>
 
 namespace rmw::domain
 {
@@ -555,9 +556,30 @@ std::span<const std::string_view> deskWidgetKinds() noexcept
     return kKinds;
 }
 
+std::string_view insteadOfPlugin(std::string_view id) noexcept
+{
+    using Pair = std::pair<std::string_view, std::string_view>;
+    static constexpr auto kInstead = std::to_array<Pair>({
+        {"io.github.angellm2.clock", "clock"},
+        {"io.github.angellm2.battery", "battery"},
+        {"io.github.angellm2.cpu-graph", "cpu"},
+        {"io.github.angellm2.net-speed", "network"},
+        {"io.github.angellm2.now-playing", "media"},
+        {"io.github.angellm2.window-list", "windows"},
+        {"io.github.angellm2.mini-tray", "tray"},
+        {"io.github.angellm2.brasa", kCreaturePlugin},
+        {"io.github.angellm2.broto", kCreaturePlugin},
+        {"io.github.angellm2.faisca", kCreaturePlugin},
+        {"io.github.angellm2.mare", kCreaturePlugin},
+    });
+    const auto known = std::ranges::find(kInstead, id, &Pair::first);
+    return known != kInstead.end() ? known->second : std::string_view();
+}
+
 std::span<const std::string_view> petKinds() noexcept
 {
-    static constexpr auto kKinds = std::to_array<std::string_view>({"cat", "mini", "eyes"});
+    static constexpr auto kKinds = std::to_array<std::string_view>(
+        {"cat", "mini", "eyes", "brasa", "broto", "faisca", "mare", "dog", "rabbit", "hamster"});
     return kKinds;
 }
 
@@ -566,6 +588,16 @@ std::span<const std::string_view> petCoats() noexcept
     static constexpr auto kCoats = std::to_array<std::string_view>(
         {"orange", "black", "white", "gray", "siamese", "calico", "tuxedo", "tabby"});
     return kCoats;
+}
+
+bool petWears(std::string_view kind, std::string_view coat) noexcept
+{
+    if (coat.empty() || std::ranges::find(petCoats(), coat) != petCoats().end())
+    {
+        return true;
+    }
+    return kind != "cat" && kind != "mini" && kind != "eyes" && coat.size() <= 24 &&
+           std::ranges::all_of(coat, [](char c) { return (c >= 'a' && c <= 'z') || c == '-'; });
 }
 
 std::span<const std::string_view> deskParts() noexcept

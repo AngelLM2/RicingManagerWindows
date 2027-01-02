@@ -116,11 +116,14 @@ private:
 std::vector<std::filesystem::path> shippedScripts()
 {
     std::vector<std::filesystem::path> scripts{root() / "plugins" / "template" / "main.luau"};
-    for (const auto& entry : std::filesystem::directory_iterator(root() / "plugins" / "examples"))
+    for (const auto& folder : {root() / "plugins" / "examples", root() / "tests" / "plugins"})
     {
-        if (std::filesystem::exists(entry.path() / "main.luau"))
+        for (const auto& entry : std::filesystem::directory_iterator(folder))
         {
-            scripts.push_back(entry.path() / "main.luau");
+            if (std::filesystem::exists(entry.path() / "main.luau"))
+            {
+                scripts.push_back(entry.path() / "main.luau");
+            }
         }
     }
     return scripts;

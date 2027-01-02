@@ -925,6 +925,54 @@ export component BarPage inherits ScrollView {
                 }
             }
 
+            // The person's, for every look.
+            Section {
+                title: @tr("Start button");
+                subtitle: @tr("The same with every look.");
+                faces := Grid {
+                    item-min: 120px;
+                    most: 3;
+                    item-height: 112px;
+                    count: 3;
+                    property <[string]> names: [@tr("Four tiles"), @tr("The little one"), @tr("The M")];
+                    for name[i] in faces.names: Pressable {
+                        x: faces.at-x(i);
+                        y: faces.at-y(i);
+                        width: faces.item-width;
+                        height: faces.item-height;
+                        label: name;
+                        background: self.has-hover ? Theme.line : Theme.panel;
+                        animate background { duration: Theme.quick; }
+                        border-radius: 18px;
+                        ring-radius: 18px;
+                        border-width: Api.start-button == i ? 2px : 0px;
+                        border-color: Theme.accent;
+                        accessible-item-selected: Api.start-button == i;
+                        clicked => {
+                            Api.start-button = i;
+                            Api.settings-edited();
+                        }
+                        StartFace {
+                            y: 20px + (46px - self.height) / 2;
+                            width: 46px;
+                            kind: i;
+                            ink: Theme.ink;
+                        }
+                        Text {
+                            y: parent.height - 32px;
+                            width: parent.width - 12px;
+                            text: name;
+                            color: Theme.ink;
+                            font-size: 14px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                            accessible-role: AccessibleRole.none;
+                        }
+                    }
+                }
+            }
+
             // Ours opens from the rice's bar: without one there is only Windows'.
             if Api.editing: Section {
                 title: @tr("Start");

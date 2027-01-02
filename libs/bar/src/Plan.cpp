@@ -240,9 +240,8 @@ public:
         out.kind = json::stringOr(json, "kind", "");
         out.coat = json::stringOr(json, "coat", "");
         const auto kinds = domain::petKinds();
-        const auto coats = domain::petCoats();
         if (std::ranges::find(kinds, std::string_view(out.kind)) == kinds.end() ||
-            (!out.coat.empty() && std::ranges::find(coats, std::string_view(out.coat)) == coats.end()))
+            !domain::petWears(out.kind, out.coat))
         {
             return bad("pet", "unknown kind or coat");
         }
@@ -699,7 +698,8 @@ std::string toJson(const Plan& plan)
                               {{"ours", plan.start.ours},
                                {"winKey", plan.start.winKey},
                                {"pinned", plan.start.pinned},
-                               {"language", plan.start.language}}},
+                               {"language", plan.start.language},
+                               {"button", domain::toString(plan.start.button)}}},
                              {"bars", std::move(bars)},
                              {"plugins", std::move(plugins)},
                              {"appIcons", std::move(appIcons)}});
@@ -772,6 +772,8 @@ Result<Plan> planFromJson(std::string_view text)
     plan.start.ours = json::boolOr(start, "ours", false);
     plan.start.winKey = json::boolOr(start, "winKey", false);
     plan.start.language = json::stringOr(start, "language", "en") == "pt-BR" ? "pt-BR" : "en";
+    plan.start.button =
+        domain::startButtonFromName(json::stringOr(start, "button", "")).value_or(plan.start.button);
     plan.ourPanels = json::boolOr(json::memberOr(root, "panels", Json::object()), "ours", true);
     const Json pinned = json::memberOr(start, "pinned", Json::array());
     if (!pinned.is_array() || pinned.size() > limits::kStartMaxPinned)

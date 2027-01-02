@@ -36,8 +36,8 @@ namespace fs = std::filesystem;
 using ipc::Json;
 using namespace std::chrono_literals;
 
-// A creature's pictures (plugins/examples/brasa): four rows of twelve.
-constexpr std::uint32_t kSheetWidth = 1008;
+// A creature's pictures (plugins/examples/creature): four rows of eight.
+constexpr std::uint32_t kSheetWidth = 672;
 constexpr std::uint32_t kSheetHeight = 336;
 constexpr std::size_t kCityMaxBytes = 80;
 

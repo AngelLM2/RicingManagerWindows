@@ -143,7 +143,8 @@ private:
     Ui m_instance;
     MenuWindow* m_window = nullptr; // Slint owns it
     bool m_open = false;
-    bool m_simpleCat = false; // which of the two drawings of the cat is offered
+    int m_petGroup = 0; // the pets that are offered: 0 detailed cats, 1 simple ones, 2 the animals of the mouse
+    std::string m_petSeen; // the one there was when that was last chosen from it
     std::optional<Target> m_target;
     PanelLook m_look;
     std::vector<domain::BarConfig> m_undo;

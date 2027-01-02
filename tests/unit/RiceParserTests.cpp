@@ -544,4 +544,56 @@ TEST(RiceParser, InvalidUtf8IsRejected)
     EXPECT_FALSE(parse("schema = 1\n[meta]\nname = \"\xC3\x28\"\n").rice.has_value());
 }
 
+// A look made when the clock was a plugin too, and the creatures were four.
+TEST(RiceParser, WhatTookThePlaceOfAnOldPluginIsThere)
+{
+    rmw::domain::Diagnostics diagnostics;
+    const auto rice = rmw::domain::parseRice(R"(schema = 1
+[meta]
+id = "io.github.test.old"
+name = "Old"
+version = "1.0.0"
+[plugins]
+requires = ["io.github.angellm2.clock", "io.github.angellm2.brasa", "io.github.angellm2.mare", "io.github.angellm2.weather"]
+[plugins."io.github.angellm2.clock"]
+hours = "12"
+[[bar]]
+left = ["io.github.angellm2.window-list", { id = "io.github.angellm2.brasa", room = 90 }]
+center = ["io.github.angellm2.clock"]
+right = ["io.github.angellm2.mare", "io.github.angellm2.battery", "battery", "io.github.angellm2.weather"]
+)",
+                                             diagnostics, {});
+    ASSERT_TRUE(rice.has_value()) << rice.error().message();
+    const auto ids = [](const auto& items) {
+        std::vector<std::string> all;
+        for (const auto& item : items)
+        {
+            all.push_back(item.id);
+        }
+        return all;
+    };
+    const std::string creature(rmw::domain::kCreaturePlugin);
+    const std::string weather = "io.github.angellm2.weather";
+    ASSERT_EQ(rice->bars.size(), 1U);
+    EXPECT_EQ(ids(rice->bars[0].left), (std::vector<std::string>{"windows", creature}));
+    EXPECT_EQ(ids(rice->bars[0].center), (std::vector<std::string>{"clock"}));
+    EXPECT_EQ(ids(rice->bars[0].right), (std::vector<std::string>{"battery", weather})) << "none of them twice";
+    EXPECT_EQ(ids(rice->pluginRequirements), (std::vector<std::string>{creature, weather}));
+    EXPECT_TRUE(rice->pluginSettings.empty());
+}
+
+TEST(RiceParser, AnAnimalOfTheMouseIsAPetToo)
+{
+    const auto read = [](const std::string& pet) {
+        rmw::domain::Diagnostics diagnostics;
+        return rmw::domain::parseRice("schema = 1\n[meta]\nid = \"io.github.test.pet\"\nname = \"Pet\"\nversion = \"1.0.0\"\n[pet]\n" + pet,
+                                      diagnostics, {});
+    };
+    const auto brasa = read("kind = \"brasa\"\ncoat = \"ash\"\n");
+    ASSERT_TRUE(brasa.has_value()) << brasa.error().message();
+    EXPECT_EQ(brasa->pet->coat, "ash");
+    EXPECT_FALSE(read("kind = \"cat\"\ncoat = \"ash\"\n").has_value()) << "a cat has its own coats";
+    EXPECT_FALSE(read("kind = \"brasa\"\ncoat = \"../ash\"\n").has_value());
+}
+
 } // namespace

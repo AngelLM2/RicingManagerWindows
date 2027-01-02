@@ -549,7 +549,6 @@ No install.inf and no file named like a cursor role (normal.cur, link.cur…).	S
 What it asks for cannot be read, so it cannot be approved.	Não dá para ler o que ele pede, então ele não pode ser aprovado.
 A rice needs a name.	Um look precisa de um nome.
 That name is too long.	Esse nome é longo demais.
-A name cannot have / \ : * ? " < > |.	Um nome não pode ter / \ : * ? " < > |.
 A name cannot end with a dot.	Um nome não pode terminar com ponto.
 Windows keeps that name for itself (CON, NUL, COM1…).	O Windows reserva esse nome para si (CON, NUL, COM1…).
 {} is already a hotkey	{} já é um atalho
@@ -788,9 +787,7 @@ A click, and the pointer has them.	Um clique e o ponteiro já muda.
 Colors {}	Cores {}
 Tuxedo	Fraque
 Tabby	Rajado
-Detailed cats	Gatos detalhados
 Simple cats	Gatos simples
-How the cats are drawn	Como os gatos são desenhados
 Something it needs is not there.	Falta alguma coisa de que ele precisa.
 Mira is still busy with the last change. Try again in a moment.	O Mira ainda está terminando a última mudança. Tente de novo daqui a pouco.
 Windows took too long to answer.	O Windows demorou demais para responder.
@@ -905,20 +902,10 @@ A collar in the look's color	Uma coleira na cor do look
 Drag each one above to where you want it. They are part of the photo: nothing runs on the lock screen, and whoever turns the PC on sees what is there.	Arraste cada um ali em cima para onde quiser. São parte da foto: nada roda na tela de bloqueio, e quem ligar o PC vê o que estiver ali.
 Where the widgets are	Onde ficam os widgets
 Where I put them	Onde eu colocar
-Clock with the date	Relógio com a data
-Processor graph	Gráfico do processador
 Focus mode	Modo foco
-Little tray	Bandeja pequena
 Weather on the bar	Clima na barra
-Open windows	Janelas abertas
-How full the battery is, in a color that warns when it is low.	A carga da bateria, com uma cor que avisa quando está baixa.
-The time and the date, written the way you choose.	A hora e a data, escritas do jeito que você escolher.
-How busy the processor was in the last seconds, as little columns.	O quanto o processador trabalhou nos últimos segundos, em coluninhas.
 One shortcut hides the bar and calms the desktop; again, and all is back. Choose its keys in Shortcuts.	Um atalho esconde a barra e acalma a área de trabalho; de novo, e tudo volta. Escolha as teclas em Atalhos.
-The icons by Windows' clock, in a small pill.	Os ícones que ficam perto do relógio do Windows, numa pílula pequena.
-The song that is playing, with its buttons.	A música que está tocando, com os botões.
 The temperature and the sky of your city.	A temperatura e o céu da sua cidade.
-Your open windows as small buttons: a click brings one to the front.	Suas janelas abertas como botõezinhos: um clique traz uma para a frente.
 Put on the bar	Colocar na barra
 You are told on the screen when there is one. By itself: it goes in while nobody is using the PC. Your look and your settings stay.	Você é avisado na tela quando houver uma. Sozinhas: entram enquanto ninguém usa o PC. Seu visual e suas escolhas ficam.
 Focus	Foco
@@ -1040,15 +1027,9 @@ This PC has nowhere to play sound now.	Este PC não tem por onde tocar som agora
 Automatic (Windows decides)	Automática (o Windows decide)
 The one that saves energy	A que economiza energia
 The fastest	A mais rápida
-Internet speed	Velocidade da internet
 Copied texts	Textos copiados
-How fast things come and go over the internet.	A velocidade do que chega e do que sai pela internet.
 The last texts you copied, one click from being copied again. Kept in memory only.	Os últimos textos que você copiou, a um clique de copiar de novo. Ficam só na memória.
 A louder game, a quieter call: each app with its own volume.	O jogo mais alto, a chamada mais baixa: cada app com o seu volume.
-A maned wolf of fire. It walks, sits, and jumps when you click it.	Um lobo-guará de fogo. Passeia, senta e pula quando você clica.
-An armadillo of leaves. It walks, sits, and jumps when you click it.	Um tatu-bola de folhas. Passeia, senta e pula quando você clica.
-A lion tamarin of lightning. It walks, sits, and jumps when you click it.	Um mico-leão de raio. Passeia, senta e pula quando você clica.
-A capybara of water. It walks, sits, and jumps when you click it.	Uma capivara de água. Passeia, senta e pula quando você clica.
 Time and weather	Hora e clima
 The PC	O PC
 Music and sound	Música e som
@@ -1101,7 +1082,6 @@ change the volume of an app	mudar o volume de um app
 see the texts you copy, never the ones marked as secret	ver os textos que você copia, nunca os marcados como secretos
 copy a text again, when you click it	copiar um texto de novo, quando você clica nele
 There is no room for one more on that bar.	Não cabe mais um nessa barra.
-Thu, Dec 31	qui, 31 dez
 Update	Atualizar
 See what it asks	Ver o que pede
 See why	Ver por quê
@@ -1136,3 +1116,13 @@ Look for another word, or install one from its file.	Procure outra palavra, ou i
 Celsius	Celsius
 Fahrenheit	Fahrenheit
 Try again	Tentar de novo
+Start button	Botão Iniciar
+The same with every look.	O mesmo em todos os looks.
+Four tiles	Quadradinhos
+The little one	O pretinho
+The M	O M
+Cats	Gatos
+Its coat	Pelagem
+Creature	Bichinho
+It lives on your bar: it walks, sits, and jumps when you click it. Choose which one and its coat right there.	Mora na sua barra: anda, senta e pula quando você clica. Escolha qual e a pelagem ali mesmo.
+A name cannot have / \ : * ? " < > |.	Um nome não pode ter / \ : * ? " < > |.

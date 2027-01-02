@@ -58,6 +58,26 @@ TEST(SettingsFile, SaysHowANewVersionArrives)
                      .has_value());
 }
 
+TEST(SettingsFile, SaysWhatTheStartButtonShows)
+{
+    using rmw::domain::StartButton;
+    EXPECT_EQ(rmw::domain::Settings{}.startButton, StartButton::Face);
+    EXPECT_EQ(rmw::domain::writeSettings({}).find("[start]"), std::string::npos);
+    for (const StartButton button : {StartButton::Tiles, StartButton::Face, StartButton::Letter})
+    {
+        rmw::domain::Settings settings;
+        settings.startButton = button;
+        rmw::domain::Diagnostics diagnostics;
+        const auto again = rmw::domain::parseSettings(rmw::domain::writeSettings(settings), diagnostics, {});
+        ASSERT_TRUE(again.has_value());
+        EXPECT_EQ(again->startButton, button);
+        EXPECT_TRUE(again->startWinKey);
+    }
+    rmw::domain::Diagnostics diagnostics;
+    EXPECT_FALSE(
+        rmw::domain::parseSettings("schema = 1\n[start]\nbutton = \"door\"\n", diagnostics, {}).has_value());
+}
+
 TEST(SettingsFile, SaysWhosePanelsTheBarOpens)
 {
     EXPECT_TRUE(rmw::domain::Settings{}.ourPanels);

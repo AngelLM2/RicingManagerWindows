@@ -204,8 +204,8 @@ accent = "#7aa2f7"
 
 [plugins]
 requires = [
-    "io.github.angellm2.window-list", "io.github.angellm2.cpu-graph", "io.github.angellm2.clock",
-    "io.github.angellm2.now-playing", "io.github.angellm2.weather", "io.github.angellm2.battery",
+    "io.github.test.window-list", "io.github.test.cpu-graph", "io.github.test.clock",
+    "io.github.test.now-playing", "io.github.angellm2.weather", "io.github.test.battery",
     "io.github.test.show-extensions",
 ]
 
@@ -218,9 +218,9 @@ thickness = 44
 background = { kind = "solid", tint = "palette.night" }
 foreground = "palette.ink"
 hide_native_taskbar = true
-left = ["io.github.angellm2.window-list"]
-center = ["io.github.angellm2.clock"]
-right = ["io.github.angellm2.now-playing", "io.github.angellm2.weather", { id = "io.github.angellm2.cpu-graph", count = 30 }, "io.github.angellm2.battery"]
+left = ["io.github.test.window-list"]
+center = ["io.github.test.clock"]
+right = ["io.github.test.now-playing", "io.github.angellm2.weather", { id = "io.github.test.cpu-graph", count = 30 }, "io.github.test.battery"]
 '@ | Out-File (Join-Path $rice 'rice.toml') -Encoding ascii
 $r = Invoke-Rmw @('apply', $rice, '--wait')
 Check 'plugins:apply' ($r.code -eq 0) $r.output
@@ -232,9 +232,9 @@ $hideAfter = (Get-ItemProperty $advanced -Name HideFileExt -ErrorAction Silently
 Check 'plugins:tweak-applied' ($hideAfter -eq 0) "HideFileExt=$hideAfter"
 
 $widgets = 'window-list', 'cpu-graph', 'clock', 'now-playing', 'weather', 'battery'
-$ready = Wait-Until { @($widgets | Where-Object { -not (Log-Has $barLog "plugin widget io.github.angellm2.$_ ready") }).Count -eq 0 } 20
+$ready = Wait-Until { @($widgets | Where-Object { -not (Log-Has $barLog "plugin widget $(if ($_ -eq 'weather') { 'io.github.angellm2' } else { 'io.github.test' }).$_ ready") }).Count -eq 0 } 20
 Check 'plugins:widgets-compiled-in-bar' $ready ''
-$running = Wait-Until { @($widgets | Where-Object { -not (Log-Has $pluginLog "io.github.angellm2.$_ running") }).Count -eq 0 } 20
+$running = Wait-Until { @($widgets | Where-Object { -not (Log-Has $pluginLog "$(if ($_ -eq 'weather') { 'io.github.angellm2' } else { 'io.github.test' }).$_ running") }).Count -eq 0 } 20
 Check 'plugins:scripts-running' $running ''
 $connected = Wait-Until {
     $json = Host-Status
@@ -297,7 +297,7 @@ $original = Get-Content $riceFile -Raw
 $changes = @(
     @{ name = 'setting'; from = 'thickness = 44'; to = 'thickness = 50' },
     @{ name = 'color'; from = 'foreground = "palette.ink"'; to = 'foreground = "#ffffff"' },
-    @{ name = 'moved'; from = 'center = ["io.github.angellm2.clock"]'; to = 'center = ["io.github.angellm2.clock", "clock"]' },
+    @{ name = 'moved'; from = 'center = ["io.github.test.clock"]'; to = 'center = ["io.github.test.clock", "clock"]' },
     @{ name = 'edge'; from = 'position = "bottom"'; to = 'position = "top"' }
 )
 $text = $original
@@ -476,7 +476,7 @@ $bundled = Join-Path $Bin 'plugins\examples\clock'
 New-Item -ItemType Directory -Force (Split-Path $bundled) | Out-Null
 if (Test-Path $bundled) { Remove-Item $bundled -Recurse -Force }
 Copy-Item (Join-Path $Examples 'clock') $bundled -Recurse
-$installedClock = Join-Path $data 'plugins\io.github.angellm2.clock'
+$installedClock = Join-Path $data 'plugins\io.github.test.clock'
 function Clock-Version { if ((Get-Content (Join-Path $installedClock 'plugin.toml') -Raw) -match 'version\s*=\s*"([^"]+)"') { $Matches[1] } }
 function Bundle-Version([string] $Version) {
     $toml = Join-Path $bundled 'plugin.toml'

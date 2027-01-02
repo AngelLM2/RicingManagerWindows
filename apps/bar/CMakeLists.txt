@@ -118,6 +118,7 @@ rmw_add_pixels(rmw_bar_ui
         src/Panel.cpp
         src/Pet.cpp
         src/PetCat.cpp
+        src/PetFriend.cpp
         src/Prints.cpp
         src/Surface.cpp
         src/Water.cpp

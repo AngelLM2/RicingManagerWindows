@@ -18,6 +18,13 @@ $log = Join-Path $out "$Suite.log"
 $exitCode = 1
 
 try {
+# The plugins that come with the app, and the ones the tests have besides (tests/plugins), in one folder.
+function Sample-Plugins {
+    $all = 'C:\rmw\samples'
+    New-Item -ItemType Directory -Force $all | Out-Null
+    foreach ($from in 'C:\rmw\plugins\examples', 'C:\rmw\test-plugins') { Get-ChildItem $from -Directory | Copy-Item -Destination $all -Recurse -Force }
+    $all
+}
     switch ($Suite) {
         'unit' {
             # Copy out of the read-only mapping: tests create temp files next to nothing but
@@ -65,7 +72,7 @@ try {
             Copy-Item 'C:\rmw\build\bin' (Join-Path $work 'bin') -Recurse -Force
             for ($i = 0; $i -lt 60 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
             Start-Sleep -Seconds 5
-            & (Join-Path $PSScriptRoot 'plugins-tests.ps1') -Bin (Join-Path $work 'bin') -Work $work -Out $out -Examples 'C:\rmw\plugins\examples' *> $log
+            & (Join-Path $PSScriptRoot 'plugins-tests.ps1') -Bin (Join-Path $work 'bin') -Work $work -Out $out -Examples (Sample-Plugins) *> $log
             $exitCode = $LASTEXITCODE
         }
         'tray' {
@@ -75,7 +82,7 @@ try {
             Copy-Item 'C:\rmw\build\bin' (Join-Path $work 'bin') -Recurse -Force
             for ($i = 0; $i -lt 60 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
             Start-Sleep -Seconds 5
-            & (Join-Path $PSScriptRoot 'tray-tests.ps1') -Bin (Join-Path $work 'bin') -Work $work -Out $out -Examples 'C:\rmw\plugins\examples' *> $log
+            & (Join-Path $PSScriptRoot 'tray-tests.ps1') -Bin (Join-Path $work 'bin') -Work $work -Out $out -Examples (Sample-Plugins) *> $log
             $exitCode = $LASTEXITCODE
         }
         'video' {
@@ -158,7 +165,7 @@ try {
             Copy-Item 'C:\rmw\build\bin' (Join-Path $work 'bin') -Recurse -Force
             for ($i = 0; $i -lt 60 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
             Start-Sleep -Seconds 5
-            & (Join-Path $PSScriptRoot 'package-tests.ps1') -Bin (Join-Path $work 'bin') -Work $work -Out $out -Examples 'C:\rmw\plugins\examples' *> $log
+            & (Join-Path $PSScriptRoot 'package-tests.ps1') -Bin (Join-Path $work 'bin') -Work $work -Out $out -Examples (Sample-Plugins) *> $log
             $exitCode = $LASTEXITCODE
         }
         'installer' {

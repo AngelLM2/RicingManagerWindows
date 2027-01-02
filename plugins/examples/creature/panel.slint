@@ -1,0 +1,124 @@
+// Which one it is, its coat, and how far it walks. Each click shows at once on the bar.
+export struct Pick {
+    id: string,
+    name: string,
+    sheet: image,
+    there: bool,
+}
+
+component Card inherits Rectangle {
+    in property <Pick> pick;
+    in property <color> foreground;
+    in property <color> accent;
+    callback chosen();
+    height: 84px;
+    border-radius: 14px;
+    background: root.foreground.with-alpha(touch.pressed ? 20% : touch.has-hover ? 14% : 6%);
+    animate background { duration: 110ms; }
+    border-width: root.pick.there ? 2px : 0px;
+    border-color: root.accent;
+    accessible-role: button;
+    accessible-label: root.pick.name;
+    accessible-action-default => { root.chosen(); }
+    Image {
+        y: touch.has-hover ? 2px : 5px;
+        animate y { duration: 140ms; easing: ease-out; }
+        width: 56px;
+        height: 56px;
+        source: root.pick.sheet;
+        source-clip-x: 0;
+        source-clip-y: 252;
+        source-clip-width: 84;
+        source-clip-height: 84;
+    }
+    Text {
+        y: 62px;
+        width: parent.width - 4px;
+        height: 16px;
+        text: root.pick.name;
+        color: root.foreground.with-alpha(root.pick.there ? 100% : 75%);
+        font-size: 11.5px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea { clicked => { root.chosen(); } }
+}
+
+component Cards inherits Rectangle {
+    in property <[Pick]> picks;
+    in property <color> foreground;
+    in property <color> accent;
+    callback chosen(string);
+    property <length> cell: (self.width + 8px) / 4;
+    height: ceil(root.picks.length / 4) * 92px - 8px;
+    for pick[i] in root.picks: Card {
+        x: mod(i, 4) * root.cell;
+        y: floor(i / 4) * 92px;
+        width: root.cell - 8px;
+        pick: pick;
+        foreground: root.foreground;
+        accent: root.accent;
+        chosen => { root.chosen(pick.id); }
+    }
+}
+
+component Head inherits Text {
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+export component Modify inherits VerticalLayout {
+    in property <color> foreground;
+    in property <color> accent: #60cdff;
+    in property <string> title;
+    in property <string> furs;
+    in property <string> space;
+    in property <[Pick]> animals;
+    in property <[Pick]> coats;
+    in property <float> room;
+    callback animal(string);
+    callback coat(string);
+    callback moved(float);
+    spacing: 10px;
+    Text { text: root.title; color: root.foreground; font-size: 15px; font-weight: 700; }
+    Cards { picks: root.animals; foreground: root.foreground; accent: root.accent; chosen(id) => { root.animal(id); } }
+    Head { text: root.furs; color: root.foreground.with-alpha(70%); }
+    Cards { picks: root.coats; foreground: root.foreground; accent: root.accent; chosen(id) => { root.coat(id); } }
+    Head { text: root.space; color: root.foreground.with-alpha(70%); }
+    Rectangle {
+        height: 24px;
+        property <float> held;
+        property <float> shown: clamp(hold.pressed ? self.held : root.room, 0, 1);
+        function follow(at: length) {
+            self.held = clamp((at - 8px) / (self.width - 16px), 0, 1);
+        }
+        accessible-role: slider;
+        accessible-label: root.space;
+        accessible-value: round(self.shown * 100);
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 100;
+        Rectangle {
+            height: 6px;
+            border-radius: 3px;
+            background: root.foreground.with-alpha(15%);
+            Rectangle { x: 0px; width: knob.x + knob.width / 2; border-radius: 3px; background: root.accent; }
+        }
+        knob := Rectangle {
+            x: (parent.width - self.width) * parent.shown;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            background: root.accent;
+        }
+        hold := TouchArea {
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left) {
+                    parent.follow(self.mouse-x);
+                    if (event.kind == PointerEventKind.up) { root.moved(parent.held); }
+                }
+            }
+            moved => { parent.follow(self.mouse-x); }
+        }
+    }
+}

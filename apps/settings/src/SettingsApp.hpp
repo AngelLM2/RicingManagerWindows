@@ -320,7 +320,8 @@ private:
     std::vector<settings::RiceEntry> m_riceEntries;       // the library as last read
     std::shared_ptr<slint::VectorModel<PartRow>> m_parts; // the switch of each part of a look
     std::map<std::string, slint::Image, std::less<>> m_petPictures;
-    bool m_simpleCats = false;  // which of the two drawings of the cat is offered
+    int m_petGroup = 0;     // the pets that are offered: 0 detailed cats, 1 simple ones, 2 the animals of the mouse
+    std::string m_petSeen;  // the one there was when that was last chosen from it
     int m_operations = 0;       // running changes (the busy state)
     int m_appliedLanguage = -1; // what applyLanguage() last chose
     // One status, one library scan and one diagnostics read at a time: a slow core (or disk) would

@@ -452,8 +452,8 @@ $r = Invoke-Rmw @('plugin', 'install', (Join-Path $Examples 'mini-tray'), '--yes
 Check 'tray:mini-tray-installed' ($r.code -eq 0) $r.output
 Check 'tray:plugin-sees-the-tray' (Wait-Until { Log-Has $pluginLog 'io.github.test.tray-clicker' -and (Log-Text $pluginLog) -match 'tray: \d+ icons' } 20) ''
 Check 'tray:plugin-clicks-the-tray' (Wait-Until { (Count-Of $b.log 'event rbuttonup') -gt $menus } 10) (App-Log $b)
-Write-Rice $rice '"io.github.angellm2.mini-tray"' '[plugins]
-requires = ["io.github.angellm2.mini-tray"]'
+Write-Rice $rice '"io.github.test.mini-tray"' '[plugins]
+requires = ["io.github.test.mini-tray"]'
 $r = Invoke-Rmw @('apply', $rice, '--wait')
 Check 'tray:mini-tray-gets-values' (Wait-Until { (Log-Text $barLog) -match 'first values for \S+ \(io\.github\.angellm2\.mini-tray\)' } 20) ''
 Start-Sleep -Seconds 2

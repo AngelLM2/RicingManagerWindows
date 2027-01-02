@@ -719,14 +719,24 @@ struct DeskWidget
 // A little creature that walks on the bar (or along the bottom of the screen).
 struct PetConfig
 {
-    std::string kind = "cat";      // one of petKinds(): "cat", "mini" (the same cat in large pixels), "eyes"
-    std::string coat;              // a cat's: one of petCoats(); "": the first
+    // One of petKinds(): "cat", "mini" (the same cat in large pixels), "eyes", or an animal of the mouse
+    // ("brasa", "dog"...).
+    std::string kind = "cat";
+    std::string coat;              // a cat's: one of petCoats(); an animal's: one of its own; "": the first
     std::optional<ColorRef> color; // the "eyes" creature's
     DeskSize size = DeskSize::Medium;
 };
 
+// The one of the four creatures that were a plugin each up to 4.0 is this one now.
+inline constexpr std::string_view kCreaturePlugin = "io.github.angellm2.creature";
+// What took the place of a plugin that came with the app up to 4.0: the bar's own piece that does the same ("clock"),
+// or kCreaturePlugin. "": it is still there, or was never ours.
+[[nodiscard]] std::string_view insteadOfPlugin(std::string_view id) noexcept;
+
 [[nodiscard]] std::span<const std::string_view> petKinds() noexcept;
 [[nodiscard]] std::span<const std::string_view> petCoats() noexcept;
+// Whether a pet of this kind may have this coat. (Of an animal of the mouse: a word; one it does not have is its first.)
+[[nodiscard]] bool petWears(std::string_view kind, std::string_view coat) noexcept;
 
 // The island at the top of the screen: it opens under the mouse, with what is playing, the volume of each
 // app, a timer, the tasks of the day and a shelf for files.

@@ -1007,7 +1007,7 @@ void CoreServer::keepPartsOff(std::vector<std::string> off)
     log::info("parts off: {}", text.empty() ? "none" : text);
 }
 
-void CoreServer::setStartOptions(bool winKey, std::string language)
+void CoreServer::setStartOptions(bool winKey, domain::StartButton button, std::string language)
 {
     if (m_plugins)
     {
@@ -1016,11 +1016,12 @@ void CoreServer::setStartOptions(bool winKey, std::string language)
     std::optional<std::string> plan;
     {
         const std::scoped_lock lock(m_scheduleMutex);
-        if (m_startWinKey == winKey && m_startLanguage == language)
+        if (m_startWinKey == winKey && m_startButton == button && m_startLanguage == language)
         {
             return;
         }
         m_startWinKey = winKey;
+        m_startButton = button;
         m_startLanguage = std::move(language);
         plan = m_barPlan;
     }
@@ -1170,6 +1171,7 @@ void CoreServer::writeBarPlan(const std::optional<std::string>& given, bool newB
             const std::scoped_lock lock(m_scheduleMutex);
             (*parsed)["start"]["winKey"] = m_startWinKey;
             (*parsed)["start"]["language"] = m_startLanguage;
+            (*parsed)["start"]["button"] = domain::toString(m_startButton);
             (*parsed)["panels"]["ours"] = m_ourPanels;
             (*parsed)["ownFiles"] = m_ownFiles;
             (*parsed)["buddy"] = buddy ? bar::buddyToJson(*buddy) : Json(nullptr);

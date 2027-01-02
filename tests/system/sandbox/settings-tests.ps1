@@ -403,7 +403,7 @@ $there = Wait-Until { $null -ne (Find-Named $window 'Adjust: Clock with the date
 Check 'settings:a-sample-is-one-click' ($sample -and $there) (Invoke-Rmw @('plugin', 'list')).output
 Check 'settings:an-installed-one-is-no-sample' ((Find-Named $window 'Use: Clock with the date') -eq $null) ''
 Shot $app 'plugins-installed'
-Invoke-Rmw @('plugin', 'remove', 'io.github.angellm2.clock') | Out-Null
+Invoke-Rmw @('plugin', 'remove', 'io.github.test.clock') | Out-Null
 # The packs of sounds: each one is chosen and heard from its card.
 [void](Go $window 'Sounds')
 Start-Sleep -Milliseconds 700

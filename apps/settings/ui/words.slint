@@ -358,36 +358,20 @@ export global Words {
     // action of the plugin API, "network:<domain>" or "storage".
     // The ones that come with the app, in the person's language; another's is as its author wrote it.
     public pure function plugin-name(id: string, own: string) -> string {
-        return id == "io.github.angellm2.battery" ? @tr("Battery")
-            : id == "io.github.angellm2.clock" ? @tr("Clock with the date")
-            : id == "io.github.angellm2.cpu-graph" ? @tr("Processor graph")
-            : id == "io.github.angellm2.focus-mode" ? @tr("Focus mode")
-            : id == "io.github.angellm2.mini-tray" ? @tr("Little tray")
-            : id == "io.github.angellm2.now-playing" ? @tr("Now playing")
+        return id == "io.github.angellm2.focus-mode" ? @tr("Focus mode")
             : id == "io.github.angellm2.weather" ? @tr("Weather on the bar")
-            : id == "io.github.angellm2.window-list" ? @tr("Open windows")
-            : id == "io.github.angellm2.net-speed" ? @tr("Internet speed")
             : id == "io.github.angellm2.clipboard" ? @tr("Copied texts")
+            : id == "io.github.angellm2.creature" ? @tr("Creature")
             : id == "io.github.angellm2.volume-mixer" ? @tr("Volume of each app")
             : own;
     }
 
     public pure function plugin-about(id: string, own: string) -> string {
-        return id == "io.github.angellm2.battery" ? @tr("How full the battery is, in a color that warns when it is low.")
-            : id == "io.github.angellm2.clock" ? @tr("The time and the date, written the way you choose.")
-            : id == "io.github.angellm2.cpu-graph" ? @tr("How busy the processor was in the last seconds, as little columns.")
-            : id == "io.github.angellm2.focus-mode" ? @tr("One shortcut hides the bar and calms the desktop; again, and all is back. Choose its keys in Shortcuts.")
-            : id == "io.github.angellm2.mini-tray" ? @tr("The icons by Windows' clock, in a small pill.")
-            : id == "io.github.angellm2.now-playing" ? @tr("The song that is playing, with its buttons.")
+        return id == "io.github.angellm2.focus-mode" ? @tr("One shortcut hides the bar and calms the desktop; again, and all is back. Choose its keys in Shortcuts.")
             : id == "io.github.angellm2.weather" ? @tr("The temperature and the sky of your city.")
-            : id == "io.github.angellm2.window-list" ? @tr("Your open windows as small buttons: a click brings one to the front.")
-            : id == "io.github.angellm2.net-speed" ? @tr("How fast things come and go over the internet.")
             : id == "io.github.angellm2.clipboard" ? @tr("The last texts you copied, one click from being copied again. Kept in memory only.")
             : id == "io.github.angellm2.volume-mixer" ? @tr("A louder game, a quieter call: each app with its own volume.")
-            : id == "io.github.angellm2.brasa" ? @tr("A maned wolf of fire. It walks, sits, and jumps when you click it.")
-            : id == "io.github.angellm2.broto" ? @tr("An armadillo of leaves. It walks, sits, and jumps when you click it.")
-            : id == "io.github.angellm2.faisca" ? @tr("A lion tamarin of lightning. It walks, sits, and jumps when you click it.")
-            : id == "io.github.angellm2.mare" ? @tr("A capybara of water. It walks, sits, and jumps when you click it.")
+            : id == "io.github.angellm2.creature" ? @tr("It lives on your bar: it walks, sits, and jumps when you click it. Choose which one and its coat right there.")
             : own;
     }
 

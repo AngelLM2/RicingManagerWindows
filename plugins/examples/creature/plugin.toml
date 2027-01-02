@@ -1,0 +1,59 @@
+schema = 1
+
+[plugin]
+id          = "io.github.angellm2.creature"
+name        = "Creature"
+version     = "1.0.0"
+api         = "^1.1"
+authors     = ["Mira"]
+license     = "GPL-3.0-or-later"
+homepage    = "https://github.com/AngelLM2/Mira"
+description = "A little one that lives on your bar: it walks, sits, and jumps when you click it. Choose which one and its coat right there."
+category    = "creatures"
+kind        = ["bar.widget"]
+preview     = "art/brasa-ember.png"
+
+[permissions]
+storage = true
+
+[entry]
+script = "main.luau"
+
+[widget]
+ui        = "widget.slint"
+component = "Creature"
+
+[widget.properties]
+room   = "length"
+act    = "int"
+goal   = "float"
+steps  = "float"
+sheet  = "image"
+change = "string"
+
+[widget.callbacks]
+modify = []
+
+[panel]
+ui        = "panel.slint"
+component = "Modify"
+width     = 380
+
+[panel.structs.Pick]
+id    = "string"
+name  = "string"
+sheet = "image"
+there = "bool"
+
+[panel.properties]
+title   = "string"
+furs    = "string"
+space   = "string"
+animals = "[Pick]"
+coats   = "[Pick]"
+room    = "float"
+
+[panel.callbacks]
+animal = ["string"]
+coat   = ["string"]
+moved  = ["float"]

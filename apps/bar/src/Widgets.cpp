@@ -162,6 +162,8 @@ std::string longDate()
 }
 
 bool g_portuguese = false;           // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): UI thread
+domain::StartButton g_startButton = domain::StartButton::Face;
 std::function<bool()> g_startOpener; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): UI thread
 std::function<void(const Instance&, std::size_t, std::size_t, ItemEdit)> g_itemEditor;
@@ -171,11 +173,13 @@ class StartProvider final : public Provider
 public:
     StartProvider(const bar::Slot& slot, const Instance& instance)
     {
-        // The app's letter, unless the look or the person would rather have something else there.
+        // What the person chose, unless the look has an icon of its own there.
         std::string icon = settingString(*slot.item, "icon", "");
         if (icon.empty() || icon == "face")
         {
-            icon = "mira";
+            icon = g_startButton == domain::StartButton::Tiles    ? "tiles"
+                   : g_startButton == domain::StartButton::Letter ? "mira"
+                                                                  : "face";
         }
         instance->set_property(slot.prefix + "-icon", Value(slint::SharedString(icon)));
         instance->set_callback(slot.prefix + "-clicked", [](std::span<const Value>) {
@@ -304,6 +308,16 @@ void setPortuguese(bool on) noexcept
 bool portuguese() noexcept
 {
     return g_portuguese;
+}
+
+void setStartButton(domain::StartButton button) noexcept
+{
+    g_startButton = button;
+}
+
+bool characterShown() noexcept
+{
+    return g_startButton == domain::StartButton::Face;
 }
 
 void setStartOpener(std::function<bool()> opener)

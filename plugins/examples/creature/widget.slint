@@ -1,0 +1,81 @@
+// A creature that lives on the bar: it walks, sits, blinks, and jumps when it is clicked. Under the mouse there is a
+// small button to change it; a right click does the same.
+// The sheet has four rows of eight pictures: to the right, to the left, the jump, sitting.
+export component Creature inherits Rectangle {
+    in property <bool> vertical;
+    in property <color> foreground; // the bar's; it has its own colors
+    in property <color> accent: #60cdff;
+    in property <color> on: #101014;
+    in property <length> room: 130px;
+    in property <int> act;          // 0 sits, 1 to the right, 2 to the left
+    in property <float> goal: 0.5;  // where it goes, 0 to 1 of its room
+    in property <float> steps;      // how many pictures it has gone through
+    in property <image> sheet;
+    in property <string> change;    // the button's words
+    callback modify();
+
+    property <length> side: min(root.height, root.vertical ? root.width : 52px);
+    property <float> at: root.goal;
+    animate at { duration: 3s; easing: linear; }
+    property <float> frame: root.steps;
+    animate frame { duration: 3s; easing: linear; }
+
+    property <int> hops: 0;
+    property <float> hop: root.hops * 7;
+    animate hop { duration: 560ms; easing: linear; }
+    property <float> remains: root.hops * 7 - root.hop;
+    property <bool> jumps: root.remains > 0.02;
+    property <bool> walks: root.act != 0 && root.steps - root.frame > 0.02;
+    property <int> strip: root.jumps ? 2 : root.walks ? root.act - 1 : 3;
+    property <int> picture: root.jumps ? max(0, 7 - ceil(root.remains)) : mod(floor(root.frame), 8);
+    property <bool> near: body.has-hover || pen.has-hover;
+
+    min-width: root.vertical ? 0px : max(root.room, 46px);
+    preferred-width: root.vertical ? 46px : max(root.room, 46px);
+    min-height: root.vertical ? 46px : 0px;
+    clip: true;
+
+    Image {
+        x: (root.width - root.side) * root.at;
+        y: root.height - root.side;
+        width: root.side;
+        height: root.side;
+        source: root.sheet;
+        image-rendering: smooth;
+        source-clip-x: root.picture * 84;
+        source-clip-y: root.strip * 84;
+        source-clip-width: 84;
+        source-clip-height: 84;
+    }
+
+    body := TouchArea {
+        clicked => { root.hops += 1; }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
+                root.modify();
+            }
+        }
+    }
+
+    Rectangle {
+        // On the side it is not at.
+        x: root.at > 0.5 && !root.vertical ? 2px : root.width - self.width - 2px;
+        y: 2px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: pen.has-hover ? root.accent : root.foreground.with-alpha(22%);
+        opacity: root.near ? 1 : 0;
+        animate opacity, background { duration: 110ms; }
+        accessible-role: button;
+        accessible-label: root.change;
+        accessible-action-default => { root.modify(); }
+        Image {
+            width: 12px;
+            height: 12px;
+            source: @image-url("icons/edit.svg");
+            colorize: pen.has-hover ? root.on : root.foreground;
+        }
+        pen := TouchArea { clicked => { root.modify(); } }
+    }
+}

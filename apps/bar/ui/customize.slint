@@ -33,7 +33,8 @@ export struct RmwCustomizeWords {
     island: string,
     island-note: string,
     simple: string,
-    simple-note: string,
+    cats: string,
+    creatures: string,
     pet-size: string,
 }
 
@@ -419,7 +420,7 @@ export component RmwCustomize inherits Window {
     in property <[RmwPiece]> pets;    // id: "cat:orange", "eyes", "" none; there: it is this one
     in property <[image]> pet-pictures;
     in property <bool> island;
-    in property <bool> pet-simple;  // the cat in large pixels
+    in property <int> pet-group;    // 0 the cats, 1 the same in large pixels, 2 the animals of the mouse
     in property <float> pet-size: -1; // 0 small, 0.5, 1 large; less than 0: there is no pet
     callback done();
     callback undo();
@@ -635,7 +636,26 @@ export component RmwCustomize inherits Window {
             HorizontalLayout {
                 spacing: 28px;
                 RmwPanelSwitch { horizontal-stretch: 1; preferred-width: 0px; text: root.words.island; note: root.words.island-note; value: root.island; foreground: root.foreground; accent: root.accent; toggled => { root.flip("island"); } }
-                RmwPanelSwitch { horizontal-stretch: 1; preferred-width: 0px; text: root.words.simple; note: root.words.simple-note; value: root.pet-simple; foreground: root.foreground; accent: root.accent; toggled => { root.flip("simple"); } }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 6px;
+                        for name[i] in [root.words.cats, root.words.simple, root.words.creatures]: Rectangle {
+                            width: group.preferred-width + 24px;
+                            height: 32px;
+                            border-radius: 16px;
+                            background: root.pet-group == i ? root.accent : root.foreground.with-alpha(pick.has-hover ? 16% : 8%);
+                            animate background { duration: 120ms; }
+                            accessible-role: button;
+                            accessible-label: name;
+                            accessible-action-default => { root.flip("pets:\{i}"); }
+                            group := Text { text: name; color: root.pet-group == i ? root.on : root.foreground; font-size: 12.5px; font-weight: 600; vertical-alignment: center; }
+                            pick := TouchArea { clicked => { root.flip("pets:\{i}"); } }
+                        }
+                    }
+                }
                 if root.pet-size >= 0: RmwPanelSlider { horizontal-stretch: 1; preferred-width: 0px; text: root.words.pet-size; value: root.pet-size; foreground: root.foreground; accent: root.accent; moved(v) => { root.slide("pet-size", v); } }
             }
         }

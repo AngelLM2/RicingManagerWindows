@@ -6,6 +6,7 @@
 #include "Glass.hpp"
 #include "Offscreen.hpp"
 #include "Pet.hpp"
+#include "PetFriend.hpp"
 #include "PopupMenu.hpp"
 
 #include "rmw/base/Limits.hpp"
@@ -171,8 +172,9 @@ Value wordsValue(bool pt)
         {"island", say("Ilha no topo da tela", "Island at the top of the screen")},
         {"island-note",
          say("M\u00FAsica, volume e tarefas sob o mouse", "Music, volume and tasks under the mouse")},
-        {"simple", say("Gato simples", "Simple cat")},
-        {"simple-note", say("Em pixels grandes, como nos jogos antigos", "In large pixels, as in old games")},
+        {"cats", say("Gatos", "Cats")},
+        {"simple", say("Gatos simples", "Simple cats")},
+        {"creatures", say("Bichinhos", "Creatures")},
         {"pet-size", say("Tamanho do pet", "The pet's size")}});
 }
 
@@ -1475,12 +1477,12 @@ void Customizer::flip(std::string_view what)
         tell();
         return;
     }
-    if (what == "simple")
+    if (what.starts_with("pets:"))
     {
-        m_simpleCat = !m_simpleCat;
-        if (auto pet = m_host.plan().pet; pet && pet->kind != "eyes")
+        m_petGroup = what.ends_with('1') ? 1 : what.ends_with('2') ? 2 : 0;
+        if (auto pet = m_host.plan().pet; pet && m_petGroup < 2 && (pet->kind == "cat" || pet->kind == "mini"))
         {
-            pet->kind = m_simpleCat ? "mini" : "cat";
+            pet->kind = m_petGroup == 1 ? "mini" : "cat";
             m_host.pet(std::move(pet));
         }
         tell();
@@ -1603,12 +1605,13 @@ void Customizer::tell()
     }
     panel->set_property("desk", modelOf(std::move(desk)));
 
-    if (plan.pet && plan.pet->kind != "eyes")
+    if (plan.pet && m_petSeen != plan.pet->kind)
     {
-        m_simpleCat = plan.pet->kind == "mini";
+        m_petSeen = plan.pet->kind; // (the person may look at the others meanwhile)
+        m_petGroup = friendOf(plan.pet->kind) ? 2 : plan.pet->kind == "mini" ? 1 : plan.pet->kind == "cat" ? 0 : m_petGroup;
     }
-    const std::string cat = m_simpleCat ? "mini" : "cat";
-    panel->set_property("pet-simple", Value(m_simpleCat));
+    const std::string cat = m_petGroup == 1 ? "mini" : "cat";
+    panel->set_property("pet-group", Value(static_cast<double>(m_petGroup)));
     panel->set_property("pet-size", Value(!plan.pet                                    ? -1.0
                                           : plan.pet->size == domain::DeskSize::Small  ? 0.0
                                           : plan.pet->size == domain::DeskSize::Medium ? 0.5
@@ -1616,18 +1619,28 @@ void Customizer::tell()
     std::vector<Value> pets = {pieceValue("", pt ? "Nenhum" : "None", "", !plan.pet)};
     std::vector<Value> pictures = {Value(slint::Image())};
     const double drawn = m_target ? static_cast<double>(m_target->instance->window().scale_factor()) : 2.0;
-    for (const std::string_view coat : domain::petCoats())
+    const int side = static_cast<int>(std::lround(56.0 * drawn));
+    for (const std::string_view kind : domain::petKinds())
+    {
+        if (const auto animal = friendOf(kind); animal && m_petGroup == 2)
+        {
+            const bool there = plan.pet && plan.pet->kind == kind;
+            pets.push_back(pieceValue(std::string(kind), friendName(*animal, pt), "", there));
+            pictures.emplace_back(imageFromPixels(petPortrait(kind, there ? plan.pet->coat : std::string(), side)));
+        }
+    }
+    for (const std::string_view coat : m_petGroup == 2 ? std::span<const std::string_view>() : domain::petCoats())
     {
         const bool there =
             plan.pet && plan.pet->kind == cat &&
             (plan.pet->coat == coat || (plan.pet->coat.empty() && coat == domain::petCoats().front()));
         pets.push_back(pieceValue(std::format("{}:{}", cat, coat), petName(coat, pt), "", there));
         pictures.emplace_back(
-            imageFromPixels(petPortrait(cat, coat, static_cast<int>(std::lround(56.0 * drawn)))));
+            imageFromPixels(petPortrait(cat, coat, side)));
     }
     pets.push_back(pieceValue("eyes", pt ? "Olhinhos" : "Eyes", "", plan.pet && plan.pet->kind == "eyes"));
     pictures.emplace_back(
-        imageFromPixels(petPortrait("eyes", "", static_cast<int>(std::lround(56.0 * drawn)))));
+        imageFromPixels(petPortrait("eyes", "", side)));
     panel->set_property("pets", modelOf(std::move(pets)));
     panel->set_property("pet-pictures", modelOf(std::move(pictures)));
     panel->set_property("island", Value(plan.island.has_value()));

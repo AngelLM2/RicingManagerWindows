@@ -7,7 +7,8 @@ import { Words } from "../words.slint";
 
 component PetCard inherits Pressable {
     in property <PetChoice> pet;
-    label: Words.pet(root.pet.id);
+    in property <bool> smooth;
+    label: root.pet.name;
     background: root.has-hover ? Theme.line : Theme.panel;
     animate background { duration: Theme.quick; }
     border-radius: 18px;
@@ -31,14 +32,14 @@ component PetCard inherits Pressable {
         width: 72px;
         height: 72px;
         source: root.pet.picture;
-        image-rendering: pixelated;
+        image-rendering: root.smooth ? smooth : pixelated;
         accessible-role: AccessibleRole.none;
     }
 
     Text {
         y: parent.height - 34px;
         width: parent.width - 12px;
-        text: Words.pet(root.pet.id);
+        text: root.pet.name;
         color: Theme.ink;
         font-size: 14px;
         font-weight: 600;
@@ -303,9 +304,9 @@ export component FriendsPage inherits ScrollView {
             HorizontalLayout {
                 alignment: start;
                 Choice {
-                    model: [@tr("Detailed cats"), @tr("Simple cats")];
+                    model: [@tr("Cats"), @tr("Simple cats"), @tr("Creatures")];
                     shown: Api.pet-drawing;
-                    label: @tr("How the cats are drawn");
+                    label: @tr("Which animals");
                     selected(i) => {
                         Api.pet-drawn(i);
                     }
@@ -323,6 +324,32 @@ export component FriendsPage inherits ScrollView {
                     width: pets.item-width;
                     height: pets.item-height;
                     pet: pet;
+                    smooth: Api.pet-drawing == 2;
+                }
+            }
+
+            if Api.pet-drawing == 2 && Api.pet-coats.length > 1: VerticalLayout {
+                spacing: 10px;
+                Text {
+                    text: @tr("Its coat");
+                    color: Theme.ink;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+
+                furs := Grid {
+                    item-min: 80px;
+                    most: 10;
+                    item-height: 134px;
+                    count: Api.pet-coats.length;
+                    for coat[i] in Api.pet-coats: PetCard {
+                        x: furs.at-x(i);
+                        y: furs.at-y(i);
+                        width: furs.item-width;
+                        height: furs.item-height;
+                        pet: coat;
+                        smooth: true;
+                    }
                 }
             }
 

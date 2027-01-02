@@ -4,6 +4,7 @@
 #include "EmbeddedUi.hpp"
 #include "Panel.hpp"
 #include "Pet.hpp"
+#include "PetFriend.hpp"
 
 #include "rmw/domain/Rice.hpp"
 
@@ -219,13 +220,53 @@ void compiles(const char* name, const std::vector<const char*>& properties,
     }
 }
 
+// The animals of the mouse, as pets: each in each of its coats, whatever it is doing, with its feet on the ground.
+TEST(Pets, TheAnimalsOfTheMouseWalkOnTheBarToo)
+{
+    using rmw::barapp::PetDoing;
+    int animals = 0;
+    for (const std::string_view kind : rmw::domain::petKinds())
+    {
+        const auto animal = rmw::barapp::friendOf(kind);
+        if (!animal)
+        {
+            continue;
+        }
+        ++animals;
+        std::set<std::vector<std::uint8_t>> coats;
+        for (const auto& coat : rmw::bar::buddy::coatsOf(*animal))
+        {
+            EXPECT_TRUE(rmw::domain::petWears(kind, coat.id)) << kind << " " << coat.id;
+            rmw::domain::PetConfig pet;
+            pet.kind = kind;
+            pet.coat = coat.id;
+            for (const auto doing : {PetDoing::Walk, PetDoing::Sit, PetDoing::Sleep, PetDoing::Fall, PetDoing::Held, PetDoing::Loved})
+            {
+                const auto picture = rmw::barapp::drawPet(pet, {doing, 0.3, false, 0.0, 0.0}, 1.5);
+                ASSERT_GT(picture.width, 0);
+                bool feet = false;
+                for (std::size_t i = picture.rgba.size() - (static_cast<std::size_t>(picture.width) * 4 * 4); i < picture.rgba.size(); i += 4)
+                {
+                    feet = feet || picture.rgba[i + 3] > 200;
+                }
+                EXPECT_TRUE(feet || doing == PetDoing::Loved) << kind << " " << coat.id << " " << static_cast<int>(doing);
+            }
+            coats.insert(rmw::barapp::petPortrait(kind, coat.id, 56).rgba);
+        }
+        EXPECT_EQ(coats.size(), rmw::bar::buddy::coatsOf(*animal).size()) << kind << ": no two alike";
+    }
+    EXPECT_EQ(animals, 7);
+}
+
 TEST(ScreenUi, TheIslandAndThePanelAreWhole)
 {
-    compiles("island",
-             {"tint", "foreground", "accent", "on", "open", "rest", "rest-text", "levels", "tabs", "tab",
-              "now", "words", "music", "level", "muted", "has-volume", "apps", "remaining", "part", "study",
-              "minutes", "tasks", "files", "files-over", "want-width", "want-height", "rest-width",
-              "rest-height", "page-height", "notch", "glow", "tone", "tone-on", "snug"},
+    compiles("island", {"tint",        "foreground",  "accent",     "on",         "open",        "rest",
+                        "rest-text",   "levels",      "look-x",     "look-y",     "shut",        "tabs",
+                        "tab",         "now",         "words",      "music",      "level",       "muted",
+                        "has-volume",  "apps",        "remaining",  "part",       "study",       "minutes",
+                        "tasks",       "files",       "files-over", "want-width", "want-height", "rest-width",
+                        "rest-height", "page-height", "notch",      "glow",       "tone",        "tone-on",
+                        "face",        "snug"},
              {"chosen", "act", "set-level", "mute", "toggle-task", "remove-task", "add-task", "open-file",
               "drag-file", "remove-file"});
     compiles("customize",
@@ -233,7 +274,7 @@ TEST(ScreenUi, TheIslandAndThePanelAreWhole)
               "has-bar",    "can-undo",   "pieces",     "desk",        "styles",  "pets",    "thickness",
               "corners",    "margin",     "clear",      "grounds",     "letters", "ground",  "letter",
               "line-icons", "names",      "edge",       "reserve",     "hides",   "fits",    "pet-pictures",
-              "island",     "pet-simple", "want-width", "want-height", "clears",  "pet-size"},
+              "island",     "pet-group", "want-width", "want-height", "clears",  "pet-size"},
              {"done", "undo", "piece", "piece-dragged", "piece-dropped", "desk-piece", "style", "slide",
               "slid", "paint", "flip", "move", "pet"});
 }

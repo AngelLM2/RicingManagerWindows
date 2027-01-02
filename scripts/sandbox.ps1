@@ -121,6 +121,11 @@ $wsb = @"
       <SandboxFolder>C:\rmw\plugins</SandboxFolder>
       <ReadOnly>true</ReadOnly>
     </MappedFolder>
+    <MappedFolder>
+      <HostFolder>$(Escape-Xml (Join-Path $root 'tests\plugins'))</HostFolder>
+      <SandboxFolder>C:\rmw\test-plugins</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
 $packageMapping
     <MappedFolder>
       <HostFolder>$(Escape-Xml $outDir)</HostFolder>

@@ -13,6 +13,8 @@
 #include <charconv>
 #include <format>
 #include <initializer_list>
+#include <utility>
+#include <vector>
 
 namespace rmw::domain
 {
@@ -1135,7 +1137,14 @@ private:
         TableReader t(table, "pet", m_diagnostics);
         PetConfig pet;
         pet.kind = readOneOf(t, "kind", petKinds()).value_or(pet.kind);
-        pet.coat = readOneOf(t, "coat", petCoats()).value_or(std::string());
+        if (const auto coat = t.string("coat"); coat && petWears(pet.kind, *coat))
+        {
+            pet.coat = *coat;
+        }
+        else if (coat)
+        {
+            pet.coat = readOneOf(t, "coat", petCoats()).value_or(std::string()); // says which there are
+        }
         pet.color = readColorRef(t, "color");
         pet.size = t.enumeration<DeskSize>("size", kDeskSizeNames).value_or(pet.size);
         t.reportUnknownKeys();
@@ -1265,6 +1274,59 @@ SemVer currentAppVersion() noexcept
     return SemVer{kVersionMajor, kVersionMinor, kVersionPatch, {}};
 }
 
+// A look that has a plugin that is no longer with the app goes on with what took its place (insteadOfPlugin), where the
+// plugin was. A piece the bar has already is not there twice.
+static void replaceOldPlugins(Rice& rice)
+{
+    for (BarConfig& bar : rice.bars)
+    {
+        const std::array<std::vector<BarItem>*, 3> zones = {&bar.left, &bar.center, &bar.right};
+        const auto has = [&](std::string_view id) {
+            return std::ranges::any_of(zones, [&](const auto* zone) { return std::ranges::contains(*zone, id, &BarItem::id); });
+        };
+        for (auto* zone : zones)
+        {
+            for (auto item = zone->begin(); item != zone->end();)
+            {
+                const std::string_view instead = insteadOfPlugin(item->id);
+                if (instead.empty())
+                {
+                    ++item;
+                }
+                else if (has(instead))
+                {
+                    item = zone->erase(item);
+                }
+                else
+                {
+                    // (What they were asked for had other names.)
+                    *item = BarItem{std::string(instead), {}};
+                    ++item;
+                }
+            }
+        }
+    }
+    bool creature = std::ranges::contains(rice.pluginRequirements, kCreaturePlugin, &PluginRequirement::id);
+    for (auto one = rice.pluginRequirements.begin(); one != rice.pluginRequirements.end();)
+    {
+        const std::string_view instead = insteadOfPlugin(one->id);
+        if (instead.empty())
+        {
+            ++one;
+        }
+        else if (instead == kCreaturePlugin && !std::exchange(creature, true))
+        {
+            *one = PluginRequirement{std::string(kCreaturePlugin), {}};
+            ++one;
+        }
+        else
+        {
+            one = rice.pluginRequirements.erase(one);
+        }
+    }
+    std::erase_if(rice.pluginSettings, [](const PluginSettings& one) { return !insteadOfPlugin(one.id).empty(); });
+}
+
 Result<Rice> parseRice(std::string_view text, Diagnostics& diagnostics, const RiceParseOptions& options)
 {
     Rice rice;
@@ -1289,6 +1351,7 @@ Result<Rice> parseRice(std::string_view text, Diagnostics& diagnostics, const Ri
                     std::format("rice.toml has {} error{}; first: {}", errors, errors == 1 ? "" : "s",
                                 first->toString("rice.toml")));
     }
+    replaceOldPlugins(rice);
     return rice;
 }
 

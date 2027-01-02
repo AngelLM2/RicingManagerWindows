@@ -1,6 +1,7 @@
 #include "Pet.hpp"
 
 #include "PetCat.hpp"
+#include "PetFriend.hpp"
 #include "PetPaint.hpp"
 
 #include <algorithm>
@@ -451,6 +452,10 @@ constexpr double kReach = 16.0; // from the ledge's ends to its middle
 providers::IconPixels drawPet(const domain::PetConfig& pet, const PetLook& look, double scale)
 {
     scale = std::clamp(scale, 0.5, 8.0);
+    if (const auto animal = friendOf(pet.kind))
+    {
+        return drawFriend(*animal, pet.coat, look, scale);
+    }
     if (pet.kind == "eyes")
     {
         return drawEyes(bodyOf(pet), look, scale);
@@ -478,6 +483,10 @@ double petTimes(domain::DeskSize size) noexcept
 
 double petRests(const domain::PetConfig& pet, const PetLook& look) noexcept
 {
+    if (friendOf(pet.kind))
+    {
+        return friendRests(look);
+    }
     if (pet.kind == "eyes")
     {
         return look.doing == PetDoing::Sit ? 0.066 : 0.16;
@@ -488,6 +497,10 @@ double petRests(const domain::PetConfig& pet, const PetLook& look) noexcept
 providers::IconPixels petPortrait(std::string_view kind, std::string_view coat, int side)
 {
     side = std::clamp(side, 8, 1024);
+    if (const auto animal = friendOf(kind))
+    {
+        return friendPortrait(*animal, coat, side);
+    }
     providers::IconPixels whole;
     int left = 0;
     int width = 0;

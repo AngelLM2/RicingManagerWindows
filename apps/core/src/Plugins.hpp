@@ -100,6 +100,7 @@ public:
     [[nodiscard]] plugins::HostPlan hostPlan(const std::optional<bar::Plan>& bars);
 
 private:
+    void retireOld(const std::filesystem::path& bundled);
     [[nodiscard]] PluginEntry read(const std::filesystem::path& folder, bool dev);
     [[nodiscard]] std::vector<PluginEntry> listLocked();
     [[nodiscard]] json::Json metaJson(std::string_view key, json::Json fallback);

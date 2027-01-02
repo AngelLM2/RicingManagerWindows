@@ -196,7 +196,7 @@ Check 'installer:uninstall-entry-in-hkcu' (Test-Path $uninstallKey) ''
 $hklm = Test-Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B1E3C2A-8F4D-4E7B-9A51-2D7C0F3E9B84}_is1'
 Check 'installer:nothing-machine-wide' (-not $hklm) ''
 Check 'installer:start-menu' (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Mira.lnk')) ''
-Check 'installer:examples-and-docs' ((Test-Path (Join-Path $app 'plugins\examples\clock\plugin.toml')) -and (Test-Path (Join-Path $app 'docs\user-guide.md'))) ''
+Check 'installer:examples-and-docs' ((Test-Path (Join-Path $app 'plugins\examples\weather\plugin.toml')) -and (Test-Path (Join-Path $app 'docs\user-guide.md'))) ''
 $present = @($official | Where-Object { Test-Path (Join-Path $data "rices\$_\rice.toml") })
 Check 'installer:official-rices-in-library' ($present.Count -eq $official.Count) ($present -join ', ')
 

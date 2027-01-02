@@ -4,6 +4,49 @@ import { Api, BarLook } from "api.slint";
 import { Icon, Icons, Metrics, Theme } from "common.slint";
 import { Words } from "words.slint";
 
+// The Start button as the person likes it: four tiles, the little one with two eyes, or the M.
+export component StartFace inherits Rectangle {
+    in property <int> kind: Api.start-button;
+    in property <color> ink;
+    property <length> unit: self.width / 96;
+    height: self.width;
+
+    if root.kind == 0: Rectangle {
+        width: 54 * root.unit;
+        height: self.width;
+        for i in 4: Rectangle {
+            width: parent.width * 0.455;
+            height: self.width;
+            x: mod(i, 2) == 0 ? 0px : parent.width - self.width;
+            y: i < 2 ? 0px : parent.height - self.height;
+            border-radius: self.width * 0.22;
+            background: root.ink;
+        }
+    }
+
+    if root.kind == 1: Rectangle {
+        width: 96 * root.unit;
+        height: 66 * root.unit;
+        border-radius: 18 * root.unit;
+        background: black;
+        border-width: 1px;
+        border-color: root.ink.with-alpha(14%);
+        for i in 2: Rectangle {
+            x: (i == 0 ? 23 : 56.5) * root.unit;
+            width: 16.5 * root.unit;
+            height: 34 * root.unit;
+            border-radius: self.width / 2;
+            background: white;
+        }
+    }
+
+    if root.kind == 2: Icon {
+        size: 78 * root.unit;
+        source: Icons.mira;
+        color: root.ink;
+    }
+}
+
 // An app as the bar shows it: in its own colors, or as a line in the bar's. The second is the one in front.
 component AppFace inherits Rectangle {
     in property <int> which;
@@ -74,10 +117,9 @@ component WidgetView inherits Rectangle {
 
         if root.id == "start": VerticalLayout {
             alignment: center;
-            Icon {
-                size: root.size * 0.9;
-                source: Icons.mira;
-                color: root.ink;
+            StartFace {
+                width: root.size;
+                ink: root.ink;
             }
         }
 
@@ -249,10 +291,9 @@ component WidgetView inherits Rectangle {
 
         if root.upright && root.id == "start": HorizontalLayout {
             alignment: center;
-            Icon {
-                size: root.size * 0.9;
-                source: Icons.mira;
-                color: root.ink;
+            StartFace {
+                width: root.size;
+                ink: root.ink;
             }
         }
 

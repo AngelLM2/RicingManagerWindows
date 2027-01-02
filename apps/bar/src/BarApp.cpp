@@ -10,6 +10,7 @@
 #include "Offscreen.hpp"
 #include "Panels.hpp"
 #include "Personal.hpp"
+#include "PetFriend.hpp"
 #include "PluginPanel.hpp"
 #include "PopupMenu.hpp"
 #include "Prompt.hpp"
@@ -1181,6 +1182,7 @@ void BarApp::present(bar::Plan plan, bool everything)
     const bool iconsChanged = useAppIcons(plan.appIcons);
     setPortuguese(plan.start.language == "pt-BR");
     setOurPanels(plan.ourPanels);
+    setStartButton(plan.start.button);
     StudyLink::instance().tell(plan.study);
     Backdrop::instance().refresh(); // a look's wallpaper is on before its plan is written
 
@@ -1234,9 +1236,9 @@ void BarApp::present(bar::Plan plan, bool everything)
             {
                 const auto& at = monitors[i].facts;
                 wanted.push_back({&config, static_cast<std::size_t>(&config - plan.bars.data()), &monitors[i],
-                                  std::format("{}|{}|{},{},{},{}|{}|{}", text, at.identityKey, at.left,
+                                  std::format("{}|{}|{},{},{},{}|{}|{}|{}", text, at.identityKey, at.left,
                                               at.top, at.right, at.bottom, monitors[i].dpi,
-                                              plan.start.language)});
+                                              plan.start.language, domain::toString(plan.start.button))});
             }
         }
     }
@@ -2051,19 +2053,48 @@ void BarApp::petMenu()
     const domain::PetConfig now = m_plan.pet.value_or(domain::PetConfig{});
     // The same drawing of the cat, in another coat.
     const std::string cat = now.kind == "mini" ? "mini" : "cat";
-    for (const std::string_view coat : domain::petCoats())
+    const auto animal = friendOf(now.kind);
+    if (animal)
     {
-        rows.push_back(
-            {.id = std::format("{}:{}", cat, coat),
-             .label = petName(coat, pt),
-             .icon = "paw",
-             .checked = now.kind == cat &&
-                        (now.coat == coat || (now.coat.empty() && coat == domain::petCoats().front()))});
+        for (const std::string_view kind : domain::petKinds())
+        {
+            if (const auto other = friendOf(kind))
+            {
+                rows.push_back({.id = std::string(kind),
+                                .label = friendName(*other, pt),
+                                .icon = "paw",
+                                .checked = other == animal});
+            }
+        }
+        rows.emplace_back();
+        const auto coats = bar::buddy::coatsOf(*animal);
+        for (const auto& coat : coats)
+        {
+            rows.push_back({.id = std::format("{}:{}", now.kind, coat.id),
+                            .label = std::string(pt ? coat.nome : coat.name),
+                            .icon = "palette",
+                            .checked = now.coat == coat.id || (now.coat.empty() && coat.id == coats.front().id)});
+        }
+        rows.emplace_back();
+        rows.push_back({.id = "cat", .label = pt ? "Gatos da barra" : "Cats of the bar", .icon = "sparkles"});
     }
-    rows.push_back(
-        {.id = "eyes", .label = pt ? "Olhinhos" : "Eyes", .icon = "eye", .checked = now.kind == "eyes"});
-    rows.emplace_back();
-    if (now.kind != "eyes")
+    else
+    {
+        for (const std::string_view coat : domain::petCoats())
+        {
+            rows.push_back(
+                {.id = std::format("{}:{}", cat, coat),
+                 .label = petName(coat, pt),
+                 .icon = "paw",
+                 .checked = now.kind == cat &&
+                            (now.coat == coat || (now.coat.empty() && coat == domain::petCoats().front()))});
+        }
+        rows.push_back(
+            {.id = "eyes", .label = pt ? "Olhinhos" : "Eyes", .icon = "eye", .checked = now.kind == "eyes"});
+        rows.emplace_back();
+        rows.push_back({.id = "brasa", .label = pt ? "Bichinhos" : "Creatures", .icon = "sparkles"});
+    }
+    if (now.kind != "eyes" && !animal)
     {
         rows.push_back({.id = std::format("{}:{}", now.kind == "mini" ? "cat" : "mini", now.coat),
                         .label = now.kind == "mini" ? (pt ? "Gato detalhado" : "Detailed cat")
@@ -2078,6 +2109,7 @@ void BarApp::petMenu()
     {
         rows.push_back({.id = "smaller", .label = pt ? "Diminuir" : "Smaller", .icon = "minus"});
     }
+    rows.push_back({.id = "modify", .label = pt ? "Modificar..." : "Modify...", .icon = "paint"});
     rows.push_back({.id = "nap", .label = pt ? "Tirar uma soneca" : "Take a nap", .icon = "moon"});
     rows.push_back({.id = "remove",
                     .label = pt ? "Tirar o pet da tela" : "Send it away",
@@ -2098,6 +2130,11 @@ void BarApp::petMenu()
                 {
                     m_pet->nap();
                 }
+                return;
+            }
+            if (id == "modify")
+            {
+                customize(Customizer::Tab::Friends);
                 return;
             }
             if (id == "remove")

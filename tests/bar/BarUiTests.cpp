@@ -853,10 +853,16 @@ export component NowPlaying inherits HorizontalLayout {
 TEST(PluginWidgetSource, EveryExampleWidgetCompilesInABar)
 {
     // plugins/examples: what `rmw plugin validate` cannot check (it has no Slint) is checked here.
-    const std::filesystem::path examples = std::filesystem::path(RMW_SOURCE_DIR) / "plugins" / "examples";
+    // (tests/plugins: the ones that were there up to 4.0, for what they do of the API.)
     std::vector<rmw::bar::PlanPlugin> plugins;
     rmw::domain::BarConfig config;
-    for (const auto& entry : std::filesystem::directory_iterator(examples))
+    std::vector<std::filesystem::directory_entry> folders;
+    for (const char* const where : {"plugins/examples", "tests/plugins"})
+    {
+        const auto in = std::filesystem::path(RMW_SOURCE_DIR) / where;
+        folders.insert(folders.end(), std::filesystem::directory_iterator(in), std::filesystem::directory_iterator());
+    }
+    for (const auto& entry : folders)
     {
         if (!std::filesystem::exists(entry.path() / "widget.slint"))
         {
@@ -871,7 +877,7 @@ TEST(PluginWidgetSource, EveryExampleWidgetCompilesInABar)
         plugins.push_back({manifest->id, std::filesystem::absolute(entry.path()), false});
         config.right.push_back({manifest->id, {}});
     }
-    ASSERT_GE(plugins.size(), 14u);
+    ASSERT_GE(plugins.size(), 11u);
     rmw::barapp::PluginWidgets widgets;
     widgets.load(plugins);
     ASSERT_EQ(widgets.all().size(), plugins.size()) << "some example widget did not load (see the log)";
@@ -959,12 +965,12 @@ TEST(PluginWidgetSource, WhatDoesNotShowLeavesNoGap)
     const std::filesystem::path examples = std::filesystem::path(RMW_SOURCE_DIR) / "plugins" / "examples";
     rmw::barapp::PluginWidgets widgets;
     widgets.load({{"io.github.angellm2.clipboard", std::filesystem::absolute(examples / "clipboard"), false},
-                  {"io.github.angellm2.battery", std::filesystem::absolute(examples / "battery"), false},
+                  {"io.github.test.battery", std::filesystem::absolute(std::filesystem::path(RMW_SOURCE_DIR) / "tests" / "plugins" / "battery"), false},
                   {"io.github.angellm2.volume-mixer", std::filesystem::absolute(examples / "volume-mixer"), false}});
     ASSERT_EQ(widgets.all().size(), 3u);
     rmw::domain::BarConfig config;
     config.left = {{"io.github.angellm2.clipboard", {}},
-                   {"io.github.angellm2.battery", {}},
+                   {"io.github.test.battery", {}},
                    {"io.github.angellm2.volume-mixer", {}}};
     const auto kinds = widgets.kinds();
     const auto generated =
@@ -994,9 +1000,8 @@ TEST(PluginWidgetSource, AWhiteTrayIconIsSeenOnALightBar)
 // Each update made its lists again, and a click between two of them was lost.
 TEST(PluginWidgetSource, RowsChangeWhereTheyAre)
 {
-    const std::filesystem::path examples = std::filesystem::path(RMW_SOURCE_DIR) / "plugins" / "examples";
     rmw::barapp::PluginWidgets widgets;
-    widgets.load({{"io.github.angellm2.window-list", std::filesystem::absolute(examples / "window-list"), false}});
+    widgets.load({{"io.github.test.window-list", std::filesystem::absolute(std::filesystem::path(RMW_SOURCE_DIR) / "tests" / "plugins" / "window-list"), false}});
     ASSERT_EQ(widgets.all().size(), 1u);
     const auto& widget = *widgets.all().front();
     rmw::domain::BarConfig config;

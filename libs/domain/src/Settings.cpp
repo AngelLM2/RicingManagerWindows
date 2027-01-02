@@ -53,6 +53,12 @@ constexpr auto kLookChangeNames = std::to_array<EnumName<LookChange>>({
     {LookChange::Wave, "wave"},
 });
 
+constexpr auto kStartButtonNames = std::to_array<EnumName<StartButton>>({
+    {StartButton::Tiles, "tiles"},
+    {StartButton::Face, "face"},
+    {StartButton::Letter, "letter"},
+});
+
 constexpr auto kUpdateModeNames = std::to_array<EnumName<UpdateMode>>({
     {UpdateMode::Auto, "auto"},
     {UpdateMode::Ask, "ask"},
@@ -267,6 +273,8 @@ public:
         {
             TableReader s(*start, "start", m_diagnostics);
             settings.startWinKey = s.boolean("win_key").value_or(true);
+            settings.startButton =
+                s.enumeration<StartButton>("button", kStartButtonNames).value_or(settings.startButton);
             s.reportUnknownKeys();
         }
         if (const auto* icons = t.table("icons"))
@@ -877,6 +885,16 @@ std::optional<std::string> tilingProblem(const Settings& settings)
     return std::nullopt;
 }
 
+std::string_view toString(StartButton button) noexcept
+{
+    return enumToName<StartButton>(kStartButtonNames, button);
+}
+
+std::optional<StartButton> startButtonFromName(std::string_view name) noexcept
+{
+    return enumFromName<StartButton>(kStartButtonNames, name);
+}
+
 std::string_view toString(LookChange change) noexcept
 {
     return enumToName<LookChange>(kLookChangeNames, change);
@@ -993,9 +1011,17 @@ std::string writeSettings(const Settings& settings)
             text += "look_change = " + tomlQuote(toString(settings.lookChange)) + "\n";
         }
     }
-    if (!settings.startWinKey)
+    if (!settings.startWinKey || settings.startButton != StartButton::Face)
     {
-        text += "\n[start]\nwin_key = false\n";
+        text += "\n[start]\n";
+        if (!settings.startWinKey)
+        {
+            text += "win_key = false\n";
+        }
+        if (settings.startButton != StartButton::Face)
+        {
+            text += "button = " + tomlQuote(toString(settings.startButton)) + "\n";
+        }
     }
     if (settings.machineIcons)
     {

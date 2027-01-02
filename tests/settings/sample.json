@@ -815,18 +815,18 @@
   ],
   "plugins": [
    {
-    "id": "io.github.angellm2.battery",
-    "name": "Battery",
-    "version": "1.1.1",
-    "description": "How full the battery is, in a color that warns when it is low. A desktop PC shows nothing.",
-    "category": "system",
+    "id": "io.github.angellm2.clipboard",
+    "name": "Copied texts",
+    "version": "1.0.1",
+    "description": "The last texts you copied, one click from being copied again. Kept in memory only, and only after you turn it on.",
+    "category": "tools",
     "author": "Mira",
-    "state": "placed",
+    "state": "off",
     "installed": true,
     "widget": true,
     "trouble": "",
-    "place": "Bottom bar",
-    "can-enable": false,
+    "place": "",
+    "can-enable": true,
     "on": false,
     "has-config": true,
     "update": true,
@@ -848,179 +848,14 @@
     "pictured": false
    },
    {
-    "id": "io.github.angellm2.brasa",
-    "name": "Brasa",
-    "version": "1.0.1",
-    "description": "Brasa, the maned wolf of fire, lives on your bar: it walks, sits, and jumps when you click it.",
+    "id": "io.github.angellm2.creature",
+    "name": "Creature",
+    "version": "1.0.0",
+    "description": "A little one that lives on your bar: it walks, sits, and jumps when you click it. Choose which one and its coat right there.",
     "category": "creatures",
     "author": "Mira",
     "state": "ready",
     "installed": true,
-    "widget": true,
-    "trouble": "",
-    "place": "",
-    "can-enable": false,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
-   },
-   {
-    "id": "io.github.angellm2.broto",
-    "name": "Broto",
-    "version": "1.0.1",
-    "description": "Broto, the armadillo of leaves, lives on your bar: it walks, sits, and jumps when you click it.",
-    "category": "creatures",
-    "author": "Mira",
-    "state": "new",
-    "installed": false,
-    "widget": true,
-    "trouble": "",
-    "place": "",
-    "can-enable": false,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
-   },
-   {
-    "id": "io.github.angellm2.clipboard",
-    "name": "Copied texts",
-    "version": "1.0.1",
-    "description": "The last texts you copied, one click from being copied again. Kept in memory only, and only after you turn it on.",
-    "category": "tools",
-    "author": "Mira",
-    "state": "off",
-    "installed": true,
-    "widget": true,
-    "trouble": "",
-    "place": "",
-    "can-enable": true,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
-   },
-   {
-    "id": "io.github.angellm2.clock",
-    "name": "Clock",
-    "version": "1.1.1",
-    "description": "The time and the date, written the way you choose.",
-    "category": "time",
-    "author": "Mira",
-    "state": "placed",
-    "installed": true,
-    "widget": true,
-    "trouble": "",
-    "place": "Bottom bar",
-    "can-enable": false,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
-   },
-   {
-    "id": "io.github.angellm2.cpu-graph",
-    "name": "CPU graph",
-    "version": "1.1.1",
-    "description": "The CPU use of the last seconds as a small bar graph.",
-    "category": "system",
-    "author": "Mira",
-    "state": "new",
-    "installed": false,
-    "widget": true,
-    "trouble": "",
-    "place": "",
-    "can-enable": false,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
-   },
-   {
-    "id": "io.github.angellm2.faisca",
-    "name": "Fa\u00edsca",
-    "version": "1.0.1",
-    "description": "Fa\u00edsca, the lion tamarin of lightning, lives on your bar: it walks, sits, and jumps when you click it.",
-    "category": "creatures",
-    "author": "Mira",
-    "state": "new",
-    "installed": false,
     "widget": true,
     "trouble": "",
     "place": "",
@@ -1079,148 +914,16 @@
     "pictured": false
    },
    {
-    "id": "io.github.angellm2.mare",
-    "name": "Mar\u00e9",
-    "version": "1.0.1",
-    "description": "Mar\u00e9, the capybara of water, lives on your bar: it walks, sits, and jumps when you click it.",
-    "category": "creatures",
-    "author": "Mira",
-    "state": "new",
-    "installed": false,
-    "widget": true,
-    "trouble": "",
-    "place": "",
-    "can-enable": false,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
-   },
-   {
-    "id": "io.github.angellm2.mini-tray",
-    "name": "Mini tray",
-    "version": "1.1.1",
-    "description": "The system tray as a small pill: left click and right click go to the app, like the built-in tray.",
-    "category": "windows",
-    "author": "Mira",
-    "state": "stopped",
-    "installed": true,
-    "widget": true,
-    "trouble": "stopped after failing too often",
-    "place": "",
-    "can-enable": false,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
-   },
-   {
-    "id": "io.github.angellm2.net-speed",
-    "name": "Internet speed",
-    "version": "1.0.1",
-    "description": "How fast things come and go over the internet, in two small lines.",
-    "category": "system",
-    "author": "Mira",
-    "state": "new",
-    "installed": false,
-    "widget": true,
-    "trouble": "",
-    "place": "",
-    "can-enable": false,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
-   },
-   {
-    "id": "io.github.angellm2.now-playing",
-    "name": "Now playing",
-    "version": "1.1.1",
-    "description": "What Windows is playing, with previous, play/pause and next.",
-    "category": "media",
-    "author": "Mira",
-    "state": "new",
-    "installed": false,
-    "widget": true,
-    "trouble": "",
-    "place": "",
-    "can-enable": false,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
-   },
-   {
     "id": "io.github.angellm2.volume-mixer",
     "name": "Volume of each app",
     "version": "1.0.1",
     "description": "A louder game, a quieter call: the volume of every app that plays, in a small panel.",
     "category": "media",
     "author": "Mira",
-    "state": "new",
-    "installed": false,
+    "state": "stopped",
+    "installed": true,
     "widget": true,
-    "trouble": "",
+    "trouble": "stopped after failing too often",
     "place": "",
     "can-enable": false,
     "on": false,
@@ -1275,58 +978,21 @@
     "dev": false,
     "picture": "img:",
     "pictured": false
-   },
-   {
-    "id": "io.github.angellm2.window-list",
-    "name": "Window list",
-    "version": "1.1.1",
-    "description": "Your open windows as compact chips: click to bring one forward, again to minimize it.",
-    "category": "windows",
-    "author": "Mira",
-    "state": "approve",
-    "installed": true,
-    "widget": true,
-    "trouble": "",
-    "place": "",
-    "can-enable": false,
-    "on": false,
-    "has-config": true,
-    "update": false,
-    "sensitive": false,
-    "permissions": [
-     {
-      "name": "net",
-      "description": "Reach api.open-meteo.com",
-      "sensitive": true
-     },
-     {
-      "name": "bar",
-      "description": "Show a widget on the bar",
-      "sensitive": false
-     }
-    ],
-    "dev": false,
-    "picture": "img:",
-    "pictured": false
    }
   ],
-  "plugin-count": 15,
+  "plugin-count": 5,
   "plugin-categories": [
    "creatures",
    "media",
-   "system",
    "time",
-   "tools",
-   "windows"
+   "tools"
   ],
   "plugin-category-names": [
    "All",
    "Creatures",
    "Media",
-   "System",
    "Time",
-   "Tools",
-   "Windows"
+   "Tools"
   ],
   "plugin": {
    "id": "io.github.angellm2.weather",

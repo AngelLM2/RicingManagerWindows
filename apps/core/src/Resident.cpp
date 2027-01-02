@@ -945,7 +945,7 @@ void Resident::applySettings(LoadedSettings loaded)
     const bool portuguese =
         language == domain::kLanguagePortuguese ||
         (language.empty() && PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_PORTUGUESE);
-    m_core->setStartOptions(m_loaded.settings.startWinKey,
+    m_core->setStartOptions(m_loaded.settings.startWinKey, m_loaded.settings.startButton,
                             std::string(portuguese ? domain::kLanguagePortuguese : domain::kLanguageEnglish));
     m_core->setPanels(m_loaded.settings.ourPanels);
     m_core->setGraphics(m_loaded.settings.graphics);

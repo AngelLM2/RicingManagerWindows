@@ -1,6 +1,7 @@
 #include "SettingsApp.hpp"
 
 #include "Pet.hpp"
+#include "PetFriend.hpp"
 
 #include "rmw/bar/Buddy.hpp"
 #include "rmw/bar/Desk.hpp"
@@ -1657,6 +1658,7 @@ void SettingsApp::refreshSettings()
     api.set_rules_list(modelOf(std::move(rules)));
     api.set_keep_in_tray(m_settings->keepInTray);
     api.set_start_win_key(m_settings->startWinKey);
+    api.set_start_button(static_cast<int>(m_settings->startButton));
     api.set_our_panels(m_settings->ourPanels);
     api.set_look_change(static_cast<int>(m_settings->lookChange));
     api.set_machine_icons(m_settings->machineIcons);
@@ -2650,15 +2652,43 @@ void SettingsApp::showScreenParts()
     const auto portrait = [&](std::string_view kind, std::string_view coat) {
         return petPicture(kind, coat, 72.0F);
     };
-    if (rice.pet && rice.pet->kind != "eyes")
+    if (rice.pet && m_petSeen != rice.pet->kind)
     {
-        m_simpleCats = rice.pet->kind == "mini";
+        m_petSeen = rice.pet->kind; // (the person may look at the others meanwhile)
+        m_petGroup = barapp::friendOf(m_petSeen) ? 2 : m_petSeen == "mini" ? 1 : m_petSeen == "cat" ? 0 : m_petGroup;
     }
-    const std::string cat = m_simpleCats ? "mini" : "cat";
-    api.set_pet_drawing(m_simpleCats ? 1 : 0);
+    const std::string cat = m_petGroup == 1 ? "mini" : "cat";
+    api.set_pet_drawing(m_petGroup);
     const auto& words = m_ui->global<Words>();
     std::vector<PetChoice> pets = {{{}, words.invoke_pet({}), {}, !rice.pet.has_value()}};
-    for (const std::string_view coat : domain::petCoats())
+    std::vector<PetChoice> coats;
+    if (m_petGroup == 2)
+    {
+        for (const std::string_view kind : domain::petKinds())
+        {
+            const auto animal = barapp::friendOf(kind);
+            if (!animal)
+            {
+                continue;
+            }
+            const bool there = rice.pet && rice.pet->kind == kind;
+            pets.push_back({shared(kind), words.invoke_buddy(shared(kind)),
+                            portrait(kind, there ? std::string_view(rice.pet->coat) : std::string_view()), there});
+            if (!there)
+            {
+                continue;
+            }
+            const auto all = bar::buddy::coatsOf(*animal);
+            for (const auto& coat : all)
+            {
+                const std::string id = std::format("{}:{}", kind, coat.id);
+                coats.push_back({shared(id), words.invoke_buddy(shared(id)), portrait(kind, coat.id),
+                                 rice.pet->coat == coat.id || (rice.pet->coat.empty() && coat.id == all.front().id)});
+            }
+        }
+    }
+    api.set_pet_coats(modelOf(std::move(coats)));
+    for (const std::string_view coat : m_petGroup == 2 ? std::span<const std::string_view>() : domain::petCoats())
     {
         const std::string id = std::format("{}:{}", cat, coat);
         const bool there =
@@ -4921,10 +4951,10 @@ void SettingsApp::bind()
         {
             return;
         }
-        m_simpleCats = drawing == 1;
-        if (rice->pet && rice->pet->kind != "eyes")
+        m_petGroup = std::clamp(drawing, 0, 2);
+        if (rice->pet && m_petGroup < 2 && (rice->pet->kind == "cat" || rice->pet->kind == "mini"))
         {
-            rice->pet->kind = m_simpleCats ? "mini" : "cat";
+            rice->pet->kind = m_petGroup == 1 ? "mini" : "cat";
             saveEdited();
             return;
         }
@@ -6298,6 +6328,7 @@ void SettingsApp::bind()
         }
         m_settings->keepInTray = api.get_keep_in_tray();
         m_settings->startWinKey = api.get_start_win_key();
+        m_settings->startButton = static_cast<domain::StartButton>(std::clamp(api.get_start_button(), 0, 2));
         m_settings->ourPanels = api.get_our_panels();
         m_settings->lookChange = static_cast<domain::LookChange>(std::clamp(api.get_look_change(), 0, 3));
         m_settings->machineIcons = api.get_machine_icons();

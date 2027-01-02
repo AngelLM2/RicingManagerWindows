@@ -736,7 +736,8 @@ export global Api {
     callback desk-add(string /* kind */);
     callback desk-remove(string /* kind: the last one of it */);
     in property <[PetChoice]> pets;
-    in property <int> pet-drawing;              // of the cats: 0 detailed, 1 simple
+    in property <[PetChoice]> pet-coats;        // of the animal that is there
+    in property <int> pet-drawing;              // 0 detailed cats, 1 simple ones, 2 the animals of the mouse
     callback pet-drawn(int);
     in property <int> pet-size: 1;              // 0 small, 1 medium, 2 large
     callback pet-sized(int);
@@ -878,6 +879,7 @@ export global Api {
     in-out property <bool> autostart;
     in-out property <bool> keep-in-tray;
     in-out property <bool> start-win-key;      // settings.toml [start] win_key (M11)
+    in-out property <int> start-button: 1;     // ... and button: 0 four tiles, 1 the little one, 2 the M
     in-out property <bool> our-panels: true;   // settings.toml [panels] ours
     in-out property <bool> own-files: true;    // settings.toml [files] use_ours
     in-out property <bool> machine-icons;      // settings.toml [icons] machine (M14, advanced)

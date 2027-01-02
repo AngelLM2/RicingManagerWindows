@@ -941,56 +941,23 @@ msgstr "Aurora"
 msgid "Nightfall"
 msgstr "Crepúsculo"
 
-msgid "Clock with the date"
-msgstr "Relógio com a data"
-
-msgid "Processor graph"
-msgstr "Gráfico do processador"
-
 msgid "Focus mode"
 msgstr "Modo foco"
-
-msgid "Little tray"
-msgstr "Bandeja pequena"
 
 msgid "Weather on the bar"
 msgstr "Clima na barra"
 
-msgid "Open windows"
-msgstr "Janelas abertas"
-
-msgid "Internet speed"
-msgstr "Velocidade da internet"
-
 msgid "Copied texts"
 msgstr "Textos copiados"
 
-msgid "How full the battery is, in a color that warns when it is low."
-msgstr "A carga da bateria, com uma cor que avisa quando está baixa."
-
-msgid "The time and the date, written the way you choose."
-msgstr "A hora e a data, escritas do jeito que você escolher."
-
-msgid "How busy the processor was in the last seconds, as little columns."
-msgstr "O quanto o processador trabalhou nos últimos segundos, em coluninhas."
+msgid "Creature"
+msgstr "Bichinho"
 
 msgid "One shortcut hides the bar and calms the desktop; again, and all is back. Choose its keys in Shortcuts."
 msgstr "Um atalho esconde a barra e acalma a área de trabalho; de novo, e tudo volta. Escolha as teclas em Atalhos."
 
-msgid "The icons by Windows' clock, in a small pill."
-msgstr "Os ícones que ficam perto do relógio do Windows, numa pílula pequena."
-
-msgid "The song that is playing, with its buttons."
-msgstr "A música que está tocando, com os botões."
-
 msgid "The temperature and the sky of your city."
 msgstr "A temperatura e o céu da sua cidade."
-
-msgid "Your open windows as small buttons: a click brings one to the front."
-msgstr "Suas janelas abertas como botõezinhos: um clique traz uma para a frente."
-
-msgid "How fast things come and go over the internet."
-msgstr "A velocidade do que chega e do que sai pela internet."
 
 msgid "The last texts you copied, one click from being copied again. Kept in memory only."
 msgstr "Os últimos textos que você copiou, a um clique de copiar de novo. Ficam só na memória."
@@ -998,17 +965,8 @@ msgstr "Os últimos textos que você copiou, a um clique de copiar de novo. Fica
 msgid "A louder game, a quieter call: each app with its own volume."
 msgstr "O jogo mais alto, a chamada mais baixa: cada app com o seu volume."
 
-msgid "A maned wolf of fire. It walks, sits, and jumps when you click it."
-msgstr "Um lobo-guará de fogo. Passeia, senta e pula quando você clica."
-
-msgid "An armadillo of leaves. It walks, sits, and jumps when you click it."
-msgstr "Um tatu-bola de folhas. Passeia, senta e pula quando você clica."
-
-msgid "A lion tamarin of lightning. It walks, sits, and jumps when you click it."
-msgstr "Um mico-leão de raio. Passeia, senta e pula quando você clica."
-
-msgid "A capybara of water. It walks, sits, and jumps when you click it."
-msgstr "Uma capivara de água. Passeia, senta e pula quando você clica."
+msgid "It lives on your bar: it walks, sits, and jumps when you click it. Choose which one and its coat right there."
+msgstr "Mora na sua barra: anda, senta e pula quando você clica. Escolha qual e a pelagem ali mesmo."
 
 msgid "All"
 msgstr "Todos"
@@ -1793,6 +1751,21 @@ msgstr "Os apps fixados ficam no dock; todo app com uma janela aberta aparece de
 msgid "Pin an app…"
 msgstr "Fixar um app…"
 
+msgid "Start button"
+msgstr "Botão Iniciar"
+
+msgid "The same with every look."
+msgstr "O mesmo em todos os looks."
+
+msgid "Four tiles"
+msgstr "Quadradinhos"
+
+msgid "The little one"
+msgstr "O pretinho"
+
+msgid "The M"
+msgstr "O M"
+
 msgid "Mira's Start opens from the Start button of this rice's bar: all apps, a search, your pinned apps, your folders and the power buttons, in the rice's colors."
 msgstr "O Iniciar do Mira abre pelo botão Iniciar da barra deste look: todos os apps, uma busca, seus apps fixados, suas pastas e os botões de energia, nas cores do look."
 
@@ -2126,14 +2099,14 @@ msgstr "Um pet na barra"
 msgid "It walks, sits and naps on the bar's edge, or at the bottom of the screen. A click pets it; drag it to carry it around."
 msgstr "Ele anda, senta e cochila em cima da barra, ou no pé da tela. Um clique faz carinho; arraste para carregar."
 
-msgid "Detailed cats"
-msgstr "Gatos detalhados"
+msgid "Cats"
+msgstr "Gatos"
 
 msgid "Simple cats"
 msgstr "Gatos simples"
 
-msgid "How the cats are drawn"
-msgstr "Como os gatos são desenhados"
+msgid "Its coat"
+msgstr "Pelagem"
 
 msgid "Its color"
 msgstr "Cor dele"
@@ -2419,9 +2392,6 @@ msgstr "{} na tela de bloqueio"
 
 msgid "A .jpg or .png. Restoring brings back the picture you had, or Windows Spotlight."
 msgstr "Um .jpg ou .png. Restaurar traz de volta a imagem que você tinha, ou o Destaque do Windows."
-
-msgid "Thu, Dec 31"
-msgstr "qui, 31 dez"
 
 msgid "Use"
 msgstr "Usar"

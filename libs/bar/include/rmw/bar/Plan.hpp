@@ -42,6 +42,7 @@ struct StartPlan
     bool winKey = false; // ...and the Win key alone (the user's choice, in settings.toml)
     std::vector<std::string> pinned;
     std::string language = "en"; // its words: "en" or "pt-BR" (the core's choice)
+    domain::StartButton button = domain::StartButton::Face; // what the button shows (settings.toml)
 
     friend bool operator==(const StartPlan&, const StartPlan&) = default;
 };
